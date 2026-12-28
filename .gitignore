@@ -1,0 +1,43 @@
+node_modules/
+build/
+dist/
+dist-server/
+coverage/
+playwright-report/
+test-results/
+playwright/.cache/
+.DS_Store
+*.log
+.env*
+!.env.example
+.data/
+/data/
+.aistudio/
+.stage1b-backups/
+.freebuff/
+# Secrets, keys & local databases (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.sqlite
+*.sqlite3
+*-wal
+*-shm
+credentials.json
+credentials-*.json
+service-account*.json
+firebase-adminsdk*.json
+.vite/
+.turbo/
+*.tsbuildinfo
+__pycache__/
+# Supabase CLI local state & function secrets
+supabase/.temp/
+supabase/functions/.env
+# Local agent tooling & scratch scripts (never commit)
+.kilo/
+.opencode/
+finance-repro.mjs
+

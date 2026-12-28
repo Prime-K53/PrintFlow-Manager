@@ -1,0 +1,2491 @@
+/**
+ * Prime ERP — Subscription & Platform Administration Routes (Phase 1B)
+ *
+ * Tenant routes (/api/subscriptions/*):
+ *   Strictly scoped to req.auth.companyId, separating Business Owner and
+ *   delegated Billing Administrator authority from ordinary ERP Administrator.
+ *
+ * Platform routes (/api/platform/*):
+ *   Strictly gated by requirePlatformAdmin (platform_admins table).
+ *   Ordinary company Administrators ALWAYS receive 403 Forbidden.
+ */
+import crypto from 'node:crypto';
+import { Router, Request, Response } from 'express';
+import type { ServerDatabase } from '../db.ts';
+import { createAuthMiddleware } from '../middleware/auth.ts';
+import { csrfProtection } from '../middleware/csrf.ts';
+import { AccountingError } from '../services/accountingEngine.ts';
+import { parsePositiveIntParam } from '../lib/params.ts';
+import {
+  type BillingCycle,
+  type SubscriptionStatus,
+  assertPlanTransitionEligibility,
+  buildTenantPlanTransitions,
+  calculateUpgradeProration,
+  countActiveSubscribersForPlan,
+  createStandardSubscriptionInvoice,
+  createSubscriptionInvoice,
+  createSubscriptionPlan,
+  createUpgradeProrationInvoice,
+  deriveEffectiveSubscriptionStatus,
+  evaluatePlanTransitionEligibility,
+  evaluatePlatformInvoiceEligibility,
+  voidPlatformInvoice,
+  formatMoneyCents,
+  getCompanySubscription,
+  getPlanById,
+  getPlanBySlug,
+  getPlatformSubscriptionOverview,
+  grantPlatformAdmin,
+  isBillingAdmin,
+  isPlatformAdmin,
+  isSubscriptionOwner,
+  listPlans,
+  parseMoneyCents,
+  platformActivateSubscription,
+  platformApplySubscriptionOverride,
+  platformAssignSubscriptionPlan,
+  platformCancelSubscription,
+  platformReactivateSubscription,
+  platformRenewSubscription,
+  platformSuspendSubscription,
+  requestCancellationAtPeriodEnd,
+  revokePlatformAdmin,
+  scheduleDowngrade,
+  setBillingAdmin,
+  setCompanyClassification,
+  setSubscriptionPlanActive,
+  submitManualPayment,
+  switchTrialPreviewPlan,
+  updateSubscriptionPlan,
+  verifyManualPayment,
+  withPlatformAdminIdempotency,
+  writeSubscriptionAuditEvent,
+} from '../services/subscriptionService.ts';
+import {
+  renderSubscriptionInvoicePdfBuffer,
+  type SubscriptionInvoicePdfRow,
+} from '../services/subscriptionInvoicePdfService.ts';
+import {
+  getPlatformSellerProfileSummary,
+  upsertPlatformSellerProfile,
+  validateSellerProfileRequestBody,
+} from '../services/platformSellerProfileService.ts';
+import {
+  countActiveSeats,
+  assertStorageQuota,
+  createEntitlementMiddleware,
+  getCompanyStorageBytes,
+  getPrimeAiMonthlyUsage,
+  resolveCompanyEntitlements,
+} from '../services/entitlements.ts';
+import { deleteCompanyFile, loadCompanyFileBuffer, storeCompanyFile } from '../services/fileVault.ts';
+
+function handleErr(res: Response, err: unknown): Response {
+  if (err instanceof AccountingError) {
+    return res.status(err.statusCode).json({ error: err.message, code: err.code });
+  }
+  const pgErr = err as { code?: string; constraint?: string } | null;
+  if (pgErr?.code === '23505') {
+    const constraint = String(pgErr.constraint || '').toLowerCase();
+    if (constraint === 'uq_sub_pay_normalized_ref') {
+      return res.status(409).json({
+        error: 'This payment reference has already been submitted.',
+        code: 'DUPLICATE_PAYMENT_REFERENCE',
+      });
+    }
+    if (constraint === 'uq_sub_pay_one_pending_per_invoice') {
+      return res.status(409).json({
+        error: 'A payment submission is already pending verification for this invoice.',
+        code: 'PAYMENT_ALREADY_PENDING',
+      });
+    }
+    if (constraint === 'uq_sub_pay_one_approved_per_invoice') {
+      return res.status(409).json({
+        error: 'This invoice has already been settled by an approved payment.',
+        code: 'INVOICE_ALREADY_PAID',
+      });
+    }
+    if (constraint === 'uq_sub_pay_company_idempotency') {
+      return res.status(409).json({
+        error: 'This idempotency key has already been used for a different payment submission.',
+        code: 'IDEMPOTENCY_KEY_CONFLICT',
+      });
+    }
+    if (
+      constraint === 'uq_sub_invoice_standard_idempotency' ||
+      constraint === 'uq_sub_invoice_upgrade_idempotency'
+    ) {
+      return res.status(409).json({
+        error: 'Idempotency key was already used with a different invoice request.',
+        code: 'IDEMPOTENCY_KEY_REUSED',
+      });
+    }
+    return res.status(409).json({ error: 'Duplicate record conflict.', code: 'DUPLICATE_RECORD' });
+  }
+  if (pgErr?.code === '22003') {
+    return res.status(400).json({ error: 'Amount exceeds supported numeric limit.', code: 'INVALID_MONEY_AMOUNT' });
+  }
+  if (pgErr?.code === '22P02' || pgErr?.code === '23503') {
+    return res.status(400).json({ error: 'Invalid input or referenced record.', code: 'INVALID_INPUT' });
+  }
+  console.error('[Subscription Route Error]', err);
+  return res.status(500).json({ error: 'Internal server error' });
+}
+
+function utcPeriod(): string {
+  return new Date().toISOString().slice(0, 7);
+}
+
+function parsePagination(query: Request['query'], defaultLimit = 50, maxLimit = 200) {
+  const rawLimit = Number(query?.limit ?? defaultLimit);
+  const limit = Number.isFinite(rawLimit) ? Math.min(maxLimit, Math.max(1, Math.floor(rawLimit))) : defaultLimit;
+  const rawPage = query?.page !== undefined ? Number(query.page) : NaN;
+  const rawOffset = query?.offset !== undefined ? Number(query.offset) : NaN;
+  let offset = 0;
+  let page = 1;
+  if (Number.isFinite(rawPage) && rawPage >= 1) {
+    page = Math.floor(rawPage);
+    offset = (page - 1) * limit;
+  } else if (Number.isFinite(rawOffset) && rawOffset >= 0) {
+    offset = Math.floor(rawOffset);
+    page = Math.floor(offset / limit) + 1;
+  }
+  return { page, limit, offset };
+}
+
+function parseBillingCycleInput(raw: unknown, required: boolean): BillingCycle | undefined {
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    if (required) {
+      throw new AccountingError(400, "billingCycle must be 'monthly', 'annual', or 'custom'.", 'INVALID_BILLING_CYCLE');
+    }
+    return undefined;
+  }
+  const value = String(raw).trim().toLowerCase();
+  if (value !== 'monthly' && value !== 'annual' && value !== 'custom') {
+    throw new AccountingError(400, "billingCycle must be 'monthly', 'annual', or 'custom'.", 'INVALID_BILLING_CYCLE');
+  }
+  return value as BillingCycle;
+}
+
+function parseTenantBillingCycle(raw: unknown, fallback: 'monthly' | 'annual' | undefined): 'monthly' | 'annual' | undefined {
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return fallback;
+  }
+  const value = String(raw).trim().toLowerCase();
+  if (value !== 'monthly' && value !== 'annual') {
+    throw new AccountingError(400, "billingCycle must be 'monthly' or 'annual'.", 'INVALID_BILLING_CYCLE');
+  }
+  return value;
+}
+
+function readIdempotencyKey(req: Request): string | null {
+  const h = req.headers['idempotency-key'];
+  const headerVal = Array.isArray(h) ? h[0] : h;
+  if (headerVal && String(headerVal).trim()) return String(headerVal).trim();
+  if (req.body?.idempotencyKey && String(req.body.idempotencyKey).trim()) {
+    return String(req.body.idempotencyKey).trim();
+  }
+  return null;
+}
+
+async function loadCompanyUsage(tx: any, companyId: number) {
+  const [seats, presses, shifts, vehicles, warehouses, storageBytes, aiUsage] = await Promise.all([
+    countActiveSeats(tx, companyId),
+    tx.query(
+      `SELECT COUNT(*)::text AS cnt FROM printing_machines
+        WHERE company_id = $1 AND status <> 'retired'
+          AND machine_type IN ('digital_press', 'offset_press', 'photocopier')`,
+      [companyId]
+    ),
+    tx.query(`SELECT COUNT(*)::text AS cnt FROM pos_shifts WHERE company_id = $1 AND status = 'open'`, [
+      companyId,
+    ]),
+    tx.query(`SELECT COUNT(*)::text AS cnt FROM vehicles WHERE company_id = $1 AND status <> 'retired'`, [
+      companyId,
+    ]),
+    tx.query(`SELECT COUNT(*)::text AS cnt FROM warehouses WHERE company_id = $1 AND is_active = TRUE`, [
+      companyId,
+    ]),
+    getCompanyStorageBytes(tx, companyId),
+    getPrimeAiMonthlyUsage(tx, companyId, utcPeriod()),
+  ]);
+
+  return {
+    activeSeats: seats,
+    presses: Number(presses.rows[0]?.cnt ?? 0),
+    openPosShifts: Number(shifts.rows[0]?.cnt ?? 0),
+    vehicles: Number(vehicles.rows[0]?.cnt ?? 0),
+    warehouses: Number(warehouses.rows[0]?.cnt ?? 0),
+    storageBytes,
+    primeAiPeriod: utcPeriod(),
+    primeAiUsedTokens: aiUsage.usedTokens,
+    primeAiReservedTokens: aiUsage.reservedTokens,
+    primeAiTotalTokens: aiUsage.totalTokens,
+  };
+}
+
+export function createSubscriptionRoutes(db: ServerDatabase): Router {
+  const router = Router();
+  const { requireAuth, rejectCrossCompanyParams } = createAuthMiddleware(db);
+  const { requirePlatformAdmin, requireBillingAuthority } = createEntitlementMiddleware(db);
+
+  // ─── Public Plan Catalogue ─────────────────────────────────────────────────
+  router.get('/subscriptions/plans', async (_req: Request, res: Response) => {
+    try {
+      const plans = await db.withSystemDb(tx => listPlans(tx, { publicOnly: true }));
+      return res.json({ currency: 'MWK', currencySymbol: 'K', plans });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // ─── Authenticated Tenant Subscription Summary & Live Usage ────────────────
+  router.get(
+    '/subscriptions/current',
+    requireAuth,
+    rejectCrossCompanyParams,
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const payload = await db.withSystemDb(async tx => {
+          const [ent, sub, usage, owner, billing, platform, publicPlans] = await Promise.all([
+            resolveCompanyEntitlements(tx, auth.companyId),
+            getCompanySubscription(tx, auth.companyId),
+            loadCompanyUsage(tx, auth.companyId),
+            isSubscriptionOwner(tx, auth.companyId, auth.userId),
+            isBillingAdmin(tx, auth.companyId, auth.userId),
+            isPlatformAdmin(tx, auth.userId),
+            listPlans(tx, { publicOnly: true }),
+          ]);
+          const currentPlan = sub ? await getPlanById(tx, sub.planId) : null;
+          const effectiveStatus = (ent.status === 'test_demo' ? 'active' : ent.status) as
+            | SubscriptionStatus
+            | 'missing';
+          const planTransitions = buildTenantPlanTransitions({
+            effectiveStatus,
+            isTestDemo: ent.isTestDemo,
+            hasSubscription: Boolean(sub),
+            currentPlan,
+            currentBillingCycle: sub?.billingCycle || 'monthly',
+            currentPeriodStart: sub?.currentPeriodStart ?? null,
+            currentPeriodEnd: sub?.currentPeriodEnd ?? null,
+            trialEndsAt: sub?.trialEndsAt ?? null,
+            plans: publicPlans,
+            isPlatformAdmin: platform,
+          });
+
+          return {
+            classification: ent.classification,
+            isTestDemo: ent.isTestDemo,
+            status: ent.status,
+            isWritable: ent.isWritable,
+            isReadOnly: ent.isReadOnly,
+            planSlug: ent.planSlug,
+            planDisplayName: ent.planDisplayName,
+            trialEndsAt: ent.trialEndsAt,
+            currentPeriodEnd: ent.currentPeriodEnd,
+            graceEndsAt: ent.graceEndsAt,
+            allowances: ent.allowances,
+            features: Array.from(ent.features).sort(),
+            activeAddons: ent.activeAddons,
+            subscription: sub,
+            planTransitions,
+            authority: {
+              isOwner: owner,
+              isBillingAdmin: billing,
+              isPlatformAdmin: platform,
+              canManageBilling: owner || billing || platform,
+              canCancelOrDelegate: owner || platform,
+            },
+            usage,
+          };
+        });
+        return res.json(payload);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Switch preview package during an active trial (does NOT reset trial clock)
+  router.post(
+    '/subscriptions/trial/switch-plan',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const planSlug = String(req.body?.planSlug || '').trim();
+        if (!planSlug) return res.status(400).json({ error: 'planSlug is required' });
+        const subscription = await db.withSystemDb(async tx => {
+          const owner = await isSubscriptionOwner(tx, auth.companyId, auth.userId);
+          const platform = await isPlatformAdmin(tx, auth.userId);
+          return switchTrialPreviewPlan(
+            tx,
+            auth.companyId,
+            {
+              userId: auth.userId,
+              username: auth.username,
+              scope: platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin',
+            },
+            planSlug
+          );
+        });
+        return res.json({ subscription });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Upgrade proration quote
+  router.post(
+    '/subscriptions/upgrade-quote',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const targetPlanSlug = String(req.body?.planSlug || '').trim();
+        const billingCycle = parseTenantBillingCycle(req.body?.billingCycle, 'monthly')!;
+        const quote = await db.withSystemDb(async tx => {
+          const sub = await getCompanySubscription(tx, auth.companyId);
+          if (!sub) throw new AccountingError(404, 'Subscription not found', 'SUBSCRIPTION_NOT_FOUND');
+          const now = new Date();
+          const effective = deriveEffectiveSubscriptionStatus(sub, now);
+          const [curPlan, targetPlan, platform] = await Promise.all([
+            getPlanById(tx, sub.planId),
+            getPlanBySlug(tx, targetPlanSlug),
+            isPlatformAdmin(tx, auth.userId),
+          ]);
+          if (!curPlan || !targetPlan) {
+            throw new AccountingError(404, 'Plan not found', 'PLAN_NOT_FOUND');
+          }
+          assertPlanTransitionEligibility({
+            action: 'upgrade_proration',
+            stage: 'quote',
+            effectiveStatus: effective.status,
+            currentPlan: curPlan,
+            targetPlan,
+            currentBillingCycle: sub.billingCycle,
+            targetBillingCycle: billingCycle,
+            currentPeriodStart: sub.currentPeriodStart,
+            currentPeriodEnd: sub.currentPeriodEnd,
+            isPlatformAdmin: platform,
+            requireNonZeroPrice: true,
+            now,
+          });
+          const curAmount = sub.billingCycle === 'annual' ? curPlan.annualPrice : curPlan.monthlyPrice;
+          const targetAmount = billingCycle === 'annual' ? targetPlan.annualPrice : targetPlan.monthlyPrice;
+          if (effective.status !== 'active' || !sub.currentPeriodStart || !sub.currentPeriodEnd) {
+            return {
+              currency: 'MWK',
+              targetPlanSlug: targetPlan.slug,
+              billingCycle,
+              totalDays: 0,
+              remainingDays: 0,
+              unusedCredit: '0.00',
+              targetCharge: targetAmount,
+              amountDue: targetAmount,
+            };
+          }
+          const proration = calculateUpgradeProration({
+            currentPeriodAmount: curAmount,
+            targetPeriodAmount: targetAmount,
+            currentPeriodStart: new Date(sub.currentPeriodStart),
+            currentPeriodEnd: new Date(sub.currentPeriodEnd),
+            now,
+          });
+          return { currency: 'MWK', targetPlanSlug: targetPlan.slug, billingCycle, ...proration };
+        });
+        return res.json(quote);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Schedule downgrade at next renewal
+  router.post(
+    '/subscriptions/downgrade',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const targetPlanSlug = String(req.body?.planSlug || '').trim();
+        const billingCycle = parseTenantBillingCycle(req.body?.billingCycle, undefined);
+        const subscription = await db.withSystemDb(async tx => {
+          const owner = await isSubscriptionOwner(tx, auth.companyId, auth.userId);
+          const platform = await isPlatformAdmin(tx, auth.userId);
+          return scheduleDowngrade(tx, {
+            companyId: auth.companyId,
+            targetPlanSlug,
+            billingCycle,
+            actor: {
+              userId: auth.userId,
+              username: auth.username,
+              scope: platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin',
+            },
+          });
+        });
+        return res.json({ subscription });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Cancel at end of paid period (Owner / Platform Admin only)
+  router.post(
+    '/subscriptions/cancel',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority({ ownerOnly: true }),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const subscription = await db.withSystemDb(async tx => {
+          const platform = await isPlatformAdmin(tx, auth.userId);
+          return requestCancellationAtPeriodEnd(tx, {
+            companyId: auth.companyId,
+            reason: req.body?.reason ? String(req.body.reason) : null,
+            actor: {
+              userId: auth.userId,
+              username: auth.username,
+              scope: platform ? 'platform_admin' : 'owner',
+            },
+          });
+        });
+        return res.json({ subscription });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Invoices (billing authority required)
+  router.get(
+    '/subscriptions/invoices',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const invoices = await db.withSystemDb(async tx => {
+          const [r, sub, platform] = await Promise.all([
+            tx.query<any>(
+              `SELECT i.id, i.company_id, i.subscription_id, i.invoice_number, i.invoice_type,
+                      i.plan_id, i.billing_cycle, i.currency, i.subtotal, i.proration_credit,
+                      i.total_amount, i.status, i.period_start, i.period_end, i.due_at,
+                      i.paid_at, i.notes, i.metadata, i.created_at, i.updated_at,
+                      i.line_description_snapshot, (i.snapshot_version IS NOT NULL) AS has_snapshot,
+                      sp.slug AS plan_slug, sp.display_name AS plan_display_name
+                 FROM subscription_invoices i
+                 LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+                WHERE i.company_id = $1
+                ORDER BY i.created_at DESC`,
+              [auth.companyId]
+            ),
+            getCompanySubscription(tx, auth.companyId),
+            isPlatformAdmin(tx, auth.userId),
+          ]);
+          const allPlans = await listPlans(tx, { activeOnly: false });
+          const planById = new Map(allPlans.map(p => [p.id, p]));
+          const currentPlan = sub ? planById.get(sub.planId) ?? null : null;
+          const effectiveSub = sub ? deriveEffectiveSubscriptionStatus(sub) : null;
+          return r.rows.map((rawInv: any) => {
+            const { metadata, ...inv } = rawInv;
+            if (!['new', 'renewal', 'upgrade_proration'].includes(inv.invoice_type)) {
+              return { ...inv, paymentEligibility: { allowed: inv.status === 'open' || inv.status === 'rejected' } };
+            }
+            const targetPlan = inv.plan_id ? planById.get(Number(inv.plan_id)) ?? null : null;
+            if (!sub || !effectiveSub) {
+              return {
+                ...inv,
+                paymentEligibility: {
+                  allowed: false,
+                  code: 'SUBSCRIPTION_NOT_FOUND',
+                  reason: 'No subscription found for this invoice.',
+                },
+              };
+            }
+            const expectedPeriodEnd =
+              inv.invoice_type === 'upgrade_proration' &&
+              metadata &&
+              typeof metadata === 'object' &&
+              typeof metadata.basePeriodEnd === 'string'
+                ? metadata.basePeriodEnd
+                : null;
+            const resElig = evaluatePlanTransitionEligibility({
+              action: 'payment_activation',
+              stage: 'submit',
+              effectiveStatus: effectiveSub.status,
+              currentPlan,
+              targetPlan,
+              currentBillingCycle: sub.billingCycle || 'monthly',
+              targetBillingCycle: (inv.billing_cycle || 'monthly') as BillingCycle,
+              currentPeriodStart: sub.currentPeriodStart,
+              currentPeriodEnd: sub.currentPeriodEnd,
+              expectedPeriodEnd,
+              invoiceType: inv.invoice_type as 'new' | 'renewal' | 'upgrade_proration',
+              isPlatformAdmin: platform,
+              isManualPayment: true,
+            });
+            return {
+              ...inv,
+              paymentEligibility: {
+                allowed: resElig.allowed,
+                code: resElig.code,
+                reason: resElig.message,
+              },
+            };
+          });
+        });
+        return res.json({ invoices });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/invoices/:invoiceId',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const invoiceId = parsePositiveIntParam(req.params.invoiceId, 'invoiceId');
+        const invoice = await db.withCompanyDb(auth.companyId, async tx => {
+          const r = await tx.query<any>(
+            `SELECT i.id, i.company_id, i.subscription_id, i.invoice_number, i.invoice_type,
+                    i.plan_id, i.billing_cycle, i.currency, i.subtotal, i.proration_credit,
+                    i.total_amount, i.status, i.period_start, i.period_end, i.due_at,
+                    i.paid_at, i.notes, i.created_at, i.updated_at,
+                    i.line_description_snapshot, (i.snapshot_version IS NOT NULL) AS has_snapshot,
+                    sp.slug AS plan_slug, sp.display_name AS plan_display_name
+               FROM subscription_invoices i
+               LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+              WHERE i.company_id = $1 AND i.id = $2
+              LIMIT 1`,
+            [auth.companyId, invoiceId]
+          );
+          if (r.rows.length === 0) {
+            throw new AccountingError(404, 'Subscription invoice not found', 'INVOICE_NOT_FOUND');
+          }
+          return r.rows[0];
+        });
+        return res.json({ invoice });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/invoices/:invoiceId/pdf',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const invoiceId = parsePositiveIntParam(req.params.invoiceId, 'invoiceId');
+        const row = await db.withCompanyDb(auth.companyId, async tx => {
+          const r = await tx.query<SubscriptionInvoicePdfRow>(
+            `SELECT i.id, i.company_id, i.subscription_id, i.invoice_number, i.invoice_type,
+                    i.plan_id, i.billing_cycle, i.currency, i.subtotal, i.proration_credit,
+                    i.total_amount, i.status, i.period_start, i.period_end, i.due_at,
+                    i.paid_at, i.notes, i.metadata, i.created_at,
+                    i.seller_snapshot, i.customer_snapshot, i.payment_instructions_snapshot,
+                    i.line_description_snapshot, i.snapshot_version, i.snapshotted_at,
+                    sp.slug AS plan_slug, sp.display_name AS plan_display_name,
+                    c.name AS company_name, c.legal_name AS company_legal_name,
+                    c.address AS company_address, c.postal_address AS company_postal_address,
+                    c.city_state_zip AS company_city_state_zip, c.phone AS company_phone,
+                    c.email AS company_email, c.tax_id_ein AS company_tax_id
+               FROM subscription_invoices i
+               JOIN companies c ON c.id = i.company_id
+               LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+              WHERE i.company_id = $1 AND i.id = $2
+              LIMIT 1`,
+            [auth.companyId, invoiceId]
+          );
+          if (r.rows.length === 0) {
+            throw new AccountingError(404, 'Subscription invoice not found', 'INVOICE_NOT_FOUND');
+          }
+          return r.rows[0];
+        });
+        const { buffer, fileName } = await renderSubscriptionInvoicePdfBuffer(row);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.send(buffer);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/invoices',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const planSlug = String(req.body?.planSlug || '').trim();
+        const billingCycle = parseTenantBillingCycle(req.body?.billingCycle, 'monthly')!;
+        const rawInvoiceType = req.body?.invoiceType;
+        if (
+          rawInvoiceType !== 'new' &&
+          rawInvoiceType !== 'renewal' &&
+          rawInvoiceType !== 'upgrade_proration'
+        ) {
+          return res.status(400).json({
+            error: "A valid invoiceType ('new', 'renewal', or 'upgrade_proration') is required.",
+            code: 'INVALID_INVOICE_TYPE',
+          });
+        }
+        const invoiceType: 'new' | 'renewal' | 'upgrade_proration' = rawInvoiceType;
+        const hasIdempotencyHeader = req.headers['idempotency-key'] !== undefined;
+        const rawIdempotencyHeader = Array.isArray(req.headers['idempotency-key'])
+          ? req.headers['idempotency-key'][0]
+          : req.headers['idempotency-key'];
+        if (hasIdempotencyHeader && (!rawIdempotencyHeader || !String(rawIdempotencyHeader).trim())) {
+          return res.status(400).json({
+            error: 'Invalid idempotency-key header (must not be blank).',
+            code: 'INVALID_IDEMPOTENCY_KEY',
+          });
+        }
+        const idempotencyKey = hasIdempotencyHeader ? String(rawIdempotencyHeader).trim() : '';
+
+        if (invoiceType === 'upgrade_proration') {
+          if (!idempotencyKey) {
+            return res.status(400).json({
+              error: 'idempotency-key header is required for upgrade proration.',
+              code: 'IDEMPOTENCY_KEY_REQUIRED',
+            });
+          }
+          const result = await db.withSystemDb(async tx => {
+            const [owner, platform] = await Promise.all([
+              isSubscriptionOwner(tx, auth.companyId, auth.userId),
+              isPlatformAdmin(tx, auth.userId),
+            ]);
+            const actorScope = platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin';
+            return createUpgradeProrationInvoice(tx, {
+              companyId: auth.companyId,
+              targetPlanSlug: planSlug,
+              billingCycle,
+              createdBy: auth.userId,
+              idempotencyKey,
+              isPlatformAdmin: platform,
+              actorScope,
+            });
+          });
+          return res
+            .status(result.idempotentReplay ? 200 : 201)
+            .json({ invoice: result.invoice, idempotentReplay: result.idempotentReplay });
+        }
+
+        const result = await db.withSystemDb(async tx => {
+          const [owner, platform] = await Promise.all([
+            isSubscriptionOwner(tx, auth.companyId, auth.userId),
+            isPlatformAdmin(tx, auth.userId),
+          ]);
+          const actorScope = platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin';
+          return createStandardSubscriptionInvoice(tx, {
+            companyId: auth.companyId,
+            invoiceType,
+            planSlug: planSlug || null,
+            billingCycle,
+            createdBy: auth.userId,
+            idempotencyKey: idempotencyKey || null,
+            isPlatformAdmin: platform,
+            actorScope,
+          });
+        });
+        return res
+          .status(result.idempotentReplay ? 200 : 201)
+          .json({ invoice: result.invoice, idempotentReplay: result.idempotentReplay });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Manual payment submissions (billing authority required)
+  router.get(
+    '/subscriptions/payments',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const payments = await db.withCompanyDb(auth.companyId, async tx => {
+          const r = await tx.query<any>(
+            `SELECT p.id, p.company_id, p.subscription_id, p.invoice_id, p.payment_method,
+                    p.payment_reference, p.normalized_reference, p.amount_paid, p.currency,
+                    p.paid_on, p.evidence_stored_file_id, p.status, p.submitted_by,
+                    p.submitted_at, p.verified_at, p.rejection_reason, p.notes,
+                    i.invoice_number, i.invoice_type, i.total_amount AS invoice_total,
+                    sp.slug AS plan_slug, sp.display_name AS plan_display_name
+               FROM subscription_payment_submissions p
+               JOIN subscription_invoices i
+                 ON i.company_id = p.company_id AND i.id = p.invoice_id
+               LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+              WHERE p.company_id = $1
+              ORDER BY p.submitted_at DESC, p.id DESC`,
+            [auth.companyId]
+          );
+          return r.rows;
+        });
+        return res.json({ payments });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Tenant-scoped payment evidence retrieval (billing authority required, integrity checked)
+  router.get(
+    '/subscriptions/payments/:submissionId/evidence',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const submissionId = parsePositiveIntParam(req.params.submissionId, 'submissionId');
+        const evidence = await db.withCompanyDb(auth.companyId, async tx => {
+          const r = await tx.query<any>(
+            `SELECT p.id AS submission_id, p.company_id, p.evidence_stored_file_id,
+                    f.original_name, f.content_type, f.size_bytes, f.sha256_hex,
+                    f.storage_key, f.storage_kind, f.created_at
+               FROM subscription_payment_submissions p
+               LEFT JOIN stored_files f
+                 ON f.company_id = p.company_id AND f.id = p.evidence_stored_file_id
+              WHERE p.company_id = $1 AND p.id = $2
+              LIMIT 1`,
+            [auth.companyId, submissionId]
+          );
+          if (r.rows.length === 0) {
+            throw new AccountingError(404, 'Payment submission not found', 'SUBMISSION_NOT_FOUND');
+          }
+          const row = r.rows[0];
+          if (!row.evidence_stored_file_id || !row.storage_key) {
+            throw new AccountingError(
+              404,
+              'No payment evidence file attached to this submission',
+              'EVIDENCE_NOT_FOUND'
+            );
+          }
+          const [owner, platform] = await Promise.all([
+            isSubscriptionOwner(tx, auth.companyId, auth.userId),
+            isPlatformAdmin(tx, auth.userId),
+          ]);
+          const actorScope: 'platform_admin' | 'owner' | 'billing_admin' = platform
+            ? 'platform_admin'
+            : owner
+              ? 'owner'
+              : 'billing_admin';
+          return {
+            submissionId: Number(row.submission_id),
+            companyId: Number(row.company_id),
+            fileId: Number(row.evidence_stored_file_id),
+            originalName: String(row.original_name || 'evidence'),
+            contentType: String(row.content_type || 'application/octet-stream'),
+            sizeBytes: Number(row.size_bytes),
+            sha256Hex: String(row.sha256_hex || ''),
+            storageKey: String(row.storage_key),
+            storageKind: row.storage_kind,
+            createdAt: row.created_at,
+            actorScope,
+          };
+        });
+        const bytes = await loadCompanyFileBuffer({
+          config: db.config,
+          companyId: evidence.companyId,
+          storageKey: evidence.storageKey,
+          storageKind: evidence.storageKind,
+        });
+        if (!bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== evidence.sha256Hex) {
+          return res.status(409).json({
+            error: 'Payment evidence integrity check failed.',
+            code: 'EVIDENCE_INTEGRITY_FAILURE',
+          });
+        }
+        await db.withCompanyDb(auth.companyId, tx =>
+          writeSubscriptionAuditEvent(tx, {
+            companyId: auth.companyId,
+            actorUserId: auth.userId,
+            actorUsername: auth.username,
+            actorScope: evidence.actorScope,
+            eventType: 'PAYMENT_EVIDENCE_VIEWED',
+            entityType: 'stored_files',
+            entityId: evidence.fileId,
+            newState: { submissionId, originalName: evidence.originalName },
+          })
+        );
+        const safeFileName = evidence.originalName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180) || 'evidence';
+        res.setHeader('Content-Type', evidence.contentType);
+        res.setHeader('Content-Length', String(bytes.length));
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeFileName}"`);
+        return res.send(bytes);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Read-only-safe billing payment evidence registration (does NOT open general /api/uploads).
+  const ALLOWED_EVIDENCE_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
+  const MAX_EVIDENCE_BYTES = 10 * 1024 * 1024;
+  router.post(
+    '/subscriptions/payments/evidence',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const originalName = String(req.body?.originalName || '').trim();
+        const contentType = String(req.body?.contentType || '').trim().toLowerCase();
+        const contentBase64 = String(req.body?.contentBase64 || '').trim();
+        if (!originalName || originalName.length > 200) {
+          return res.status(400).json({ error: 'Valid originalName is required.', code: 'INVALID_EVIDENCE_NAME' });
+        }
+        if (!ALLOWED_EVIDENCE_TYPES.has(contentType)) {
+          return res.status(400).json({
+            error: 'Payment evidence must be a PDF, PNG, JPEG, or WebP file.',
+            code: 'INVALID_EVIDENCE_TYPE',
+          });
+        }
+        if (!contentBase64) {
+          return res.status(400).json({ error: 'File contentBase64 is required.', code: 'EMPTY_EVIDENCE_FILE' });
+        }
+        const buf = Buffer.from(contentBase64, 'base64');
+        if (buf.length === 0) {
+          return res.status(400).json({ error: 'Payment evidence file cannot be empty.', code: 'EMPTY_EVIDENCE_FILE' });
+        }
+        if (buf.length > MAX_EVIDENCE_BYTES) {
+          return res.status(413).json({
+            error: 'Payment evidence file exceeds the 10 MB maximum size.',
+            code: 'EVIDENCE_FILE_TOO_LARGE',
+          });
+        }
+        const sha256Hex = crypto.createHash('sha256').update(buf).digest('hex');
+        const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const storageKey = `subscription-evidence/${auth.companyId}/${crypto.randomUUID()}-${safeName}`;
+        let vault: { storageKind: 'local' | 'supabase' } | null = null;
+        try {
+        vault = await storeCompanyFile({ config: db.config, companyId: auth.companyId, storageKey, buffer: buf, contentType });
+        const stored = await db.withCompanyDb(auth.companyId, async tx => {
+          await assertStorageQuota(tx, auth.companyId, buf.length);
+          const [owner, platform] = await Promise.all([isSubscriptionOwner(tx, auth.companyId, auth.userId), isPlatformAdmin(tx, auth.userId)]);
+          const actorScope = platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin';
+          const r = await tx.query<any>(
+            `INSERT INTO stored_files (
+               company_id, storage_kind, original_name, content_type, size_bytes, sha256_hex, storage_key, created_by
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             RETURNING id, company_id, original_name, content_type, size_bytes, sha256_hex, created_at`,
+            [auth.companyId, vault!.storageKind, safeName, contentType, buf.length, sha256Hex, storageKey, auth.userId]
+          );
+          await writeSubscriptionAuditEvent(tx, {
+            companyId: auth.companyId,
+            actorUserId: auth.userId,
+            actorUsername: auth.username,
+            actorScope,
+            eventType: 'PAYMENT_EVIDENCE_UPLOADED',
+            entityType: 'stored_files',
+            entityId: Number(r.rows[0].id),
+            newState: { originalName: safeName, contentType, sizeBytes: buf.length, sha256Hex },
+          });
+          return r.rows[0];
+        });
+        return res.status(201).json({ evidence: stored });
+        } catch (err) {
+          if (vault) await deleteCompanyFile({ config: db.config, attachmentsDir: db.config.attachmentsDir, companyId: auth.companyId, storageKey, storageKind: vault.storageKind }).catch(() => undefined);
+          throw err;
+        }
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/payments',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const invoiceId = Number(req.body?.invoiceId);
+        if (!Number.isInteger(invoiceId) || invoiceId <= 0) {
+          return res.status(400).json({ error: 'Valid invoiceId is required' });
+        }
+        const rawEvidenceId = req.body?.evidenceStoredFileId;
+        const hasEvidence =
+          rawEvidenceId !== undefined && rawEvidenceId !== null && String(rawEvidenceId).trim() !== '';
+        const evidenceStoredFileId = hasEvidence ? Number(rawEvidenceId) : null;
+        if (hasEvidence && (!Number.isInteger(evidenceStoredFileId) || (evidenceStoredFileId as number) <= 0)) {
+          return res.status(400).json({ error: 'Invalid evidence file identifier.', code: 'INVALID_EVIDENCE_FILE' });
+        }
+        const hasIdempotencyHeader = req.headers['idempotency-key'] !== undefined;
+        const rawIdempotencyHeader = Array.isArray(req.headers['idempotency-key'])
+          ? req.headers['idempotency-key'][0]
+          : req.headers['idempotency-key'];
+        if (hasIdempotencyHeader && (!rawIdempotencyHeader || !String(rawIdempotencyHeader).trim())) {
+          return res.status(400).json({
+            error: 'Invalid idempotency-key header (must not be blank).',
+            code: 'INVALID_IDEMPOTENCY_KEY',
+          });
+        }
+        const idempotencyKey = hasIdempotencyHeader
+          ? String(rawIdempotencyHeader).trim()
+          : req.body?.idempotencyKey !== undefined && req.body?.idempotencyKey !== null
+            ? String(req.body.idempotencyKey)
+            : null;
+
+        const payment = await db.withSystemDb(async tx => {
+          const owner = await isSubscriptionOwner(tx, auth.companyId, auth.userId);
+          const platform = await isPlatformAdmin(tx, auth.userId);
+          return submitManualPayment(tx, {
+            companyId: auth.companyId,
+            invoiceId,
+            paymentMethod: String(req.body?.paymentMethod || 'bank_transfer'),
+            paymentReference: String(req.body?.paymentReference || ''),
+            amountPaid: req.body?.amountPaid,
+            paidOn: req.body?.paidOn !== undefined && req.body?.paidOn !== null ? String(req.body.paidOn) : null,
+            evidenceStoredFileId,
+            notes: req.body?.notes !== undefined && req.body?.notes !== null ? String(req.body.notes) : null,
+            idempotencyKey,
+            actor: {
+              userId: auth.userId,
+              username: auth.username,
+              scope: platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin',
+            },
+          });
+        });
+        const statusCode = payment?.idempotentReplay ? 200 : 201;
+        return res.status(statusCode).json({ payment });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Delegated Billing Administrators (Owner / Platform Admin only for write/delete; billing authority for read)
+  router.get(
+    '/subscriptions/billing-admins',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const billingAdmins = await db.withCompanyDb(auth.companyId, async tx => {
+          const r = await tx.query<any>(
+            `SELECT cba.id, cba.company_id, cba.user_id, cba.permissions,
+                    cba.granted_by, cba.is_active, cba.granted_at,
+                    u.username, u.display_name, u.email
+               FROM company_billing_admins cba
+               JOIN company_memberships cm
+                 ON cm.company_id = cba.company_id
+                AND cm.user_id = cba.user_id
+               JOIN users u
+                 ON u.id = cba.user_id
+              WHERE cba.company_id = $1
+                AND cba.is_active = TRUE
+                AND cba.revoked_at IS NULL
+                AND cm.is_active = TRUE
+                AND cm.revoked_at IS NULL
+                AND (cm.expires_on IS NULL OR cm.expires_on >= CURRENT_DATE)
+                AND u.is_active = TRUE
+              ORDER BY cba.granted_at ASC, cba.id ASC`,
+            [auth.companyId]
+          );
+          return r.rows;
+        });
+        return res.json({ billingAdmins });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Members the owner can still delegate to (active, not owner, not already a billing admin)
+  router.get(
+    '/subscriptions/billing-admins/candidates',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority({ ownerOnly: true }),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const candidates = await db.withCompanyDb(auth.companyId, async tx => {
+          const r = await tx.query<any>(
+            `SELECT u.id AS user_id, u.username, u.display_name, u.email
+               FROM company_memberships cm
+               JOIN users u ON u.id = cm.user_id
+              WHERE cm.company_id = $1
+                AND cm.is_active = TRUE
+                AND cm.revoked_at IS NULL
+                AND (cm.expires_on IS NULL OR cm.expires_on >= CURRENT_DATE)
+                AND u.is_active = TRUE
+                AND u.id <> $2
+                AND NOT EXISTS (
+                  SELECT 1 FROM company_billing_admins cba
+                   WHERE cba.company_id = cm.company_id AND cba.user_id = cm.user_id
+                     AND cba.is_active = TRUE AND cba.revoked_at IS NULL
+                )
+              ORDER BY u.username ASC`,
+            [auth.companyId, auth.userId]
+          );
+          return r.rows;
+        });
+        return res.json({ candidates });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/billing-admins',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority({ ownerOnly: true }),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const targetUserId = Number(req.body?.userId);
+        if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+          return res.status(400).json({ error: 'Valid userId is required' });
+        }
+        const record = await db.withSystemDb(async tx => {
+          const platform = await isPlatformAdmin(tx, auth.userId);
+          return setBillingAdmin(tx, {
+            companyId: auth.companyId,
+            targetUserId,
+            active: true,
+            actor: { userId: auth.userId, username: auth.username, scope: platform ? 'platform_admin' : 'owner' },
+          });
+        });
+        return res.status(201).json({ billingAdmin: record });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.delete(
+    '/subscriptions/billing-admins/:userId',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority({ ownerOnly: true }),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const targetUserId = parsePositiveIntParam(req.params.userId, 'userId');
+        const record = await db.withSystemDb(async tx => {
+          const platform = await isPlatformAdmin(tx, auth.userId);
+          return setBillingAdmin(tx, {
+            companyId: auth.companyId,
+            targetUserId,
+            active: false,
+            actor: { userId: auth.userId, username: auth.username, scope: platform ? 'platform_admin' : 'owner' },
+          });
+        });
+        return res.json({ billingAdmin: record });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/audit',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const limit = Math.min(200, Math.max(1, Number(req.query?.limit || 50)));
+        const events = await db.withCompanyDb(auth.companyId, async tx => {
+          const r = await tx.query<any>(
+            `SELECT * FROM subscription_audit_events WHERE company_id = $1 ORDER BY id DESC LIMIT $2`,
+            [auth.companyId, limit]
+          );
+          return r.rows;
+        });
+        return res.json({ events });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // ─── Platform Super Administrator Routes (/api/platform/*) ─────────────────
+  router.use('/platform', requireAuth, csrfProtection, requirePlatformAdmin);
+
+  // A. Subscription Overview
+  router.get('/platform/subscriptions/overview', async (req: Request, res: Response) => {
+    try {
+      const expiringWithinDays = req.query?.expiringWithinDays
+        ? Number(req.query.expiringWithinDays)
+        : undefined;
+      const overview = await db.withSystemDb(tx =>
+        getPlatformSubscriptionOverview(tx, {
+          expiringWithinDays: Number.isFinite(expiringWithinDays) ? expiringWithinDays : undefined,
+        })
+      );
+      return res.json(overview);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // B. Companies & Tenant Subscription Administration
+  router.get('/platform/companies', async (req: Request, res: Response) => {
+    try {
+      const { page, limit, offset } = parsePagination(req.query, 100, 200);
+      const statusFilter = req.query?.status ? String(req.query.status).trim() : null;
+      const classificationFilter = req.query?.classification
+        ? String(req.query.classification).trim()
+        : null;
+      const planSlugFilter = req.query?.planSlug ? String(req.query.planSlug).trim().toLowerCase() : null;
+      const search = req.query?.search ? String(req.query.search).trim() : null;
+      const sortByMap: Record<string, string> = {
+        id: 'c.id',
+        name: 'c.name',
+        createdAt: 'c.created_at',
+        periodEnd: 's.current_period_end',
+        trialEnd: 's.trial_ends_at',
+        status: 's.status',
+      };
+      const sortCol = sortByMap[String(req.query?.sortBy || 'id')] || 'c.id';
+      const sortDir = String(req.query?.sortDir || 'asc').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+
+      const params: unknown[] = [];
+      const conds: string[] = [];
+      if (statusFilter) {
+        if (statusFilter === 'missing') {
+          conds.push('s.id IS NULL');
+        } else {
+          params.push(statusFilter);
+          conds.push(`s.status = $${params.length}`);
+        }
+      }
+      if (classificationFilter) {
+        if (classificationFilter !== 'test_demo' && classificationFilter !== 'production') {
+          return res.status(400).json({ error: 'Invalid classification filter.', code: 'INVALID_CLASSIFICATION' });
+        }
+        params.push(classificationFilter);
+        conds.push(`c.account_classification = $${params.length}`);
+      }
+      if (planSlugFilter) {
+        params.push(planSlugFilter);
+        conds.push(`LOWER(sp.slug) = $${params.length}`);
+      }
+      if (search) {
+        params.push(`%${search}%`);
+        conds.push(`(c.name ILIKE $${params.length} OR c.slug ILIKE $${params.length})`);
+      }
+      const whereSql = conds.length > 0 ? `WHERE ${conds.join(' AND ')}` : '';
+
+      const result = await db.withSystemDb(async tx => {
+        const countRes = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt
+             FROM companies c
+             LEFT JOIN subscriptions s ON s.company_id = c.id
+             LEFT JOIN subscription_plans sp ON sp.id = s.plan_id
+            ${whereSql}`,
+          params
+        );
+        const total = Number(countRes.rows[0]?.cnt ?? 0);
+        const dataParams = [...params, limit, offset];
+        const r = await tx.query<any>(
+          `SELECT c.id, c.slug, c.name, c.account_classification, c.classification_reason,
+                  c.is_active, c.created_at,
+                  s.id AS subscription_id, s.status AS subscription_status,
+                  s.billing_cycle, s.trial_ends_at, s.current_period_end, s.grace_ends_at,
+                  s.cancel_at_period_end, s.admin_override_active, s.last_activation_source,
+                  s.suspended_at, s.suspended_reason,
+                  sp.slug AS plan_slug, sp.display_name AS plan_display_name
+             FROM companies c
+             LEFT JOIN subscriptions s ON s.company_id = c.id
+             LEFT JOIN subscription_plans sp ON sp.id = s.plan_id
+            ${whereSql}
+            ORDER BY ${sortCol} ${sortDir}, c.id ASC
+            LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`,
+          dataParams
+        );
+        return { companies: r.rows, pagination: { page, limit, offset, total } };
+      });
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.patch('/platform/companies/:companyId/classification', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const classification = String(req.body?.classification || '').trim() as 'test_demo' | 'production';
+      const reason = String(req.body?.reason || '').trim();
+      const result = await db.withSystemDb(tx =>
+        setCompanyClassification(tx, { userId: auth.userId, username: auth.username }, companyId, classification, reason)
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/companies/:companyId/subscription', async (req: Request, res: Response) => {
+    try {
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const payload = await db.withSystemDb(async tx => {
+        const compRes = await tx.query<any>(
+          `SELECT id, slug, name, account_classification, classification_reason, is_active, created_at
+             FROM companies WHERE id = $1 LIMIT 1`,
+          [companyId]
+        );
+        if (compRes.rows.length === 0) {
+          throw new AccountingError(404, 'Company not found', 'COMPANY_NOT_FOUND');
+        }
+        const [ent, sub, usage] = await Promise.all([
+          resolveCompanyEntitlements(tx, companyId),
+          getCompanySubscription(tx, companyId),
+          loadCompanyUsage(tx, companyId),
+        ]);
+        return {
+          company: compRes.rows[0],
+          classification: ent.classification,
+          isTestDemo: ent.isTestDemo,
+          effectiveStatus: ent.status,
+          isWritable: ent.isWritable,
+          isReadOnly: ent.isReadOnly,
+          planSlug: ent.planSlug,
+          planDisplayName: ent.planDisplayName,
+          trialEndsAt: ent.trialEndsAt,
+          currentPeriodEnd: ent.currentPeriodEnd,
+          graceEndsAt: ent.graceEndsAt,
+          allowances: ent.allowances,
+          features: Array.from(ent.features).sort(),
+          activeAddons: ent.activeAddons,
+          subscription: sub,
+          adminOverride: sub
+            ? {
+                active: sub.adminOverrideActive,
+                reason: sub.adminOverrideReason,
+                expiresAt: sub.adminOverrideExpiresAt,
+                byUserId: sub.adminOverrideBy,
+                at: sub.adminOverrideAt,
+                lastActivationSource: sub.lastActivationSource,
+                extraSeats: sub.extraSeats,
+                customAllowances: sub.customAllowances,
+              }
+            : null,
+          usage,
+        };
+      });
+      return res.json(payload);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/companies/:companyId/subscription/history', async (req: Request, res: Response) => {
+    try {
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const { page, limit, offset } = parsePagination(req.query, 50, 200);
+      const eventType = req.query?.eventType ? String(req.query.eventType).trim() : null;
+      const params: unknown[] = [companyId];
+      const conds = ['company_id = $1'];
+      if (eventType) {
+        params.push(eventType);
+        conds.push(`event_type = $${params.length}`);
+      }
+      const whereSql = `WHERE ${conds.join(' AND ')}`;
+      const data = await db.withSystemDb(async tx => {
+        const exists = await tx.query(`SELECT 1 FROM companies WHERE id = $1 LIMIT 1`, [companyId]);
+        if (exists.rows.length === 0) throw new AccountingError(404, 'Company not found', 'COMPANY_NOT_FOUND');
+        const countRes = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt FROM subscription_audit_events ${whereSql}`,
+          params
+        );
+        const rows = await tx.query<any>(
+          `SELECT * FROM subscription_audit_events ${whereSql}
+            ORDER BY id DESC
+            LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset]
+        );
+        return { events: rows.rows, pagination: { page, limit, offset, total: Number(countRes.rows[0]?.cnt ?? 0) } };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/companies/:companyId/invoices', async (req: Request, res: Response) => {
+    try {
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const { page, limit, offset } = parsePagination(req.query, 50, 200);
+      const statusFilter = req.query?.status ? String(req.query.status).trim() : null;
+      const params: unknown[] = [companyId];
+      const conds = ['i.company_id = $1'];
+      if (statusFilter) {
+        params.push(statusFilter);
+        conds.push(`i.status = $${params.length}`);
+      }
+      const whereSql = `WHERE ${conds.join(' AND ')}`;
+      const data = await db.withSystemDb(async tx => {
+        const exists = await tx.query(`SELECT 1 FROM companies WHERE id = $1 LIMIT 1`, [companyId]);
+        if (exists.rows.length === 0) throw new AccountingError(404, 'Company not found', 'COMPANY_NOT_FOUND');
+        const countRes = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt FROM subscription_invoices i ${whereSql}`,
+          params
+        );
+        const r = await tx.query<any>(
+          `SELECT i.id, i.company_id, i.subscription_id, i.invoice_number, i.invoice_type,
+                  i.plan_id, i.billing_cycle, i.currency, i.subtotal, i.proration_credit,
+                  i.total_amount, i.status, i.period_start, i.period_end, i.due_at, i.paid_at,
+                  i.notes, i.created_by, i.created_at, i.updated_at,
+                  sp.slug AS plan_slug, sp.display_name AS plan_display_name
+             FROM subscription_invoices i
+             LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+            ${whereSql}
+            ORDER BY i.created_at DESC, i.id DESC
+            LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset]
+        );
+        return { invoices: r.rows, pagination: { page, limit, offset, total: Number(countRes.rows[0]?.cnt ?? 0) } };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/companies/:companyId/payments', async (req: Request, res: Response) => {
+    try {
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const { page, limit, offset } = parsePagination(req.query, 50, 200);
+      const statusFilter = req.query?.status ? String(req.query.status).trim() : null;
+      const params: unknown[] = [companyId];
+      const conds = ['p.company_id = $1'];
+      if (statusFilter) {
+        params.push(statusFilter);
+        conds.push(`p.status = $${params.length}`);
+      }
+      const whereSql = `WHERE ${conds.join(' AND ')}`;
+      const data = await db.withSystemDb(async tx => {
+        const exists = await tx.query(`SELECT 1 FROM companies WHERE id = $1 LIMIT 1`, [companyId]);
+        if (exists.rows.length === 0) throw new AccountingError(404, 'Company not found', 'COMPANY_NOT_FOUND');
+        const countRes = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt FROM subscription_payment_submissions p ${whereSql}`,
+          params
+        );
+        const r = await tx.query<any>(
+          `SELECT p.id, p.company_id, p.subscription_id, p.invoice_id, p.payment_method,
+                  p.payment_reference, p.normalized_reference, p.amount_paid, p.currency, p.paid_on,
+                  p.evidence_stored_file_id, p.status, p.submitted_by, p.submitted_at,
+                  p.verified_by, p.verified_at, p.rejection_reason, p.notes,
+                  i.invoice_number, i.invoice_type, i.total_amount AS invoice_total,
+                  sp.slug AS plan_slug
+             FROM subscription_payment_submissions p
+             JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
+             LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+            ${whereSql}
+            ORDER BY p.submitted_at DESC, p.id DESC
+            LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset]
+        );
+        return { payments: r.rows, pagination: { page, limit, offset, total: Number(countRes.rows[0]?.cnt ?? 0) } };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/companies/:companyId/subscription/activate', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const planSlug = String(req.body?.planSlug || '').trim();
+      if (!planSlug) return res.status(400).json({ error: 'planSlug is required', code: 'PLAN_REQUIRED' });
+      const billingCycle = parseBillingCycleInput(req.body?.billingCycle, true)!;
+      const allowQuoteOnly = req.body?.allowQuoteOnly === true;
+      const reason = String(req.body?.reason || '');
+      const idempotencyKey = readIdempotencyKey(req);
+
+      const result = await db.withSystemDb(tx =>
+        withPlatformAdminIdempotency(
+          tx,
+          {
+            operation: 'subscription_activate',
+            companyId,
+            idempotencyKey,
+            requestPayload: { companyId, planSlug, billingCycle, allowQuoteOnly, reason: reason.trim() },
+            actorUserId: auth.userId,
+          },
+          async () => ({
+            subscription: await platformActivateSubscription(tx, {
+              companyId,
+              planSlug,
+              billingCycle,
+              allowQuoteOnly,
+              reason,
+              actor: { userId: auth.userId, username: auth.username },
+            }),
+          })
+        )
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/companies/:companyId/subscription/renew', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const planSlug = req.body?.planSlug ? String(req.body.planSlug).trim() : undefined;
+      const billingCycle = parseBillingCycleInput(req.body?.billingCycle, false);
+      const allowQuoteOnly = req.body?.allowQuoteOnly === true;
+      const reason = String(req.body?.reason || '');
+      const idempotencyKey = readIdempotencyKey(req);
+
+      const result = await db.withSystemDb(tx =>
+        withPlatformAdminIdempotency(
+          tx,
+          {
+            operation: 'subscription_renew',
+            companyId,
+            idempotencyKey,
+            requestPayload: { companyId, planSlug: planSlug ?? null, billingCycle: billingCycle ?? null, allowQuoteOnly, reason: reason.trim() },
+            actorUserId: auth.userId,
+          },
+          async () => ({
+            subscription: await platformRenewSubscription(tx, {
+              companyId,
+              planSlug,
+              billingCycle,
+              allowQuoteOnly,
+              reason,
+              actor: { userId: auth.userId, username: auth.username },
+            }),
+          })
+        )
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/companies/:companyId/subscription/suspend', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const reason = String(req.body?.reason || '');
+      const idempotencyKey = readIdempotencyKey(req);
+
+      const result = await db.withSystemDb(tx =>
+        withPlatformAdminIdempotency(
+          tx,
+          {
+            operation: 'subscription_suspend',
+            companyId,
+            idempotencyKey,
+            requestPayload: { companyId, reason: reason.trim() },
+            actorUserId: auth.userId,
+          },
+          async () => ({
+            subscription: await platformSuspendSubscription(tx, {
+              companyId,
+              reason,
+              actor: { userId: auth.userId, username: auth.username },
+            }),
+          })
+        )
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/companies/:companyId/subscription/reactivate', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const planSlug = req.body?.planSlug ? String(req.body.planSlug).trim() : undefined;
+      const billingCycle = parseBillingCycleInput(req.body?.billingCycle, false);
+      const allowQuoteOnly = req.body?.allowQuoteOnly === true;
+      const reason = String(req.body?.reason || '');
+      const idempotencyKey = readIdempotencyKey(req);
+
+      const result = await db.withSystemDb(tx =>
+        withPlatformAdminIdempotency(
+          tx,
+          {
+            operation: 'subscription_reactivate',
+            companyId,
+            idempotencyKey,
+            requestPayload: { companyId, planSlug: planSlug ?? null, billingCycle: billingCycle ?? null, allowQuoteOnly, reason: reason.trim() },
+            actorUserId: auth.userId,
+          },
+          async () => ({
+            subscription: await platformReactivateSubscription(tx, {
+              companyId,
+              planSlug,
+              billingCycle,
+              allowQuoteOnly,
+              reason,
+              actor: { userId: auth.userId, username: auth.username },
+            }),
+          })
+        )
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/companies/:companyId/subscription/cancel', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const immediate = req.body?.immediate === true;
+      const reason = String(req.body?.reason || '');
+      const idempotencyKey = readIdempotencyKey(req);
+
+      const result = await db.withSystemDb(tx =>
+        withPlatformAdminIdempotency(
+          tx,
+          {
+            operation: 'subscription_cancel',
+            companyId,
+            idempotencyKey,
+            requestPayload: { companyId, immediate, reason: reason.trim() },
+            actorUserId: auth.userId,
+          },
+          async () => ({
+            subscription: await platformCancelSubscription(tx, {
+              companyId,
+              immediate,
+              reason,
+              actor: { userId: auth.userId, username: auth.username },
+            }),
+          })
+        )
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/companies/:companyId/subscription/assign-plan', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const planSlug = String(req.body?.planSlug || '').trim();
+      if (!planSlug) return res.status(400).json({ error: 'planSlug is required', code: 'PLAN_REQUIRED' });
+      const billingCycle = parseBillingCycleInput(req.body?.billingCycle, false);
+      const allowQuoteOnly = req.body?.allowQuoteOnly === true;
+      const reason = String(req.body?.reason || '');
+      const idempotencyKey = readIdempotencyKey(req);
+
+      const result = await db.withSystemDb(tx =>
+        withPlatformAdminIdempotency(
+          tx,
+          {
+            operation: 'subscription_assign_plan',
+            companyId,
+            idempotencyKey,
+            requestPayload: { companyId, planSlug, billingCycle: billingCycle ?? null, allowQuoteOnly, reason: reason.trim() },
+            actorUserId: auth.userId,
+          },
+          async () => ({
+            subscription: await platformAssignSubscriptionPlan(tx, {
+              companyId,
+              planSlug,
+              billingCycle,
+              allowQuoteOnly,
+              reason,
+              actor: { userId: auth.userId, username: auth.username },
+            }),
+          })
+        )
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/companies/:companyId/subscription/override', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const clearOverride = req.body?.clearOverride === true;
+      const extraSeats = req.body?.extraSeats !== undefined ? Number(req.body.extraSeats) : undefined;
+      const customAllowances = req.body?.customAllowances;
+      const overrideExpiresAt = req.body?.overrideExpiresAt;
+      const extendTrialDays =
+        req.body?.extendTrialDays !== undefined ? Number(req.body.extendTrialDays) : undefined;
+      const reason = String(req.body?.reason || '');
+      const idempotencyKey = readIdempotencyKey(req);
+
+      const result = await db.withSystemDb(tx =>
+        withPlatformAdminIdempotency(
+          tx,
+          {
+            operation: 'subscription_override',
+            companyId,
+            idempotencyKey,
+            requestPayload: {
+              companyId,
+              clearOverride,
+              extraSeats: extraSeats ?? null,
+              customAllowances: customAllowances ?? null,
+              overrideExpiresAt: overrideExpiresAt ?? null,
+              extendTrialDays: extendTrialDays ?? null,
+              reason: reason.trim(),
+            },
+            actorUserId: auth.userId,
+          },
+          async () => ({
+            subscription: await platformApplySubscriptionOverride(tx, {
+              companyId,
+              clearOverride,
+              extraSeats,
+              customAllowances,
+              overrideExpiresAt,
+              extendTrialDays,
+              reason,
+              actor: { userId: auth.userId, username: auth.username },
+            }),
+          })
+        )
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // C. Manual Payment Verification (order: /history BEFORE /:submissionId)
+  router.get('/platform/payments', async (req: Request, res: Response) => {
+    try {
+      const { page, limit, offset } = parsePagination(req.query, 50, 200);
+      const statusFilter = req.query?.status ? String(req.query.status).trim() : null;
+      const companyIdFilter = req.query?.companyId ? parsePositiveIntParam(String(req.query.companyId), 'companyId') : null;
+      const methodFilter = req.query?.paymentMethod ? String(req.query.paymentMethod).trim().toLowerCase() : null;
+      const searchFilter = req.query?.search ? String(req.query.search).trim() : null;
+      const amountMismatchOnly = String(req.query?.amountMismatch || '').toLowerCase() === 'true';
+      const sortDir = String(req.query?.sortDir || 'desc').toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+
+      const params: unknown[] = [];
+      const conds: string[] = [];
+      if (statusFilter) {
+        params.push(statusFilter);
+        conds.push(`p.status = $${params.length}`);
+      }
+      if (companyIdFilter) {
+        params.push(companyIdFilter);
+        conds.push(`p.company_id = $${params.length}`);
+      }
+      if (methodFilter) {
+        params.push(methodFilter);
+        conds.push(`LOWER(p.payment_method) = $${params.length}`);
+      }
+      if (amountMismatchOnly) {
+        conds.push(`p.amount_paid <> i.total_amount`);
+      }
+      if (searchFilter) {
+        params.push(`%${searchFilter}%`);
+        conds.push(
+          `(c.name ILIKE $${params.length} OR i.invoice_number ILIKE $${params.length} OR COALESCE(p.normalized_reference, p.payment_reference, '') ILIKE $${params.length})`
+        );
+      }
+      const whereSql = conds.length > 0 ? `WHERE ${conds.join(' AND ')}` : '';
+
+      const result = await db.withSystemDb(async tx => {
+        const countRes = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt
+             FROM subscription_payment_submissions p
+             JOIN companies c ON c.id = p.company_id
+             JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
+            ${whereSql}`,
+          params
+        );
+        const r = await tx.query<any>(
+          `SELECT p.id, p.company_id, p.subscription_id, p.invoice_id, p.payment_method,
+                  p.payment_reference, p.normalized_reference, p.amount_paid, p.currency, p.paid_on,
+                  p.evidence_stored_file_id, p.status, p.submitted_by, p.submitted_at,
+                  p.verified_by, p.verified_at, p.rejection_reason, p.notes,
+                  c.name AS company_name, i.invoice_number, i.invoice_type,
+                  i.total_amount AS invoice_total, sp.slug AS plan_slug
+             FROM subscription_payment_submissions p
+             JOIN companies c ON c.id = p.company_id
+             JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
+             LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+            ${whereSql}
+            ORDER BY p.submitted_at ${sortDir}, p.id ${sortDir}
+            LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset]
+        );
+        return { payments: r.rows, pagination: { page, limit, offset, total: Number(countRes.rows[0]?.cnt ?? 0) } };
+      });
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/payments/history', async (req: Request, res: Response) => {
+    try {
+      const { page, limit, offset } = parsePagination(req.query, 50, 200);
+      const decisionFilter = req.query?.status ? String(req.query.status).trim() : null;
+      const companyIdFilter = req.query?.companyId ? parsePositiveIntParam(String(req.query.companyId), 'companyId') : null;
+      const methodFilter = req.query?.paymentMethod ? String(req.query.paymentMethod).trim().toLowerCase() : null;
+      const searchFilter = req.query?.search ? String(req.query.search).trim() : null;
+      const params: unknown[] = [];
+      const conds = [`p.status IN ('approved', 'rejected')`];
+      if (decisionFilter) {
+        if (decisionFilter !== 'approved' && decisionFilter !== 'rejected') {
+          return res.status(400).json({ error: "status must be 'approved' or 'rejected'." });
+        }
+        params.push(decisionFilter);
+        conds.push(`p.status = $${params.length}`);
+      }
+      if (companyIdFilter) {
+        params.push(companyIdFilter);
+        conds.push(`p.company_id = $${params.length}`);
+      }
+      if (methodFilter) {
+        params.push(methodFilter);
+        conds.push(`LOWER(p.payment_method) = $${params.length}`);
+      }
+      if (searchFilter) {
+        params.push(`%${searchFilter}%`);
+        conds.push(
+          `(c.name ILIKE $${params.length} OR i.invoice_number ILIKE $${params.length} OR COALESCE(p.normalized_reference, p.payment_reference, '') ILIKE $${params.length} OR COALESCE(p.rejection_reason, '') ILIKE $${params.length})`
+        );
+      }
+      const whereSql = `WHERE ${conds.join(' AND ')}`;
+
+      const data = await db.withSystemDb(async tx => {
+        const countRes = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt
+             FROM subscription_payment_submissions p
+             JOIN companies c ON c.id = p.company_id
+             JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
+            ${whereSql}`,
+          params
+        );
+        const r = await tx.query<any>(
+          `SELECT p.id, p.company_id, c.name AS company_name, p.invoice_id, i.invoice_number,
+                  i.invoice_type, i.total_amount AS invoice_total, sp.slug AS plan_slug,
+                  p.payment_method, p.normalized_reference, p.amount_paid, p.currency,
+                  p.status, p.submitted_at, p.verified_by, u.username AS verified_by_username,
+                  p.verified_at, p.rejection_reason
+             FROM subscription_payment_submissions p
+             JOIN companies c ON c.id = p.company_id
+             JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
+             LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+             LEFT JOIN users u ON u.id = p.verified_by
+            ${whereSql}
+            ORDER BY p.verified_at DESC NULLS LAST, p.id DESC
+            LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset]
+        );
+        return { history: r.rows, pagination: { page, limit, offset, total: Number(countRes.rows[0]?.cnt ?? 0) } };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/invoices', async (req: Request, res: Response) => {
+    try {
+      const { page, limit, offset } = parsePagination(req.query, 50, 200);
+      const statusFilter = req.query?.status ? String(req.query.status).trim().toLowerCase() : null;
+      const invoiceTypeFilter = req.query?.invoiceType ? String(req.query.invoiceType).trim().toLowerCase() : null;
+      const companyIdFilter = req.query?.companyId ? parsePositiveIntParam(String(req.query.companyId), 'companyId') : null;
+      const eligibilityFilter = req.query?.eligibility ? String(req.query.eligibility).trim().toLowerCase() : 'all';
+      const searchFilter = req.query?.search ? String(req.query.search).trim() : null;
+
+      const params: unknown[] = [];
+      const conds: string[] = [];
+      if (statusFilter === 'actionable') {
+        conds.push(`i.status IN ('open', 'pending_verification', 'rejected')`);
+      } else if (statusFilter) {
+        params.push(statusFilter);
+        conds.push(`i.status = $${params.length}`);
+      }
+      if (invoiceTypeFilter) {
+        params.push(invoiceTypeFilter);
+        conds.push(`i.invoice_type = $${params.length}`);
+      }
+      if (companyIdFilter) {
+        params.push(companyIdFilter);
+        conds.push(`i.company_id = $${params.length}`);
+      }
+      if (searchFilter) {
+        params.push(`%${searchFilter}%`);
+        conds.push(`(c.name ILIKE $${params.length} OR i.invoice_number ILIKE $${params.length})`);
+      }
+      const whereSql = conds.length > 0 ? `WHERE ${conds.join(' AND ')}` : '';
+
+      const data = await db.withSystemDb(async tx => {
+        const [allPlans, r] = await Promise.all([
+          listPlans(tx, { activeOnly: false }),
+          tx.query<any>(
+            `SELECT i.id, i.company_id, c.name AS company_name, i.subscription_id,
+                    i.invoice_number, i.invoice_type, i.plan_id, i.billing_cycle,
+                    i.currency, i.subtotal, i.proration_credit, i.total_amount,
+                    i.status, i.period_start, i.period_end, i.due_at, i.paid_at,
+                    i.notes, i.metadata, i.created_by, i.created_at, i.updated_at,
+                    i.line_description_snapshot, (i.snapshot_version IS NOT NULL) AS has_snapshot,
+                    sp.slug AS plan_slug, sp.display_name AS plan_display_name,
+                    s.status AS sub_status, s.plan_id AS sub_plan_id, s.billing_cycle AS sub_billing_cycle,
+                    s.trial_ends_at AS sub_trial_ends_at, s.current_period_start AS sub_period_start,
+                    s.current_period_end AS sub_period_end, s.grace_ends_at AS sub_grace_ends_at,
+                    s.cancel_at_period_end AS sub_cancel_at_period_end,
+                    (SELECT COUNT(*)::int FROM subscription_payment_submissions ps
+                      WHERE ps.invoice_id = i.id AND ps.status = 'pending_verification') AS pending_payment_count
+               FROM subscription_invoices i
+               JOIN companies c ON c.id = i.company_id
+               LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+               LEFT JOIN subscriptions s ON s.company_id = i.company_id
+              ${whereSql}
+              ORDER BY i.created_at DESC, i.id DESC`,
+            params
+          ),
+        ]);
+        const planById = new Map(allPlans.map(p => [p.id, p]));
+        const now = new Date();
+        let ineligibleOpenCount = 0;
+        const enriched = r.rows.map((raw: any) => {
+          const {
+            metadata,
+            sub_status,
+            sub_plan_id,
+            sub_billing_cycle,
+            sub_trial_ends_at,
+            sub_period_start,
+            sub_period_end,
+            sub_grace_ends_at,
+            sub_cancel_at_period_end,
+            ...inv
+          } = raw;
+          const isActionable = ['open', 'pending_verification', 'rejected'].includes(inv.status);
+          const eligibility = evaluatePlatformInvoiceEligibility({
+            invoice: { ...inv, metadata },
+            sub: sub_status
+              ? {
+                  status: sub_status as SubscriptionStatus,
+                  plan_id: Number(sub_plan_id),
+                  billing_cycle: (sub_billing_cycle || 'monthly') as BillingCycle,
+                  trial_ends_at: sub_trial_ends_at,
+                  current_period_start: sub_period_start,
+                  current_period_end: sub_period_end,
+                  grace_ends_at: sub_grace_ends_at,
+                  cancel_at_period_end: Boolean(sub_cancel_at_period_end),
+                }
+              : null,
+            planById,
+            now,
+          });
+          if (isActionable && !eligibility.allowed) ineligibleOpenCount += 1;
+          return {
+            ...inv,
+            subscription_status: sub_status || null,
+            subscription_billing_cycle: sub_billing_cycle || null,
+            pending_payment_count: Number(inv.pending_payment_count ?? 0),
+            eligibility,
+          };
+        });
+        const filtered = enriched.filter((row: any) => {
+          if (eligibilityFilter === 'ineligible') {
+            return ['open', 'pending_verification', 'rejected'].includes(row.status) && !row.eligibility.allowed;
+          }
+          if (eligibilityFilter === 'eligible') {
+            return ['open', 'pending_verification', 'rejected'].includes(row.status) && row.eligibility.allowed;
+          }
+          return true;
+        });
+        return {
+          invoices: filtered.slice(offset, offset + limit),
+          pagination: { page, limit, offset, total: filtered.length },
+          ineligibleOpenCount,
+        };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/invoices/:invoiceId/pdf', async (req: Request, res: Response) => {
+    try {
+      const invoiceId = parsePositiveIntParam(req.params.invoiceId, 'invoiceId');
+      const row = await db.withSystemDb(async tx => {
+        const r = await tx.query<SubscriptionInvoicePdfRow>(
+          `SELECT i.id, i.company_id, i.subscription_id, i.invoice_number, i.invoice_type,
+                  i.plan_id, i.billing_cycle, i.currency, i.subtotal, i.proration_credit,
+                  i.total_amount, i.status, i.period_start, i.period_end, i.due_at,
+                  i.paid_at, i.notes, i.metadata, i.created_at,
+                  i.seller_snapshot, i.customer_snapshot, i.payment_instructions_snapshot,
+                  i.line_description_snapshot, i.snapshot_version, i.snapshotted_at,
+                  sp.slug AS plan_slug, sp.display_name AS plan_display_name,
+                  c.name AS company_name, c.legal_name AS company_legal_name,
+                  c.address AS company_address, c.postal_address AS company_postal_address,
+                  c.city_state_zip AS company_city_state_zip, c.phone AS company_phone,
+                  c.email AS company_email, c.tax_id_ein AS company_tax_id
+             FROM subscription_invoices i
+             JOIN companies c ON c.id = i.company_id
+             LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+            WHERE i.id = $1
+            LIMIT 1`,
+          [invoiceId]
+        );
+        if (r.rows.length === 0) {
+          throw new AccountingError(404, 'Subscription invoice not found', 'INVOICE_NOT_FOUND');
+        }
+        return r.rows[0];
+      });
+      const { buffer, fileName } = await renderSubscriptionInvoicePdfBuffer(row);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.send(buffer);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/invoices/:invoiceId/void', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const invoiceId = parsePositiveIntParam(req.params.invoiceId, 'invoiceId');
+      const reason = String(req.body?.reason || '').trim();
+      const idempotencyKey = readIdempotencyKey(req);
+      const result = await db.withSystemDb(async tx => {
+        const invMeta = await tx.query<{ company_id: number }>(
+          `SELECT company_id FROM subscription_invoices WHERE id = $1 LIMIT 1`,
+          [invoiceId]
+        );
+        const companyId = invMeta.rows.length > 0 ? Number(invMeta.rows[0].company_id) : null;
+        return withPlatformAdminIdempotency(
+          tx,
+          {
+            operation: 'invoice_void',
+            companyId,
+            idempotencyKey,
+            requestPayload: { invoiceId, reason },
+            actorUserId: auth.userId,
+          },
+          async () => {
+            const voided = await voidPlatformInvoice(tx, {
+              invoiceId,
+              reason,
+              actor: { userId: auth.userId, username: auth.username },
+            });
+            return { invoice: voided.invoice, alreadyVoid: voided.idempotentReplay };
+          }
+        );
+      });
+      return res.json({
+        invoice: result.invoice,
+        idempotentReplay: Boolean(result.idempotentReplay || result.alreadyVoid),
+      });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/payments/:submissionId', async (req: Request, res: Response) => {
+    try {
+      const submissionId = parsePositiveIntParam(req.params.submissionId, 'submissionId');
+      const data = await db.withSystemDb(async tx => {
+        const r = await tx.query<any>(
+          `SELECT p.id, p.company_id, c.name AS company_name, p.subscription_id, p.invoice_id,
+                  p.payment_method, p.payment_reference, p.normalized_reference,
+                  p.amount_paid, p.currency, p.paid_on, p.evidence_stored_file_id,
+                  p.status, p.submitted_by, p.submitted_at, p.verified_by,
+                  u.username AS verified_by_username, p.verified_at, p.rejection_reason, p.notes,
+                  i.invoice_number, i.invoice_type, i.billing_cycle, i.subtotal, i.proration_credit,
+                  i.total_amount AS invoice_total, i.status AS invoice_status,
+                  sp.slug AS plan_slug, sp.display_name AS plan_display_name,
+                  s.status AS subscription_status
+             FROM subscription_payment_submissions p
+             JOIN companies c ON c.id = p.company_id
+             JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
+             JOIN subscriptions s ON s.company_id = p.company_id AND s.id = p.subscription_id
+             LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+             LEFT JOIN users u ON u.id = p.verified_by
+            WHERE p.id = $1
+            LIMIT 1`,
+          [submissionId]
+        );
+        if (r.rows.length === 0) {
+          throw new AccountingError(404, 'Payment submission not found', 'PAYMENT_SUBMISSION_NOT_FOUND');
+        }
+        const auditRes = await tx.query<any>(
+          `SELECT id, actor_user_id, actor_username, actor_scope, event_type,
+                  previous_state, new_state, reason, created_at
+             FROM subscription_audit_events
+            WHERE entity_type = 'subscription_payment_submissions' AND entity_id = $1
+            ORDER BY id DESC`,
+          [submissionId]
+        );
+        return { payment: r.rows[0], auditEvents: auditRes.rows };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/payments/:submissionId/evidence', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const submissionId = parsePositiveIntParam(req.params.submissionId, 'submissionId');
+      const evidence = await db.withSystemDb(async tx => {
+        const r = await tx.query<any>(
+          `SELECT p.id AS submission_id, p.company_id, p.evidence_stored_file_id,
+                  f.original_name, f.content_type, f.size_bytes, f.sha256_hex, f.storage_key, f.storage_kind, f.created_at
+             FROM subscription_payment_submissions p
+             LEFT JOIN stored_files f ON f.company_id = p.company_id AND f.id = p.evidence_stored_file_id
+            WHERE p.id = $1
+            LIMIT 1`,
+          [submissionId]
+        );
+        if (r.rows.length === 0) {
+          throw new AccountingError(404, 'Payment submission not found', 'SUBMISSION_NOT_FOUND');
+        }
+        const row = r.rows[0];
+        if (!row.evidence_stored_file_id || !row.storage_key) {
+          throw new AccountingError(404, 'No payment evidence file attached to this submission', 'EVIDENCE_NOT_FOUND');
+        }
+        return {
+          submissionId: Number(row.submission_id),
+          companyId: Number(row.company_id),
+          fileId: Number(row.evidence_stored_file_id),
+          originalName: String(row.original_name || 'evidence'),
+          contentType: String(row.content_type || 'application/octet-stream'),
+          sizeBytes: Number(row.size_bytes),
+          sha256Hex: String(row.sha256_hex || ''),
+          storageKey: String(row.storage_key),
+          storageKind: row.storage_kind,
+          createdAt: row.created_at,
+        };
+      });
+      const bytes = await loadCompanyFileBuffer({ config: db.config, companyId: evidence.companyId, storageKey: evidence.storageKey, storageKind: evidence.storageKind });
+      if (!bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== evidence.sha256Hex) {
+        return res.status(409).json({ error: 'Payment evidence integrity check failed.', code: 'EVIDENCE_INTEGRITY_FAILURE' });
+      }
+      await db.withSystemDb(tx =>
+        writeSubscriptionAuditEvent(tx, {
+          companyId: evidence.companyId,
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          actorScope: 'platform_admin',
+          eventType: 'PAYMENT_EVIDENCE_VIEWED',
+          entityType: 'stored_files',
+          entityId: evidence.fileId,
+          newState: { submissionId, originalName: evidence.originalName },
+        })
+      );
+      const safeFileName = evidence.originalName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180) || 'evidence';
+      res.setHeader('Content-Type', evidence.contentType);
+      res.setHeader('Content-Length', String(bytes.length));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFileName}"`);
+      return res.send(bytes);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/payments/:submissionId/verify', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const submissionId = parsePositiveIntParam(req.params.submissionId, 'submissionId');
+      const decision = String(req.body?.decision || '').trim();
+      if (decision !== 'approve' && decision !== 'reject') {
+        return res.status(400).json({ error: "decision must be 'approve' or 'reject'" });
+      }
+      const rejectionReason = req.body?.rejectionReason ?? req.body?.reason ?? null;
+      const result = await db.withSystemDb(tx =>
+        verifyManualPayment(tx, {
+          submissionId,
+          decision,
+          rejectionReason: rejectionReason ? String(rejectionReason) : null,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // D. Plan Administration & Canonical Entitlement Catalogue
+  router.get('/platform/entitlements', async (_req: Request, res: Response) => {
+    try {
+      const entitlements = await db.withSystemDb(async tx => {
+        const r = await tx.query<any>(
+          `SELECT key, display_name, category, tier_group, is_universal, dependencies, description
+             FROM subscription_entitlements
+            ORDER BY tier_group ASC, category ASC, key ASC`
+        );
+        return r.rows;
+      });
+      return res.json({ entitlements });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/plans', async (req: Request, res: Response) => {
+    try {
+      const activeFilter =
+        req.query?.isActive === 'true' ? true : req.query?.isActive === 'false' ? false : null;
+      const publicFilter =
+        req.query?.isPublic === 'true' ? true : req.query?.isPublic === 'false' ? false : null;
+      const plans = await db.withSystemDb(async tx => {
+        const all = await listPlans(tx, { activeOnly: false });
+        const countsRes = await tx.query<{ plan_id: number; cnt: string }>(
+          `SELECT plan_id, COUNT(*)::text AS cnt
+             FROM subscriptions
+            WHERE status IN ('trial', 'active', 'grace', 'pending_payment')
+            GROUP BY plan_id`
+        );
+        const countMap = new Map(countsRes.rows.map(r => [Number(r.plan_id), Number(r.cnt)]));
+        return all
+          .filter(p => (activeFilter === null ? true : p.isActive === activeFilter))
+          .filter(p => (publicFilter === null ? true : p.isPublic === publicFilter))
+          .map(p => ({ ...p, activeSubscriberCount: countMap.get(p.id) ?? 0 }));
+      });
+      return res.json({ plans, versioningMode: 'live_reference' });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/plans/:planId', async (req: Request, res: Response) => {
+    try {
+      const planId = parsePositiveIntParam(req.params.planId, 'planId');
+      const data = await db.withSystemDb(async tx => {
+        const plan = await getPlanById(tx, planId);
+        if (!plan) throw new AccountingError(404, 'Plan not found', 'PLAN_NOT_FOUND');
+        const [activeSubscriberCount, auditRes] = await Promise.all([
+          countActiveSubscribersForPlan(tx, planId),
+          tx.query<any>(
+            `SELECT id, actor_user_id, actor_username, event_type, previous_state, new_state, reason, created_at
+               FROM subscription_audit_events
+              WHERE entity_type = 'subscription_plans' AND entity_id = $1
+              ORDER BY id DESC
+              LIMIT 50`,
+            [planId]
+          ),
+        ]);
+        return {
+          plan,
+          activeSubscriberCount,
+          versioningMode: 'live_reference',
+          auditEvents: auditRes.rows,
+        };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/plans', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const created = await db.withSystemDb(tx =>
+        createSubscriptionPlan(tx, {
+          slug: req.body?.slug,
+          name: req.body?.name,
+          displayName: req.body?.displayName,
+          description: req.body?.description ?? null,
+          currency: req.body?.currency,
+          monthlyPrice: req.body?.monthlyPrice,
+          annualPrice: req.body?.annualPrice,
+          annualPriceOverride: req.body?.annualPriceOverride === true,
+          overrideReason: req.body?.overrideReason,
+          isQuoteOnly: req.body?.isQuoteOnly === true,
+          isPublic: req.body?.isPublic,
+          isActive: req.body?.isActive,
+          sortOrder: req.body?.sortOrder !== undefined ? Number(req.body.sortOrder) : 0,
+          allowances: req.body?.allowances,
+          features: req.body?.features,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.status(201).json({ plan: created });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.patch('/platform/plans/:planId', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const planId = parsePositiveIntParam(req.params.planId, 'planId');
+      const result = await db.withSystemDb(tx =>
+        updateSubscriptionPlan(tx, {
+          planId,
+          displayName: req.body?.displayName,
+          description: req.body?.description,
+          currency: req.body?.currency,
+          monthlyPrice: req.body?.monthlyPrice,
+          annualPrice: req.body?.annualPrice,
+          annualPriceOverride: req.body?.annualPriceOverride === true,
+          overrideReason: req.body?.overrideReason,
+          isQuoteOnly: req.body?.isQuoteOnly,
+          isPublic: req.body?.isPublic,
+          sortOrder: req.body?.sortOrder !== undefined ? Number(req.body.sortOrder) : undefined,
+          allowances: req.body?.allowances,
+          features: req.body?.features,
+          applyToExistingSubscribers: req.body?.applyToExistingSubscribers === true,
+          reason: req.body?.reason,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/plans/:planId/activate', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const planId = parsePositiveIntParam(req.params.planId, 'planId');
+      const reason = String(req.body?.reason || '');
+      const result = await db.withSystemDb(tx =>
+        setSubscriptionPlanActive(tx, {
+          planId,
+          isActive: true,
+          reason,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/plans/:planId/deactivate', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const planId = parsePositiveIntParam(req.params.planId, 'planId');
+      const reason = String(req.body?.reason || '');
+      const result = await db.withSystemDb(tx =>
+        setSubscriptionPlanActive(tx, {
+          planId,
+          isActive: false,
+          reason,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // E. Platform Seller Profile (invoicing identity & payment instructions)
+  router.get('/platform/seller-profile', async (_req: Request, res: Response) => {
+    try {
+      const summary = await db.withSystemDb(tx => getPlatformSellerProfileSummary(tx));
+      return res.json(summary);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.put('/platform/seller-profile', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const body = validateSellerProfileRequestBody(req.body);
+      const result = await db.withSystemDb(async tx => {
+        const updated = await upsertPlatformSellerProfile(
+          tx,
+          {
+            legalName: body.legalName,
+            address: body.address,
+            phone: body.phone,
+            email: body.email,
+            website: body.website,
+            tpin: body.tpin,
+            paymentInstructions: body.paymentInstructions,
+          },
+          { userId: auth.userId, username: auth.username }
+        );
+        await writeSubscriptionAuditEvent(tx, {
+          companyId: null,
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          actorScope: 'platform_admin',
+          eventType: 'SELLER_PROFILE_UPDATED',
+          entityType: 'platform_seller_profiles',
+          entityId: 1,
+          previousState: updated.previous,
+          newState: {
+            ...updated.profile,
+            isComplete: updated.completeness.isComplete,
+            missingFields: updated.completeness.missingFields,
+          },
+        });
+        const summary = await getPlatformSellerProfileSummary(tx);
+        return summary;
+      });
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // F. Platform Super Administrators & Audit Log
+  router.get('/platform/admins', async (_req: Request, res: Response) => {
+    try {
+      const admins = await db.withSystemDb(async tx => {
+        const r = await tx.query<any>(
+          `SELECT pa.*, u.username, u.display_name, u.is_active AS user_is_active
+             FROM platform_admins pa
+             JOIN users u ON u.id = pa.user_id
+            ORDER BY pa.granted_at ASC`
+        );
+        return r.rows;
+      });
+      return res.json({ admins });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/admins', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const targetUserId = Number(req.body?.userId);
+      if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+        return res.status(400).json({ error: 'Valid userId is required' });
+      }
+      const admin = await db.withSystemDb(tx =>
+        grantPlatformAdmin(tx, { userId: auth.userId, username: auth.username }, targetUserId, req.body?.notes)
+      );
+      return res.status(201).json({ admin });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.delete('/platform/admins/:userId', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const targetUserId = parsePositiveIntParam(req.params.userId, 'userId');
+      const reason = String(req.body?.reason || req.query?.reason || '').trim();
+      const admin = await db.withSystemDb(tx =>
+        revokePlatformAdmin(tx, { userId: auth.userId, username: auth.username }, targetUserId, reason)
+      );
+      return res.json({ admin });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/audit', async (req: Request, res: Response) => {
+    try {
+      const { page, limit, offset } = parsePagination(req.query, 100, 200);
+      const companyIdFilter = req.query?.companyId ? parsePositiveIntParam(String(req.query.companyId), 'companyId') : null;
+      const eventType = req.query?.eventType ? String(req.query.eventType).trim() : null;
+      const entityType = req.query?.entityType ? String(req.query.entityType).trim() : null;
+      const actorUserId = req.query?.actorUserId ? parsePositiveIntParam(String(req.query.actorUserId), 'actorUserId') : null;
+
+      const params: unknown[] = [];
+      const conds: string[] = [];
+      if (companyIdFilter) {
+        params.push(companyIdFilter);
+        conds.push(`company_id = $${params.length}`);
+      }
+      if (eventType) {
+        params.push(eventType);
+        conds.push(`event_type = $${params.length}`);
+      }
+      if (entityType) {
+        params.push(entityType);
+        conds.push(`entity_type = $${params.length}`);
+      }
+      if (actorUserId) {
+        params.push(actorUserId);
+        conds.push(`actor_user_id = $${params.length}`);
+      }
+      const whereSql = conds.length > 0 ? `WHERE ${conds.join(' AND ')}` : '';
+
+      const data = await db.withSystemDb(async tx => {
+        const countRes = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt FROM subscription_audit_events ${whereSql}`,
+          params
+        );
+        const r = await tx.query<any>(
+          `SELECT * FROM subscription_audit_events ${whereSql}
+            ORDER BY id DESC
+            LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset]
+        );
+        return { events: r.rows, pagination: { page, limit, offset, total: Number(countRes.rows[0]?.cnt ?? 0) } };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  return router;
+}
