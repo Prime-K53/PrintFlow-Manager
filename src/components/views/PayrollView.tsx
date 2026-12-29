@@ -34,13 +34,16 @@ import {
   Copy,
   FileText,
   AlertTriangle,
+  ArrowLeft,
   Loader2,
+  Settings2,
 } from 'lucide-react';
 import {
   Button,
   CompactStatusPill,
   CompactTransactionCard,
   CompactTxnMeta,
+  EmptyState,
   formatCompactTxnDate,
   InlineAlert,
   MobileRecordCard,
@@ -84,6 +87,7 @@ export const PayrollView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<
     'runs' | 'wizard' | 'employees' | 'advances' | 'deductions' | 'statutory' | 'controls' | 'bank'
   >('runs');
+  const [setupOpen, setSetupOpen] = useState(false);
   const [selectedStubRun, setSelectedStubRun] = useState<{ run: PayrollRun; item: PayrollItem } | null>(null);
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
@@ -271,11 +275,26 @@ export const PayrollView: React.FC = () => {
   return (
     <PageShell>
       <PageHeader
-        title="Payroll Center & Pay Slips"
-        subtitle="Bi-weekly payroll execution, Malawi PAYE & statutory deductions (pension), pension employer match, and pay slips."
+        title="Payroll"
+        subtitle="Calculate wages, statutory deductions, and pay slips for each pay period."
         icon={<Users className="w-5 h-5" strokeWidth={1.75} />}
         actions={
           <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSetupOpen(prev => {
+                  const next = !prev;
+                  if (next) setActiveTab('deductions');
+                  else setActiveTab('runs');
+                  return next;
+                });
+              }}
+              icon={<Settings2 className="w-3.5 h-3.5" />}
+            >
+              {setupOpen ? 'Back to payroll' : 'Setup'}
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -285,36 +304,76 @@ export const PayrollView: React.FC = () => {
               Add Employee
             </Button>
             <Button
-              variant="emerald"
+              variant="primary"
               size="sm"
-              onClick={() => setActiveTab('wizard')}
+              onClick={() => {
+                setSetupOpen(false);
+                setActiveTab('wizard');
+              }}
               icon={<Play className="w-3.5 h-3.5" />}
             >
-              Run Payroll Wizard (Alt+P)
+              Run payroll
             </Button>
           </>
         }
       />
 
-      <Tabs
-        ariaLabel="Payroll sections"
-        value={activeTab}
-        onChange={(id) =>
-          setActiveTab(
-            id as 'runs' | 'wizard' | 'employees' | 'advances' | 'deductions' | 'statutory' | 'controls' | 'bank'
-          )
-        }
-        tabs={[
-          { id: 'runs', label: `Payroll Runs History (${payrollRuns.length})` },
-          { id: 'wizard', label: 'Run New Pay Period' },
-          { id: 'employees', label: `Employee Directory (${employees.length})` },
-          { id: 'advances', label: 'Salary Advances' },
-          { id: 'deductions', label: 'Deduction Rules' },
-          { id: 'statutory', label: 'Statutory Config' },
-          { id: 'controls', label: 'Structures & Loans' },
-          { id: 'bank', label: 'Payslips & Bank File' },
-        ]}
-      />
+      {setupOpen ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs
+            ariaLabel="Payroll setup sections"
+            value={
+              activeTab === 'deductions' || activeTab === 'statutory' || activeTab === 'controls'
+                ? activeTab
+                : 'deductions'
+            }
+            onChange={(id) => setActiveTab(id as 'deductions' | 'statutory' | 'controls')}
+            tabs={[
+              { id: 'deductions', label: 'Deduction rules' },
+              { id: 'statutory', label: 'Statutory settings' },
+              { id: 'controls', label: 'Structures & loans' },
+            ]}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setSetupOpen(false);
+              setActiveTab('runs');
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to payroll
+          </button>
+        </div>
+      ) : activeTab === 'wizard' ? (
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('runs')}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to run history
+          </button>
+        </div>
+      ) : (
+        <Tabs
+          ariaLabel="Payroll sections"
+          value={
+            activeTab === 'runs' || activeTab === 'employees' || activeTab === 'advances' || activeTab === 'bank'
+              ? activeTab
+              : 'runs'
+          }
+          onChange={(id) => setActiveTab(id as 'runs' | 'employees' | 'advances' | 'bank')}
+          tabs={[
+            { id: 'runs', label: `Run history (${payrollRuns.length})` },
+            { id: 'employees', label: `Employees (${employees.length})` },
+            { id: 'advances', label: 'Advances' },
+            { id: 'bank', label: 'Payslips & bank file' },
+          ]}
+        />
+      )}
 
       {/* 1. RUN PAYROLL WIZARD */}
       {activeTab === 'wizard' && (
@@ -608,7 +667,7 @@ export const PayrollView: React.FC = () => {
 
             <div className="min-[600px]:col-span-2 min-[900px]:col-span-1">
               <Button
-                variant="emerald"
+                variant="primary"
                 onClick={handleExecutePayroll}
                 disabled={!bankAccountId}
                 loading={running}
@@ -627,7 +686,28 @@ export const PayrollView: React.FC = () => {
 
       {/* 2. PAYROLL RUNS HISTORY */}
       {activeTab === 'runs' && (
-        isMobileLayout ? (
+        payrollRuns.length === 0 ? (
+          <div className="surface p-6">
+            <EmptyState
+              title="No payroll runs yet"
+              description="Run payroll to calculate employee pay, statutory deductions, and pay slips for your first pay period."
+              icon={<Users className="h-6 w-6" />}
+              action={
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setSetupOpen(false);
+                    setActiveTab('wizard');
+                  }}
+                  icon={<Play className="h-3.5 w-3.5" />}
+                >
+                  Run first payroll
+                </Button>
+              }
+            />
+          </div>
+        ) : isMobileLayout ? (
           <div className="compact-txn-list">
             {payrollRuns.map(run => (
               <CompactTransactionCard

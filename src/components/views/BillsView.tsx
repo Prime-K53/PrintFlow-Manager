@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AiAssistPanel } from '../ai/AiAssistPanel';
 import { useAccounting } from '../../context/AccountingContext';
 import { downloadSafeCsv } from '../../utils/csv';
 import { excelApi } from '../../services/excelApi';
@@ -12,7 +11,8 @@ import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 import { Pagination, pageSlice } from '../common/Pagination';
 import { FinancialDataNotice } from '../common/FinancialDataNotice';
 import { resolveFinancialFigureState } from '../common/financialDataState';
-import { formatCurrency } from '../../utils/currency';
+import { formatCompactCurrency, formatCurrency } from '../../utils/currency';
+import { formatDisplayDate } from '../../utils/date';
 import {
   confirmActionModal,
   ResponsiveCardSortBar,
@@ -52,7 +52,10 @@ import {
   ModalShell,
   PageHeader,
   PageShell,
+  PeriodPicker,
+  SegmentedControl,
   StatusBadge,
+  SummaryGrid,
   formatCompactTxnDate,
   type CompactAmountTone,
   type CompactStatusTone,
@@ -141,6 +144,7 @@ interface BillsTableProps<TRow extends { id: number }> {
   rows: TRow[];
   colSpan: number;
   emptyMessage: string;
+  emptyAction?: React.ReactNode;
   renderHeader: () => React.ReactNode;
   renderCells: (row: TRow) => React.ReactNode;
   renderMobileCard?: (
@@ -176,6 +180,7 @@ function BillsTableInner<TRow extends { id: number }>({
   rows,
   colSpan,
   emptyMessage,
+  emptyAction,
   renderHeader,
   renderCells,
   renderMobileCard,
@@ -261,8 +266,9 @@ function BillsTableInner<TRow extends { id: number }>({
               )
             )}
             {rows.length === 0 ? (
-              <div className="px-4 py-10 text-center text-xs text-slate-500">
-                {emptyMessage}
+              <div className="flex flex-col items-center gap-3 px-4 py-10 text-center text-xs text-slate-500">
+                <span>{emptyMessage}</span>
+                {emptyAction}
               </div>
             ) : (
               <div>
@@ -301,7 +307,10 @@ function BillsTableInner<TRow extends { id: number }>({
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={colSpan + 1} className="px-4 py-10 text-center text-slate-500 font-sans">
-                      {emptyMessage}
+                      <div className="flex flex-col items-center gap-3">
+                        <span>{emptyMessage}</span>
+                        {emptyAction}
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -423,6 +432,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
     triggerShortcutNotice,
     showTransactionSuccess,
     activeFinancialYear,
+    financialYears,
     setActiveFinancialYearId,
     setCurrentView,
   } = useAccounting();
@@ -1863,27 +1873,35 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
   const getBillStatusBadge = (bill: ApiBill) => {
     if (bill.status === 'voided') {
       return (
-        <StatusBadge tone="neutral" icon={<Ban className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
-          Voided
+        <StatusBadge documentStatus="voided" icon={<Ban className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
+          Void
         </StatusBadge>
       );
     }
     if (bill.status === 'paid' || bill.balanceDue === 0) {
       return (
-        <StatusBadge tone="success" icon={<CheckCircle2 className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
+        <StatusBadge documentStatus="paid" icon={<CheckCircle2 className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
           Paid
         </StatusBadge>
       );
     }
     if (bill.status === 'partial') {
       return (
-        <StatusBadge tone="warning" icon={<Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
+        <StatusBadge documentStatus="partial" icon={<Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
           Partial
         </StatusBadge>
       );
     }
+    const today = new Date().toISOString().slice(0, 10);
+    if (bill.dueDate && bill.dueDate < today && bill.balanceDue > 0) {
+      return (
+        <StatusBadge documentStatus="overdue" icon={<Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
+          Overdue
+        </StatusBadge>
+      );
+    }
     return (
-      <StatusBadge tone="info" icon={<Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
+      <StatusBadge documentStatus="open" icon={<Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}>
         Open
       </StatusBadge>
     );
@@ -1968,10 +1986,10 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
     { title: string; subtitle: string; icon: React.ReactNode; actions?: React.ReactNode }
   > = {
     bills: {
-      title: title ?? 'Bills & Accounts Payable (A/P)',
+      title: title ?? 'Bills',
       subtitle:
         subtitle ??
-        'Record supplier bills, inspect three-way match controls, and track outstanding accounts payable.',
+        'Record supplier bills, review three-way match controls, and track amounts owed.',
       icon: <Receipt className="h-4 w-4" strokeWidth={1.75} />,
       actions: (
         <>
@@ -1986,14 +2004,14 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
           </Button>
           {canWrite && (
             <>
-              <Button variant="emerald" size="sm" icon={<DollarSign className="h-3.5 w-3.5" />} onClick={() => openPayModalForBill()}>
-                Pay Bills
-              </Button>
               <Button variant="secondary" size="sm" icon={<Banknote className="h-3.5 w-3.5" />} onClick={() => setIsBatchPayModalOpen(true)}>
-                Batch Payment Run
+                Batch run
+              </Button>
+              <Button variant="secondary" size="sm" icon={<DollarSign className="h-3.5 w-3.5" />} onClick={() => openPayModalForBill()}>
+                Pay bills
               </Button>
               <Button variant="primary" size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setIsBillModalOpen(true)}>
-                Enter Bill
+                New bill
               </Button>
             </>
           )}
@@ -2039,7 +2057,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
       icon: <Package className="h-4 w-4" strokeWidth={1.75} />,
       actions: canWrite ? (
         <Button
-          variant="emerald"
+          variant="primary"
           size="sm"
           icon={<PackageCheck className="h-3.5 w-3.5" />}
           onClick={() => {
@@ -2063,7 +2081,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
           <Button variant="secondary" size="sm" icon={<Banknote className="h-3.5 w-3.5" />} onClick={() => setIsBatchPayModalOpen(true)}>
             Batch Payment Run
           </Button>
-          <Button variant="emerald" size="sm" icon={<DollarSign className="h-3.5 w-3.5" />} onClick={() => openPayModalForBill()}>
+          <Button variant="primary" size="sm" icon={<DollarSign className="h-3.5 w-3.5" />} onClick={() => openPayModalForBill()}>
             Pay Bills
           </Button>
         </>
@@ -2106,28 +2124,44 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
         label="purchasing data"
         onRetry={loadData}
       />
-      {effectiveTab === 'bills' && (purchasingFigureState === 'ready' || purchasingFigureState === 'stale') && (
-        <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-3">
-          <MetricTile
-            label="Total Outstanding A/P"
-            value={formatCurrency(totalAp, currency)}
-            tone="rose"
-            icon={<Receipt className="h-4 w-4" />}
-          />
-          <MetricTile
-            label="Open Purchase Orders"
-            value={purchaseOrders.filter(p => p.status === 'open' || p.status === 'partial').length}
-            tone="amber"
-            icon={<Clock className="h-4 w-4" />}
-          />
-          <MetricTile
-            label="Active Suppliers"
-            value={vendors.length}
-            tone="blue"
-            icon={<Building2 className="h-4 w-4" />}
-          />
-        </div>
-      )}
+      {effectiveTab === 'bills' && (purchasingFigureState === 'ready' || purchasingFigureState === 'stale') && (() => {
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const overdueBills = bills.filter(
+          b => b.status !== 'voided' && b.status !== 'paid' && b.balanceDue > 0 && b.dueDate && b.dueDate < todayIso
+        );
+        const overdueTotal = overdueBills.reduce((s, b) => s + b.balanceDue, 0);
+        return (
+          <SummaryGrid columns={4}>
+            <MetricTile
+              label="Total Outstanding A/P"
+              value={formatCompactCurrency(totalAp, currency)}
+              valueTitle={formatCurrency(totalAp, currency)}
+              tone="rose"
+              icon={<Receipt className="h-4 w-4" />}
+            />
+            <MetricTile
+              label="Overdue bills"
+              value={formatCompactCurrency(overdueTotal, currency)}
+              valueTitle={formatCurrency(overdueTotal, currency)}
+              hint={overdueBills.length > 0 ? `${overdueBills.length} overdue` : undefined}
+              tone="amber"
+              icon={<Clock className="h-4 w-4" />}
+            />
+            <MetricTile
+              label="Open purchase orders"
+              value={purchaseOrders.filter(p => p.status === 'open' || p.status === 'partial').length}
+              tone="blue"
+              icon={<ClipboardList className="h-4 w-4" />}
+            />
+            <MetricTile
+              label="Active suppliers"
+              value={vendors.length}
+              tone="neutral"
+              icon={<Building2 className="h-4 w-4" />}
+            />
+          </SummaryGrid>
+        );
+      })()}
 
       <ContentReveal
         loading={loading && effectiveTab !== 'replenishment' && bills.length === 0 && purchaseOrders.length === 0 && vendors.length === 0}
@@ -2144,6 +2178,18 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                 bills.length === 0
                   ? 'No supplier bills recorded yet.'
                   : 'No bills match the current filter.'
+              }
+              emptyAction={
+                bills.length === 0 && canWrite ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={<Plus className="h-3.5 w-3.5" />}
+                    onClick={() => setIsBillModalOpen(true)}
+                  >
+                    New bill
+                  </Button>
+                ) : undefined
               }
               selectedId={detailBill?.id ?? null}
               highlightedId={highlightedBillId}
@@ -2164,56 +2210,42 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
               }}
               sortLabel="Sort bills"
               toolbar={
-                <div className="register-toolbar flex-col min-[900px]:flex-row min-[900px]:items-center justify-between gap-3">
-                  <span className="section-title min-w-0 truncate whitespace-nowrap">Supplier Bills</span>
-                  <div className="flex w-full min-[900px]:w-auto min-w-0 flex-col min-[600px]:flex-row min-[600px]:flex-wrap min-[900px]:flex-nowrap items-stretch min-[600px]:items-center gap-2">
-                    <div className="relative w-full min-[600px]:w-64 min-[600px]:min-w-44">
-                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={e => {
-                          setSearchQuery(e.target.value);
-                          setPage(1);
-                        }}
-                        placeholder="Search bill #, vendor, memo..."
-                        aria-label="Search bills"
-                        className="app-input pl-9"
+                <div className="register-toolbar register-toolbar-nowrap justify-between gap-3">
+                  <div className="relative w-64 min-w-44 shrink-0">
+                    <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={e => {
+                        setSearchQuery(e.target.value);
+                        setPage(1);
+                      }}
+                      placeholder="Search bill #, vendor, memo..."
+                      aria-label="Search bills"
+                      className="app-input pl-9"
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 text-xs">
+                    <SegmentedControl
+                      ariaLabel="Filter bills by status"
+                      value={billFilter}
+                      onChange={(next) => {
+                        setBillFilter(next);
+                        setPage(1);
+                      }}
+                      options={[
+                        { value: 'open', label: 'Open' },
+                        { value: 'all', label: 'All' },
+                        { value: 'paid', label: 'Paid' },
+                        { value: 'voided', label: 'Void' },
+                      ]}
+                    />
+                    <div className="ml-auto shrink-0">
+                      <PeriodPicker
+                        activeFinancialYear={activeFinancialYear}
+                        financialYears={financialYears}
+                        onSelectPeriod={setActiveFinancialYearId}
                       />
-                    </div>
-                    <div className="flex min-w-0 flex-wrap min-[900px]:flex-nowrap items-center gap-1.5 text-xs">
-                    {(['open', 'all', 'paid', 'voided'] as const).map(f => (
-                      <button
-                        key={f}
-                        type="button"
-                        aria-pressed={billFilter === f}
-                        onClick={() => {
-                          setBillFilter(f);
-                          setPage(1);
-                        }}
-                        className={`px-3 py-1 rounded-md border text-2xs font-semibold capitalize whitespace-nowrap shrink-0 transition-colors ${
-                          billFilter === f
-                            ? 'bg-brand-600 text-white border-brand-600'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {f}
-                      </button>
-                    ))}
-                    {activeFinancialYear && (
-                      <span className="ml-1 inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-2xs text-slate-500 dark:text-slate-400">
-                        <span>
-                          Period: <strong className="font-mono text-slate-700 dark:text-slate-200">{activeFinancialYear.code}</strong>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setActiveFinancialYearId?.('all')}
-                          className="text-brand-600 hover:underline dark:text-brand-400 font-semibold"
-                        >
-                          Show all years
-                        </button>
-                      </span>
-                    )}
                     </div>
                   </div>
                 </div>
@@ -2241,33 +2273,33 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                 <>
                   <th>
                     <button type="button" onClick={() => toggleBillSort('billNumber')} className="inline-flex items-center gap-1">
-                      <span>BILL #</span> <ArrowUpDown className="w-3 h-3" />
+                      <span>Bill #</span> <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th>VENDOR</th>
+                  <th>Vendor</th>
                   <th>
                     <button type="button" onClick={() => toggleBillSort('date')} className="inline-flex items-center gap-1">
-                      <span>BILL DATE</span> <ArrowUpDown className="w-3 h-3" />
+                      <span>Bill date</span> <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
                   <th>
                     <button type="button" onClick={() => toggleBillSort('dueDate')} className="inline-flex items-center gap-1">
-                      <span>DUE DATE</span> <ArrowUpDown className="w-3 h-3" />
+                      <span>Due date</span> <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
                   <th className="text-right">
                     <button type="button" onClick={() => toggleBillSort('total')} className="inline-flex items-center gap-1 ml-auto">
-                      <span>TOTAL</span> <ArrowUpDown className="w-3 h-3" />
+                      <span>Total</span> <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="text-right">PAID</th>
+                  <th className="text-right">Paid</th>
                   <th className="text-right">
                     <button type="button" onClick={() => toggleBillSort('balanceDue')} className="inline-flex items-center gap-1 ml-auto">
-                      <span>BALANCE DUE</span> <ArrowUpDown className="w-3 h-3" />
+                      <span>Balance due</span> <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="text-center">STATUS</th>
-                  <th className="text-right">ACTIONS</th>
+                  <th className="text-center">Status</th>
+                  <th className="text-right">Actions</th>
                 </>
               )}
               renderMobileCard={(bill, { selected, onToggleSelect, isHighlighted, voided, onOpenSheet }) => {
@@ -2369,13 +2401,33 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                     )}
                   </td>
                   <td className={`${cellPad} font-sans font-semibold text-slate-900 dark:text-white`}>{bill.vendorName}</td>
-                  <td className={`${cellPad} text-slate-500 whitespace-nowrap`}>{bill.billDate}</td>
-                  <td className={`${cellPad} text-slate-500 whitespace-nowrap`}>{bill.dueDate}</td>
+                  <td className={`${cellPad} text-slate-500 whitespace-nowrap`}>{formatDisplayDate(bill.billDate)}</td>
+                  <td className={`${cellPad} text-slate-500 whitespace-nowrap`}>{formatDisplayDate(bill.dueDate)}</td>
                   <td className={`${cellPad} text-right font-bold text-slate-900 dark:text-white tabular-nums`}>{formatCurrency(bill.total, currency)}</td>
                   <td className={`${cellPad} text-right text-emerald-600 dark:text-emerald-400 tabular-nums`}>{formatCurrency(bill.amountPaid, currency)}</td>
                   <td className={`${cellPad} text-right font-bold text-rose-600 dark:text-rose-400 tabular-nums`}>{formatCurrency(bill.balanceDue, currency)}</td>
                   <td className={`${cellPad} text-center font-sans`}>{getBillStatusBadge(bill)}</td>
-                  <td className={`${cellPad} text-right font-sans`} onClick={e => e.stopPropagation()}>{renderBillActions(bill)}</td>
+                  <td className={`${cellPad} text-right font-sans whitespace-nowrap`} onClick={e => e.stopPropagation()}>
+                    <div className="inline-flex items-center justify-end gap-1">
+                      {canWrite && bill.status !== 'voided' && bill.balanceDue > 0 ? (
+                        <Button variant="ghost" size="sm" onClick={() => openPayModalForBill(bill)}>
+                          Pay
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setHighlightedBillId(null);
+                            void openProcWorkspace('bill', bill.id);
+                          }}
+                        >
+                          Open
+                        </Button>
+                      )}
+                      {renderBillActions(bill)}
+                    </div>
+                  </td>
                 </>
               )}
               footer={
@@ -2580,7 +2632,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                         {po.status !== 'draft' && po.status !== 'closed' && po.status !== 'cancelled' && (
                           <>
                             <Button
-                              variant="emerald"
+                              variant="primary"
                               size="sm"
                               disabled={busy}
                               onClick={async () => {
@@ -2678,7 +2730,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                     {canWrite && po.status !== 'draft' && po.status !== 'closed' && po.status !== 'cancelled' && (
                       <div className="inline-flex items-center gap-1.5">
                         <Button
-                          variant="emerald"
+                          variant="primary"
                           size="sm"
                           disabled={busy}
                           onClick={async () => {
@@ -2971,7 +3023,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                         <>
                           {canApprove && (
                             <Button
-                              variant="emerald"
+                              variant="primary"
                               size="sm"
                               disabled={busy}
                               onClick={() => handleApproveRequisition(req)}
@@ -3044,7 +3096,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                       <div className="inline-flex items-center gap-1.5">
                         {canWrite && canApprove && (
                           <Button
-                            variant="emerald"
+                            variant="primary"
                             size="sm"
                             disabled={busy}
                             onClick={() => handleApproveRequisition(req)}
@@ -3146,7 +3198,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                     </div>
                     {canWrite && (
                       <Button
-                        variant="emerald"
+                        variant="primary"
                         size="sm"
                         className="shrink-0 w-full min-[600px]:w-auto"
                         onClick={() => {
@@ -3298,7 +3350,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                     </div>
                     {canWrite && (
                       <Button
-                        variant="emerald"
+                        variant="primary"
                         size="sm"
                         className="shrink-0 w-full min-[600px]:w-auto"
                         onClick={() => openPayModalForBill()}
@@ -4052,7 +4104,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
             right={
               <>
                 <Button variant="secondary" onClick={() => setIsGrModalOpen(false)}>Cancel</Button>
-                <Button type="submit" variant="emerald" disabled={busy || !grPoId}>
+                <Button type="submit" variant="primary" disabled={busy || !grPoId}>
                   {busy ? 'Recording…' : 'Post Receipt'}
                 </Button>
               </>
@@ -4240,7 +4292,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                     setBusy(false);
                   }
                 }}
-                className="btn btn-emerald btn-sm"
+                className="btn btn-primary btn-sm"
               >
                 <PackageCheck className="h-3.5 w-3.5" /> Receive to Bill
               </button>
@@ -4378,26 +4430,6 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
           }}
         />
       )}
-      <div className="mt-4">
-        <AiAssistPanel
-          title={`Prime Intelligence — ${activeTab === 'purchaseOrders' ? 'Purchase Orders' : activeTab === 'payments' ? 'Bill Payments' : 'Supplier Bills & AP'}`}
-          moduleName={activeTab === 'purchaseOrders' ? 'purchase_orders' : activeTab === 'payments' ? 'bill_payments' : 'bills'}
-          entityType={detailBill?.id ? 'bill' : detailPo?.id ? 'purchase_order' : undefined}
-          entityId={detailBill?.id ?? detailPo?.id}
-          context={
-            detailBill?.id
-              ? `Bill ${detailBill.billNumber || `#${detailBill.id}`}`
-              : detailPo?.id
-                ? `Purchase Order ${detailPo.poNumber || `#${detailPo.id}`}`
-                : `Purchasing workspace (${activeTab})`
-          }
-          suggestions={[
-            'Summarize supplier bills due and AP ageing',
-            'Check cash balance before paying overdue bills',
-            'Highlight raw material price increases or shortages',
-          ]}
-        />
-      </div>
     </PageShell>
   );
 };

@@ -137,22 +137,22 @@ export const TENANT_STATUS_META: Record<string, TenantStatusMeta> = {
   active: {
     label: 'Active',
     tone: 'success',
-    description: 'Your subscription is active with full writable access to included modules.',
+    description: 'Your subscription is active with full access to included modules.',
   },
   trial: {
     label: 'Trial',
     tone: 'info',
-    description: 'Evaluation trial with writable access until the trial end date.',
+    description: 'Trial with full access until the trial end date.',
   },
   grace: {
     label: 'Grace period',
     tone: 'warning',
-    description: 'Your period has ended. Temporary writable access continues during the grace window.',
+    description: 'Your period has ended. Temporary full access continues during the grace window.',
   },
   read_only: {
     label: 'Expired (Read-only)',
     tone: 'danger',
-    description: 'Write operations are disabled. Viewing, exports, and renewal remain available.',
+    description: 'Creating and editing records is paused. Viewing, exports, and renewal remain available.',
   },
   pending_payment: {
     label: 'Pending payment',
@@ -172,14 +172,22 @@ export const TENANT_STATUS_META: Record<string, TenantStatusMeta> = {
   missing: {
     label: 'No active subscription',
     tone: 'warning',
-    description: 'No active subscription or trial is attached to this company. Write operations are disabled.',
+    description: 'No active subscription or trial is attached to this company. Creating and editing records is paused.',
   },
   test_demo: {
     label: 'Test / Demo',
     tone: 'info',
-    description: 'Exempt from commercial billing with full ERP access preserved.',
+    description: 'Exempt from commercial billing with full access preserved.',
   },
 };
+
+export function formatClassificationLabel(classification: string | null | undefined): string {
+  const key = String(classification || '').trim().toLowerCase();
+  if (!key) return '';
+  if (key === 'test_demo') return 'Test / Demo';
+  if (key === 'production' || key === 'commercial' || key === 'paid') return 'Standard plan';
+  return key.replace(/_/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+}
 
 export function getTenantStatusMeta(status: string | null | undefined): TenantStatusMeta {
   if (!status) return TENANT_STATUS_META.missing;

@@ -52,9 +52,10 @@
 .app-label {
   display: block;
   margin-bottom: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--text-2);
 }
 
@@ -74,7 +75,8 @@
 }
 
 .app-input::placeholder {
-  color: var(--text-4);
+  color: var(--text-3);
+  opacity: 0.85;
   font-size: 12px;
 }
 
@@ -174,13 +176,15 @@ textarea.app-input {
 }
 
 .btn-emerald {
-  border-color: #067647;
-  background: #067647;
+  border-color: var(--brand);
+  background: var(--brand);
   color: #ffffff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06);
 }
 
 .btn-emerald:hover:not(:disabled) {
-  background: #05603a;
+  border-color: var(--brand-hover);
+  background: var(--brand-hover);
 }
 
 .btn-danger {
@@ -265,12 +269,12 @@ textarea.app-input {
   }
 
   .data-table thead {
-    background: #f1f5f9;
-    color: #64748b;
-    font-size: 11px;
+    background: var(--surface-subtle);
+    color: var(--text-3);
+    font-size: 12px;
     line-height: 1.4;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    text-transform: none;
+    letter-spacing: 0;
   }
 
   .dark .data-table thead {
@@ -279,6 +283,7 @@ textarea.app-input {
   }
 
   .data-table th {
+    height: 40px;
     padding: 8px 12px;
     border-bottom: 1px solid rgba(226, 232, 240, 0.85);
     color: inherit;
@@ -297,10 +302,10 @@ textarea.app-input {
   }
 
   .data-table td {
-    padding: 9px 12px;
+    padding: 10px 12px;
     border-bottom: 1px solid #f1f5f9;
     color: var(--text);
-    vertical-align: top;
+    vertical-align: middle;
   }
 
   .dark .data-table td {
@@ -709,9 +714,9 @@ textarea.app-input {
     height: 36px;
   }
 
-  .page-actions > .btn,
-  .page-actions > button {
-    flex: 1 1 auto;
+  .page-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
   }
 
   /* Prevent iOS Safari focus zoom on form inputs on narrow phones */

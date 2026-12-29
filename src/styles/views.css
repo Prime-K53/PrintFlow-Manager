@@ -9,14 +9,14 @@
   flex-direction: column;
   gap: var(--page-gap, 16px);
   width: 100%;
-  max-width: var(--page-max-width, 1520px);
+  max-width: var(--page-max-width, 1440px);
   margin: 0 auto;
   padding: var(--page-pad-y, 20px) var(--page-pad-x, 24px) calc(var(--page-pad-y, 20px) + 12px);
 }
 
 @media (max-width: 599px) {
   .page-shell {
-    padding-bottom: calc(var(--page-pad-y, 16px) + 22px);
+    padding-bottom: calc(var(--bottom-nav-height, 58px) + var(--safe-bottom, 0px) + 32px);
   }
 }
 
@@ -34,15 +34,14 @@
 
 @media (max-width: 599px) {
   .kpi-strip {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 
 .kpi-tile {
   padding: 16px;
-  border: 1.4px solid var(--surface-glass-border, var(--border));
-  border-top: 2px solid color-mix(in srgb, var(--brand) 32%, transparent);
+  border: 1px solid var(--surface-glass-border, var(--border));
   border-radius: 16px;
   background: var(--surface-glass, var(--surface));
   backdrop-filter: blur(16px) saturate(1.15);
@@ -52,10 +51,10 @@
 
 .kpi-tile-label {
   color: var(--text-3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .kpi-tile-value {
@@ -1426,32 +1425,14 @@
   }
 }
 
-/* Tone-tinted elevation: each KPI glows with its own semantic colour on
-   hover, with a tactile press and a tone-matched focus ring. */
-.kpi-card--emerald:hover {
-  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--color-success) 45%, transparent),
-    0 4px 14px rgba(15, 84, 76, 0.1),
-    inset 0 1px 0 var(--kpi-edge-highlight);
-}
-.kpi-card--blue:hover {
-  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--color-brand-primary) 45%, transparent),
-    0 4px 14px rgba(15, 84, 76, 0.1),
-    inset 0 1px 0 var(--kpi-edge-highlight);
-}
-.kpi-card--amber:hover {
-  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--color-gold, #d99a3f) 50%, transparent),
-    0 4px 14px rgba(120, 80, 20, 0.1),
-    inset 0 1px 0 var(--kpi-edge-highlight);
-}
-.kpi-card--rose:hover {
-  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--color-danger) 40%, transparent),
-    0 4px 14px rgba(120, 25, 25, 0.1),
-    inset 0 1px 0 var(--kpi-edge-highlight);
-}
+/* Neutral elevation on KPI card hover (no colored edge glows). */
+.kpi-card--emerald:hover,
+.kpi-card--blue:hover,
+.kpi-card--amber:hover,
+.kpi-card--rose:hover,
 .kpi-card--neutral:hover {
-  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--text-3) 30%, transparent),
-    0 4px 14px rgba(15, 84, 76, 0.08),
-    inset 0 1px 0 var(--kpi-edge-highlight);
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.25);
 }
 
 .kpi-card--clickable:active {

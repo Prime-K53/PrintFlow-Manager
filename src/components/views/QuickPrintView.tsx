@@ -611,46 +611,6 @@ export const QuickPrintView: React.FC = () => {
         </div>
       )}
 
-      {/* KPI Strip — costs & profit strictly restricted to managers */}
-      <div className={`kpi-strip ${!canReadCosts ? 'grid-cols-2' : ''}`}>
-        <MetricTile
-          compact
-          label="Revenue"
-          value={formatCurrency(totalRevenue, currency)}
-          hint={`${quickPrintJobs.length} completed jobs`}
-          tone="blue"
-          icon={<Printer className="h-4 w-4" />}
-        />
-        {canReadCosts && (
-          <MetricTile
-            compact
-            label="Material cost"
-            value={formatCurrency(totalMaterialAndExtra, currency)}
-            hint="Paper, toner & finishing"
-            tone="amber"
-            icon={<Layers className="h-4 w-4" />}
-          />
-        )}
-        {canReadCosts && (
-          <MetricTile
-            compact
-            label="Gross profit"
-            value={formatCurrency(totalRealProfit, currency)}
-            hint={`${totalRevenue > 0 ? ((totalRealProfit / totalRevenue) * 100).toFixed(1) : '0.0'}% margin`}
-            tone="emerald"
-            icon={<TrendingUp className="h-4 w-4" />}
-          />
-        )}
-        <MetricTile
-          compact
-          label="Sheets used"
-          value={totalSheetsConsumed.toLocaleString()}
-          hint={`~${(totalSheetsConsumed / 500).toFixed(2)} reams`}
-          tone="neutral"
-          icon={<Calculator className="h-4 w-4" />}
-        />
-      </div>
-
       {/* Job Costing Calculator & Posting Panel */}
       <form
         onSubmit={handleSubmitJob}
@@ -1130,6 +1090,48 @@ export const QuickPrintView: React.FC = () => {
           </div>
         </div>
       </form>
+
+      {/* Slim Totals Strip — placed after the job form so operators start typing immediately */}
+      <div className="surface grid grid-cols-2 gap-x-4 gap-y-2 px-3.5 py-2.5 text-xs tabular-nums min-[600px]:flex min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:gap-x-6">
+        <div className="flex items-baseline gap-1.5 min-w-0">
+          <span className="text-[var(--text-3)]">Revenue</span>
+          <span className="font-semibold text-[var(--text)] truncate">
+            {formatCurrency(totalRevenue, currency)}
+          </span>
+          <span className="text-[var(--text-3)]">({quickPrintJobs.length})</span>
+        </div>
+        {canReadCosts && (
+          <>
+            <span className="hidden h-3.5 w-px bg-[var(--border)] min-[600px]:inline" aria-hidden="true" />
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-[var(--text-3)]">Cost</span>
+              <span className="font-semibold text-[var(--text)] truncate">
+                {formatCurrency(totalMaterialAndExtra, currency)}
+              </span>
+            </div>
+            <span className="hidden h-3.5 w-px bg-[var(--border)] min-[600px]:inline" aria-hidden="true" />
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-[var(--text-3)]">Profit</span>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400 truncate">
+                {formatCurrency(totalRealProfit, currency)}
+              </span>
+              <span className="text-[var(--text-3)]">
+                ({totalRevenue > 0 ? ((totalRealProfit / totalRevenue) * 100).toFixed(1) : '0.0'}%)
+              </span>
+            </div>
+          </>
+        )}
+        <span className="hidden h-3.5 w-px bg-[var(--border)] min-[600px]:inline" aria-hidden="true" />
+        <div className="flex items-baseline gap-1.5 min-w-0">
+          <span className="text-[var(--text-3)]">Sheets</span>
+          <span className="font-semibold text-[var(--text)]">
+            {totalSheetsConsumed.toLocaleString()}
+          </span>
+          <span className="text-[var(--text-3)]">
+            (~{(totalSheetsConsumed / 500).toFixed(1)} reams)
+          </span>
+        </div>
+      </div>
 
       {/* Job History Table */}
       <div className="register-shell">

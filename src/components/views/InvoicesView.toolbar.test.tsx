@@ -101,28 +101,29 @@ describe('InvoicesView toolbar', () => {
     // The whole controls row is part of the same card as the table itself.
     const card = search.closest('.surface');
     expect(card).not.toBeNull();
-    expect(card).toContainElement(screen.getByText('DOC #'));
+    expect(card).toContainElement(screen.getByText('Doc #'));
 
     // Search keeps a fixed usable width (never below the min width, never full-row).
     expect(search.parentElement?.className).toContain('w-64');
     expect(search.parentElement?.className).toContain('min-w-44');
     expect(search.parentElement?.className).not.toContain('w-full');
 
-    const pillsRow = screen.getByRole('button', { name: /^Sales Receipts$/i }).parentElement;
-    expect(pillsRow?.className).toContain('flex-nowrap');
-    expect(pillsRow?.className).not.toContain('flex-wrap');
-    expect(pillsRow?.className).not.toContain('w-full');
+    const pillsRow = screen.getByRole('button', { name: /^Sales Receipts/i }).parentElement;
+    const pillsClasses = (pillsRow?.className ?? '').split(/\s+/);
+    expect(pillsClasses).toContain('flex-nowrap');
+    expect(pillsClasses).not.toContain('flex-wrap');
+    expect(pillsClasses).not.toContain('w-full');
     expect(toolbar).toContainElement(pillsRow!);
 
-    for (const label of [/^all$/i, /^open$/i, /^paid$/i, /^Sales Receipts$/i, /^voided$/i]) {
+    for (const label of [/^all\s*\d*$/i, /^open\s*\d*$/i, /^paid\s*\d*$/i, /^Sales Receipts\s*\d*$/i, /^void\s*\d*$/i]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    const receipts = screen.getByRole('button', { name: /^Sales Receipts$/i });
+    const receipts = screen.getByRole('button', { name: /^Sales Receipts/i });
     expect(receipts.className).toContain('shrink-0');
     expect(receipts.className).toContain('whitespace-nowrap');
 
-    // Period + Show all years sit in the same row as the pills.
-    expect(pillsRow).toContainElement(screen.getByRole('button', { name: /Show all years/i }));
+    // Period + Show all years sit in the same toolbar row beside the pills.
+    expect(toolbar).toContainElement(screen.getByRole('button', { name: /Show all years/i }));
     expect(screen.getByText(/Period:/)).toBeInTheDocument();
     expect(screen.getByText('FY-2026')).toBeInTheDocument();
   });

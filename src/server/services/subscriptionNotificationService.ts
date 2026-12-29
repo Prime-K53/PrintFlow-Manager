@@ -571,6 +571,16 @@ export const defaultSmtpEmailSender: SubscriptionEmailSender = {
         }),
         status.sendTimeoutMs
       );
+      const accepted = Array.isArray((info as any)?.accepted) ? (info as any).accepted : null;
+      const rejected = Array.isArray((info as any)?.rejected) ? (info as any).rejected : [];
+      if (rejected.length > 0 && (!accepted || accepted.length === 0)) {
+        return {
+          ok: false,
+          provider: 'smtp',
+          failureCategory: 'permanent',
+          error: 'SMTP server rejected recipient address',
+        };
+      }
       return {
         ok: true,
         provider: 'smtp',
@@ -1288,7 +1298,7 @@ export async function enqueueDueSubscriptionReminders(
       dueAt: dueAt.toISOString(),
     };
 
-    if (msLeft > 0 && daysLeft <= INVOICE_APPROACHING_DUE_DAYS) {
+    if (msLeft >= 0 && daysLeft <= INVOICE_APPROACHING_DUE_DAYS) {
       const res = await enqueueSubscriptionNotification(tx, {
         companyId,
         subscriptionId: Number(inv.subscription_id),
@@ -1818,7 +1828,7 @@ export async function listPlatformNotifications(
   );
 
   return {
-    notifications: rowsRes.rows.map(r => mapOutboxRow(r, false)),
+    notifications: rowsRes.rows.map((r: any) => mapOutboxRow(r, false)),
     total: Number(countRes.rows[0]?.cnt ?? 0),
   };
 }

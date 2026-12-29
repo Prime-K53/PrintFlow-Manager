@@ -149,11 +149,10 @@ describe('composite FormField controls', () => {
   });
 });
 describe('MetricTile label alignment', () => {
-  it('reserves two lines for the label so values align when a label wraps', () => {
+  it('keeps labels on a single truncated line so values align across a row', () => {
     render(<MetricTile label="Short" value="K0.00" />);
     const label = screen.getByText('Short');
-    expect(label.style.lineHeight).toBe('1.3');
-    expect(label.style.minHeight).toBe('2.6em');
+    expect(label.className).toContain('truncate');
   });
 });
 

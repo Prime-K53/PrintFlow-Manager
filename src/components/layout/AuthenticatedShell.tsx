@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useMemo } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronRight, Home, Info, Loader2, RefreshCw, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Home, Info, Loader2, RefreshCw, WifiOff, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { EntitlementsProvider } from '../../context/EntitlementsContext';
 import { AccountingProvider, useAccounting } from '../../context/AccountingContext';
@@ -757,7 +757,7 @@ const AppContent: React.FC = () => {
         <main
           id="main-workspace"
           tabIndex={-1}
-          className="app-canvas relative flex-1 min-w-0 overflow-y-auto overflow-x-hidden pb-4 min-[600px]:pb-0 focus:outline-none print:overflow-visible"
+          className="app-canvas relative flex-1 min-w-0 overflow-y-auto overflow-x-hidden pb-[calc(var(--bottom-nav-height,58px)+var(--safe-bottom,0px)+32px)] min-[600px]:pb-0 focus:outline-none print:overflow-visible"
         >
           {isViewPending && (
             <div className="view-transition-progress no-print" aria-hidden="true" />
@@ -783,22 +783,30 @@ const AppContent: React.FC = () => {
             <nav aria-label="Module breadcrumb" className="module-breadcrumb no-print">
               <button
                 type="button"
+                onClick={() => setCurrentView(activeHubContext.hub.id)}
+                className="module-breadcrumb-btn min-[600px]:hidden max-w-full"
+              >
+                <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{activeHubContext.hub.title}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setCurrentView('dashboard')}
-                className="module-breadcrumb-btn"
+                className="module-breadcrumb-btn hidden min-[600px]:inline-flex"
               >
                 <Home className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Home</span>
               </button>
-              <ChevronRight className="h-3.5 w-3.5 opacity-45" aria-hidden="true" />
+              <ChevronRight className="hidden min-[600px]:block h-3.5 w-3.5 opacity-45 shrink-0" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => setCurrentView(activeHubContext.hub.id)}
-                className="module-breadcrumb-btn"
+                className="module-breadcrumb-btn hidden min-[600px]:inline-flex"
               >
                 <span>{activeHubContext.hub.title}</span>
               </button>
-              <ChevronRight className="h-3.5 w-3.5 opacity-45" aria-hidden="true" />
-              <span aria-current="page" className="module-breadcrumb-current">
+              <ChevronRight className="hidden min-[600px]:block h-3.5 w-3.5 opacity-45 shrink-0" aria-hidden="true" />
+              <span aria-current="page" className="module-breadcrumb-current hidden min-[600px]:inline truncate">
                 {activeHubContext.module.label}
               </span>
             </nav>

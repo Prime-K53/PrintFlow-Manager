@@ -1,13 +1,24 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ServerCompanyRole, useAuth } from '../../context/AuthContext';
 import { requestJsonRaw } from '../../services/http';
+import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 import { TwoFactorSetup } from '../auth/TwoFactorSetup';
-import { PageHeader, PageShell, Tabs } from '../common/ui';
+import {
+  Button,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalShell,
+  PageHeader,
+  PageShell,
+  Tabs,
+} from '../common/ui';
 import { Avatar, AvatarStack } from '../../design-system';
 import {
   CheckCircle2,
   Copy,
   KeyRound,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -60,6 +71,12 @@ interface AuditLogEntry {
 
 type SectionTab = 'members' | 'companies' | 'matrix' | 'audit' | 'security';
 
+type ConfirmMemberAction =
+  | { kind: 'revoke'; member: MemberRow }
+  | { kind: 'restore'; member: MemberRow }
+  | { kind: 'deactivate'; member: MemberRow }
+  | { kind: 'role'; member: MemberRow; nextRole: ServerCompanyRole };
+
 const ROLE_OPTIONS: ServerCompanyRole[] = [
   'Administrator',
   'Bookkeeper',
@@ -87,6 +104,16 @@ export const AccessControlView: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const { isPhone } = useResponsiveHeader();
+
+  // Row menu, user detail panel, and confirmation state
+  const [openMenuUserId, setOpenMenuUserId] = useState<number | null>(null);
+  const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null);
+  const [draftRole, setDraftRole] = useState<ServerCompanyRole>('Bookkeeper');
+  const [confirmAction, setConfirmAction] = useState<ConfirmMemberAction | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+
   // Invite form state
   const [invEmail, setInvEmail] = useState('');
   const [invUsername, setInvUsername] = useState('');
@@ -102,6 +129,17 @@ export const AccessControlView: React.FC = () => {
   const canManageUsers = hasPermission('users:list');
   const canCreateCompany = hasPermission('companies:create');
   const canReadAudit = hasPermission('audit:read');
+
+  useEffect(() => {
+    if (openMenuUserId === null) return;
+    const onDocClick = (event: MouseEvent) => {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(event.target as Node)) {
+        setOpenMenuUserId(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [openMenuUserId]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -139,6 +177,12 @@ export const AccessControlView: React.FC = () => {
     loadData();
   }, [loadData, activeCompany?.id]);
 
+  const openMemberDetails = (member: MemberRow) => {
+    setOpenMenuUserId(null);
+    setSelectedMember(member);
+    setDraftRole(member.role);
+  };
+
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatusMsg(null);
@@ -154,11 +198,11 @@ export const AccessControlView: React.FC = () => {
       }),
     });
     if (!ok) {
-      setStatusMsg({ type: 'err', text: data?.error || 'Failed to create invitation' });
+      setStatusMsg({ type: 'err', text: data?.error || 'Failed to create invite link' });
       return;
     }
     setIssuedToken(data?.invitation?.oneTimeInviteToken || null);
-    setStatusMsg({ type: 'ok', text: `Invitation generated for ${invEmail} (${invRole}).` });
+    setStatusMsg({ type: 'ok', text: `One-time invite link created for ${invEmail} (${invRole}).` });
     setInvEmail('');
     setInvUsername('');
     setInvDisplayName('');
@@ -176,7 +220,8 @@ export const AccessControlView: React.FC = () => {
       setStatusMsg({ type: 'err', text: data?.error || 'Role update failed' });
       return;
     }
-    setStatusMsg({ type: 'ok', text: `Updated membership role to ${role}. Active sessions rotated.` });
+    setStatusMsg({ type: 'ok', text: `Updated role to ${role}. Active sessions were refreshed.` });
+    setSelectedMember(null);
     await refreshStatus();
     await loadData();
   };
@@ -187,10 +232,11 @@ export const AccessControlView: React.FC = () => {
       method: 'DELETE',
     });
     if (!ok) {
-      setStatusMsg({ type: 'err', text: data?.error || 'Unable to revoke membership' });
+      setStatusMsg({ type: 'err', text: data?.error || 'Unable to revoke access' });
       return;
     }
-    setStatusMsg({ type: 'ok', text: `Revoked company membership for ${username}.` });
+    setStatusMsg({ type: 'ok', text: `Removed access to ${activeCompany?.name} for ${username}.` });
+    setSelectedMember(null);
     await loadData();
   };
 
@@ -200,10 +246,11 @@ export const AccessControlView: React.FC = () => {
       method: 'POST',
     });
     if (!ok) {
-      setStatusMsg({ type: 'err', text: data?.error || 'Unable to deactivate user' });
+      setStatusMsg({ type: 'err', text: data?.error || 'Unable to deactivate account' });
       return;
     }
-    setStatusMsg({ type: 'ok', text: `Deactivated global account for ${username} and invalidated sessions.` });
+    setStatusMsg({ type: 'ok', text: `Deactivated account for ${username} and signed them out everywhere.` });
+    setSelectedMember(null);
     await loadData();
   };
 
@@ -214,11 +261,32 @@ export const AccessControlView: React.FC = () => {
       body: JSON.stringify({ isActive: true }),
     });
     if (!ok) {
-      setStatusMsg({ type: 'err', text: data?.error || 'Unable to reactivate membership' });
+      setStatusMsg({ type: 'err', text: data?.error || 'Unable to restore access' });
       return;
     }
-    setStatusMsg({ type: 'ok', text: `Reactivated membership for ${username}.` });
+    setStatusMsg({ type: 'ok', text: `Restored access for ${username}.` });
+    setSelectedMember(null);
     await loadData();
+  };
+
+  const handleExecuteConfirm = async () => {
+    if (!confirmAction) return;
+    setActionBusy(true);
+    try {
+      const { member } = confirmAction;
+      if (confirmAction.kind === 'revoke') {
+        await handleRevokeMembership(member.userId, member.username);
+      } else if (confirmAction.kind === 'restore') {
+        await handleReactivateMembership(member.userId, member.username);
+      } else if (confirmAction.kind === 'deactivate') {
+        await handleDeactivateUser(member.userId, member.username);
+      } else if (confirmAction.kind === 'role') {
+        await handleRoleChange(member.userId, confirmAction.nextRole);
+      }
+      setConfirmAction(null);
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const handleCreateCompany = async (e: React.FormEvent) => {
@@ -238,35 +306,72 @@ export const AccessControlView: React.FC = () => {
     }
   };
 
+  const confirmCopy = (() => {
+    if (!confirmAction) return null;
+    const name = confirmAction.member.displayName || confirmAction.member.username;
+    switch (confirmAction.kind) {
+      case 'revoke':
+        return {
+          title: `Revoke access for ${name}?`,
+          description: `This removes ${name}'s access to ${activeCompany?.name || 'this company'}. They will no longer be able to view or edit records here until you restore their access.`,
+          confirmLabel: 'Revoke access',
+          variant: 'danger' as const,
+        };
+      case 'restore':
+        return {
+          title: `Restore access for ${name}?`,
+          description: `This gives ${name} access to ${activeCompany?.name || 'this company'} again with the role ${confirmAction.member.role}.`,
+          confirmLabel: 'Restore access',
+          variant: 'primary' as const,
+        };
+      case 'deactivate':
+        return {
+          title: `Deactivate ${name}'s account?`,
+          description: `This signs ${name} out everywhere and blocks sign-in across all companies. Use this only if they should no longer access the system.`,
+          confirmLabel: 'Deactivate account',
+          variant: 'danger' as const,
+        };
+      case 'role':
+        return {
+          title: `Change ${name}'s role to ${confirmAction.nextRole}?`,
+          description: `Permissions will update immediately from ${confirmAction.member.role} to ${confirmAction.nextRole}. Their active sessions will refresh.`,
+          confirmLabel: 'Confirm & save role',
+          variant: 'primary' as const,
+        };
+    }
+  })();
+
   return (
     <PageShell>
       <PageHeader
-        title="Users, Permissions & Multi-Company Isolation"
-        subtitle={`Active company ${activeCompany?.name} · User ${user?.username} · Server role ${activeCompany?.role}`}
+        title="Users & Permissions"
+        subtitle={`Active company ${activeCompany?.name} · Signed in as ${user?.username} (${activeCompany?.role})`}
         icon={<ShieldCheck className="h-5 w-5" />}
         actions={
-          <>
-            <Tabs
-              tabs={[
-                { id: 'members', label: 'Members & Invites' },
-                { id: 'companies', label: 'Companies' },
-                { id: 'matrix', label: 'Permission Matrix' },
-                { id: 'audit', label: 'Security Audit Log' },
-                { id: 'security', label: 'My 2FA' },
-              ]}
-              value={tab}
-              onChange={id => setTab(id as SectionTab)}
-            />
-            <button
-              onClick={loadData}
-              title="Refresh server security state"
-              aria-label="Refresh server security state"
-              className="rounded-lg border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:text-white"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            </button>
-          </>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={loadData}
+            title="Refresh users and permissions"
+            aria-label="Refresh users and permissions"
+            icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />}
+          >
+            Refresh
+          </Button>
         }
+      />
+
+      <Tabs
+        ariaLabel="Users and permissions sections"
+        tabs={[
+          { id: 'members', label: 'Members & Invites' },
+          { id: 'companies', label: 'Companies' },
+          { id: 'matrix', label: 'Permission Matrix' },
+          { id: 'audit', label: 'Security Audit Log' },
+          { id: 'security', label: 'My 2FA' },
+        ]}
+        value={tab}
+        onChange={id => setTab(id as SectionTab)}
       />
 
       {statusMsg && (
@@ -298,14 +403,17 @@ export const AccessControlView: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Company Members Table */}
-              <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+              <div
+                ref={menuContainerRef}
+                className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-visible"
+              >
                 <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Authorized Company Members
+                      Team Members
                     </h2>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      Scoped strictly to {activeCompany?.name}
+                      People with access to {activeCompany?.name}. Select a member to change their role.
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -329,112 +437,291 @@ export const AccessControlView: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>User</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th className="text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {members.map(m => {
-                        const isSelf = m.userId === user?.id;
-                        return (
-                          <tr key={m.membershipId}>
-                            <td>
-                              <div className="flex items-center gap-2.5">
-                                <Avatar
-                                  name={m.displayName || m.username}
-                                  size={32}
-                                  shape="circle"
-                                  status={
-                                    m.userActive && m.membershipActive && !m.revokedAt
-                                      ? 'online'
-                                      : 'offline'
-                                  }
-                                />
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-slate-900 dark:text-white truncate">
-                                    {m.displayName} {isSelf && <span className="text-slate-400 font-normal">(you)</span>}
-                                  </div>
-                                  <div className="text-2xs text-slate-500 font-mono truncate">
-                                    {m.username} · {m.email}
-                                  </div>
+                {isPhone ? (
+                  <div className="divide-y divide-[var(--border)]">
+                    {members.map(m => {
+                      const isSelf = m.userId === user?.id;
+                      const isActiveMembership = m.membershipActive && !m.revokedAt;
+                      const menuOpen = openMenuUserId === m.userId;
+                      return (
+                        <div
+                          key={m.membershipId}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => openMemberDetails(m)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openMemberDetails(m);
+                            }
+                          }}
+                          className="relative flex flex-col gap-2.5 p-3.5 text-left transition-colors active:bg-[var(--surface-inset)]"
+                        >
+                          <div className="flex items-start justify-between gap-2.5">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <Avatar
+                                name={m.displayName || m.username}
+                                size={32}
+                                shape="circle"
+                                status={m.userActive && isActiveMembership ? 'online' : 'offline'}
+                              />
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                                  {m.displayName} {isSelf && <span className="font-normal text-[var(--text-3)]">(you)</span>}
+                                </div>
+                                <div className="truncate text-xs text-[var(--text-3)]">
+                                  {m.email || m.username}
                                 </div>
                               </div>
-                            </td>
-                            <td>
-                              <select
-                                value={m.role}
-                                onChange={e => handleRoleChange(m.userId, e.target.value as ServerCompanyRole)}
-                                aria-label={`Role for ${m.username}`}
-                                className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                            </div>
+
+                            <div
+                              className="relative shrink-0"
+                              onClick={e => e.stopPropagation()}
+                              onKeyDown={e => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                aria-label={`Actions for ${m.displayName || m.username}`}
+                                aria-haspopup="menu"
+                                aria-expanded={menuOpen}
+                                onClick={() => setOpenMenuUserId(menuOpen ? null : m.userId)}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-inset)]"
                               >
-                                {ROLE_OPTIONS.map(r => (
-                                  <option key={r} value={r}>
-                                    {r}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td>
-                              <span
-                                className={`text-xs font-semibold ${
-                                  !m.userActive
-                                    ? 'text-rose-600 dark:text-rose-400'
-                                    : m.membershipActive && !m.revokedAt
-                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-amber-600 dark:text-amber-400'
-                                }`}
+                                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                              {menuOpen && (
+                                <div
+                                  role="menu"
+                                  className="absolute right-0 top-10 z-30 w-48 rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 text-left text-xs shadow-lg"
+                                >
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => openMemberDetails(m)}
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                                  >
+                                    <UserCheck className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                                    <span>View &amp; change role</span>
+                                  </button>
+                                  {isActiveMembership ? (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setOpenMenuUserId(null);
+                                        setConfirmAction({ kind: 'revoke', member: m });
+                                      }}
+                                      className="flex w-full items-center gap-2 px-3 py-2 text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30"
+                                    >
+                                      <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span>Revoke access</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setOpenMenuUserId(null);
+                                        setConfirmAction({ kind: 'restore', member: m });
+                                      }}
+                                      className="flex w-full items-center gap-2 px-3 py-2 text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-950/30"
+                                    >
+                                      <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span>Restore access</span>
+                                    </button>
+                                  )}
+                                  {!isSelf && m.userActive && (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setOpenMenuUserId(null);
+                                        setConfirmAction({ kind: 'deactivate', member: m });
+                                      }}
+                                      className="flex w-full items-center gap-2 border-t border-[var(--border)] px-3 py-2 text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/30"
+                                    >
+                                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <span>Deactivate account</span>
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pl-[46px] text-xs">
+                            <span className="font-medium text-slate-700 dark:text-slate-200">
+                              Role: <strong className="font-semibold text-slate-900 dark:text-white">{m.role}</strong>
+                            </span>
+                            <span
+                              className={`font-semibold ${
+                                !m.userActive
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : isActiveMembership
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-amber-600 dark:text-amber-400'
+                              }`}
+                            >
+                              {!m.userActive
+                                ? 'Account Deactivated'
+                                : isActiveMembership
+                                ? 'Active'
+                                : 'Revoked'}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>User</th>
+                          <th>Role</th>
+                          <th>Status</th>
+                          <th className="text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {members.map(m => {
+                          const isSelf = m.userId === user?.id;
+                          const isActiveMembership = m.membershipActive && !m.revokedAt;
+                          const menuOpen = openMenuUserId === m.userId;
+                          return (
+                            <tr
+                              key={m.membershipId}
+                              className="cursor-pointer"
+                              onClick={() => openMemberDetails(m)}
+                            >
+                              <td>
+                                <div className="flex items-center gap-2.5">
+                                  <Avatar
+                                    name={m.displayName || m.username}
+                                    size={32}
+                                    shape="circle"
+                                    status={
+                                      m.userActive && isActiveMembership
+                                        ? 'online'
+                                        : 'offline'
+                                    }
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-slate-900 dark:text-white truncate">
+                                      {m.displayName} {isSelf && <span className="text-slate-400 font-normal">(you)</span>}
+                                    </div>
+                                    <div className="text-2xs text-slate-500 font-mono truncate">
+                                      {m.username} · {m.email}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
+                                  {m.role}
+                                </span>
+                              </td>
+                              <td>
+                                <span
+                                  className={`text-xs font-semibold ${
+                                    !m.userActive
+                                      ? 'text-rose-600 dark:text-rose-400'
+                                      : isActiveMembership
+                                      ? 'text-emerald-600 dark:text-emerald-400'
+                                      : 'text-amber-600 dark:text-amber-400'
+                                  }`}
+                                >
+                                  {!m.userActive
+                                    ? 'Account Deactivated'
+                                    : isActiveMembership
+                                    ? 'Active'
+                                    : 'Revoked'}
+                                </span>
+                                {m.expiresOn && (
+                                  <div className="text-2xs text-slate-400 font-mono">Exp {m.expiresOn}</div>
+                                )}
+                              </td>
+                              <td
+                                className="text-right whitespace-nowrap relative"
+                                onClick={e => e.stopPropagation()}
                               >
-                                {!m.userActive
-                                  ? 'Account Deactivated'
-                                  : m.membershipActive && !m.revokedAt
-                                  ? 'Active'
-                                  : 'Revoked'}
-                              </span>
-                              {m.expiresOn && (
-                                <div className="text-2xs text-slate-400 font-mono">Exp {m.expiresOn}</div>
-                              )}
-                            </td>
-                            <td className="text-right space-x-2 whitespace-nowrap">
-                              {m.membershipActive && !m.revokedAt ? (
                                 <button
                                   type="button"
-                                  onClick={() => handleRevokeMembership(m.userId, m.username)}
-                                  className="px-2 py-1 rounded border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                                  aria-label={`Actions for ${m.displayName || m.username}`}
+                                  aria-haspopup="menu"
+                                  aria-expanded={menuOpen}
+                                  onClick={() => setOpenMenuUserId(menuOpen ? null : m.userId)}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08]"
                                 >
-                                  Revoke Access
+                                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                                 </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleReactivateMembership(m.userId, m.username)}
-                                  className="px-2 py-1 rounded border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
-                                >
-                                  Restore
-                                </button>
-                              )}
-                              {!isSelf && m.userActive && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeactivateUser(m.userId, m.username)}
-                                  title="Globally deactivate user account and kill all sessions"
-                                  className="px-2 py-1 rounded border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                                >
-                                  Deactivate User
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                                {menuOpen && (
+                                  <div
+                                    role="menu"
+                                    className="absolute right-3 top-11 z-30 w-48 rounded-lg border border-slate-200 bg-white py-1 text-left text-xs shadow-lg dark:border-white/10 dark:bg-slate-900"
+                                  >
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => openMemberDetails(m)}
+                                      className="flex w-full items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                                    >
+                                      <UserCheck className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                                      <span>View &amp; change role</span>
+                                    </button>
+                                    {isActiveMembership ? (
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setOpenMenuUserId(null);
+                                          setConfirmAction({ kind: 'revoke', member: m });
+                                        }}
+                                        className="flex w-full items-center gap-2 px-3 py-2 text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30"
+                                      >
+                                        <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Revoke access</span>
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setOpenMenuUserId(null);
+                                          setConfirmAction({ kind: 'restore', member: m });
+                                        }}
+                                        className="flex w-full items-center gap-2 px-3 py-2 text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-950/30"
+                                      >
+                                        <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Restore access</span>
+                                      </button>
+                                    )}
+                                    {!isSelf && m.userActive && (
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setOpenMenuUserId(null);
+                                          setConfirmAction({ kind: 'deactivate', member: m });
+                                        }}
+                                        className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-rose-700 hover:bg-rose-50 dark:border-white/[0.06] dark:text-rose-300 dark:hover:bg-rose-950/30"
+                                      >
+                                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Deactivate account</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
 
                 {/* Pending / Recent Invitations */}
                 <div className="border-t border-slate-200 dark:border-slate-800 px-4 py-3 bg-slate-50/70 dark:bg-slate-800/30">
@@ -442,7 +729,7 @@ export const AccessControlView: React.FC = () => {
                     Recent Invitations ({invitations.length})
                   </div>
                   {invitations.length === 0 ? (
-                    <div className="text-xs text-slate-500">No invitations issued yet for this company.</div>
+                    <div className="text-xs text-slate-500">No invitations sent yet for this company.</div>
                   ) : (
                     <div className="space-y-1.5 text-xs">
                       {invitations.slice(0, 6).map(inv => (
@@ -461,11 +748,11 @@ export const AccessControlView: React.FC = () => {
               {/* Invite New User Panel */}
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-4 self-start">
                 <div className="flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-brand-800 dark:text-amber-400" />
+                  <UserPlus className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">Invite Team Member</h2>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Generates a cryptographic one-time invitation token bound to {activeCompany?.name}. The user chooses their own password when accepting.
+                  Send a one-time invite link for {activeCompany?.name}. They will choose their own password when accepting.
                 </p>
 
                 <form onSubmit={handleInviteSubmit} className="space-y-3">
@@ -528,17 +815,17 @@ export const AccessControlView: React.FC = () => {
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2 px-3 rounded bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                    className="btn btn-primary w-full justify-center"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
-                    <span>Issue One-Time Invite</span>
+                    <span>Send a one-time invite link</span>
                   </button>
                 </form>
 
                 {issuedToken && (
                   <div className="p-3 rounded border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 space-y-1.5 text-xs">
                     <div className="font-semibold text-emerald-800 dark:text-emerald-300">
-                      One-Time Invitation Token (copy once):
+                      One-time invite link (copy once):
                     </div>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 font-mono text-2xs break-all bg-white dark:bg-slate-950 p-1.5 rounded border border-emerald-200 dark:border-emerald-900">
@@ -548,8 +835,8 @@ export const AccessControlView: React.FC = () => {
                         type="button"
                         onClick={() => navigator.clipboard?.writeText(issuedToken)}
                         className="p-1.5 rounded border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900"
-                        title="Copy token"
-                        aria-label="Copy token"
+                        title="Copy invite link"
+                        aria-label="Copy invite link"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
@@ -559,6 +846,135 @@ export const AccessControlView: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* User Detail Panel (Role change with confirm & save) */}
+          <ModalShell
+            open={Boolean(selectedMember)}
+            onClose={() => setSelectedMember(null)}
+            size="md"
+          >
+            <ModalHeader
+              title={selectedMember?.displayName || selectedMember?.username || 'Member details'}
+              subtitle={selectedMember ? `${selectedMember.username} · ${selectedMember.email}` : undefined}
+              onClose={() => setSelectedMember(null)}
+            />
+            <ModalBody>
+              {selectedMember && (
+                <div className="space-y-4 text-xs">
+                  <div className="flex items-center gap-3">
+                    <Avatar
+                      name={selectedMember.displayName || selectedMember.username}
+                      size={40}
+                      shape="circle"
+                      status={
+                        selectedMember.userActive && selectedMember.membershipActive && !selectedMember.revokedAt
+                          ? 'online'
+                          : 'offline'
+                      }
+                    />
+                    <div>
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {selectedMember.displayName || selectedMember.username}
+                      </div>
+                      <div className="text-2xs text-slate-500">
+                        Status:{' '}
+                        {!selectedMember.userActive
+                          ? 'Account Deactivated'
+                          : selectedMember.membershipActive && !selectedMember.revokedAt
+                            ? 'Active'
+                            : 'Revoked'}
+                        {selectedMember.expiresOn ? ` · Expires ${selectedMember.expiresOn}` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="member-detail-role" className="block text-xs font-semibold mb-1.5 text-slate-700 dark:text-slate-200">
+                      Role in {activeCompany?.name}
+                    </label>
+                    <select
+                      id="member-detail-role"
+                      value={draftRole}
+                      onChange={e => setDraftRole(e.target.value as ServerCompanyRole)}
+                      className="app-input"
+                    >
+                      {ROLE_OPTIONS.map(r => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1.5 text-2xs text-slate-500 dark:text-slate-400">
+                      Saving a new role updates what this user can see and do right away. You will be asked to confirm before saving.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
+                    {selectedMember.membershipActive && !selectedMember.revokedAt ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirmAction({ kind: 'revoke', member: selectedMember })}
+                      >
+                        Revoke access
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirmAction({ kind: 'restore', member: selectedMember })}
+                      >
+                        Restore access
+                      </Button>
+                    )}
+                    {selectedMember.userId !== user?.id && selectedMember.userActive && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => setConfirmAction({ kind: 'deactivate', member: selectedMember })}
+                      >
+                        Deactivate account
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </ModalBody>
+            <ModalFooter
+              onCancel={() => setSelectedMember(null)}
+              onSubmit={
+                selectedMember && draftRole !== selectedMember.role
+                  ? () => setConfirmAction({ kind: 'role', member: selectedMember, nextRole: draftRole })
+                  : undefined
+              }
+              disabled={!selectedMember || draftRole === selectedMember.role}
+              submitLabel="Save role"
+            />
+          </ModalShell>
+
+          {/* Confirmation modal for role, revoke, restore, deactivate */}
+          <ModalShell
+            open={Boolean(confirmAction && confirmCopy)}
+            onClose={() => !actionBusy && setConfirmAction(null)}
+            size="sm"
+          >
+            <ModalHeader
+              title={confirmCopy?.title || 'Confirm action'}
+              onClose={() => !actionBusy && setConfirmAction(null)}
+            />
+            <ModalBody>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {confirmCopy?.description}
+              </p>
+            </ModalBody>
+            <ModalFooter
+              onCancel={() => !actionBusy && setConfirmAction(null)}
+              onSubmit={() => void handleExecuteConfirm()}
+              submitLabel={confirmCopy?.confirmLabel || 'Confirm'}
+              tone={confirmCopy?.variant === 'danger' ? 'rose' : 'brand'}
+              busy={actionBusy}
+            />
+          </ModalShell>
         </div>
       )}
 
@@ -604,7 +1020,7 @@ export const AccessControlView: React.FC = () => {
                           const ok = await switchCompany(c.id);
                           if (ok) setStatusMsg({ type: 'ok', text: `Switched active context to ${c.name}.` });
                         }}
-                        className="px-3 py-1.5 rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 whitespace-nowrap shrink-0"
+                        className="btn btn-primary btn-sm whitespace-nowrap shrink-0"
                       >
                         Switch Company
                       </button>
@@ -646,7 +1062,7 @@ export const AccessControlView: React.FC = () => {
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2 px-3 rounded bg-brand-800 hover:bg-brand-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="btn btn-primary w-full justify-center"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create &amp; Switch Company</span>

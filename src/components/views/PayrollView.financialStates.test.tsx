@@ -54,8 +54,8 @@ vi.mock('../../services/payrollApi', () => ({
 import { PayrollView } from './PayrollView';
 
 const openWizard = () => {
-  const tab = screen.getAllByText('Run New Pay Period')[0];
-  fireEvent.click(tab);
+  const btn = screen.getByRole('button', { name: /Run payroll/i });
+  fireEvent.click(btn);
 };
 
 beforeEach(() => {

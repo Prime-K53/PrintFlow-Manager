@@ -10,6 +10,7 @@ import {
   Info,
   Loader2,
   Mail,
+  MoreHorizontal,
   Phone,
   Plus,
   RefreshCw,
@@ -83,22 +84,50 @@ export const AppIcon: React.FC<{
   );
 };
 
+export type CanonicalDocumentStatus =
+  | 'draft'
+  | 'open'
+  | 'partial'
+  | 'paid'
+  | 'overdue'
+  | 'void'
+  | 'voided'
+  | 'cancelled'
+  | 'receipt';
+
+export const DOCUMENT_STATUS_META: Record<CanonicalDocumentStatus, { label: string; tone: Tone }> = {
+  draft: { label: 'Draft', tone: 'neutral' },
+  open: { label: 'Open', tone: 'info' },
+  partial: { label: 'Partial', tone: 'warning' },
+  paid: { label: 'Paid', tone: 'success' },
+  overdue: { label: 'Overdue', tone: 'danger' },
+  void: { label: 'Void', tone: 'neutral' },
+  voided: { label: 'Void', tone: 'neutral' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
+  receipt: { label: 'Paid', tone: 'success' },
+};
+
 /* ---------------------------------------------------------------------------
    Status Badge (Standard 03 & 05: Never hue-only; paired with text/icon)
    --------------------------------------------------------------------------- */
 
 export const StatusBadge: React.FC<{
   tone?: Tone;
-  children: React.ReactNode;
+  documentStatus?: CanonicalDocumentStatus;
+  children?: React.ReactNode;
   className?: string;
   showIcon?: boolean;
   icon?: React.ReactNode;
-}> = ({ tone = 'neutral', children, className = '', showIcon = false, icon }) => {
-  const ToneIcon = TONE_ICON[tone];
+  title?: string;
+}> = ({ tone, documentStatus, children, className = '', showIcon = false, icon, title }) => {
+  const canonical = documentStatus ? DOCUMENT_STATUS_META[documentStatus] : null;
+  const resolvedTone = tone ?? canonical?.tone ?? 'neutral';
+  const resolvedLabel = children ?? canonical?.label ?? '';
+  const ToneIcon = TONE_ICON[resolvedTone];
   return (
-    <span className={`badge ${TONE_BADGE[tone]} ${className}`}>
+    <span title={title} className={`badge ${TONE_BADGE[resolvedTone]} ${className}`}>
       {icon ?? (showIcon && ToneIcon ? <ToneIcon className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" /> : null)}
-      <span>{children}</span>
+      <span>{resolvedLabel}</span>
     </span>
   );
 };
@@ -488,78 +517,139 @@ export function Tabs<T extends string>({
   className?: string;
 }) {
   const layoutGroupId = useMotionLayoutId('tabs');
+  const { isPhone } = useResponsiveHeader();
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scrollFade, setScrollFade] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const updateFade = () => {
+      const left = el.scrollLeft > 4;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+      setScrollFade(prev => (prev.left === left && prev.right === right ? prev : { left, right }));
+    };
+    updateFade();
+    el.addEventListener('scroll', updateFade, { passive: true });
+    window.addEventListener('resize', updateFade);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateFade);
+      ro.observe(el);
+    }
+    return () => {
+      el.removeEventListener('scroll', updateFade);
+      window.removeEventListener('resize', updateFade);
+      ro?.disconnect();
+    };
+  }, [tabs.length, isPhone]);
+
+  if (isPhone && tabs.length > 4) {
+    return (
+      <div className={`w-full ${className}`}>
+        <select
+          aria-label={ariaLabel}
+          value={value}
+          onChange={e => onChange(e.target.value as T)}
+          className="app-input min-h-10 w-full text-sm font-medium"
+        >
+          {tabs.map(tab => (
+            <option key={tab.id} value={tab.id} disabled={tab.disabled}>
+              {tab.badge !== undefined ? `${tab.label} (${tab.badge})` : tab.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
   return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      className={`inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100/80 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[900px]:flex-wrap dark:border-white/[0.08] dark:bg-white/[0.04] ${className}`}
-    >
-      {tabs.map((tab, index) => {
-        const selected = tab.id === value;
-        const focusTab = (nextIndex: number) => {
-          const next = tabs[(nextIndex + tabs.length) % tabs.length];
-          onChange(next.id);
-          requestAnimationFrame(() => {
-            document.getElementById(`tab-${next.id}`)?.focus();
-          });
-        };
-        const onKeyDown = (e: React.KeyboardEvent) => {
-          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-            e.preventDefault();
-            focusTab(index + 1);
-          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-            e.preventDefault();
-            focusTab(index - 1);
-          } else if (e.key === 'Home') {
-            e.preventDefault();
-            focusTab(0);
-          } else if (e.key === 'End') {
-            e.preventDefault();
-            focusTab(tabs.length - 1);
-          }
-        };
-        return (
-          <button
-            key={tab.id}
-            id={`tab-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            aria-controls={`panel-${tab.id}`}
-            tabIndex={selected ? 0 : -1}
-            disabled={tab.disabled}
-            onClick={() => onChange(tab.id)}
-            onKeyDown={onKeyDown}
-            className={`relative inline-flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-caption font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
-              selected
-                ? 'text-slate-900 dark:text-white'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-            }`}
-          >
-            {selected && (
-              <AnimatedNavIndicator
-                layoutGroupId={layoutGroupId}
-                className="absolute inset-0 rounded-md bg-white shadow-xs dark:bg-slate-800"
-              />
-            )}
-            <span className="relative z-10 inline-flex items-center gap-1.5">
-              {tab.icon}
-              <span>{tab.label}</span>
-              {tab.badge !== undefined && (
-                <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-2xs font-bold tabular-nums ${
-                    selected
-                      ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300'
-                      : 'bg-slate-200/80 text-slate-700 dark:bg-white/10 dark:text-slate-300'
-                  }`}
-                >
-                  {tab.badge}
-                </span>
+    <div className={`relative w-full max-w-full border-b border-[var(--border)] ${className}`}>
+      {scrollFade.left && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-20 w-7 bg-gradient-to-r from-[var(--color-canvas)] via-[var(--color-canvas)]/80 to-transparent"
+        />
+      )}
+      {scrollFade.right && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-20 w-7 bg-gradient-to-l from-[var(--color-canvas)] via-[var(--color-canvas)]/80 to-transparent"
+        />
+      )}
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label={ariaLabel}
+        className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {tabs.map((tab, index) => {
+          const selected = tab.id === value;
+          const focusTab = (nextIndex: number) => {
+            const next = tabs[(nextIndex + tabs.length) % tabs.length];
+            onChange(next.id);
+            requestAnimationFrame(() => {
+              document.getElementById(`tab-${next.id}`)?.focus();
+            });
+          };
+          const onKeyDown = (e: React.KeyboardEvent) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              focusTab(index + 1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              focusTab(index - 1);
+            } else if (e.key === 'Home') {
+              e.preventDefault();
+              focusTab(0);
+            } else if (e.key === 'End') {
+              e.preventDefault();
+              focusTab(tabs.length - 1);
+            }
+          };
+          return (
+            <button
+              key={tab.id}
+              id={`tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`panel-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
+              disabled={tab.disabled}
+              onClick={() => onChange(tab.id)}
+              onKeyDown={onKeyDown}
+              className={`relative inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 text-caption font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+                selected
+                  ? 'text-[var(--brand)]'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              <span className="relative z-10 inline-flex items-center gap-1.5">
+                {tab.icon}
+                <span>{tab.label}</span>
+                {tab.badge !== undefined && (
+                  <span
+                    className={`rounded px-1.5 py-0.5 font-mono text-2xs font-semibold tabular-nums ${
+                      selected
+                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300'
+                        : 'bg-slate-200/70 text-slate-700 dark:bg-white/10 dark:text-slate-300'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </span>
+              {selected && (
+                <AnimatedNavIndicator
+                  layoutGroupId={layoutGroupId}
+                  className="pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-[var(--brand)]"
+                />
               )}
-            </span>
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -577,22 +667,145 @@ export const PageShell: React.FC<{
   </div>
 );
 
+function flattenHeaderActions(node: React.ReactNode): React.ReactNode[] {
+  const result: React.ReactNode[] = [];
+  React.Children.forEach(node, child => {
+    if (child === null || child === undefined || typeof child === 'boolean') return;
+    if (React.isValidElement<{ children?: React.ReactNode; className?: string; role?: string }>(child)) {
+      if (child.type === React.Fragment) {
+        result.push(...flattenHeaderActions(child.props.children));
+        return;
+      }
+      if (
+        child.type === 'div' &&
+        !child.props.role &&
+        typeof child.props.className === 'string' &&
+        /\bflex\b/.test(child.props.className) &&
+        !/\brelative\b/.test(child.props.className)
+      ) {
+        result.push(...flattenHeaderActions(child.props.children));
+        return;
+      }
+    }
+    result.push(child);
+  });
+  return result;
+}
+
 export const PageHeader: React.FC<{
   title: string;
   subtitle?: string;
   icon?: React.ReactNode;
   actions?: React.ReactNode;
-}> = ({ title, subtitle, actions }) => (
-  <div className="page-head">
-    <div className="page-head-main min-w-0">
-      <div className="min-w-0">
-        <h1 className="page-title truncate">{title}</h1>
-        {subtitle && <p className="page-subtitle hidden sm:block">{subtitle}</p>}
+}> = ({ title, subtitle, actions }) => {
+  const { isPhone } = useResponsiveHeader();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [moreOpen]);
+
+  const flatActions = useMemo(() => (actions ? flattenHeaderActions(actions) : []), [actions]);
+  // Rule 6: On desktop show 1 primary + up to 2 secondary + "More" menu; on phone 1 primary + "More".
+  const collapseToMenu = isPhone ? flatActions.length > 1 : flatActions.length > 3;
+
+  let visibleActions: React.ReactNode[] = flatActions;
+  let overflowActions: React.ReactNode[] = [];
+
+  if (collapseToMenu) {
+    let primaryIndex = flatActions.findIndex(
+      node =>
+        React.isValidElement<{ variant?: string }>(node) &&
+        (node.props.variant === 'primary' || node.props.variant === 'emerald')
+    );
+    if (primaryIndex === -1) {
+      primaryIndex = flatActions.length - 1;
+    }
+    const primaryNode = flatActions[primaryIndex];
+    const nonPrimary = flatActions.filter((_, idx) => idx !== primaryIndex);
+    if (isPhone) {
+      visibleActions = [primaryNode];
+      overflowActions = nonPrimary;
+    } else {
+      // Keep up to 2 secondary buttons visible beside the trailing primary button.
+      const visibleSecondary = nonPrimary.slice(-2);
+      overflowActions = nonPrimary.slice(0, Math.max(0, nonPrimary.length - 2));
+      visibleActions = [...visibleSecondary, primaryNode];
+    }
+  }
+
+  return (
+    <div className="page-head">
+      <div className="page-head-main min-w-0">
+        <div className="min-w-0">
+          <h1 className="page-title truncate">{title}</h1>
+          {subtitle && <p className="page-subtitle hidden truncate sm:block">{subtitle}</p>}
+        </div>
       </div>
+      {actions && (
+        <div className="page-actions shrink-0">
+          {collapseToMenu ? (
+            <div className="flex w-full items-center justify-end gap-2">
+              {visibleActions.map((item, idx) => (
+                <div key={idx} className="shrink-0">
+                  {item}
+                </div>
+              ))}
+              {overflowActions.length > 0 && (
+                <div ref={moreRef} className="relative shrink-0">
+                  <button
+                    type="button"
+                    aria-label="More actions"
+                    aria-haspopup="menu"
+                    aria-expanded={moreOpen}
+                    onClick={() => setMoreOpen(prev => !prev)}
+                    className="btn btn-secondary btn-sm inline-flex items-center gap-1"
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                    <span>More</span>
+                  </button>
+                  {moreOpen && (
+                    <div
+                      role="menu"
+                      onClick={() => setMoreOpen(false)}
+                      className="absolute right-0 z-40 mt-1.5 flex min-w-[200px] flex-col gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-lg"
+                    >
+                      {overflowActions.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="w-full [&>button]:w-full [&>button]:justify-start [&>button]:border-0 [&>button]:bg-transparent [&>button]:shadow-none [&_.btn]:w-full [&_.btn]:justify-start [&_.btn]:border-0 [&_.btn]:bg-transparent [&_.btn]:shadow-none [&>div]:w-full"
+                        >
+                          {item}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            actions
+          )}
+        </div>
+      )}
     </div>
-    {actions && <div className="page-actions shrink-0">{actions}</div>}
-  </div>
-);
+  );
+};
 
 const TONE_ICON_TILE: Record<'neutral' | 'blue' | 'emerald' | 'amber' | 'rose', string> = {
   neutral: 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
@@ -699,6 +912,7 @@ const KpiSparkline: React.FC<{
 export const MetricTile: React.FC<{
   label: string;
   value: React.ReactNode;
+  valueTitle?: string;
   hint?: React.ReactNode;
   icon?: React.ReactNode;
   tone?: 'neutral' | 'blue' | 'emerald' | 'amber' | 'rose';
@@ -709,36 +923,46 @@ export const MetricTile: React.FC<{
   footer?: React.ReactNode;
   /** Show a skeleton in place of the value (parity with StatCard) instead of a misleading zero. */
   loading?: boolean;
-}> = ({ label, value, hint, icon, tone = 'neutral', compact = false, trend, sparkData, progressPct, footer, loading }) => {
+}> = ({
+  label,
+  value,
+  valueTitle,
+  hint,
+  icon,
+  tone = 'neutral',
+  compact = false,
+  trend,
+  sparkData,
+  progressPct,
+  footer,
+  loading,
+}) => {
   const toneStyle = ROUNDING_TONE_STYLES[tone];
   return (
     <div
       aria-busy={loading || undefined}
-      style={{
-        background: 'var(--color-surface)',
-        padding: compact ? '10px 12px' : '12px 16px',
-        borderRadius: 12,
-        boxShadow: '0 1px 3px rgb(0 0 0 / 0.04)',
-        border: '1.4px solid var(--color-line)',
-        borderLeft: `4px solid ${toneStyle.borderColor}`,
-      }}
+      className={`rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] ${
+        compact ? 'px-3.5 py-2.5' : 'px-4 py-3'
+      }`}
     >
-      <div className="flex items-center" style={{ gap: compact ? 12 : 16 }}>
+      <div className="flex items-center gap-3">
         {icon && (
           <div
-            className="[&>svg]:h-5 [&>svg]:w-5"
-            style={{ padding: 10, borderRadius: 9, background: toneStyle.iconBg, color: toneStyle.iconColor, flexShrink: 0 }}
+            className="shrink-0 rounded-lg p-2 [&>svg]:h-4 [&>svg]:w-4"
+            style={{ background: toneStyle.iconBg, color: toneStyle.iconColor }}
             aria-hidden="true"
           >
             {icon}
           </div>
         )}
-        <div style={{ minWidth: 0, flex: 1 }}>
-          {/* Reserve two label lines so values align across tiles when a label wraps */}
-          <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-fg-subtle)', textTransform: 'uppercase', letterSpacing: -0.01, lineHeight: 1.3, minHeight: '2.6em', margin: '0 0 4px' }}>
-            {label}
-          </p>
-          <p style={{ fontSize: compact ? 16 : 18, fontWeight: 600, color: 'var(--color-fg)', margin: 0 }}>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-medium text-[var(--color-fg-subtle)]">{label}</p>
+          <p
+            title={valueTitle}
+            className={`mt-0.5 truncate font-semibold tabular-nums text-[var(--color-fg)] ${
+              compact ? 'text-[16px] leading-snug' : 'text-[20px] leading-tight'
+            }`}
+          >
             {loading ? (
               <span className="skeleton loading-state-delayed block h-5 w-24" aria-label="Loading metric" />
             ) : (
@@ -746,9 +970,9 @@ export const MetricTile: React.FC<{
             )}
           </p>
           {(hint || trend) && (
-            <div className="flex items-center justify-between gap-2">
+            <div className="mt-0.5 flex items-center justify-between gap-2">
               {hint && (
-                <p style={{ fontSize: 10, color: 'var(--color-fg-subtle)', margin: '2px 0 0', minWidth: 0 }}>{hint}</p>
+                <p className="min-w-0 truncate text-2xs text-[var(--color-fg-subtle)]">{hint}</p>
               )}
               {trend && <span className="shrink-0">{trend}</span>}
             </div>
@@ -757,7 +981,7 @@ export const MetricTile: React.FC<{
       </div>
 
       {!loading && typeof progressPct === 'number' && (
-        <div className="kpi-progress-track" style={{ marginTop: 8 }} aria-hidden="true">
+        <div className="kpi-progress-track mt-2" aria-hidden="true">
           <AnimatedHorizontalBar
             className={`kpi-progress-fill ${TONE_FILL[tone]}`}
             percent={progressPct}
@@ -766,17 +990,15 @@ export const MetricTile: React.FC<{
       )}
 
       {!loading && sparkData && sparkData.length > 1 && (
-        <div style={{ marginTop: 8 }}>
+        <div className="mt-2">
           <KpiSparkline data={sparkData} tone={tone} />
         </div>
       )}
 
       {footer && (
         <>
-          <div className="kpi-divider" style={{ marginTop: 8 }} />
-          <div className="space-y-1" style={{ marginTop: 8 }}>
-            {footer}
-          </div>
+          <div className="kpi-divider mt-2" />
+          <div className="mt-2 space-y-1">{footer}</div>
         </>
       )}
     </div>
@@ -929,8 +1151,7 @@ export const StatCard: React.FC<{
           padding: '12px 16px',
           borderRadius: 12,
           boxShadow: '0 1px 3px rgb(0 0 0 / 0.04)',
-          border: '1.4px solid var(--color-line)',
-          borderLeft: `4px solid ${toneStyle.borderColor}`,
+          border: '1px solid var(--color-line)',
         }}
       >
       <div className="flex items-center" style={{ gap: 16 }}>
@@ -1099,7 +1320,9 @@ export const InlineAlert: React.FC<{
   children: React.ReactNode;
   onDismiss?: () => void;
   action?: React.ReactNode;
-}> = ({ tone = 'info', children, onDismiss, action }) => {
+  actionLabel?: string;
+  onAction?: () => void;
+}> = ({ tone = 'info', children, onDismiss, action, actionLabel, onAction }) => {
   const styles =
     tone === 'error'
       ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200'
@@ -1114,7 +1337,7 @@ export const InlineAlert: React.FC<{
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`flex items-start justify-between gap-3 rounded-lg border p-3.5 text-body leading-relaxed ${styles}`}
+      className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-body leading-snug ${styles}`}
     >
       <span className="flex items-start gap-2.5">
         <Icon className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -1122,6 +1345,15 @@ export const InlineAlert: React.FC<{
       </span>
       <span className="flex shrink-0 items-center gap-2">
         {action}
+        {actionLabel && onAction && (
+          <button
+            type="button"
+            onClick={onAction}
+            className="rounded-md px-2 py-1 text-2xs font-semibold underline underline-offset-2 opacity-90 transition-opacity hover:opacity-100"
+          >
+            {actionLabel}
+          </button>
+        )}
         {onDismiss && (
           <button
             type="button"
@@ -2198,3 +2430,13 @@ export const CompactSelectAllBar: React.FC<{
   </label>
 );
 
+export {
+  SummaryGrid,
+  SegmentedControl,
+  PeriodPicker,
+  FilterToolbar,
+  SidePanel,
+  DetailPageLayout,
+  type SegmentedOption,
+  type FinancialYearOption,
+} from './WorkspacePrimitives';

@@ -13,6 +13,7 @@ import {
 } from '../common/ui';
 import {
   formatBytesCompact,
+  formatClassificationLabel,
   formatEntitlementLabel,
   formatLimitNumber,
   formatShortDate,
@@ -140,7 +141,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
             ) : undefined
           }
         >
-          <strong>Grace period active.</strong> Your billing period ended and writable access continues temporarily until{' '}
+          <strong>Grace period active.</strong> Your billing period ended and full access continues temporarily until{' '}
           <strong className="font-mono">{formatShortDate(current.graceEndsAt)}</strong>. Renew before this date to avoid read-only mode.
         </InlineAlert>
       )}
@@ -222,76 +223,9 @@ export const TenantSubscriptionOverviewSection: React.FC<
         </InlineAlert>
       )}
 
-      {/* Summary Grid */}
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10 dark:bg-white/10">
-        <div className="bg-white px-4 py-3.5 dark:bg-slate-900">
-          <div className="text-caption font-medium text-slate-600 dark:text-slate-400">
-            Current plan
-          </div>
-          <div className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-50">
-            {current.planDisplayName || (current.isTestDemo ? 'Test / Demo' : 'None')}
-          </div>
-          <div className="mt-0.5 text-2xs capitalize text-slate-500 dark:text-slate-400">
-            {sub?.billingCycle ? `${sub.billingCycle} cycle` : current.classification}
-          </div>
-        </div>
-
-        <div className="bg-white px-4 py-3.5 dark:bg-slate-900">
-          <div className="text-caption font-medium text-slate-600 dark:text-slate-400">
-            Subscription status
-          </div>
-          <div className="mt-1.5">
-            <StatusBadge tone={statusMeta.tone} showIcon>
-              {statusMeta.label}
-            </StatusBadge>
-          </div>
-          <div className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
-            {current.isWritable ? 'Writable access' : 'Read-only access'}
-          </div>
-        </div>
-
-        <div className="bg-white px-4 py-3.5 dark:bg-slate-900">
-          <div className="text-caption font-medium text-slate-600 dark:text-slate-400">
-            {current.status === 'trial' ? 'Trial remaining' : 'Period expiration'}
-          </div>
-          <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-50">
-            {current.status === 'trial' && trialDaysLeft !== null
-              ? `${trialDaysLeft} day${trialDaysLeft === 1 ? '' : 's'}`
-              : formatShortDate(current.currentPeriodEnd ?? current.graceEndsAt ?? sub?.endsAt)}
-          </div>
-          <div className="mt-0.5 text-2xs tabular-nums text-slate-500 dark:text-slate-400">
-            {current.status === 'trial'
-              ? `Ends ${formatShortDate(current.trialEndsAt)}`
-              : periodDaysLeft !== null
-                ? `${periodDaysLeft} day${periodDaysLeft === 1 ? '' : 's'} remaining`
-                : `Started ${formatShortDate(sub?.startedAt)}`}
-          </div>
-        </div>
-
-        <div className="bg-white px-4 py-3.5 dark:bg-slate-900">
-          <div className="text-caption font-medium text-slate-600 dark:text-slate-400">
-            Your billing role
-          </div>
-          <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-50">
-            {authority.isOwner
-              ? 'Business Owner'
-              : authority.isBillingAdmin
-                ? 'Billing Administrator'
-                : authority.isPlatformAdmin
-                  ? 'Authorized Admin'
-                  : 'Read-only viewer'}
-          </div>
-          <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
-            {authority.canManageBilling
-              ? 'May manage plans, invoices & payments'
-              : 'Contact owner to make billing changes'}
-          </div>
-        </div>
-      </div>
-
-      {/* Subscription Dates & Actions */}
+      {/* Unified Plan Summary */}
       <Panel
-        title="Subscription details & actions"
+        title={current.planDisplayName || (current.isTestDemo ? 'Test / Demo' : 'No plan selected')}
         description={statusMeta.description}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -311,31 +245,83 @@ export const TenantSubscriptionOverviewSection: React.FC<
           </div>
         }
       >
-        <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-3 lg:grid-cols-4">
           <div>
-            <dt className="text-2xs text-slate-500 dark:text-slate-400">Subscription started</dt>
-            <dd className="mt-0.5 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
-              {formatShortDate(sub?.startedAt)}
+            <dt className="text-2xs text-slate-500 dark:text-slate-400">Status</dt>
+            <dd className="mt-1">
+              <StatusBadge tone={statusMeta.tone} showIcon>
+                {statusMeta.label}
+              </StatusBadge>
             </dd>
           </div>
           <div>
-            <dt className="text-2xs text-slate-500 dark:text-slate-400">Current period end</dt>
-            <dd className="mt-0.5 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
-              {formatShortDate(current.currentPeriodEnd)}
+            <dt className="text-2xs text-slate-500 dark:text-slate-400">Access</dt>
+            <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
+              {current.isWritable ? 'Full access' : 'Read-only'}
             </dd>
           </div>
           <div>
-            <dt className="text-2xs text-slate-500 dark:text-slate-400">Trial end</dt>
-            <dd className="mt-0.5 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
-              {formatShortDate(current.trialEndsAt)}
+            <dt className="text-2xs text-slate-500 dark:text-slate-400">Plan type</dt>
+            <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
+              {sub?.billingCycle
+                ? `${sub.billingCycle.charAt(0).toUpperCase()}${sub.billingCycle.slice(1)} billing`
+                : formatClassificationLabel(current.classification) || 'Standard plan'}
             </dd>
           </div>
           <div>
-            <dt className="text-2xs text-slate-500 dark:text-slate-400">Grace period end</dt>
-            <dd className="mt-0.5 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
-              {formatShortDate(current.graceEndsAt)}
+            <dt className="text-2xs text-slate-500 dark:text-slate-400">Your billing role</dt>
+            <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
+              {authority.isOwner
+                ? 'Business Owner'
+                : authority.isBillingAdmin
+                  ? 'Billing Administrator'
+                  : authority.isPlatformAdmin
+                    ? 'Authorized Admin'
+                    : 'Read-only viewer'}
             </dd>
           </div>
+          {sub?.startedAt && (
+            <div>
+              <dt className="text-2xs text-slate-500 dark:text-slate-400">Started</dt>
+              <dd className="mt-1 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
+                {formatShortDate(sub.startedAt)}
+              </dd>
+            </div>
+          )}
+          {current.currentPeriodEnd && (
+            <div>
+              <dt className="text-2xs text-slate-500 dark:text-slate-400">Current period ends</dt>
+              <dd className="mt-1 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
+                {formatShortDate(current.currentPeriodEnd)}
+                {periodDaysLeft !== null && (
+                  <span className="ml-1.5 font-sans text-2xs font-normal text-slate-500 dark:text-slate-400">
+                    ({periodDaysLeft} day{periodDaysLeft === 1 ? '' : 's'} left)
+                  </span>
+                )}
+              </dd>
+            </div>
+          )}
+          {current.trialEndsAt && (
+            <div>
+              <dt className="text-2xs text-slate-500 dark:text-slate-400">Trial ends</dt>
+              <dd className="mt-1 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
+                {formatShortDate(current.trialEndsAt)}
+                {trialDaysLeft !== null && (
+                  <span className="ml-1.5 font-sans text-2xs font-normal text-slate-500 dark:text-slate-400">
+                    ({trialDaysLeft} day{trialDaysLeft === 1 ? '' : 's'} left)
+                  </span>
+                )}
+              </dd>
+            </div>
+          )}
+          {current.graceEndsAt && (
+            <div>
+              <dt className="text-2xs text-slate-500 dark:text-slate-400">Grace period ends</dt>
+              <dd className="mt-1 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
+                {formatShortDate(current.graceEndsAt)}
+              </dd>
+            </div>
+          )}
         </dl>
       </Panel>
 
@@ -377,12 +363,14 @@ export const TenantSubscriptionOverviewSection: React.FC<
                     </td>
                     <td className="numeric-cell font-mono tabular-nums">{label}</td>
                     <td className="numeric-cell font-mono tabular-nums">
-                      {formatLimitNumber(max, field.format)}
+                      {max === null || max === undefined ? (
+                        <span className="font-sans text-2xs text-slate-500 dark:text-slate-400">No limit</span>
+                      ) : (
+                        formatLimitNumber(max, field.format)
+                      )}
                     </td>
                     <td>
-                      {pct === null ? (
-                        <span className="text-2xs text-slate-500 dark:text-slate-400">Unlimited</span>
-                      ) : (
+                      {pct !== null && (
                         <div
                           className="h-2 w-full overflow-hidden rounded bg-slate-100 dark:bg-white/10"
                           aria-label={`${field.label} utilization ${pct}%`}
@@ -409,9 +397,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
                         <StatusBadge tone="warning" showIcon>
                           Approaching limit
                         </StatusBadge>
-                      ) : (
-                        <span className="text-2xs text-slate-500 dark:text-slate-400">Within limit</span>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 );

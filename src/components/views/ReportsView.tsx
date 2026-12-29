@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAccounting } from '../../context/AccountingContext';
 import { downloadCsvText } from '../../utils/csv';
 import { useAuth } from '../../context/AuthContext';
@@ -36,10 +36,12 @@ import {
   Trash2,
   Plus,
   Save,
+  ChevronDown,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { appDialog } from '../../design-system';
 import { printWorkspaceWithVerifiedQr } from '../../pdf/verifiedPrint';
-import { Button, InlineAlert, LoadingState, PageHeader, PageShell, StatusBadge, Tabs } from '../common/ui';
+import { Button, InlineAlert, LoadingState, PageHeader, PageShell, StatusBadge } from '../common/ui';
 import { AnimatedCounter, ContentReveal } from '../animation';
 import { getViewCache, setViewCache } from '../../services/viewDataCache';
 import { RecordNumberLink } from '../common/RecordNumberLink';
@@ -85,6 +87,24 @@ export const ReportsView: React.FC = () => {
   const [accountingBasis, setAccountingBasis] = useState<'accrual' | 'cash'>('accrual');
   const [excludeAdjusting, setExcludeAdjusting] = useState(false);
   const [hideZero, setHideZero] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+  const optionsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target as Node)) {
+        setExportMenuOpen(false);
+      }
+      if (optionsMenuRef.current && !optionsMenuRef.current.contains(event.target as Node)) {
+        setOptionsMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const [startDate, setStartDate] = useState(
     () => activeFinancialYear?.startDate ?? `${new Date().getFullYear()}-01-01`
@@ -496,66 +516,135 @@ export const ReportsView: React.FC = () => {
     );
   };
 
+  const REPORT_OPTIONS: Array<{ id: ReportKey; label: string; description: string }> = [
+    { id: 'pnl', label: 'Profit & Loss', description: 'Income, expenses, and net profit' },
+    { id: 'balanceSheet', label: 'Balance Sheet', description: 'Assets, liabilities, and equity' },
+    { id: 'cashFlow', label: 'Statement of Cash Flows', description: 'Cash inflows and outflows' },
+    { id: 'trialBalance', label: 'Trial Balance', description: 'Debit and credit balances by account' },
+    { id: 'generalLedger', label: 'General Ledger', description: 'Account-by-account transaction detail' },
+    { id: 'aging', label: 'A/R & A/P Aging', description: 'Overdue customer and supplier balances' },
+    { id: 'budgets', label: 'Budgets & Variance', description: 'Planned budget compared with actuals' },
+    { id: 'fx', label: 'Foreign Exchange', description: 'Exchange rates used for reporting' },
+    { id: 'saved', label: 'Saved Reports', description: 'Saved report views and schedules' },
+    { id: 'audit', label: 'Audit Trail', description: 'History of posted accounting changes' },
+  ];
+
+  const currentReportOption = REPORT_OPTIONS.find(r => r.id === activeReport) ?? REPORT_OPTIONS[0];
+  const periodSummary =
+    activeReport === 'balanceSheet' || activeReport === 'aging'
+      ? `as of ${asOfDate}`
+      : activeReport === 'budgets'
+        ? `for fiscal year ${fiscalYear}`
+        : activeReport === 'fx' || activeReport === 'saved' || activeReport === 'audit'
+          ? ''
+          : `from ${startDate} to ${endDate}`;
+  const reportSubtitle = periodSummary
+    ? `${currentReportOption.description} ${periodSummary} (${accountingBasis === 'cash' ? 'cash' : 'accrual'} basis).`
+    : `${currentReportOption.description}.`;
+  const hasFilterOptions =
+    activeReport !== 'audit' &&
+    activeReport !== 'fx' &&
+    activeReport !== 'saved' &&
+    activeReport !== 'cashFlow' &&
+    activeReport !== 'aging' &&
+    activeReport !== 'budgets';
+
   return (
     <PageShell>
       <PageHeader
-        title="Financial Report Center"
-        subtitle="PostgreSQL-backed statements with exact decimal arithmetic, accrual/cash basis, and period reconciliation."
+        title="Financial Reports"
+        subtitle={reportSubtitle}
         icon={<BookOpen className="w-5 h-5" strokeWidth={1.75} />}
         actions={
-          <>
-            <div className="inline-flex items-center p-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setAccountingBasis('accrual')}
-                className={`px-3 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
-                  accountingBasis === 'accrual'
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
+          <div className="flex flex-wrap items-center gap-2">
+            <div ref={exportMenuRef} className="relative">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setExportMenuOpen(prev => !prev)}
+                icon={<Download className="w-3.5 h-3.5" />}
+                aria-expanded={exportMenuOpen}
+                aria-haspopup="menu"
               >
-                Accrual Basis
-              </button>
-              <button
-                type="button"
-                onClick={() => setAccountingBasis('cash')}
-                className={`px-3 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
-                  accountingBasis === 'cash'
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Cash Basis
-              </button>
+                <span className="inline-flex items-center gap-1">
+                  Export
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </span>
+              </Button>
+              {exportMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 z-30 mt-1.5 w-52 rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-slate-900"
+                >
+                  {canExport && (
+                    <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          handleExportCsv();
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                      >
+                        <Download className="h-3.5 w-3.5 text-slate-400" />
+                        Export CSV
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={async () => {
+                          setExportMenuOpen(false);
+                          try {
+                            const csv = await commercialApi.exportLedgerCsv();
+                            downloadCsvText('invoice-ledger.csv', csv);
+                          } catch (e: any) {
+                            triggerShortcutNotice(e?.message || 'Ledger export failed', 'error');
+                          }
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-slate-400" />
+                        Ledger CSV
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      void printWorkspaceWithVerifiedQr({
+                        documentKind: 'fiscal_report',
+                        documentNumber: `RPT-${activeReport.toUpperCase()}-${startDate}-${endDate}`,
+                        title: currentReportOption.label,
+                      }).catch(err =>
+                        triggerShortcutNotice(err?.message || 'Unable to print verified report.', 'error')
+                      );
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-slate-400" />
+                    Print report
+                  </button>
+                  {hasPermission('reports:read') && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        openViewTabTarget({ view: 'finance-controls', tab: 'reports' });
+                        setCurrentView('finance-controls');
+                      }}
+                      className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-slate-400" />
+                      Operational reports
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-
-            {canExport && (
-              <>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleExportCsv}
-                  icon={<Download className="w-3.5 h-3.5" />}
-                >
-                  Export CSV
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={async () => {
-                    try {
-                      const csv = await commercialApi.exportLedgerCsv();
-                      downloadCsvText('invoice-ledger.csv', csv);
-                    } catch (e: any) {
-                      triggerShortcutNotice(e?.message || 'Ledger export failed', 'error');
-                    }
-                  }}
-                  icon={<Download className="w-3.5 h-3.5" />}
-                >
-                  Ledger CSV
-                </Button>
-              </>
-            )}
             <Button
               variant="primary"
               size="sm"
@@ -563,170 +652,201 @@ export const ReportsView: React.FC = () => {
                 void printWorkspaceWithVerifiedQr({
                   documentKind: 'fiscal_report',
                   documentNumber: `RPT-${activeReport.toUpperCase()}-${startDate}-${endDate}`,
-                  title: `Financial Report (${activeReport})`,
+                  title: currentReportOption.label,
                 }).catch(err =>
                   triggerShortcutNotice(err?.message || 'Unable to print verified report.', 'error')
                 )
               }
               icon={<Printer className="w-3.5 h-3.5" />}
             >
-              Print Report
+              Print report
             </Button>
-          </>
+          </div>
         }
       />
 
-      {/* Operational (print/production) reports live in Finance Controls */}
-      {hasPermission('reports:read') && (
-        <div className="surface p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="section-title">Operational Reports</h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Printing job profitability, WIP aging, spoilage, estimate vs actual, inventory valuation and COGS reconciliation — rendered in Finance Controls with date ranges.
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                openViewTabTarget({ view: 'finance-controls', tab: 'reports' });
-                setCurrentView('finance-controls');
-              }}
+      {/* Unified Report Toolbar: report, period, basis, and options (collapsed on phone) */}
+      <div className="surface p-2.5 sm:p-3 text-xs">
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen(prev => !prev)}
+          aria-expanded={mobileFiltersOpen}
+          className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-left text-xs font-medium text-[var(--text)] sm:hidden"
+        >
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[var(--text-3)]" aria-hidden="true" />
+            <span className="font-semibold">Filters</span>
+            {periodSummary && (
+              <span className="truncate text-[var(--text-3)]">· {periodSummary}</span>
+            )}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-[var(--text-3)] transition-transform ${mobileFiltersOpen ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+
+        <div className={`${mobileFiltersOpen ? 'mt-3 flex' : 'hidden'} flex-wrap items-center justify-between gap-2.5 sm:mt-0 sm:flex`}>
+          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5">
+            <label htmlFor="report-selector" className="font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+              Report
+            </label>
+            <select
+              id="report-selector"
+              aria-label="Select report"
+              value={activeReport}
+              onChange={e => setActiveReport(e.target.value as ReportKey)}
+              className="app-input !w-auto !py-1.5 text-xs font-medium"
             >
-              Open Operational Reports
-            </Button>
+              {REPORT_OPTIONS.map(r => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      )}
 
-      {/* Reports Selection Strip */}
-      <Tabs
-        ariaLabel="Financial report types"
-        value={activeReport}
-        onChange={(id) => setActiveReport(id as ReportKey)}
-        tabs={[
-          { id: 'pnl', label: 'Profit & Loss' },
-          { id: 'balanceSheet', label: 'Balance Sheet' },
-          { id: 'cashFlow', label: 'Statement of Cash Flows' },
-          { id: 'trialBalance', label: 'Trial Balance' },
-          { id: 'generalLedger', label: 'General Ledger' },
-          { id: 'aging', label: 'A/R & A/P Aging' },
-          { id: 'budgets', label: 'Budgets & Variance' },
-          { id: 'fx', label: 'Foreign Exchange' },
-          { id: 'saved', label: 'Saved Reports' },
-          { id: 'audit', label: 'Audit Trail' },
-        ]}
-      />
-
-      {/* Date Range & Filter Controls */}
-      {activeReport !== 'audit' && activeReport !== 'fx' && activeReport !== 'saved' && (
-        <div className="surface p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            {activeReport === 'balanceSheet' || activeReport === 'aging' ? (
-              <div className="flex items-center gap-2">
-                <label className="font-semibold text-slate-600 dark:text-slate-300">As Of Date:</label>
-                <input aria-label="As Of Date:"
-                  type="date"
-                  value={asOfDate}
-                  onChange={e => setAsOfDate(e.target.value)}
-                  className="app-input app-input-mono !w-auto !py-1"
-                />
-              </div>
-            ) : activeReport === 'budgets' ? (
-              <div className="flex items-center gap-2">
-                <label className="font-semibold text-slate-600 dark:text-slate-300">Fiscal Year:</label>
-                <input aria-label="Fiscal Year:"
-                  type="number"
-                  value={fiscalYear}
-                  onChange={e => setFiscalYear(Number(e.target.value) || 2026)}
-                  className="app-input app-input-mono !w-24 !py-1"
-                />
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center gap-2">
-                  <label className="font-semibold text-slate-600 dark:text-slate-300">From:</label>
-                  <input aria-label="From:"
+          {activeReport !== 'audit' && activeReport !== 'fx' && activeReport !== 'saved' && (
+            <>
+              <span className="hidden h-5 w-px bg-slate-200 sm:inline-block dark:bg-white/10" aria-hidden="true" />
+              {activeReport === 'balanceSheet' || activeReport === 'aging' ? (
+                <div className="flex items-center gap-1.5">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">As of</label>
+                  <input
+                    aria-label="As Of Date:"
+                    type="date"
+                    value={asOfDate}
+                    onChange={e => setAsOfDate(e.target.value)}
+                    className="app-input app-input-mono !w-auto !py-1"
+                  />
+                </div>
+              ) : activeReport === 'budgets' ? (
+                <div className="flex items-center gap-1.5">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Fiscal year</label>
+                  <input
+                    aria-label="Fiscal Year:"
+                    type="number"
+                    value={fiscalYear}
+                    onChange={e => setFiscalYear(Number(e.target.value) || 2026)}
+                    className="app-input app-input-mono !w-24 !py-1"
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">From</label>
+                  <input
+                    aria-label="From:"
                     type="date"
                     value={startDate}
                     onChange={e => setStartDate(e.target.value)}
                     className="app-input app-input-mono !w-auto !py-1"
                   />
-                </div>
-                <div className="flex items-center gap-2">
-                  <label className="font-semibold text-slate-600 dark:text-slate-300">To:</label>
-                  <input aria-label="To:"
+                  <label className="font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">to</label>
+                  <input
+                    aria-label="To:"
                     type="date"
                     value={endDate}
                     onChange={e => setEndDate(e.target.value)}
                     className="app-input app-input-mono !w-auto !py-1"
                   />
                 </div>
-              </>
-            )}
+              )}
 
-            {financialYears.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1 border-l border-slate-200 pl-3 dark:border-white/10">
-                <span className="text-2xs font-semibold text-slate-400 mr-1">FY:</span>
-                {financialYears.map(fy => {
-                  const selected = activeFinancialYearId !== 'all' && activeFinancialYear?.id === fy.id;
-                  return (
-                    <button
-                      key={fy.id}
-                      type="button"
-                      onClick={() => setActiveFinancialYearId(fy.id)}
-                      className={`px-2 py-0.5 rounded text-2xs font-semibold transition-colors ${
-                        selected
-                          ? 'bg-brand-600 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'
-                      }`}
-                    >
-                      {fy.code}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => setActiveFinancialYearId('all')}
-                  className={`px-2 py-0.5 rounded text-2xs font-semibold transition-colors ${
-                    activeFinancialYearId === 'all'
-                      ? 'bg-brand-600 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'
-                  }`}
+              {financialYears.length > 0 && (
+                <select
+                  aria-label="Financial year"
+                  value={activeFinancialYearId === 'all' ? 'all' : String(activeFinancialYear?.id ?? '')}
+                  onChange={e => {
+                    const val = e.target.value;
+                    if (val === 'all') {
+                      setActiveFinancialYearId('all');
+                    } else {
+                      const fy = financialYears.find(item => String(item.id) === val);
+                      if (fy) setActiveFinancialYearId(fy.id);
+                    }
+                  }}
+                  className="app-input !w-auto !py-1 text-xs"
                 >
-                  All
-                </button>
-              </div>
-            )}
+                  {financialYears.map(fy => (
+                    <option key={fy.id} value={String(fy.id)}>
+                      {fy.code}
+                    </option>
+                  ))}
+                  <option value="all">All years</option>
+                </select>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs font-semibold dark:border-white/[0.08] dark:bg-white/[0.04]">
+            <button
+              type="button"
+              onClick={() => setAccountingBasis('accrual')}
+              className={`rounded-md px-2.5 py-1 whitespace-nowrap transition-colors ${
+                accountingBasis === 'accrual'
+                  ? 'bg-brand-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              Accrual
+            </button>
+            <button
+              type="button"
+              onClick={() => setAccountingBasis('cash')}
+              className={`rounded-md px-2.5 py-1 whitespace-nowrap transition-colors ${
+                accountingBasis === 'cash'
+                  ? 'bg-brand-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              Cash
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            {activeReport !== 'cashFlow' && activeReport !== 'aging' && activeReport !== 'budgets' && (
-              <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={excludeAdjusting}
-                  onChange={e => setExcludeAdjusting(e.target.checked)}
-                  className="rounded border-slate-300"
-                />
-                <span>Exclude Adjusting Entries</span>
-              </label>
-            )}
-            {activeReport !== 'cashFlow' && activeReport !== 'generalLedger' && activeReport !== 'aging' && activeReport !== 'budgets' && (
-              <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={hideZero}
-                  onChange={e => setHideZero(e.target.checked)}
-                  className="rounded border-slate-300"
-                />
-                <span>Hide Zero Balances</span>
-              </label>
-            )}
-          </div>
+          {hasFilterOptions && (
+            <div ref={optionsMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setOptionsMenuOpen(prev => !prev)}
+                className="btn btn-secondary btn-sm"
+                aria-expanded={optionsMenuOpen}
+                aria-haspopup="true"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Options
+              </button>
+              {optionsMenuOpen && (
+                <div className="absolute right-0 z-30 mt-1.5 w-56 space-y-2 rounded-lg border border-slate-200 bg-white p-3 shadow-lg dark:border-white/10 dark:bg-slate-900">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={excludeAdjusting}
+                      onChange={e => setExcludeAdjusting(e.target.checked)}
+                      className="rounded border-slate-300"
+                    />
+                    <span>Exclude adjusting entries</span>
+                  </label>
+                  {activeReport !== 'generalLedger' && (
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={hideZero}
+                        onChange={e => setHideZero(e.target.checked)}
+                        className="rounded border-slate-300"
+                      />
+                      <span>Hide zero balances</span>
+                    </label>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      )}
+        </div>
+      </div>
 
       {errorMsg && (
         <InlineAlert tone="error" onDismiss={() => setErrorMsg(null)}>

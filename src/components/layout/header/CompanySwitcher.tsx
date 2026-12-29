@@ -34,7 +34,7 @@ export const CompanySwitcher: React.FC<CompanySwitcherProps> = ({ open, onOpenCh
   const canSwitch = companies.length > 1 && typeof switchCompany === 'function';
   const details = [displayName, meta].filter(Boolean).join(' · ');
 
-  const visibleName = compactName ? displayName.trim().split(/\s+/).slice(0, 2).join(' ') : displayName;
+  const visibleName = displayName;
 
   const copy = (
     <span className="hdr-company-copy">

@@ -13,7 +13,10 @@ import {
   InlineAlert,
   Input,
   LoadingState,
-  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalShell,
   Panel,
   Select,
   StatusBadge,
@@ -179,7 +182,7 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
       )}
 
       {actionError && (
-        <InlineAlert tone="danger" onDismiss={() => setActionError(null)}>
+        <InlineAlert tone="error" onDismiss={() => setActionError(null)}>
           {actionError}
         </InlineAlert>
       )}
@@ -420,11 +423,12 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
       </Panel>
 
       {selected && (
-        <Modal
-          isOpen
-          onClose={() => setSelected(null)}
-          title={`Notification #${selected.id} — ${selected.eventType}`}
-        >
+        <ModalShell open onClose={() => setSelected(null)} size="lg">
+          <ModalHeader
+            title={`Notification #${selected.id} — ${selected.eventType}`}
+            onClose={() => setSelected(null)}
+          />
+          <ModalBody>
           {detailLoading ? (
             <LoadingState label="Loading delivery history…" rows={3} />
           ) : (
@@ -461,7 +465,7 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
               </div>
 
               {selected.lastError && (
-                <InlineAlert tone={selected.isPermanentFailure ? 'danger' : 'warning'}>
+                <InlineAlert tone={selected.isPermanentFailure ? 'error' : 'warning'}>
                   {selected.lastError}
                 </InlineAlert>
               )}
@@ -509,25 +513,32 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                {canRetry(selected) && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={retryingId === selected.id}
-                    onClick={() => void handleRetry(selected)}
-                    icon={<RotateCcw className="h-3.5 w-3.5" />}
-                  >
-                    Retry notification
-                  </Button>
-                )}
-                <Button variant="primary" size="sm" onClick={() => setSelected(null)}>
-                  Close
-                </Button>
-              </div>
             </div>
           )}
-        </Modal>
+          </ModalBody>
+          {!detailLoading && (
+            <ModalFooter
+              right={
+                <div className="flex justify-end gap-2">
+                  {canRetry(selected) && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={retryingId === selected.id}
+                      onClick={() => void handleRetry(selected)}
+                      icon={<RotateCcw className="h-3.5 w-3.5" />}
+                    >
+                      Retry notification
+                    </Button>
+                  )}
+                  <Button variant="primary" size="sm" onClick={() => setSelected(null)}>
+                    Close
+                  </Button>
+                </div>
+              }
+            />
+          )}
+        </ModalShell>
       )}
     </div>
   );

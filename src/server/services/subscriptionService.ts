@@ -116,7 +116,7 @@ export interface CompanySubscriptionRecord {
   updatedAt: string;
 }
 
-type Queryable = Pick<Transaction, 'query'>;
+export type Queryable = Pick<Transaction, 'query'>;
 
 export const TRIAL_DURATION_DAYS = 14;
 export const GRACE_PERIOD_DAYS = 7;
@@ -1078,7 +1078,12 @@ export function deriveEffectiveSubscriptionStatus(
     return { status: 'pending_payment', isWritable: false, isReadOnly: true, graceEndsAt: null };
   }
 
-  const endRaw = sub.status === 'trial' ? sub.trialEndsAt : sub.currentPeriodEnd;
+  const endRaw =
+    sub.status === 'trial'
+      ? sub.trialEndsAt
+      : sub.status === 'grace'
+      ? (sub.currentPeriodEnd ?? sub.trialEndsAt)
+      : sub.currentPeriodEnd;
   if (!endRaw) {
     return { status: sub.status, isWritable: true, isReadOnly: false, graceEndsAt: null };
   }
@@ -1144,7 +1149,7 @@ export function deriveEffectiveStatusFromRow(
  * clauses (e.g. GET /api/platform/companies). Returns NULL when there is no subscription row.
  */
 export function deriveEffectiveStatusSql(alias: string, nowParam: string): string {
-  const endExpr = `(CASE WHEN ${alias}.status = 'trial' THEN ${alias}.trial_ends_at ELSE ${alias}.current_period_end END)`;
+  const endExpr = `(CASE WHEN ${alias}.status = 'trial' THEN ${alias}.trial_ends_at WHEN ${alias}.status = 'grace' THEN COALESCE(${alias}.current_period_end, ${alias}.trial_ends_at) ELSE ${alias}.current_period_end END)`;
   const graceExpr = `COALESCE(${alias}.grace_ends_at, ${endExpr} + INTERVAL '${GRACE_PERIOD_DAYS} days')`;
   return `(CASE
     WHEN ${alias}.id IS NULL OR ${alias}.status IS NULL THEN NULL
@@ -1341,7 +1346,7 @@ export async function syncSubscriptionLifecycleStatus(
   const graceEndsIso = derived.graceEndsAt?.toISOString() ?? sub.graceEndsAt ?? null;
   const syncKeyBase = `sub:${sub.id}:sync:${sub.status}->${derived.status}:${graceEndsIso || sub.currentPeriodEnd || sub.trialEndsAt || 'na'}`;
   const syncData = {
-    planName: sub.planDisplayName || sub.planName || null,
+    planName: sub.planDisplayName || sub.planSlug || null,
     billingCycle: sub.billingCycle,
     trialEndsAt: sub.trialEndsAt,
     periodEnd: sub.currentPeriodEnd,
@@ -1720,44 +1725,6 @@ export async function createTrialSubscriptionForNewCompany(
       trialEndsAt: trialEndsAt.toISOString(),
     },
   });
-
-  await enqueueSubscriptionNotification(tx, {
-    companyId: params.companyId,
-    subscriptionId: Number(cur.id),
-    eventType: 'subscription_suspended',
-    eventRef: `SUB-${cur.id}`,
-    eventIdempotencyKey: `sub:${cur.id}:suspended:${now.toISOString()}`,
-    data: {
-      planName: null,
-      billingCycle: cur.billing_cycle || null,
-    },
-  });
-
-  await enqueueSubscriptionNotification(tx, {
-    companyId: params.companyId,
-    subscriptionId: Number(cur.id),
-    eventType: 'subscription_reactivated',
-    eventRef: `SUB-${cur.id}`,
-    eventIdempotencyKey: `sub:${cur.id}:reactivated:${now.toISOString()}`,
-    data: {
-      planName: targetPlan!.displayName || targetPlan!.name,
-      billingCycle: nextBillingCycle,
-      periodEnd: periodEndIso,
-    },
-  });
-
-  if (immediate) {
-    await enqueueSubscriptionNotification(tx, {
-      companyId: params.companyId,
-      subscriptionId: Number(cur.id),
-      eventType: 'subscription_cancelled',
-      eventRef: `SUB-${cur.id}`,
-      eventIdempotencyKey: `sub:${cur.id}:cancelled:${now.toISOString()}`,
-      data: {
-        billingCycle: cur.billing_cycle || null,
-      },
-    });
-  }
 
   return (await getCompanySubscription(tx, params.companyId))!;
 }
@@ -3382,7 +3349,7 @@ export async function verifyManualPayment(
   const invRef = String(inv.invoice_number || `PAY-${params.submissionId}`);
   const paidAtIso = new Date().toISOString();
   const basePayData = {
-    planName: subscription?.planDisplayName || subscription?.planName || null,
+    planName: subscription?.planDisplayName || subscription?.planSlug || null,
     billingCycle: subscription?.billingCycle || String(inv.billing_cycle || 'monthly'),
     invoiceNumber: inv.invoice_number ? String(inv.invoice_number) : null,
     invoiceType: inv.invoice_type ? String(inv.invoice_type) : null,
@@ -3728,19 +3695,6 @@ export async function setBillingAdmin(
       grantedBy: Number(updated.granted_by),
       revokedBy: updated.revoked_by ? Number(updated.revoked_by) : null,
       isRegrant: Boolean(params.active && prev && !prev.is_active),
-    },
-  });
-  await enqueueSubscriptionNotification(tx, {
-    companyId: params.companyId,
-    subscriptionId: updated.id,
-    eventType: 'subscription_activated',
-    eventRef: `SUB-${updated.id}`,
-    eventIdempotencyKey: `sub:${updated.id}:platform_activated:${now.toISOString()}`,
-    data: {
-      planName: updated.planDisplayName || updated.planName,
-      billingCycle: updated.billingCycle,
-      periodEnd: updated.currentPeriodEnd,
-      activationSource: 'platform_admin',
     },
   });
   return updated;
@@ -5242,6 +5196,20 @@ export async function platformActivateSubscription(
     },
     reason,
   });
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: updated.id,
+    eventType: 'subscription_activated',
+    eventRef: `SUB-${updated.id}`,
+    eventIdempotencyKey: `sub:${updated.id}:platform_activated:${now.toISOString()}`,
+    data: {
+      planName: updated.planDisplayName || updated.planSlug,
+      billingCycle: updated.billingCycle,
+      periodStart: updated.currentPeriodStart,
+      periodEnd: updated.currentPeriodEnd,
+      activationSource: 'platform_admin',
+    },
+  });
   return updated;
 }
 
@@ -5339,6 +5307,40 @@ export async function platformRenewSubscription(
     },
     reason,
   });
+  if (effective.status === 'grace' || effective.status === 'read_only') {
+    await enqueueSubscriptionNotification(tx, {
+      companyId: params.companyId,
+      subscriptionId: updated.id,
+      eventType: 'subscription_reactivated',
+      eventRef: `SUB-${updated.id}`,
+      eventIdempotencyKey: `sub:${updated.id}:platform_renew_reactivated:${now.toISOString()}`,
+      data: {
+        planName: updated.planDisplayName || updated.planSlug,
+        billingCycle: updated.billingCycle,
+        periodEnd: updated.currentPeriodEnd,
+        activationSource: 'platform_admin',
+      },
+    });
+  }
+  if (Number(targetPlan!.id) !== Number(cur.plan_id)) {
+    const prevPlan = await getPlanById(tx, Number(cur.plan_id));
+    if (prevPlan && targetPlan!.sortOrder > prevPlan.sortOrder) {
+      await enqueueSubscriptionNotification(tx, {
+        companyId: params.companyId,
+        subscriptionId: updated.id,
+        eventType: 'subscription_plan_upgraded',
+        eventRef: `SUB-${updated.id}`,
+        eventIdempotencyKey: `sub:${updated.id}:platform_renew_upgraded:${now.toISOString()}`,
+        data: {
+          planName: targetPlan!.displayName || targetPlan!.name,
+          previousPlanName: prevPlan.displayName || prevPlan.name,
+          billingCycle: updated.billingCycle,
+          periodEnd: updated.currentPeriodEnd,
+          activationSource: 'platform_admin',
+        },
+      });
+    }
+  }
   return updated;
 }
 
@@ -5401,6 +5403,17 @@ export async function platformSuspendSubscription(
     reason,
   });
 
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: Number(cur.id),
+    eventType: 'subscription_suspended',
+    eventRef: `SUB-${cur.id}`,
+    eventIdempotencyKey: `sub:${cur.id}:suspended:${now.toISOString()}`,
+    data: {
+      planName: null,
+      billingCycle: cur.billing_cycle || null,
+    },
+  });
   return (await getCompanySubscription(tx, params.companyId))!;
 }
 
@@ -5535,6 +5548,18 @@ export async function platformReactivateSubscription(
     reason,
   });
 
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: Number(cur.id),
+    eventType: 'subscription_reactivated',
+    eventRef: `SUB-${cur.id}`,
+    eventIdempotencyKey: `sub:${cur.id}:reactivated:${now.toISOString()}`,
+    data: {
+      planName: targetPlan!.displayName || targetPlan!.name,
+      billingCycle: nextBillingCycle,
+      periodEnd: periodEndIso,
+    },
+  });
   return (await getCompanySubscription(tx, params.companyId))!;
 }
 
@@ -5611,6 +5636,18 @@ export async function platformCancelSubscription(
     reason,
   });
 
+  if (immediate) {
+    await enqueueSubscriptionNotification(tx, {
+      companyId: params.companyId,
+      subscriptionId: Number(cur.id),
+      eventType: 'subscription_cancelled',
+      eventRef: `SUB-${cur.id}`,
+      eventIdempotencyKey: `sub:${cur.id}:cancelled:${now.toISOString()}`,
+      data: {
+        billingCycle: cur.billing_cycle || null,
+      },
+    });
+  }
   return (await getCompanySubscription(tx, params.companyId))!;
 }
 
@@ -5699,6 +5736,25 @@ export async function platformAssignSubscriptionPlan(
     reason,
   });
 
+  if (Number(targetPlan!.id) !== Number(cur.plan_id)) {
+    const prevPlan = await getPlanById(tx, Number(cur.plan_id));
+    if (prevPlan && targetPlan!.sortOrder > prevPlan.sortOrder) {
+      await enqueueSubscriptionNotification(tx, {
+        companyId: params.companyId,
+        subscriptionId: Number(cur.id),
+        eventType: 'subscription_plan_upgraded',
+        eventRef: `SUB-${cur.id}`,
+        eventIdempotencyKey: `sub:${cur.id}:platform_assigned_upgrade:${targetPlan!.id}:${now.toISOString()}`,
+        data: {
+          planName: targetPlan!.displayName || targetPlan!.name,
+          previousPlanName: prevPlan.displayName || prevPlan.name,
+          billingCycle: nextCycle,
+          periodEnd: toIsoOrNull(cur.current_period_end),
+          activationSource: 'platform_admin',
+        },
+      });
+    }
+  }
   return (await getCompanySubscription(tx, params.companyId))!;
 }
 

@@ -24,7 +24,8 @@ import { resolveFinancialFigureState } from '../common/financialDataState';
 import { documentsApi } from '../../services/documentsApi';
 import { DocumentPreviewKind, mapApiPreviewToModel } from '../../types/documents';
 import { mapPreviewModelToPrimeDoc } from '../../pdf/previewModelMapper';
-import { formatCurrency } from '../../utils/currency';
+import { formatCompactCurrency, formatCurrency } from '../../utils/currency';
+import { formatDisplayDate } from '../../utils/date';
 import {
   appDialog,
   confirmActionModal,
@@ -57,7 +58,10 @@ import {
   ModalShell,
   PageHeader,
   PageShell,
+  PeriodPicker,
+  SegmentedControl,
   StatusBadge,
+  SummaryGrid,
   Tabs,
   formatCompactTxnDate,
   type CompactAmountTone,
@@ -109,6 +113,7 @@ import {
   BookOpen,
   Layers,
   MoreHorizontal,
+  AlertTriangle,
   Truck,
 } from 'lucide-react';
 import { downloadPrimeDocumentLazy } from '../../pdf/lazyDownload';
@@ -1220,6 +1225,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
     setNewInvoiceMode,
     setIsNewInvoiceOpen,
     activeFinancialYear,
+    financialYears,
     setActiveFinancialYearId,
   } = useAccounting();
   const { activeCompany, hasPermission, authenticated, permissions } = useAuth();
@@ -1917,6 +1923,28 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
     [baseFilteredInvoices]
   );
 
+  const invoiceSummary = useMemo(() => {
+    let totalBilled = 0;
+    let openBalance = 0;
+    let overdueBalance = 0;
+    let overdueCount = 0;
+    let paidTotal = 0;
+    for (const inv of baseFilteredInvoices) {
+      if (inv.status === 'voided') continue;
+      totalBilled += Number(inv.total) || 0;
+      if (inv.isSalesReceipt || inv.status === 'paid' || Number(inv.balanceDue) === 0) {
+        paidTotal += Number(inv.total) || 0;
+      } else {
+        openBalance += Number(inv.balanceDue) || 0;
+        if (isInvoiceOverdue(inv)) {
+          overdueBalance += Number(inv.balanceDue) || 0;
+          overdueCount += 1;
+        }
+      }
+    }
+    return { totalBilled, openBalance, overdueBalance, overdueCount, paidTotal };
+  }, [baseFilteredInvoices]);
+
   const filteredInvoices = baseFilteredInvoices
     .filter(inv => {
       if (invoiceFilter === 'open') return inv.status !== 'voided' && !inv.isSalesReceipt && inv.balanceDue > 0;
@@ -2407,15 +2435,20 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
       ) : (
         <Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
       );
-    const badge = (
-      <StatusBadge tone={meta.tone} icon={icon}>
+    const canonicalStatus =
+      meta.code === 'voided' || meta.code === 'paid' || meta.code === 'overdue' || meta.code === 'partial' || meta.code === 'open' || meta.code === 'receipt'
+        ? meta.code
+        : undefined;
+    return (
+      <StatusBadge
+        documentStatus={canonicalStatus}
+        tone={canonicalStatus ? undefined : meta.tone}
+        icon={icon}
+        title={meta.isOverdue && meta.daysOverdue > 0 ? `${meta.daysOverdue} days overdue` : undefined}
+      >
         {meta.label}
       </StatusBadge>
     );
-    if (meta.isOverdue && meta.daysOverdue > 0) {
-      return <span title={`${meta.daysOverdue} days overdue`}>{badge}</span>;
-    }
-    return badge;
   };
   const buildInvoiceActionContext = (inv: ApiInvoice, pendingId?: string | null): ActionEligibilityContext<ApiInvoice> => ({
     authenticated,
@@ -3134,20 +3167,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
     );
   }
 
-  // Search + status pills + period share one non-wrapping row. On the invoices
-  // tab the row is part of the table card (InvoicesTable `toolbar` slot); other
-  // tabs render it as the standalone strip above their section.
+  // Rule 9 & 10: Search on the left, filters beside it, period picker pinned right.
   const toolbarRow = (
     <>
-      {salesTabs.length > 0 && (
-        <Tabs
-          tabs={salesTabs}
-          value={activeTab}
-          onChange={setActiveTab}
-          ariaLabel="Sales ledger sections"
-        />
-      )}
-      <div className="relative w-64 min-w-44">
+      <div className="relative w-64 min-w-44 shrink-0">
         <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
         <input
           type="text"
@@ -3159,45 +3182,19 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
       </div>
       {activeTab === 'invoices' && (
         <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 text-xs">
-          <div
-            role="group"
-            aria-label="Filter invoices by status"
-            className="flex flex-nowrap items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 dark:bg-white/[0.06]"
-          >
-            {(['all', 'open', 'overdue', 'paid', 'receipts', 'voided'] as const).map(f => {
-              const active = invoiceFilter === f;
-              const label = f === 'receipts' ? 'Sales Receipts' : f;
-              const count = invoiceFilterCounts[f];
-              return (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setInvoiceFilter(f)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-2xs font-semibold capitalize whitespace-nowrap transition-all ${
-                    active
-                      ? f === 'overdue'
-                        ? 'bg-rose-600 text-white shadow-xs'
-                        : 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-white dark:ring-white/10'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  <span>{label}</span>
-                  <span
-                    className={`rounded px-1 py-px font-mono text-[10px] tabular-nums ${
-                      active
-                        ? f === 'overdue'
-                          ? 'bg-white/20 text-white'
-                          : 'bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            ariaLabel="Filter invoices by status"
+            value={invoiceFilter}
+            onChange={setInvoiceFilter}
+            options={[
+              { value: 'all', label: 'All', count: invoiceFilterCounts.all },
+              { value: 'open', label: 'Open', count: invoiceFilterCounts.open },
+              { value: 'overdue', label: 'Overdue', count: invoiceFilterCounts.overdue, tone: 'danger' },
+              { value: 'paid', label: 'Paid', count: invoiceFilterCounts.paid },
+              { value: 'receipts', label: 'Sales Receipts', count: invoiceFilterCounts.receipts },
+              { value: 'voided', label: 'Void', count: invoiceFilterCounts.voided },
+            ]}
+          />
           {costDetailsIncluded && (
             <button
               type="button"
@@ -3212,20 +3209,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
               {showProfitColumns ? 'Hide profit' : 'Show profit'}
             </button>
           )}
-          {activeFinancialYear && (
-            <span className="ml-auto inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-2xs text-slate-500 dark:text-slate-400">
-              <span>
-                Period: <strong className="font-mono text-slate-700 dark:text-slate-200">{activeFinancialYear.code}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveFinancialYearId('all')}
-                className="text-brand-600 hover:underline dark:text-brand-400 font-semibold"
-              >
-                Show all years
-              </button>
-            </span>
-          )}
+          <div className="ml-auto shrink-0">
+            <PeriodPicker
+              activeFinancialYear={activeFinancialYear}
+              financialYears={financialYears}
+              onSelectPeriod={setActiveFinancialYearId}
+            />
+          </div>
         </div>
       )}
     </>
@@ -3318,81 +3308,29 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
         title={title ?? 'Invoices'}
         subtitle={subtitle ?? 'Track billing, due dates, and open balances.'}
         actions={lockedTab ? undefined : (
-          <div className="flex items-center gap-2">
-            {/* Desktop secondary actions */}
-            <div className="hidden sm:flex sm:items-center sm:gap-2">
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleExportExcel}
+              disabled={exportingExcel}
+              icon={exportingExcel ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" strokeWidth={1.75} />}
+            >
+              Export Excel
+            </Button>
+            {canWrite && (
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={handleExportExcel}
-                disabled={exportingExcel}
-                icon={exportingExcel ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                onClick={() => {
+                  setNewInvoiceMode('sales_receipt');
+                  setIsNewInvoiceOpen(true);
+                }}
+                icon={<CreditCard className="h-3.5 w-3.5" strokeWidth={1.75} />}
               >
-                Export Excel
+                New sales receipt
               </Button>
-              {canWrite && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setNewInvoiceMode('sales_receipt');
-                    setIsNewInvoiceOpen(true);
-                  }}
-                  icon={<CreditCard className="h-3.5 w-3.5" strokeWidth={1.75} />}
-                >
-                  Sales Receipt
-                </Button>
-              )}
-            </div>
-
-            {/* Phone overflow menu for secondary actions */}
-            <div ref={mobileActionsRef} className="relative sm:hidden">
-              <button
-                type="button"
-                aria-label="More invoice actions"
-                aria-expanded={mobileActionsOpen}
-                onClick={() => setMobileActionsOpen(prev => !prev)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-              </button>
-              {mobileActionsOpen && (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-10 z-30 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-pop dark:border-white/10 dark:bg-slate-900"
-                >
-                  {canWrite && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMobileActionsOpen(false);
-                        setNewInvoiceMode('sales_receipt');
-                        setIsNewInvoiceOpen(true);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
-                    >
-                      <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                      Sales Receipt
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={exportingExcel}
-                    onClick={() => {
-                      setMobileActionsOpen(false);
-                      void handleExportExcel();
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-white/10"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    Export Excel
-                  </button>
-                </div>
-              )}
-            </div>
-
+            )}
             {canWrite && (
               <Button
                 variant="primary"
@@ -3403,10 +3341,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                 }}
                 icon={<Plus className="h-3.5 w-3.5" strokeWidth={1.75} />}
               >
-                New Invoice
+                New invoice
               </Button>
             )}
-          </div>
+          </>
         )}
       />
 
@@ -3422,13 +3360,55 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
         onRetry={loadData}
       />
 
-      {/* Tabs + Search strip for tabs without an integrated table toolbar
-          (hidden in locked standalone sections). On the invoices and estimates
-          tabs this row is part of the table card (see `toolbarRow` uses). */}
+      {/* Rule 3: Header -> Summary -> Tabs -> Toolbar -> Content */}
+      {!lockedTab && activeTab === 'invoices' && (agingFigureState === 'ready' || agingFigureState === 'stale') && (
+        <SummaryGrid columns={4}>
+          <MetricTile
+            label="Total billed"
+            value={formatCompactCurrency(invoiceSummary.totalBilled, currency)}
+            valueTitle={formatCurrency(invoiceSummary.totalBilled, currency)}
+            tone="neutral"
+            icon={<FileText className="h-4 w-4" />}
+          />
+          <MetricTile
+            label="Open balance"
+            value={formatCompactCurrency(invoiceSummary.openBalance, currency)}
+            valueTitle={formatCurrency(invoiceSummary.openBalance, currency)}
+            tone="blue"
+            icon={<Clock className="h-4 w-4" />}
+          />
+          <MetricTile
+            label="Overdue"
+            value={formatCompactCurrency(invoiceSummary.overdueBalance, currency)}
+            valueTitle={formatCurrency(invoiceSummary.overdueBalance, currency)}
+            hint={invoiceSummary.overdueCount > 0 ? `${invoiceSummary.overdueCount} overdue` : undefined}
+            tone="rose"
+            icon={<AlertTriangle className="h-4 w-4" />}
+          />
+          <MetricTile
+            label="Paid"
+            value={formatCompactCurrency(invoiceSummary.paidTotal, currency)}
+            valueTitle={formatCurrency(invoiceSummary.paidTotal, currency)}
+            tone="emerald"
+            icon={<CheckCircle2 className="h-4 w-4" />}
+          />
+        </SummaryGrid>
+      )}
+
+      {!lockedTab && salesTabs.length > 1 && (
+        <Tabs
+          tabs={salesTabs}
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Sales ledger sections"
+        />
+      )}
+
+      {/* Search strip for tabs without an integrated table toolbar */}
       {!lockedTab && activeTab !== 'invoices' && activeTab !== 'estimates' && (
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-1 pb-3 dark:border-slate-800">
-        {toolbarRow}
-      </div>
+        <div className="register-toolbar register-toolbar-nowrap justify-between gap-3 rounded-xl border border-[var(--border)]">
+          {toolbarRow}
+        </div>
       )}
 
       <ContentReveal
@@ -3496,33 +3476,33 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                   <>
                     <th className="w-[140px]">
                       <button type="button" onClick={() => toggleSort('invoiceNumber')} className="inline-flex items-center gap-1">
-                        <span>DOC #</span> <ArrowUpDown className="w-3 h-3" />
+                        <span>Doc #</span> <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
-                    <th>CUSTOMER</th>
-                    <th className="hidden md:table-cell w-[108px]">
+                    <th>Customer</th>
+                    <th className="hidden md:table-cell w-[116px]">
                       <button type="button" onClick={() => toggleSort('date')} className="inline-flex items-center gap-1">
-                        <span>DATE</span> <ArrowUpDown className="w-3 h-3" />
+                        <span>Date</span> <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
-                    <th className="text-right w-[116px]">
+                    <th className="text-right w-[124px]">
                       <button type="button" onClick={() => toggleSort('total')} className="inline-flex items-center gap-1 ml-auto">
-                        <span>TOTAL</span> <ArrowUpDown className="w-3 h-3" />
+                        <span>Total</span> <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
                     {showProfitColumns && costDetailsIncluded && (
                       <>
-                        <th className="hidden xl:table-cell text-right text-slate-400">COST</th>
-                        <th className="hidden xl:table-cell text-right text-slate-400">PROFIT</th>
+                        <th className="hidden xl:table-cell text-right text-slate-400">Cost</th>
+                        <th className="hidden xl:table-cell text-right text-slate-400">Profit</th>
                       </>
                     )}
-                    <th className="text-right w-[124px]">
+                    <th className="text-right w-[128px]">
                       <button type="button" onClick={() => toggleSort('balanceDue')} className="inline-flex items-center gap-1 ml-auto">
-                        <span>BALANCE</span> <ArrowUpDown className="w-3 h-3" />
+                        <span>Balance</span> <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
-                    <th className="text-center w-[110px]">STATUS</th>
-                    <th className="text-right w-[88px]">ACTIONS</th>
+                    <th className="text-center w-[108px]">Status</th>
+                    <th className="text-right w-[132px]">Actions</th>
                   </>
                 )}
                 renderMobileCard={(inv, selectionState) => {
@@ -3632,7 +3612,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                           </div>
                         )}
                       </td>
-                      <td className={`${cellPad} hidden md:table-cell text-slate-500 whitespace-nowrap`}>{inv.invoiceDate}</td>
+                      <td className={`${cellPad} hidden md:table-cell text-slate-500 whitespace-nowrap`}>{formatDisplayDate(inv.invoiceDate)}</td>
                       <td className={`${cellPad} text-right font-semibold tabular-nums whitespace-nowrap text-slate-900 dark:text-white`}>
                         {formatCurrency(inv.total, currency)}
                       </td>
@@ -3652,7 +3632,32 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                         {formatCurrency(inv.balanceDue, currency)}
                       </td>
                       <td className={`${cellPad} text-center font-sans whitespace-nowrap`}>{getStatusBadge(inv)}</td>
-                      <td className={`${cellPad} text-right font-sans whitespace-nowrap`}>{renderInvoiceActions(inv)}</td>
+                      <td className={`${cellPad} text-right font-sans whitespace-nowrap`} onClick={e => e.stopPropagation()}>
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {canWrite && !inv.isSalesReceipt && inv.status !== 'voided' && inv.balanceDue > 0 ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => openReceivePaymentForInvoice(inv)}
+                            >
+                              Pay
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setHighlightedInvoiceId(null);
+                                setSelectedInvoiceId(inv.id);
+                                void openWorkspace(inv.id);
+                              }}
+                            >
+                              Open
+                            </Button>
+                          )}
+                          {renderInvoiceActions(inv)}
+                        </div>
+                      </td>
                     </>
                   );
                 }}

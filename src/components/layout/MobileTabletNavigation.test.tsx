@@ -145,11 +145,7 @@ describe('Three-tier responsive navigation (phone <600px, tablet 600–1199px, d
       screen.getByRole('button', { name: 'Search records and open the Command Palette' })
     ).toBeInTheDocument();
 
-    if (width >= 900) {
-      expect(screen.getByRole('button', { name: 'AI features and intelligent tools' })).toBeInTheDocument();
-    } else {
-      expect(screen.queryByRole('button', { name: 'AI features and intelligent tools' })).not.toBeInTheDocument();
-    }
+    expect(screen.getByRole('button', { name: 'Open Assistant' })).toBeInTheDocument();
 
     const drawerBtn = screen.getByRole('button', { name: 'Open navigation drawer' });
     expect(drawerBtn).toHaveAttribute('aria-controls', 'app-navigation-drawer');
@@ -179,8 +175,28 @@ describe('Three-tier responsive navigation (phone <600px, tablet 600–1199px, d
     fireEvent.click(screen.getByRole('button', { name: 'Quick create transaction' }));
     const quickDialog = screen.getByRole('dialog', { name: 'Quick Create' });
     expect(quickDialog).toBeInTheDocument();
+    expect(screen.getByText('Most used')).toBeInTheDocument();
+    expect(screen.getByText('More actions')).toBeInTheDocument();
     expect(quickDialog.parentElement?.className).toContain('min-[600px]:hidden');
     expect(quickDialog.parentElement?.className).not.toContain('min-[1200px]:hidden');
+  });
+
+  it.each(['settings', 'access-control'])('highlights More (not Sales) in MobileBottomNav on %s', viewId => {
+    setViewportWidth(390);
+    accountingState.currentView = viewId;
+    try {
+      const { container } = render(
+        <MobileBottomNav isAllNavOpen={false} onToggleAllNav={vi.fn()} />
+      );
+      const moreBtn = container.querySelector('[data-mobile-tab="more"]');
+      const salesBtn = container.querySelector('[data-mobile-tab="sales"]');
+      expect(moreBtn?.className).toContain('is-active');
+      expect(moreBtn).toHaveAttribute('aria-current', 'page');
+      expect(salesBtn?.className).not.toContain('is-active');
+      expect(salesBtn).not.toHaveAttribute('aria-current');
+    } finally {
+      accountingState.currentView = 'dashboard';
+    }
   });
 
   it('restricts MobileNavigationOverlay to phones (<600px) with Account & Preferences actions', () => {

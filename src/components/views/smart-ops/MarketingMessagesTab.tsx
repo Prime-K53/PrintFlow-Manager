@@ -21,7 +21,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { ContentReveal } from '../../animation';
 import { getViewCache, setViewCache } from '../../../services/viewDataCache';
 import { formatCurrency } from '../../../utils/currency';
-import { EmptyState, FormField, InlineAlert, LoadingState, Panel, StatCard } from '../../common/ui';
+import { EmptyState, FormField, InlineAlert, LoadingState, Panel, StatCard, Tabs } from '../../common/ui';
 import { FinancialAccountSelector } from '../../common/FinancialAccountSelector';
 import { normalizePhoneToInternational } from '../../../shared/whatsapp';
 import { openWhatsAppConversation, resolveCountryContextFromProfile } from '../../../services/whatsappDelivery';
@@ -66,6 +66,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
   const [error, setError] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<'automation' | 'campaigns' | 'direct' | 'templates'>('automation');
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [showNoticeDetails, setShowNoticeDetails] = useState(false);
 
   // Campaign Builder State
   const [campName, setCampName] = useState('');
@@ -349,83 +350,23 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
         </InlineAlert>
       )}
 
-      <InlineAlert tone="info">
-        <strong>Bulk campaigns vs. individual device-assisted messages:</strong> Bulk campaigns require customer opt-in consent, honor suppression lists, and use optional server-side providers (SMTP/Twilio) when configured. Device-assisted links (wa.me, sms:, mailto:) are strictly for manually reviewed one-to-one messages — bulk device URL blasting is not performed.
-      </InlineAlert>
-
       <ContentReveal
         loading={loading && !workspace}
         fallback={<LoadingState label="Loading marketing workspace..." rows={5} />}
         revealKey="marketing-workspace"
       >
       <>
-      {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Active WhatsApp Rules"
-          value={activeRulesCount}
-          hint={`${rules.length} configured automation workflows`}
-          icon={<Workflow className="h-4 w-4" />}
-          tone="blue"
-          loading={loading}
-        />
-        <StatCard
-          label="Bulk Campaigns"
-          value={campaigns.length}
-          hint={`${campaigns.reduce((s, c) => s + c.recipientCount, 0)} total targeted contacts`}
-          icon={<Megaphone className="h-4 w-4" />}
-          tone="emerald"
-          loading={loading}
-        />
-        <StatCard
-          label="Customer Messages Log"
-          value={messages.length}
-          hint={`${deliveredCount} queued / sent via WhatsApp`}
-          icon={<MessageSquare className="h-4 w-4" />}
-          tone="neutral"
-          loading={loading}
-        />
-        <StatCard
-          label="Campaign GL Ad Spend"
-          value={formatCurrency(totalSpend, currency)}
-          hint="Posted to 6450 Marketing Expense"
-          icon={<Sparkles className="h-4 w-4" />}
-          tone="amber"
-          loading={loading}
-        />
-      </div>
-
-      {/* Sub-navigation bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3 dark:border-white/[0.06]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: 'automation', label: 'WhatsApp Automation', icon: Workflow },
-              { id: 'campaigns', label: 'Bulk Campaigns', icon: Megaphone },
-              { id: 'direct', label: 'Customer Comms & Log', icon: MessageSquare },
-              { id: 'templates', label: 'Message Templates', icon: Users },
-            ] as const
-          ).map(tab => {
-            const Icon = tab.icon;
-            const active = subTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSubTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
-                  active
-                    ? 'bg-brand-600 text-white shadow-glow dark:bg-brand-500'
-                    : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-slate-50 dark:bg-white/[0.04] dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/[0.08]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <Tabs<'automation' | 'campaigns' | 'direct' | 'templates'>
+        ariaLabel="Marketing messaging sections"
+        value={subTab}
+        onChange={setSubTab}
+        tabs={[
+          { id: 'automation', label: 'Automation', icon: <Workflow className="h-3.5 w-3.5" /> },
+          { id: 'campaigns', label: 'Campaigns', icon: <Megaphone className="h-3.5 w-3.5" /> },
+          { id: 'direct', label: 'Messages & Log', icon: <MessageSquare className="h-3.5 w-3.5" /> },
+          { id: 'templates', label: 'Templates', icon: <Users className="h-3.5 w-3.5" /> },
+        ]}
+      />
 
       {/* 1. WHATSAPP AUTOMATION */}
       {subTab === 'automation' && (
@@ -529,9 +470,19 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
 
           {rules.length === 0 ? (
             <EmptyState
-              title="No WhatsApp automation rules yet"
-              description="Click Initialize Accounts & Playbook on the Hub or create a custom automation rule above."
+              title="No automation rules yet"
+              description="Set up automatic messages for receipts, overdue reminders, or promotions."
               icon={<Workflow className="h-6 w-6" />}
+              action={
+                <button
+                  type="button"
+                  onClick={() => setShowRuleForm(true)}
+                  className="btn btn-primary btn-sm"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Create automation rule
+                </button>
+              }
             />
           ) : (
             <div className="overflow-x-auto">
@@ -778,7 +729,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
               <button
                 type="submit"
                 disabled={busyKey === 'dispatch-camp'}
-                className="btn btn-emerald w-full py-2.5"
+                className="btn btn-primary w-full py-2.5"
               >
                 <Send className="h-3.5 w-3.5" />
                 {busyKey === 'dispatch-camp' ? 'Dispatching...' : 'Dispatch Bulk Campaign'}
@@ -1025,7 +976,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                                   setBusyKey(null);
                                 }
                               }}
-                              className="btn btn-emerald py-1.5 text-xs disabled:opacity-50"
+                              className="btn btn-primary py-1.5 text-xs disabled:opacity-50"
                             >
                               <ExternalLink className="h-3 w-3" />
                               Open WhatsApp
@@ -1149,6 +1100,62 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
           )}
         </Panel>
       )}
+
+      {/* Summary metrics & delivery note */}
+      <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Active Rules"
+          value={activeRulesCount}
+          hint={`${rules.length} total rules`}
+          icon={<Workflow className="h-4 w-4" />}
+          tone="blue"
+          loading={loading}
+        />
+        <StatCard
+          label="Bulk Campaigns"
+          value={campaigns.length}
+          hint={`${campaigns.reduce((s, c) => s + c.recipientCount, 0)} targeted contacts`}
+          icon={<Megaphone className="h-4 w-4" />}
+          tone="emerald"
+          loading={loading}
+        />
+        <StatCard
+          label="Messages Logged"
+          value={messages.length}
+          hint={`${deliveredCount} queued or sent`}
+          icon={<MessageSquare className="h-4 w-4" />}
+          tone="neutral"
+          loading={loading}
+        />
+        <StatCard
+          label="Campaign Spend"
+          value={formatCurrency(totalSpend, currency)}
+          hint="Posted to marketing expense"
+          icon={<Sparkles className="h-4 w-4" />}
+          tone="amber"
+          loading={loading}
+        />
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Bulk campaigns only go to opted-in contacts. Direct links open on your device for manual sending.
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowNoticeDetails(v => !v)}
+            className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+          >
+            {showNoticeDetails ? 'Show less' : 'Learn more'}
+          </button>
+        </div>
+        {showNoticeDetails && (
+          <p className="mt-2 border-t border-slate-200 pt-2 text-2xs leading-relaxed text-slate-500 dark:border-white/10 dark:text-slate-400">
+            Bulk campaigns require customer opt-in consent, honor suppression lists, and use optional server-side providers (SMTP/Twilio) when configured. Device-assisted links (wa.me, sms:, mailto:) are strictly for manually reviewed one-to-one messages — bulk device URL blasting is not performed.
+          </p>
+        )}
+      </div>
       </>
       </ContentReveal>
     </div>

@@ -115,7 +115,7 @@ html:not(.dark) .hover\:bg-slate-50\/80:hover {
 /* Expansive desktop measure: dashboards use the full available canvas cleanly. */
 @media (min-width: 1600px) {
   .app-canvas .page-shell {
-    max-width: var(--page-max-width, 1840px);
+    max-width: var(--page-max-width, 1440px);
   }
 }
 
@@ -202,7 +202,16 @@ html:not(.dark) .hover\:bg-slate-50\/80:hover {
 .btn-ghost,
 .btn.btn-ghost { color: var(--text-2); }
 .dark .btn-secondary,
-.dark .btn.btn-secondary { background: transparent; border-color: var(--color-brand-400); color: var(--color-brand-300); }
+.dark .btn.btn-secondary {
+  background: var(--surface-inset);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.dark .btn-secondary:hover:not(:disabled),
+.dark .btn.btn-secondary:hover:not(:disabled) {
+  background: #273142;
+  border-color: rgba(255, 255, 255, 0.3);
+}
 
 /* Modals � white, 16px radius, soft shadow */
 .modal-themed {

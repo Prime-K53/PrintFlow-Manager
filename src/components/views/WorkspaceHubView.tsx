@@ -11,6 +11,7 @@ import {
 } from '../../config/navigationConfig';
 import { useNavigationBadges } from '../../hooks/useNavigationBadges';
 import { preloadViewModule } from '../../routing/lazyViews';
+import { Button, EmptyState, PageHeader, PageShell } from '../common/ui';
 
 export interface WorkspaceHubViewProps {
   hubId: string;
@@ -30,7 +31,7 @@ export const WorkspaceHubView: React.FC<WorkspaceHubViewProps> = ({ hubId }) => 
   const { setCurrentView } = useAccounting();
   const { permissions } = useAuth();
   const badges = useNavigationBadges(hubId);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingWrapRef = useRef<HTMLDivElement>(null);
 
   const hub = BUSINESS_HUB_BY_ID.get(hubId);
   const authorizedModules = useMemo(
@@ -40,7 +41,7 @@ export const WorkspaceHubView: React.FC<WorkspaceHubViewProps> = ({ hubId }) => 
 
   // Move focus cleanly to the hub heading when switching between hubs.
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    headingWrapRef.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [hubId]);
 
   const moduleBadges = useMemo(() => {
@@ -94,53 +95,43 @@ export const WorkspaceHubView: React.FC<WorkspaceHubViewProps> = ({ hubId }) => 
     return null;
   }
 
-  const pageStyle = { '--hub-accent': hub.accentColor ?? '#0f766e' } as React.CSSProperties;
+  const breadcrumb = (
+    <nav aria-label="Breadcrumb" className="hub-breadcrumb">
+      <button
+        type="button"
+        onClick={() => setCurrentView('dashboard')}
+        className="hub-breadcrumb-link"
+      >
+        <Home className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Home</span>
+      </button>
+      <ChevronRight className="h-3.5 w-3.5 opacity-55" aria-hidden="true" />
+      <span aria-current="page" className="hub-breadcrumb-current">
+        {hub.title}
+      </span>
+    </nav>
+  );
 
   if (authorizedModules.length === 0) {
     return (
-      <div className="hub-page" style={pageStyle}>
-        <header className="hub-header">
-          <nav aria-label="Breadcrumb" className="hub-breadcrumb">
-            <button
-              type="button"
-              onClick={() => setCurrentView('dashboard')}
-              className="hub-breadcrumb-link"
-            >
-              <Home className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Home</span>
-            </button>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-            <span aria-current="page" className="hub-breadcrumb-current">
-              {hub.title}
-            </span>
-          </nav>
-
-          <div className="hub-title-block">
-            <h1 ref={headingRef} tabIndex={-1} className="hub-title focus:outline-none">
-              {hub.title}
-            </h1>
-            <p className="hub-description">{hub.description}</p>
-          </div>
-        </header>
-
-        <div className="hub-restricted" role="status">
-          <span className="hub-restricted-icon" aria-hidden="true">
-            <Lock className="h-5 w-5" />
-          </span>
-          <h2 className="hub-restricted-title">Access restricted for {hub.title}</h2>
-          <p className="hub-restricted-copy">
-            Your current role does not have permission to open any modules in this hub. Contact an
-            administrator if you need access.
-          </p>
-          <button
-            type="button"
-            onClick={() => setCurrentView('dashboard')}
-            className="btn btn-primary mt-4"
-          >
-            Back to Dashboard
-          </button>
+      <PageShell className="text-left">
+        <div ref={headingWrapRef}>
+          {breadcrumb}
+          <PageHeader title={hub.title} subtitle={hub.description} />
         </div>
-      </div>
+        <div className="surface">
+          <EmptyState
+            icon={<Lock className="h-5 w-5" aria-hidden="true" />}
+            title={`Access restricted for ${hub.title}`}
+            description="Your current role does not have permission to open any modules in this hub. Contact an administrator if you need access."
+            action={
+              <Button variant="primary" size="sm" onClick={() => setCurrentView('dashboard')}>
+                Back to Dashboard
+              </Button>
+            }
+          />
+        </div>
+      </PageShell>
     );
   }
 
@@ -151,51 +142,31 @@ export const WorkspaceHubView: React.FC<WorkspaceHubViewProps> = ({ hubId }) => 
   let runningIndex = 0;
 
   return (
-    <div className="hub-page" data-hub-id={hub.id} style={pageStyle}>
-      <header className="hub-header">
-        <nav aria-label="Breadcrumb" className="hub-breadcrumb">
-          <button
-            type="button"
-            onClick={() => setCurrentView('dashboard')}
-            className="hub-breadcrumb-link"
-          >
-            <Home className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Home</span>
-          </button>
-          <ChevronRight className="h-3.5 w-3.5 opacity-55" aria-hidden="true" />
-          <span aria-current="page" className="hub-breadcrumb-current">
-            {hub.title}
-          </span>
-        </nav>
-
-        <div className="hub-title-block">
-          <h1 ref={headingRef} tabIndex={-1} className="hub-title focus:outline-none">
-            {hub.title}
-          </h1>
-          <p className="hub-description">{hub.description}</p>
-
-          {summaryParts.length > 0 && (
-            <div className="hub-summary" aria-label="Hub activity summary">
-              {summaryParts.map((part, idx) => (
-                <React.Fragment key={part.label}>
-                  {idx > 0 && <span className="hub-summary-sep" aria-hidden="true">·</span>}
-                  <span
-                    className={`hub-summary-item ${
-                      part.tone === 'warning'
-                        ? 'is-warning'
-                        : part.tone === 'success'
-                          ? 'is-success'
-                          : ''
-                    }`.trim()}
-                  >
-                    {part.label}
-                  </span>
-                </React.Fragment>
-              ))}
-            </div>
-          )}
-        </div>
-      </header>
+    <PageShell className="text-left">
+      <div ref={headingWrapRef} data-hub-id={hub.id}>
+        {breadcrumb}
+        <PageHeader title={hub.title} subtitle={hub.description} />
+        {summaryParts.length > 0 && (
+          <div className="hub-summary" aria-label="Hub activity summary">
+            {summaryParts.map((part, idx) => (
+              <React.Fragment key={part.label}>
+                {idx > 0 && <span className="hub-summary-sep" aria-hidden="true">·</span>}
+                <span
+                  className={`hub-summary-item ${
+                    part.tone === 'warning'
+                      ? 'is-warning'
+                      : part.tone === 'success'
+                        ? 'is-success'
+                        : ''
+                  }`.trim()}
+                >
+                  {part.label}
+                </span>
+              </React.Fragment>
+            ))}
+          </div>
+        )}
+      </div>
 
       <section className="hub-launcher-stage" aria-label={`${hub.title} modules`}>
         {moduleGroups.map(group => (
@@ -280,7 +251,7 @@ export const WorkspaceHubView: React.FC<WorkspaceHubViewProps> = ({ hubId }) => 
           </div>
         ))}
       </section>
-    </div>
+    </PageShell>
   );
 };
 

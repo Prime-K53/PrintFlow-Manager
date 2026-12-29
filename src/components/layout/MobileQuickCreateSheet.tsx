@@ -157,6 +157,12 @@ export const MobileQuickCreateSheet: React.FC<MobileQuickCreateSheetProps> = ({
     },
   ] as QuickSheetAction[]).filter(item => item.visible);
 
+  const MOST_USED_IDS = ['invoice', 'payment', 'bill'];
+  const mostUsedActions = MOST_USED_IDS
+    .map(id => actions.find(a => a.id === id))
+    .filter((item): item is QuickSheetAction => Boolean(item));
+  const otherActions = actions.filter(a => !MOST_USED_IDS.includes(a.id));
+
   const accentTileClass = (accent: QuickSheetAction['accent']) => {
     switch (accent) {
       case 'teal':
@@ -172,6 +178,43 @@ export const MobileQuickCreateSheet: React.FC<MobileQuickCreateSheetProps> = ({
     }
   };
 
+  const renderActionRow = (action: QuickSheetAction, featured = false) => {
+    const Icon = action.icon;
+    return (
+      <button
+        key={action.id}
+        type="button"
+        onClick={() => {
+          onClose();
+          action.onSelect();
+        }}
+        className={`flex w-full items-center gap-3 rounded-xl border px-3 text-left transition-colors active:bg-[var(--surface-inset)] ${
+          featured
+            ? 'min-h-[54px] border-[var(--border-strong)] bg-[var(--surface-subtle)] py-2.5'
+            : 'min-h-[46px] border-[var(--border)] bg-[var(--surface)] py-2'
+        }`}
+      >
+        <span
+          className={`inline-flex shrink-0 items-center justify-center rounded-lg ${
+            featured ? 'h-9 w-9' : 'h-8 w-8'
+          } ${accentTileClass(action.accent)}`}
+        >
+          <Icon className="h-4 w-4" strokeWidth={2} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold leading-snug text-[var(--text)]">
+            {action.label}
+          </span>
+          {featured && (
+            <span className="block text-[12px] leading-snug text-[var(--text-3)]">
+              {action.subtitle}
+            </span>
+          )}
+        </span>
+      </button>
+    );
+  };
+
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#062f2b]/45 backdrop-blur-[2px] min-[600px]:hidden"
@@ -182,11 +225,11 @@ export const MobileQuickCreateSheet: React.FC<MobileQuickCreateSheetProps> = ({
         aria-modal="true"
         aria-labelledby="mobile-quick-create-title"
         onClick={e => e.stopPropagation()}
-        className="w-full max-w-lg min-[600px]:max-w-2xl rounded-t-3xl min-[600px]:rounded-3xl border-t min-[600px]:border border-[var(--border)] bg-[var(--surface)] px-4 min-[600px]:px-6 pt-2.5 min-[600px]:pt-5 pb-[calc(18px+env(safe-area-inset-bottom,0px))] min-[600px]:pb-6 shadow-pop animate-modal-enter"
+        className="w-full max-w-lg rounded-t-3xl border-t border-[var(--border)] bg-[var(--surface)] px-4 pt-2.5 pb-[calc(18px+env(safe-area-inset-bottom,0px))] shadow-pop animate-modal-enter"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--border-strong)] min-[600px]:hidden" aria-hidden="true" />
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--border-strong)]" aria-hidden="true" />
 
-        <div className="mb-3.5 flex items-center justify-between gap-3">
+        <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h2
               id="mobile-quick-create-title"
@@ -195,48 +238,41 @@ export const MobileQuickCreateSheet: React.FC<MobileQuickCreateSheetProps> = ({
               Quick Create
             </h2>
             <p className="text-[12px] text-[var(--text-3)]">
-              Record a transaction or start a workflow
+              Start a common task
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close quick create sheet"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] active:scale-95"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-2)] active:scale-95"
           >
             <X className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="grid max-h-[60dvh] min-[600px]:max-h-[70dvh] grid-cols-2 min-[600px]:grid-cols-3 gap-2.5 overflow-y-auto pb-1">
-          {actions.map(action => {
-            const Icon = action.icon;
-            return (
-              <button
-                key={action.id}
-                type="button"
-                onClick={() => {
-                  onClose();
-                  action.onSelect();
-                }}
-                className="flex min-h-[56px] items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--color-canvas)]/45 p-2.5 text-left transition-colors active:bg-[var(--surface-inset)] dark:bg-[var(--surface-subtle)]"
-              >
-                <span
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${accentTileClass(action.accent)}`}
-                >
-                  <Icon className="h-4 w-4" strokeWidth={2} aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] font-semibold text-[var(--text)]">
-                    {action.label}
-                  </span>
-                  <span className="block truncate text-[10.5px] text-[var(--text-3)]">
-                    {action.subtitle}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
+        <div className="max-h-[68dvh] space-y-4 overflow-y-auto pb-1">
+          {mostUsedActions.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-3)]">
+                Most used
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {mostUsedActions.map(action => renderActionRow(action, true))}
+              </div>
+            </div>
+          )}
+
+          {otherActions.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-3)]">
+                More actions
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {otherActions.map(action => renderActionRow(action, false))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>,

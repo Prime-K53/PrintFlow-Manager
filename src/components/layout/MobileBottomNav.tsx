@@ -178,6 +178,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           data-mobile-tab="more"
           aria-controls="mobile-navigation-overlay"
           aria-expanded={isAllNavOpen}
+          aria-current={isAllNavOpen || !isAnyPrimaryActive ? 'page' : undefined}
           aria-label={isAllNavOpen ? 'Close workspace directory' : 'More workspaces and settings'}
           className={`mobile-bottom-nav-item${
             isAllNavOpen || !isAnyPrimaryActive ? ' is-active' : ''

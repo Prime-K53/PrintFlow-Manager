@@ -136,11 +136,12 @@ export function formatCompactCurrency(
   const symbol = getCurrencySymbol(currency);
   const absVal = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
+  const trimDecimalZero = (value: number) => value.toFixed(1).replace(/\.0$/, '');
   if (absVal >= 1_000_000) {
-    return `${sign}${symbol}${(absVal / 1_000_000).toFixed(1)}M`;
+    return `${sign}${symbol}${trimDecimalZero(absVal / 1_000_000)}M`;
   }
   if (absVal >= 1_000) {
-    return `${sign}${symbol}${(absVal / 1_000).toFixed(0)}k`;
+    return `${sign}${symbol}${trimDecimalZero(absVal / 1_000)}k`;
   }
   return `${sign}${symbol}${absVal.toFixed(0)}`;
 }

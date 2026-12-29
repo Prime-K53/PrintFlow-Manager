@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { startTestServer } from '../helpers/testServer.ts';
 import {
   deriveEffectiveSubscriptionStatus,
-  effectiveStatusSql,
+  deriveEffectiveStatusSql,
   getPlanBySlug,
   platformActivateSubscription,
   platformCancelSubscription,
@@ -57,7 +57,7 @@ async function main() {
             const row: Row = { status, trial: offset, end: offset, grace, cancel };
             await set(row);
             const sql = await db.withSystemDb(tx =>
-              tx.query<any>(`SELECT ${effectiveStatusSql('s')} AS st FROM subscriptions s WHERE company_id = $1`, [ids.company])
+              tx.query<any>(`SELECT ${deriveEffectiveStatusSql('s', 'NOW()')} AS st FROM subscriptions s WHERE company_id = $1`, [ids.company])
             );
             const expected = deriveEffectiveSubscriptionStatus({
               status: status as any,

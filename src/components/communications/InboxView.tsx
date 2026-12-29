@@ -52,6 +52,7 @@ import {
   FormField,
   InlineAlert,
   LoadingState,
+  ModalBody,
   ModalFooter,
   ModalHeader,
   ModalShell,
@@ -102,6 +103,8 @@ export const InboxView: React.FC = () => {
   const [channelFilter, setChannelFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [showMessagingInfo, setShowMessagingInfo] = useState(false);
 
   const initialCache = useMemo(
     () => getViewCache<InboxCache>('communications-inbox:list', activeCompany?.id),
@@ -375,6 +378,7 @@ export const InboxView: React.FC = () => {
         setSendForm(prev => ({ ...prev, recipient: '', cc: '', subject: '', body: '', scheduledFor: '' }));
         setAiMeta({ aiGenerated: false, ref: null });
         setAiWarnings([]);
+        setComposeOpen(false);
         await load();
         return;
       }
@@ -411,6 +415,7 @@ export const InboxView: React.FC = () => {
         }
         triggerShortcutNotice('Conversation opened — confirm once message is sent.');
         setSendForm(prev => ({ ...prev, recipient: '', cc: '', subject: '', body: '', scheduledFor: '' }));
+        setComposeOpen(false);
         await load();
         return;
       }
@@ -436,6 +441,7 @@ export const InboxView: React.FC = () => {
       setSendForm(prev => ({ ...prev, recipient: '', cc: '', subject: '', body: '', scheduledFor: '' }));
       setAiMeta({ aiGenerated: false, ref: null });
       setAiWarnings([]);
+      setComposeOpen(false);
       await load();
     } catch (err: any) {
       triggerShortcutNotice(err?.message || 'Send failed', 'error');
@@ -655,57 +661,25 @@ export const InboxView: React.FC = () => {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/[0.03]">
-        <span className="font-semibold text-slate-600 dark:text-slate-300">Delivery mode:</span>
-        <StatusBadge tone={policy.defaultDeliveryMode === 'device_assisted' ? 'success' : 'info'}>
-          {policy.defaultDeliveryMode === 'device_assisted'
-            ? 'Device-Assisted (Default)'
-            : 'Server Provider (Default)'}
-        </StatusBadge>
-        {providers.length > 0 && (
-          <>
-            <span className="ml-2 font-semibold text-slate-600 dark:text-slate-300">Optional providers:</span>
-            {providers.map(p => {
-              const chLabel =
-                p.label ||
-                (p.channel === 'email'
-                  ? 'Email (SMTP)'
-                  : p.channel === 'whatsapp'
-                  ? 'WhatsApp (Twilio)'
-                  : 'SMS (Twilio)');
-              return (
-                <StatusBadge key={p.channel} tone={p.configured ? 'success' : 'neutral'}>
-                  {chLabel}: {p.configured ? 'Configured' : 'Not configured'}
-                </StatusBadge>
-              );
-            })}
-          </>
-        )}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Messages"
-          value={costs?.totalMessages ?? messages.length}
-          hint={`${messages.filter(m => m.status === 'delivered' || m.status === 'read').length} delivered`}
-          icon={<MessageSquare className="h-4 w-4" />}
-          tone="blue"
-        />
-        <StatCard
-          label="Provider cost"
-          value={formatCurrency(Number(costs?.totalCost || 0), currency)}
-          hint="SMS and WhatsApp usage"
-          icon={<Coins className="h-4 w-4" />}
-          tone="emerald"
-        />
-        <StatCard
-          label="Suppressed"
-          value={suppressions.length}
-          hint={`${consents.filter(c => c.status === 'withdrawn').length} withdrawn consents`}
-          icon={<Ban className="h-4 w-4" />}
-          tone="rose"
-        />
-      </div>
+      {(() => {
+        const unconfigured = providers.filter(p => !p.configured);
+        if (unconfigured.length === 0) return null;
+        const names = unconfigured.map(p =>
+          p.channel === 'email' ? 'Email' : p.channel === 'whatsapp' ? 'WhatsApp' : 'SMS'
+        );
+        return (
+          <InlineAlert
+            tone="info"
+            action={
+              <Button variant="secondary" size="sm" onClick={() => setTab('defaults')}>
+                Set up
+              </Button>
+            }
+          >
+            Some messaging providers aren&apos;t set up yet ({names.join(', ')}). Messages open on your device instead.
+          </InlineAlert>
+        );
+      })()}
 
       <Tabs<Tab>
         ariaLabel="Communications sections"
@@ -729,166 +703,22 @@ export const InboxView: React.FC = () => {
         <>
           {tab === 'inbox' && (
             <Panel
-              title="Send & manage messages"
-              description="Unconfigured providers fail honestly and never simulate delivery. Sent and Delivered are tracked separately."
-              icon={<Send className="h-4 w-4 text-emerald-600" />}
+              title="Messages"
+              description="Sent and delivered statuses are tracked separately."
+              icon={<MessageSquare className="h-4 w-4 text-brand-600" />}
+              actions={
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<Plus className="h-3.5 w-3.5" />}
+                  onClick={() => setComposeOpen(true)}
+                >
+                  Compose
+                </Button>
+              }
             >
-              <div className="grid gap-3 sm:grid-cols-4">
-                <label className="block text-xs">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Channel</span>
-                  <select
-                    value={sendForm.channel}
-                    onChange={e => setSendForm({ ...sendForm, channel: e.target.value as any })}
-                    className="mt-1 app-input"
-                  >
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="sms">SMS</option>
-                    <option value="email">Email</option>
-                  </select>
-                </label>
-                <label className="block text-xs">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Category</span>
-                  <select
-                    value={sendForm.category}
-                    onChange={e => setSendForm({ ...sendForm, category: e.target.value as any })}
-                    className="mt-1 app-input"
-                  >
-                    <option value="operational">Operational</option>
-                    <option value="transactional">Transactional</option>
-                    <option value="marketing">Marketing (consent required)</option>
-                    <option value="internal">Internal</option>
-                  </select>
-                </label>
-                <label className="block text-xs">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Customer (optional)</span>
-                  <select
-                    value={sendForm.customerId}
-                    onChange={e => {
-                      const cid = e.target.value;
-                      const c = customers.find(x => String(x.id) === cid);
-                      setSendForm(prev => ({
-                        ...prev,
-                        customerId: cid,
-                        recipient: c
-                          ? prev.channel === 'email'
-                            ? c.email || prev.recipient
-                            : c.phone || prev.recipient
-                          : prev.recipient,
-                      }));
-                    }}
-                    className="mt-1 app-input"
-                  >
-                    <option value="">— Any —</option>
-                    {customers.map(c => (
-                      <option key={c.id} value={c.id}>
-                        {c.companyName || c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block text-xs">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Recipient</span>
-                  <input
-                    value={sendForm.recipient}
-                    onChange={e => setSendForm({ ...sendForm, recipient: e.target.value })}
-                    placeholder={sendForm.channel === 'email' ? 'billing@customer.com' : `+${countryContext.callingCode || '265'}…`}
-                    className="mt-1 app-input"
-                  />
-                  {phonePreview && sendForm.recipient.trim() && (
-                    <span
-                      className={`mt-1 block text-2xs ${
-                        phonePreview.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
-                      }`}
-                    >
-                      {phonePreview.ok ? `International: ${phonePreview.e164}` : phonePreview.reason}
-                    </span>
-                  )}
-                </label>
-              </div>
-
-              {sendForm.channel === 'email' && (
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <input
-                    value={sendForm.subject}
-                    onChange={e => setSendForm({ ...sendForm, subject: e.target.value })}
-                    placeholder="Email subject"
-                    className="app-input text-xs"
-                  />
-                  <input
-                    value={sendForm.cc}
-                    onChange={e => setSendForm({ ...sendForm, cc: e.target.value })}
-                    placeholder="CC (optional, comma-separated)"
-                    className="app-input text-xs"
-                  />
-                </div>
-              )}
-
-              {sendForm.channel === 'sms' && sendForm.body.trim().length > 0 && (
-                (() => {
-                  const seg = estimateSmsSegments(sendForm.body);
-                  return seg.segments > 1 ? (
-                    <div className="mt-1.5 text-2xs text-amber-700 dark:text-amber-300">
-                      SMS estimate: {seg.chars} chars ≈ <strong>{seg.segments} segments</strong> ({seg.encoding.toUpperCase()}).
-                    </div>
-                  ) : null;
-                })()
-              )}
-
-              <div className="mt-2 grid gap-2 sm:grid-cols-4">
-                <div className="sm:col-span-3">
-                  <textarea
-                    rows={2}
-                    value={sendForm.body}
-                    onChange={e => setSendForm({ ...sendForm, body: e.target.value })}
-                    placeholder="Write message or use AI Message Writer..."
-                    className="app-input text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-1">
-                    <select
-                      value={aiScenario}
-                      onChange={e => setAiScenario(e.target.value)}
-                      className="app-input py-1 text-2xs"
-                    >
-                      <option value="general_follow_up">Follow-up</option>
-                      <option value="invoice_email">Invoice email</option>
-                      <option value="payment_reminder">Payment reminder</option>
-                      <option value="quotation_follow_up">Quote follow-up</option>
-                      <option value="apology">Customer apology</option>
-                      <option value="production_complete">Production ready</option>
-                    </select>
-                    <select
-                      value={aiTone}
-                      onChange={e => setAiTone(e.target.value)}
-                      className="app-input py-1 text-2xs"
-                    >
-                      <option value="professional">Professional</option>
-                      <option value="friendly">Friendly</option>
-                      <option value="formal">Formal</option>
-                      <option value="concise">Concise</option>
-                      <option value="apologetic">Apologetic</option>
-                      <option value="persuasive">Persuasive</option>
-                    </select>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={aiBusy}
-                    onClick={() => void handleAiDraft()}
-                    className="btn btn-secondary w-full py-1 text-xs"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {aiBusy ? 'Drafting…' : 'AI Draft'}
-                  </button>
-                </div>
-              </div>
-
-              {aiWarnings.length > 0 && (
-                <InlineAlert tone="info">{aiWarnings.join(' ')}</InlineAlert>
-              )}
-
               {lastLaunchFallback && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                   <span className="min-w-[200px] flex-1">{lastLaunchFallback.reason}</span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
@@ -897,7 +727,7 @@ export const InboxView: React.FC = () => {
                       className="btn btn-secondary py-1 text-xs"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
-                      Open Conversation Link
+                      Open link
                     </button>
                     {lastLaunchFallback.body && (
                       <button
@@ -931,7 +761,7 @@ export const InboxView: React.FC = () => {
                         className="btn btn-secondary py-1 text-xs"
                       >
                         <Copy className="h-3.5 w-3.5" />
-                        {copiedFallbackKind === 'message' ? 'Copied message' : 'Copy message'}
+                        {copiedFallbackKind === 'message' ? 'Copied' : 'Copy message'}
                       </button>
                     )}
                     {lastLaunchFallback.recipient && (
@@ -966,42 +796,9 @@ export const InboxView: React.FC = () => {
                         className="btn btn-secondary py-1 text-xs"
                       >
                         <Copy className="h-3.5 w-3.5" />
-                        {copiedFallbackKind === 'recipient' ? 'Copied recipient' : 'Copy recipient'}
+                        {copiedFallbackKind === 'recipient' ? 'Copied' : 'Copy recipient'}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (copyInFlightRef.current.has('handoff_url')) return;
-                        copyInFlightRef.current.add('handoff_url');
-                        void performFallbackCopy({
-                          kind: 'handoff_url',
-                          channel: lastLaunchFallback.channel,
-                          text: lastLaunchFallback.url,
-                          messageId: lastLaunchFallback.messageId,
-                          platform: devicePlatform,
-                          writeClipboard: val =>
-                            navigator.clipboard?.writeText
-                              ? navigator.clipboard.writeText(val)
-                              : Promise.reject(new Error('Clipboard unavailable')),
-                          recordEvent: (msgId, payload) => commsApi.recordHandoffEvent(msgId, payload),
-                        })
-                          .then(res => {
-                            if (res.ok) {
-                              setCopiedFallbackKind('handoff_url');
-                              triggerShortcutNotice('Fallback link copied to clipboard');
-                              window.setTimeout(() => setCopiedFallbackKind(prev => (prev === 'handoff_url' ? null : prev)), 1800);
-                            } else {
-                              triggerShortcutNotice('Unable to copy fallback link', 'error');
-                            }
-                          })
-                          .finally(() => copyInFlightRef.current.delete('handoff_url'));
-                      }}
-                      className="btn btn-secondary py-1 text-xs"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                      {copiedFallbackKind === 'handoff_url' ? 'Copied link' : 'Copy link'}
-                    </button>
                     <button
                       type="button"
                       onClick={() => setLastLaunchFallback(null)}
@@ -1014,83 +811,13 @@ export const InboxView: React.FC = () => {
                 </div>
               )}
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <CalendarClock className="h-4 w-4 text-slate-400" />
-                    <input
-                      type="datetime-local"
-                      value={sendForm.scheduledFor}
-                      onChange={e => setSendForm({ ...sendForm, scheduledFor: e.target.value })}
-                      className="app-input w-auto py-1 text-2xs"
-                      aria-label="Schedule send time"
-                    />
-                  </div>
-                  {policy.providerDeliveryEnabled &&
-                    Boolean(providers.find(p => p.channel === sendForm.channel)?.configured) && (
-                      <label className="inline-flex items-center gap-1.5 text-2xs text-slate-600 dark:text-slate-300">
-                        <input
-                          type="checkbox"
-                          checked={useOptionalProvider}
-                          onChange={e => setUseOptionalProvider(e.target.checked)}
-                          className="rounded border-slate-300"
-                        />
-                        Use optional server provider
-                      </label>
-                    )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void send(true)}
-                    disabled={sending}
-                    className="btn btn-secondary"
-                  >
-                    Save draft
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void send(false)}
-                    disabled={sending}
-                    className="btn btn-primary"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    {sending
-                      ? 'Preparing…'
-                      : sendForm.scheduledFor
-                      ? 'Schedule'
-                      : useOptionalProvider &&
-                        policy.providerDeliveryEnabled &&
-                        providers.find(p => p.channel === sendForm.channel)?.configured
-                      ? 'Send via provider'
-                      : `Open in ${sendForm.channel}`}
-                  </button>
-                </div>
-              </div>
-              {!sendForm.scheduledFor && policy.deviceAssistedEnabled && !useOptionalProvider && (
-                <p className="mt-2 text-2xs text-slate-500 dark:text-slate-400">
-                  Device-assisted mode opens your device&apos;s {sendForm.channel} app for manual review and sending — content leaves Prime ERP and nothing is auto-sent.
-                  {sendForm.channel === 'email' ? ' PDF attachments must be added manually in your email app.' : ''}
-                </p>
-              )}
-
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 dark:border-white/10">
-                <div className="flex flex-wrap gap-1.5">
-                  {SECTIONS.map(s => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setSection(s.id)}
-                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                        section === s.id
-                          ? 'bg-brand-600 text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
+              <div className="space-y-3">
+                <Tabs<InboxSection>
+                  ariaLabel="Message folders"
+                  value={section}
+                  onChange={setSection}
+                  tabs={SECTIONS.map(s => ({ id: s.id, label: s.label }))}
+                />
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={channelFilter}
@@ -1113,17 +840,249 @@ export const InboxView: React.FC = () => {
                     <option value="marketing">Marketing</option>
                     <option value="internal">Internal</option>
                   </select>
-                  <div className="relative">
+                  <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
                     <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
                     <input
                       value={search}
                       onChange={e => setSearch(e.target.value)}
-                      placeholder="Search..."
+                      placeholder="Search messages..."
                       className="app-input py-1 pl-8 text-xs"
                     />
                   </div>
                 </div>
               </div>
+
+              <ModalShell
+                open={composeOpen}
+                onClose={() => setComposeOpen(false)}
+                size="2xl"
+              >
+                <ModalHeader
+                  title="Compose message"
+                  subtitle="Send a message via WhatsApp, SMS, or Email."
+                  onClose={() => setComposeOpen(false)}
+                />
+                <ModalBody className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-xs">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">Channel</span>
+                      <select
+                        value={sendForm.channel}
+                        onChange={e => setSendForm({ ...sendForm, channel: e.target.value as any })}
+                        className="mt-1 app-input"
+                      >
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="sms">SMS</option>
+                        <option value="email">Email</option>
+                      </select>
+                    </label>
+                    <label className="block text-xs">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">Category</span>
+                      <select
+                        value={sendForm.category}
+                        onChange={e => setSendForm({ ...sendForm, category: e.target.value as any })}
+                        className="mt-1 app-input"
+                      >
+                        <option value="operational">Operational</option>
+                        <option value="transactional">Transactional</option>
+                        <option value="marketing">Marketing (consent required)</option>
+                        <option value="internal">Internal</option>
+                      </select>
+                    </label>
+                    <label className="block text-xs">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">Customer (optional)</span>
+                      <select
+                        value={sendForm.customerId}
+                        onChange={e => {
+                          const cid = e.target.value;
+                          const c = customers.find(x => String(x.id) === cid);
+                          setSendForm(prev => ({
+                            ...prev,
+                            customerId: cid,
+                            recipient: c
+                              ? prev.channel === 'email'
+                                ? c.email || prev.recipient
+                                : c.phone || prev.recipient
+                              : prev.recipient,
+                          }));
+                        }}
+                        className="mt-1 app-input"
+                      >
+                        <option value="">— Any —</option>
+                        {customers.map(c => (
+                          <option key={c.id} value={c.id}>
+                            {c.companyName || c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-xs">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">Recipient</span>
+                      <input
+                        value={sendForm.recipient}
+                        onChange={e => setSendForm({ ...sendForm, recipient: e.target.value })}
+                        placeholder={sendForm.channel === 'email' ? 'billing@customer.com' : `+${countryContext.callingCode || '265'}…`}
+                        className="mt-1 app-input"
+                      />
+                      {phonePreview && sendForm.recipient.trim() && (
+                        <span
+                          className={`mt-1 block text-2xs ${
+                            phonePreview.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          {phonePreview.ok ? `International: ${phonePreview.e164}` : phonePreview.reason}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+
+                  {sendForm.channel === 'email' && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        value={sendForm.subject}
+                        onChange={e => setSendForm({ ...sendForm, subject: e.target.value })}
+                        placeholder="Email subject"
+                        className="app-input text-xs"
+                      />
+                      <input
+                        value={sendForm.cc}
+                        onChange={e => setSendForm({ ...sendForm, cc: e.target.value })}
+                        placeholder="CC (optional, comma-separated)"
+                        className="app-input text-xs"
+                      />
+                    </div>
+                  )}
+
+                  {sendForm.channel === 'sms' && sendForm.body.trim().length > 0 && (() => {
+                    const seg = estimateSmsSegments(sendForm.body);
+                    return seg.segments > 1 ? (
+                      <div className="text-2xs text-amber-700 dark:text-amber-300">
+                        SMS estimate: {seg.chars} chars ≈ <strong>{seg.segments} segments</strong> ({seg.encoding.toUpperCase()}).
+                      </div>
+                    ) : null;
+                  })()}
+
+                  <div className="space-y-2">
+                    <textarea
+                      rows={4}
+                      value={sendForm.body}
+                      onChange={e => setSendForm({ ...sendForm, body: e.target.value })}
+                      placeholder="Write your message..."
+                      className="app-input text-xs"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={aiScenario}
+                        onChange={e => setAiScenario(e.target.value)}
+                        className="app-input w-auto py-1 text-2xs"
+                      >
+                        <option value="general_follow_up">Follow-up</option>
+                        <option value="invoice_email">Invoice email</option>
+                        <option value="payment_reminder">Payment reminder</option>
+                        <option value="quotation_follow_up">Quote follow-up</option>
+                        <option value="apology">Customer apology</option>
+                        <option value="production_complete">Production ready</option>
+                      </select>
+                      <select
+                        value={aiTone}
+                        onChange={e => setAiTone(e.target.value)}
+                        className="app-input w-auto py-1 text-2xs"
+                      >
+                        <option value="professional">Professional</option>
+                        <option value="friendly">Friendly</option>
+                        <option value="formal">Formal</option>
+                        <option value="concise">Concise</option>
+                        <option value="apologetic">Apologetic</option>
+                        <option value="persuasive">Persuasive</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={aiBusy}
+                        onClick={() => void handleAiDraft()}
+                        className="btn btn-secondary btn-sm"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {aiBusy ? 'Drafting…' : 'Draft message'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {aiWarnings.length > 0 && (
+                    <InlineAlert tone="info">{aiWarnings.join(' ')}</InlineAlert>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <CalendarClock className="h-4 w-4 text-slate-400" />
+                      <input
+                        type="datetime-local"
+                        value={sendForm.scheduledFor}
+                        onChange={e => setSendForm({ ...sendForm, scheduledFor: e.target.value })}
+                        className="app-input w-auto py-1 text-2xs"
+                        aria-label="Schedule send time"
+                      />
+                    </div>
+                    {policy.providerDeliveryEnabled &&
+                      Boolean(providers.find(p => p.channel === sendForm.channel)?.configured) && (
+                        <label className="inline-flex items-center gap-1.5 text-2xs text-slate-600 dark:text-slate-300">
+                          <input
+                            type="checkbox"
+                            checked={useOptionalProvider}
+                            onChange={e => setUseOptionalProvider(e.target.checked)}
+                            className="rounded border-slate-300"
+                          />
+                          Send via server provider
+                        </label>
+                      )}
+                  </div>
+
+                  {!sendForm.scheduledFor && policy.deviceAssistedEnabled && !useOptionalProvider && (
+                    <div className="text-2xs text-slate-500 dark:text-slate-400">
+                      <span>Messages open in your {sendForm.channel} app for manual sending.</span>{' '}
+                      <button
+                        type="button"
+                        onClick={() => setShowMessagingInfo(v => !v)}
+                        className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                      >
+                        {showMessagingInfo ? 'Show less' : 'Learn more'}
+                      </button>
+                      {showMessagingInfo && (
+                        <p className="mt-1 leading-relaxed">
+                          Nothing is sent automatically. Unconfigured providers do not simulate delivery.
+                          {sendForm.channel === 'email' ? ' Attach PDF files directly in your email app before sending.' : ''}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </ModalBody>
+                <ModalFooter
+                  onCancel={() => setComposeOpen(false)}
+                  left={
+                    <button
+                      type="button"
+                      onClick={() => void send(true)}
+                      disabled={sending}
+                      className="btn btn-secondary"
+                    >
+                      Save draft
+                    </button>
+                  }
+                  onSubmit={() => void send(false)}
+                  busy={sending}
+                  submitIcon={<Send className="h-3.5 w-3.5" />}
+                  submitLabel={
+                    sending
+                      ? 'Preparing…'
+                      : sendForm.scheduledFor
+                      ? 'Schedule'
+                      : useOptionalProvider &&
+                        policy.providerDeliveryEnabled &&
+                        providers.find(p => p.channel === sendForm.channel)?.configured
+                      ? 'Send via provider'
+                      : `Open in ${sendForm.channel}`
+                  }
+                />
+              </ModalShell>
 
               <div className="mt-4">
                 {messages.length === 0 ? (

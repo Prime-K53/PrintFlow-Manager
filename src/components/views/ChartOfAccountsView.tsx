@@ -1678,30 +1678,59 @@ export const ChartOfAccountsView: React.FC = () => {
                       {group.accounts.map(acc => {
                         const isSelected = acc.id === selectedAccount?.id;
                         return (
-                          <MobileRecordCard
+                          <div
                             key={acc.id}
-                            title={`${acc.parent_id ? '↳ ' : ''}${acc.name}`}
-                            subtitle={`${acc.code || 'No code'} · ${getShortAccountTypeLabel(acc)}`}
-                            badge={
-                              <div className="flex items-center gap-1.5">
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setSelectedAccountId(acc.id)}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedAccountId(acc.id);
+                              }
+                            }}
+                            className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                              isSelected
+                                ? 'border-[var(--brand)] bg-[var(--brand-tint)]/60'
+                                : 'border-[var(--border)] bg-[var(--surface)] active:bg-[var(--surface-inset)]'
+                            } ${!acc.is_active ? 'opacity-65' : ''}`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="truncate text-[13.5px] font-semibold text-[var(--text)]">
+                                  {acc.parent_id ? '↳ ' : ''}{acc.name}
+                                </span>
                                 {acc.is_control && (
                                   <span
                                     title="Control account — updated automatically by transactions"
-                                    className="inline-flex items-center text-amber-600 dark:text-amber-400"
+                                    className="inline-flex shrink-0 items-center text-amber-600 dark:text-amber-400"
                                   >
                                     <ShieldCheck className="h-3.5 w-3.5" aria-label="Control account" />
                                   </span>
                                 )}
-                                {!acc.is_active && <StatusBadge tone="neutral">Inactive</StatusBadge>}
+                                {!acc.is_active && (
+                                  <span className="shrink-0 text-[11px] font-medium text-[var(--text-3)]">
+                                    Inactive
+                                  </span>
+                                )}
                               </div>
-                            }
-                            amount={formatCurrency(acc.balanceNum, currency)}
-                            amountLabel="Balance"
-                            selected={isSelected}
-                            onClick={() => setSelectedAccountId(acc.id)}
-                            className={!acc.is_active ? 'opacity-65' : undefined}
-                            actions={renderAccountActions(acc)}
-                          />
+                              <div className="mt-0.5 truncate text-[12px] text-[var(--text-3)]">
+                                <span className="font-mono">{acc.code || 'No code'}</span>
+                                <span> · {getShortAccountTypeLabel(acc)}</span>
+                              </div>
+                            </div>
+
+                            <div
+                              className="flex shrink-0 items-center gap-1.5"
+                              onClick={e => e.stopPropagation()}
+                              onKeyDown={e => e.stopPropagation()}
+                            >
+                              <span className="text-[13.5px] font-semibold tabular-nums text-[var(--text)]">
+                                {formatCurrency(acc.balanceNum, currency)}
+                              </span>
+                              {renderAccountActions(acc)}
+                            </div>
+                          </div>
                         );
                       })}
                     </div>

@@ -2,6 +2,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import {
   Building2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Cpu,
   FileText,
@@ -32,6 +33,7 @@ import {
 import { MasterSettingsPayload, settingsApi } from '../../services/settingsApi';
 import { getViewCache, setViewCache } from '../../services/viewDataCache';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 import { Button, ErrorState, LoadingState, PageHeader, PageShell } from '../common/ui';
 
 const AiIntelligencePanels = lazyWithRetry(() =>
@@ -118,6 +120,10 @@ export const SettingsView: React.FC = () => {
     () => new Set(['01_account_organization', '02_financial_management', '03_sales_customer', '04_inventory_production'])
   );
 
+  const { width: viewportWidth } = useResponsiveHeader();
+  const isCompactSettings = viewportWidth < 1024;
+  const [mobileShowDetail, setMobileShowDetail] = useState(false);
+
   // Track unsaved changes and active save controller for the sticky save bar.
   const dirtyKeysRef = useRef<Set<string>>(new Set());
   const saveControllersRef = useRef<Map<string, SettingsSaveController>>(new Map());
@@ -178,7 +184,10 @@ export const SettingsView: React.FC = () => {
 
   const selectDestination = useCallback(
     async (destId: SettingsDestinationId) => {
-      if (destId === activeDestId) return;
+      if (destId === activeDestId) {
+        if (isCompactSettings) setMobileShowDetail(true);
+        return;
+      }
       const ok = await confirmNavigationIfDirty();
       if (!ok) return;
       dirtyKeysRef.current.clear();
@@ -186,6 +195,7 @@ export const SettingsView: React.FC = () => {
       setHasUnsavedChanges(false);
       setActiveSaveController(null);
       setActiveDestId(destId);
+      if (isCompactSettings) setMobileShowDetail(true);
       const parentCat = SETTINGS_CATEGORIES.find(cat =>
         cat.destinations.some(d => d.id === destId)
       );
@@ -193,8 +203,18 @@ export const SettingsView: React.FC = () => {
         setExpandedCategories(prev => new Set(prev).add(parentCat.id));
       }
     },
-    [activeDestId, confirmNavigationIfDirty]
+    [activeDestId, confirmNavigationIfDirty, isCompactSettings]
   );
+
+  const handleBackToList = useCallback(async () => {
+    const ok = await confirmNavigationIfDirty();
+    if (!ok) return;
+    dirtyKeysRef.current.clear();
+    saveControllersRef.current.clear();
+    setHasUnsavedChanges(false);
+    setActiveSaveController(null);
+    setMobileShowDetail(false);
+  }, [confirmNavigationIfDirty]);
 
   const loadSettings = useCallback(
     async (opts?: { force?: boolean }) => {
@@ -236,6 +256,7 @@ export const SettingsView: React.FC = () => {
       setExpandedCategories(prev => new Set(prev).add(parentCat.id));
     }
     setSearchQuery('');
+    setMobileShowDetail(true);
     clearRequestedSettingsDestination();
   }, [requestedSettingsDestination, clearRequestedSettingsDestination]);
 
@@ -366,143 +387,213 @@ export const SettingsView: React.FC = () => {
         <ErrorState title="Failed to load settings" message={loadError} onRetry={() => void loadSettings({ force: true })} />
       ) : payload ? (
         <SettingsDirtyProvider value={dirtyContextValue}>
-          <div className={`grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)] ${hasUnsavedChanges ? 'pb-20' : ''}`}>
-            {/* Single searchable settings menu with short category names */}
-            <aside className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900 lg:sticky lg:top-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Search settings…"
-                  aria-label="Search settings"
-                  className="app-input min-h-10 pl-9 pr-8 text-sm"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="Clear search"
-                    className="absolute top-3 right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-
-              {/* Mobile quick-switcher */}
-              <div className="lg:hidden">
-                <select
-                  aria-label="Jump to setting"
-                  value={activeDestId}
-                  onChange={e => void selectDestination(e.target.value as SettingsDestinationId)}
-                  className="app-input min-h-10 text-sm"
-                >
-                  {SETTINGS_CATEGORIES.map(cat => (
-                    <optgroup key={cat.id} label={SHORT_CATEGORY_LABELS[cat.id]}>
-                      {cat.destinations.map(dest => (
-                        <option key={dest.id} value={dest.id}>
-                          {dest.title}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
-
-              <nav aria-label="Settings menu" className="hidden space-y-1 lg:block">
-                {filteredCategories.map(cat => {
-                  const CatIcon = CATEGORY_ICONS[cat.id];
-                  const shortTitle = SHORT_CATEGORY_LABELS[cat.id];
-                  const isExpanded =
-                    searchQuery.trim().length > 0 ||
-                    expandedCategories.has(cat.id);
-                  const hasActiveChild = cat.destinations.some(d => d.id === activeDestId);
-
-                  return (
-                    <div key={cat.id}>
+          {isCompactSettings ? (
+            <div className={hasUnsavedChanges ? 'pb-20' : ''}>
+              {!mobileShowDetail ? (
+                <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={e => setSearchQuery(e.target.value)}
+                      placeholder="Search settings…"
+                      aria-label="Search settings"
+                      className="app-input min-h-10 pl-9 pr-8 text-sm"
+                    />
+                    {searchQuery && (
                       <button
                         type="button"
-                        onClick={() => toggleCategory(cat.id)}
-                        aria-expanded={isExpanded}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors ${
-                          hasActiveChild
-                            ? 'text-brand-700 dark:text-brand-300'
-                            : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.04]'
-                        }`}
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Clear search"
+                        className="absolute top-3 right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                       >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <CatIcon className="h-4 w-4 shrink-0 opacity-75" />
-                          <span className="truncate">{shortTitle}</span>
-                        </span>
-                        {isExpanded ? (
-                          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4 shrink-0 opacity-50" />
-                        )}
+                        <X className="h-4 w-4" />
                       </button>
+                    )}
+                  </div>
 
-                      {isExpanded && (
-                        <div className="mt-0.5 space-y-0.5 pl-6 pb-1">
-                          {cat.destinations.map(dest => {
-                            const active = dest.id === activeDestId;
-                            return (
+                  <nav aria-label="Settings menu" className="space-y-3">
+                    {filteredCategories.map(cat => {
+                      const CatIcon = CATEGORY_ICONS[cat.id];
+                      const shortTitle = SHORT_CATEGORY_LABELS[cat.id];
+                      return (
+                        <div key={cat.id} className="space-y-1">
+                          <div className="flex items-center gap-1.5 px-2 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                            <CatIcon className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+                            <span>{shortTitle}</span>
+                          </div>
+                          <div className="divide-y divide-slate-100 rounded-lg border border-slate-200/80 dark:divide-white/[0.06] dark:border-white/[0.08]">
+                            {cat.destinations.map(dest => (
                               <button
                                 key={dest.id}
                                 type="button"
                                 onClick={() => void selectDestination(dest.id)}
-                                aria-current={active ? 'page' : undefined}
-                                className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
-                                  active
-                                    ? 'bg-brand-600 font-medium text-white dark:bg-brand-500'
-                                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.05]'
-                                }`}
+                                className="flex w-full min-h-11 items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/[0.04]"
                               >
                                 <span className="truncate">{dest.title}</span>
-                                {active && hasUnsavedChanges && (
-                                  <span
-                                    title="Unsaved changes"
-                                    aria-label="Unsaved changes"
-                                    className="h-2 w-2 shrink-0 rounded-full bg-amber-300"
-                                  />
-                                )}
+                                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                               </button>
-                            );
-                          })}
+                            ))}
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {filteredCategories.length === 0 && (
-                  <p className="px-2 py-4 text-center text-sm text-slate-500 dark:text-slate-400">
-                    No settings match “{searchQuery}”.
-                  </p>
-                )}
-              </nav>
-            </aside>
-
-            {/* Right Detail Workspace */}
-            <main className="min-w-0 space-y-4">
-              <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 dark:border-white/10 dark:bg-slate-900">
-                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {SHORT_CATEGORY_LABELS[activeCategory.id]}
+                      );
+                    })}
+                    {filteredCategories.length === 0 && (
+                      <p className="px-2 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                        No settings match “{searchQuery}”.
+                      </p>
+                    )}
+                  </nav>
                 </div>
-                <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-                  {activeDestination.title}
-                </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {activeDestination.summary}
-                </p>
-              </div>
+              ) : (
+                <main className="min-w-0 space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => void handleBackToList()}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg px-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    <span>Settings</span>
+                  </button>
 
-              <Suspense fallback={<LoadingState label="Loading settings panel..." />}>
-                {renderPanel(payload)}
-              </Suspense>
-            </main>
-          </div>
+                  <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-white/10 dark:bg-slate-900">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {SHORT_CATEGORY_LABELS[activeCategory.id]}
+                    </div>
+                    <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
+                      {activeDestination.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      {activeDestination.summary}
+                    </p>
+                  </div>
+
+                  <Suspense fallback={<LoadingState label="Loading settings panel..." />}>
+                    {renderPanel(payload)}
+                  </Suspense>
+                </main>
+              )}
+            </div>
+          ) : (
+            <div className={`grid grid-cols-[260px_minmax(0,1fr)] gap-5 ${hasUnsavedChanges ? 'pb-20' : ''}`}>
+              {/* Single searchable settings menu with short category names */}
+              <aside className="sticky top-4 max-h-[calc(100vh-8rem)] space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    placeholder="Search settings…"
+                    aria-label="Search settings"
+                    className="app-input min-h-10 pl-9 pr-8 text-sm"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      className="absolute top-3 right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                <nav aria-label="Settings menu" className="space-y-1">
+                  {filteredCategories.map(cat => {
+                    const CatIcon = CATEGORY_ICONS[cat.id];
+                    const shortTitle = SHORT_CATEGORY_LABELS[cat.id];
+                    const isExpanded =
+                      searchQuery.trim().length > 0 ||
+                      expandedCategories.has(cat.id);
+                    const hasActiveChild = cat.destinations.some(d => d.id === activeDestId);
+
+                    return (
+                      <div key={cat.id}>
+                        <button
+                          type="button"
+                          onClick={() => toggleCategory(cat.id)}
+                          aria-expanded={isExpanded}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors ${
+                            hasActiveChild
+                              ? 'text-brand-700 dark:text-brand-300'
+                              : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.04]'
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <CatIcon className="h-4 w-4 shrink-0 opacity-75" />
+                            <span className="truncate">{shortTitle}</span>
+                          </span>
+                          {isExpanded ? (
+                            <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4 shrink-0 opacity-50" />
+                          )}
+                        </button>
+
+                        {isExpanded && (
+                          <div className="mt-0.5 space-y-0.5 pl-6 pb-1">
+                            {cat.destinations.map(dest => {
+                              const active = dest.id === activeDestId;
+                              return (
+                                <button
+                                  key={dest.id}
+                                  type="button"
+                                  onClick={() => void selectDestination(dest.id)}
+                                  aria-current={active ? 'page' : undefined}
+                                  className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
+                                    active
+                                      ? 'bg-brand-600 font-medium text-white dark:bg-brand-500'
+                                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.05]'
+                                  }`}
+                                >
+                                  <span className="truncate">{dest.title}</span>
+                                  {active && hasUnsavedChanges && (
+                                    <span
+                                      title="Unsaved changes"
+                                      aria-label="Unsaved changes"
+                                      className="h-2 w-2 shrink-0 rounded-full bg-amber-300"
+                                    />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {filteredCategories.length === 0 && (
+                    <p className="px-2 py-4 text-center text-sm text-slate-500 dark:text-slate-400">
+                      No settings match “{searchQuery}”.
+                    </p>
+                  )}
+                </nav>
+              </aside>
+
+              {/* Right Detail Workspace */}
+              <main className="min-w-0 space-y-4">
+                <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 dark:border-white/10 dark:bg-slate-900">
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {SHORT_CATEGORY_LABELS[activeCategory.id]}
+                  </div>
+                  <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
+                    {activeDestination.title}
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    {activeDestination.summary}
+                  </p>
+                </div>
+
+                <Suspense fallback={<LoadingState label="Loading settings panel..." />}>
+                  {renderPanel(payload)}
+                </Suspense>
+              </main>
+            </div>
+          )}
 
           {/* Sticky Save Bar shown whenever there are unsaved changes */}
           {hasUnsavedChanges && canEdit && (

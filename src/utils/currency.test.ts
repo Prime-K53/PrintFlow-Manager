@@ -68,8 +68,10 @@ describe('currency formatting', () => {
   });
 
   it('formats compact Malawi Kwacha amounts', () => {
-    expect(formatCompactCurrency(1500)).toBe('K2k');
+    expect(formatCompactCurrency(1500)).toBe('K1.5k');
+    expect(formatCompactCurrency(5400)).toBe('K5.4k');
+    expect(formatCompactCurrency(5000)).toBe('K5k');
     expect(formatCompactCurrency(2_500_000)).toBe('K2.5M');
-    expect(formatCompactCurrency(-1500, 'MWK')).toBe('-K2k');
+    expect(formatCompactCurrency(-1500, 'MWK')).toBe('-K1.5k');
   });
 });

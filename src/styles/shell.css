@@ -1574,13 +1574,14 @@
 }
 
 .hdr-quick-btn-emerald {
-  border-color: #067647;
-  background: #067647;
+  border-color: var(--brand);
+  background: var(--brand);
   color: #ffffff;
 }
 
 .hdr-quick-btn-emerald:hover {
-  background: #05603a;
+  border-color: var(--brand-hover);
+  background: var(--brand-hover);
   color: #ffffff;
 }
 
@@ -3240,12 +3241,14 @@
 /* Level 3 Module Contextual Breadcrumb */
 .module-breadcrumb {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px 6px;
   padding: 9px var(--page-pad-x) 0;
   font-size: 12px;
   color: var(--text-3);
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .module-breadcrumb-btn {
@@ -3274,20 +3277,16 @@
 
 /* Level 2 Dedicated Hub Landing Page */
 .hub-page {
+  width: 100%;
+  max-width: var(--page-max-width, 1440px);
+  margin: 0 auto;
   min-height: 100%;
-  padding: 20px 16px 40px;
-}
-
-@media (min-width: 768px) {
-  .hub-page {
-    padding: 22px 28px 48px;
-  }
+  padding: var(--page-pad-y, 20px) var(--page-pad-x, 24px) calc(var(--page-pad-y, 20px) + 12px);
 }
 
 .hub-header {
   width: 100%;
-  max-width: 1200px;
-  margin: 0 0 22px;
+  margin: 0 0 20px;
   text-align: left;
 }
 
@@ -3410,7 +3409,7 @@
 
 /* Left-aligned grouped compact launcher stage */
 .hub-launcher-stage {
-  max-width: 1200px;
+  width: 100%;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -3419,10 +3418,10 @@
 
 .hub-group-heading {
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--text-3);
 }
 
