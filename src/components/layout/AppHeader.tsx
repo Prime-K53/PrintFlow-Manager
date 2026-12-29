@@ -649,11 +649,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               type="button"
               className="hdr-brand-btn"
               onClick={() => setCurrentView('dashboard')}
-              title="Printing Management — Go to Dashboard"
-              aria-label="Printing Management Home"
+              title="PrintFlow Manager — Go to Dashboard"
+              aria-label="PrintFlow Manager Home"
             >
               <span className="hdr-brand-wordmark">
-                <span className="hdr-brand-name">Printing Management</span>
+                <span className="hdr-brand-name">PrintFlow Manager</span>
               </span>
             </button>
           </div>
@@ -698,7 +698,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               ref={tasksTriggerRef}
               id="hdr-tasks-button"
               type="button"
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 sm:px-3"
+              className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-[#087a5b] px-3.5 text-[12.5px] font-semibold text-white shadow-[0_1px_2px_rgba(6,63,50,0.22)] transition-colors hover:bg-[#06634a] focus:outline-none focus:ring-2 focus:ring-[#087a5b]/40"
               aria-haspopup="menu"
               aria-expanded={openMenuId === 'tasks'}
               aria-controls="hdr-tasks-menu"

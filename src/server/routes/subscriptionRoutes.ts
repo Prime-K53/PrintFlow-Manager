@@ -17,17 +17,29 @@ import { csrfProtection } from '../middleware/csrf.ts';
 import { AccountingError } from '../services/accountingEngine.ts';
 import { parsePositiveIntParam } from '../lib/params.ts';
 import {
+  claimAndProcessNotificationBatch,
+  getPlatformNotificationDetail,
+  getPlatformNotificationSummary,
+  getSmtpProviderStatus,
+  listPlatformNotifications,
+  retryPlatformNotification,
+} from '../services/subscriptionNotificationService.ts';
+import {
   type BillingCycle,
   type SubscriptionStatus,
   assertPlanTransitionEligibility,
   buildTenantPlanTransitions,
   calculateUpgradeProration,
+  countActiveSubscribersByPlan,
   countActiveSubscribersForPlan,
   createStandardSubscriptionInvoice,
   createSubscriptionInvoice,
   createSubscriptionPlan,
   createUpgradeProrationInvoice,
+  deriveEffectiveStatusFromRow,
+  deriveEffectiveStatusSql,
   deriveEffectiveSubscriptionStatus,
+  evaluateCommercialReadiness,
   evaluatePlanTransitionEligibility,
   evaluatePlatformInvoiceEligibility,
   voidPlatformInvoice,
@@ -37,6 +49,7 @@ import {
   getPlanBySlug,
   getPlatformSubscriptionOverview,
   grantPlatformAdmin,
+  isAdminOverrideEffective,
   isBillingAdmin,
   isPlatformAdmin,
   isSubscriptionOwner,
@@ -69,6 +82,7 @@ import {
 import {
   getPlatformSellerProfileSummary,
   upsertPlatformSellerProfile,
+  validateSellerProfileReason,
   validateSellerProfileRequestBody,
 } from '../services/platformSellerProfileService.ts';
 import {
@@ -79,10 +93,24 @@ import {
   getPrimeAiMonthlyUsage,
   resolveCompanyEntitlements,
 } from '../services/entitlements.ts';
-import { deleteCompanyFile, loadCompanyFileBuffer, storeCompanyFile } from '../services/fileVault.ts';
+import {
+  buildOpaqueEvidenceStorageKey,
+  checkStorageHealth,
+  deleteCompanyFile,
+  evaluateStorageReadiness,
+  inspectEvidenceStorageConsistency,
+  loadCompanyFileResult,
+  StorageVaultError,
+  storeCompanyFile,
+  validateEvidenceUploadPayload,
+  verifyBufferSha256,
+} from '../services/fileVault.ts';
 
 function handleErr(res: Response, err: unknown): Response {
   if (err instanceof AccountingError) {
+    return res.status(err.statusCode).json({ error: err.message, code: err.code });
+  }
+  if (err instanceof StorageVaultError) {
     return res.status(err.statusCode).json({ error: err.message, code: err.code });
   }
   const pgErr = err as { code?: string; constraint?: string } | null;
@@ -818,13 +846,62 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             actorScope,
           };
         });
-        const bytes = await loadCompanyFileBuffer({
+        const readResult = await loadCompanyFileResult({
           config: db.config,
           companyId: evidence.companyId,
           storageKey: evidence.storageKey,
           storageKind: evidence.storageKind,
         });
-        if (!bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== evidence.sha256Hex) {
+        if (readResult.status === 'unavailable') {
+          await db.withCompanyDb(auth.companyId, tx =>
+            writeSubscriptionAuditEvent(tx, {
+              companyId: auth.companyId,
+              actorUserId: auth.userId,
+              actorUsername: auth.username,
+              actorScope: evidence.actorScope,
+              eventType: 'PAYMENT_EVIDENCE_INTEGRITY_FAILED',
+              entityType: 'stored_files',
+              entityId: evidence.fileId,
+              newState: {
+                submissionId,
+                failureCategory: readResult.category,
+                operation: 'tenant_evidence_download',
+              },
+            })
+          );
+          return res.status(readResult.statusCode).json({
+            error: readResult.message,
+            code: readResult.code,
+          });
+        }
+        const bytes = readResult.status === 'ok' ? readResult.buffer : null;
+        const lengthMismatch = Boolean(bytes && evidence.sizeBytes >= 0 && bytes.length !== evidence.sizeBytes);
+        const checksumOk = Boolean(bytes && verifyBufferSha256(bytes, evidence.sha256Hex));
+        if (!bytes || lengthMismatch || !checksumOk) {
+          const actualSha256 = bytes ? crypto.createHash('sha256').update(bytes).digest('hex') : null;
+          const failureCategory = !bytes
+            ? 'missing_file'
+            : lengthMismatch
+              ? 'size_mismatch'
+              : 'checksum_mismatch';
+          await db.withCompanyDb(auth.companyId, tx =>
+            writeSubscriptionAuditEvent(tx, {
+              companyId: auth.companyId,
+              actorUserId: auth.userId,
+              actorUsername: auth.username,
+              actorScope: evidence.actorScope,
+              eventType: 'PAYMENT_EVIDENCE_INTEGRITY_FAILED',
+              entityType: 'stored_files',
+              entityId: evidence.fileId,
+              newState: {
+                submissionId,
+                failureCategory,
+                operation: 'tenant_evidence_download',
+                expectedSha256Prefix: evidence.sha256Hex ? evidence.sha256Hex.slice(0, 12) : null,
+                actualSha256Prefix: actualSha256 ? actualSha256.slice(0, 12) : null,
+              },
+            })
+          );
           return res.status(409).json({
             error: 'Payment evidence integrity check failed.',
             code: 'EVIDENCE_INTEGRITY_FAILURE',
@@ -839,7 +916,7 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             eventType: 'PAYMENT_EVIDENCE_VIEWED',
             entityType: 'stored_files',
             entityId: evidence.fileId,
-            newState: { submissionId, originalName: evidence.originalName },
+            newState: { submissionId, sizeBytes: bytes.length },
           })
         );
         const safeFileName = evidence.originalName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180) || 'evidence';
@@ -856,8 +933,6 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
   );
 
   // Read-only-safe billing payment evidence registration (does NOT open general /api/uploads).
-  const ALLOWED_EVIDENCE_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
-  const MAX_EVIDENCE_BYTES = 10 * 1024 * 1024;
   router.post(
     '/subscriptions/payments/evidence',
     requireAuth,
@@ -867,63 +942,108 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
     async (req: Request, res: Response) => {
       try {
         const auth = req.auth!;
-        const originalName = String(req.body?.originalName || '').trim();
-        const contentType = String(req.body?.contentType || '').trim().toLowerCase();
-        const contentBase64 = String(req.body?.contentBase64 || '').trim();
-        if (!originalName || originalName.length > 200) {
-          return res.status(400).json({ error: 'Valid originalName is required.', code: 'INVALID_EVIDENCE_NAME' });
+        const validated = validateEvidenceUploadPayload({
+          originalName: req.body?.originalName,
+          contentType: req.body?.contentType,
+          contentBase64: req.body?.contentBase64,
+        });
+
+        // Pre-check quota and optional retry deduplication before writing any object bytes.
+        const existingOrScope = await db.withCompanyDb(auth.companyId, async tx => {
+          const [owner, platform] = await Promise.all([
+            isSubscriptionOwner(tx, auth.companyId, auth.userId),
+            isPlatformAdmin(tx, auth.userId),
+          ]);
+          const actorScope: 'platform_admin' | 'owner' | 'billing_admin' = platform
+            ? 'platform_admin'
+            : owner
+              ? 'owner'
+              : 'billing_admin';
+
+          const rawIdemKey = String(req.header('idempotency-key') || '').trim();
+          if (rawIdemKey.length >= 4 && rawIdemKey.length <= 128) {
+            const dup = await tx.query<any>(
+              `SELECT id, company_id, original_name, content_type, size_bytes, sha256_hex, created_at
+                 FROM stored_files
+                WHERE company_id = $1
+                  AND created_by = $2
+                  AND sha256_hex = $3
+                  AND content_type = $4
+                  AND size_bytes = $5
+                ORDER BY id DESC
+                LIMIT 1`,
+              [auth.companyId, auth.userId, validated.sha256Hex, validated.contentType, validated.sizeBytes]
+            );
+            if (dup.rows.length > 0) {
+              return { actorScope, reused: dup.rows[0] };
+            }
+          }
+
+          await assertStorageQuota(tx, auth.companyId, validated.sizeBytes);
+          return { actorScope, reused: null };
+        });
+
+        if (existingOrScope.reused) {
+          return res.status(200).json({ evidence: existingOrScope.reused, idempotentReplay: true });
         }
-        if (!ALLOWED_EVIDENCE_TYPES.has(contentType)) {
-          return res.status(400).json({
-            error: 'Payment evidence must be a PDF, PNG, JPEG, or WebP file.',
-            code: 'INVALID_EVIDENCE_TYPE',
-          });
-        }
-        if (!contentBase64) {
-          return res.status(400).json({ error: 'File contentBase64 is required.', code: 'EMPTY_EVIDENCE_FILE' });
-        }
-        const buf = Buffer.from(contentBase64, 'base64');
-        if (buf.length === 0) {
-          return res.status(400).json({ error: 'Payment evidence file cannot be empty.', code: 'EMPTY_EVIDENCE_FILE' });
-        }
-        if (buf.length > MAX_EVIDENCE_BYTES) {
-          return res.status(413).json({
-            error: 'Payment evidence file exceeds the 10 MB maximum size.',
-            code: 'EVIDENCE_FILE_TOO_LARGE',
-          });
-        }
-        const sha256Hex = crypto.createHash('sha256').update(buf).digest('hex');
-        const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storageKey = `subscription-evidence/${auth.companyId}/${crypto.randomUUID()}-${safeName}`;
+
+        // Opaque storage key prevents leaking original filenames or path traversal into object storage.
+        const storageKey = buildOpaqueEvidenceStorageKey(validated.contentType);
         let vault: { storageKind: 'local' | 'supabase' } | null = null;
         try {
-        vault = await storeCompanyFile({ config: db.config, companyId: auth.companyId, storageKey, buffer: buf, contentType });
-        const stored = await db.withCompanyDb(auth.companyId, async tx => {
-          await assertStorageQuota(tx, auth.companyId, buf.length);
-          const [owner, platform] = await Promise.all([isSubscriptionOwner(tx, auth.companyId, auth.userId), isPlatformAdmin(tx, auth.userId)]);
-          const actorScope = platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin';
-          const r = await tx.query<any>(
-            `INSERT INTO stored_files (
-               company_id, storage_kind, original_name, content_type, size_bytes, sha256_hex, storage_key, created_by
-             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-             RETURNING id, company_id, original_name, content_type, size_bytes, sha256_hex, created_at`,
-            [auth.companyId, vault!.storageKind, safeName, contentType, buf.length, sha256Hex, storageKey, auth.userId]
-          );
-          await writeSubscriptionAuditEvent(tx, {
+          vault = await storeCompanyFile({
+            config: db.config,
             companyId: auth.companyId,
-            actorUserId: auth.userId,
-            actorUsername: auth.username,
-            actorScope,
-            eventType: 'PAYMENT_EVIDENCE_UPLOADED',
-            entityType: 'stored_files',
-            entityId: Number(r.rows[0].id),
-            newState: { originalName: safeName, contentType, sizeBytes: buf.length, sha256Hex },
+            storageKey,
+            buffer: validated.buffer,
+            contentType: validated.contentType,
           });
-          return r.rows[0];
-        });
-        return res.status(201).json({ evidence: stored });
+          const stored = await db.withCompanyDb(auth.companyId, async tx => {
+            await assertStorageQuota(tx, auth.companyId, validated.sizeBytes);
+            const r = await tx.query<any>(
+              `INSERT INTO stored_files (
+                 company_id, storage_kind, original_name, content_type, size_bytes, sha256_hex, storage_key, created_by
+               ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+               RETURNING id, company_id, original_name, content_type, size_bytes, sha256_hex, created_at`,
+              [
+                auth.companyId,
+                vault!.storageKind,
+                validated.displayName,
+                validated.contentType,
+                validated.sizeBytes,
+                validated.sha256Hex,
+                storageKey,
+                auth.userId,
+              ]
+            );
+            await writeSubscriptionAuditEvent(tx, {
+              companyId: auth.companyId,
+              actorUserId: auth.userId,
+              actorUsername: auth.username,
+              actorScope: existingOrScope.actorScope,
+              eventType: 'PAYMENT_EVIDENCE_UPLOADED',
+              entityType: 'stored_files',
+              entityId: Number(r.rows[0].id),
+              newState: {
+                contentType: validated.contentType,
+                sizeBytes: validated.sizeBytes,
+                sha256Hex: validated.sha256Hex,
+                storageKind: vault!.storageKind,
+              },
+            });
+            return r.rows[0];
+          });
+          return res.status(201).json({ evidence: stored });
         } catch (err) {
-          if (vault) await deleteCompanyFile({ config: db.config, attachmentsDir: db.config.attachmentsDir, companyId: auth.companyId, storageKey, storageKind: vault.storageKind }).catch(() => undefined);
+          if (vault) {
+            await deleteCompanyFile({
+              config: db.config,
+              attachmentsDir: db.config.attachmentsDir,
+              companyId: auth.companyId,
+              storageKey,
+              storageKind: vault.storageKind,
+            }).catch(() => undefined);
+          }
           throw err;
         }
       } catch (err) {
@@ -1162,9 +1282,70 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
       const overview = await db.withSystemDb(tx =>
         getPlatformSubscriptionOverview(tx, {
           expiringWithinDays: Number.isFinite(expiringWithinDays) ? expiringWithinDays : undefined,
+          storageHealth: checkStorageHealth(db.config),
         })
       );
       return res.json(overview);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/commercial-readiness', async (_req: Request, res: Response) => {
+    try {
+      const report = await db.withSystemDb(tx =>
+        evaluateCommercialReadiness(tx, { storageHealth: checkStorageHealth(db.config) })
+      );
+      return res.json(report);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/storage-readiness', async (req: Request, res: Response) => {
+    try {
+      const readiness = await evaluateStorageReadiness(db.config, { probeLive: false });
+      const includeConsistency = String(req.query?.includeConsistency || '') === '1';
+      if (!includeConsistency) {
+        return res.json({ readiness });
+      }
+      const verifyChecksums = String(req.query?.verifyChecksums || '') === '1';
+      const consistency = await db.withSystemDb(tx =>
+        inspectEvidenceStorageConsistency({
+          tx,
+          config: db.config,
+          verifyChecksums,
+        })
+      );
+      return res.json({ readiness, consistency });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/storage-readiness/probe', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const readiness = await evaluateStorageReadiness(db.config, { probeLive: true });
+      await db.withSystemDb(tx =>
+        writeSubscriptionAuditEvent(tx, {
+          companyId: null,
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          actorScope: 'platform_admin',
+          eventType: 'STORAGE_READINESS_PROBED',
+          entityType: 'storage_vault',
+          entityId: null,
+          newState: {
+            mode: readiness.mode,
+            state: readiness.state,
+            durable: readiness.durable,
+            privateAccessConfirmed: readiness.privateAccessConfirmed,
+            operationalVerified: readiness.operationalVerified,
+          },
+        })
+      );
+      return res.json({ readiness });
     } catch (err) {
       return handleErr(res, err);
     }
@@ -1180,25 +1361,22 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
         : null;
       const planSlugFilter = req.query?.planSlug ? String(req.query.planSlug).trim().toLowerCase() : null;
       const search = req.query?.search ? String(req.query.search).trim() : null;
-      const sortByMap: Record<string, string> = {
-        id: 'c.id',
-        name: 'c.name',
-        createdAt: 'c.created_at',
-        periodEnd: 's.current_period_end',
-        trialEnd: 's.trial_ends_at',
-        status: 's.status',
-      };
-      const sortCol = sortByMap[String(req.query?.sortBy || 'id')] || 'c.id';
+      const now = new Date();
+      const sortBy = String(req.query?.sortBy || 'id');
       const sortDir = String(req.query?.sortDir || 'asc').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
 
       const params: unknown[] = [];
       const conds: string[] = [];
+      let whereNowParam: string | null = null;
       if (statusFilter) {
         if (statusFilter === 'missing') {
           conds.push('s.id IS NULL');
         } else {
+          params.push(now.toISOString());
+          whereNowParam = `$${params.length}`;
+          const whereEffectiveExpr = deriveEffectiveStatusSql('s', whereNowParam);
           params.push(statusFilter);
-          conds.push(`s.status = $${params.length}`);
+          conds.push(`${whereEffectiveExpr} = $${params.length}`);
         }
       }
       if (classificationFilter) {
@@ -1217,6 +1395,26 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
         conds.push(`(c.name ILIKE $${params.length} OR c.slug ILIKE $${params.length})`);
       }
       const whereSql = conds.length > 0 ? `WHERE ${conds.join(' AND ')}` : '';
+      const dataParams: unknown[] = [...params];
+      let sortEffectiveExpr: string | null = null;
+      if (sortBy === 'status') {
+        if (whereNowParam) {
+          sortEffectiveExpr = deriveEffectiveStatusSql('s', whereNowParam);
+        } else {
+          dataParams.push(now.toISOString());
+          sortEffectiveExpr = deriveEffectiveStatusSql('s', `$${dataParams.length}`);
+        }
+      }
+      const sortByMap: Record<string, string> = {
+        id: 'c.id',
+        name: 'c.name',
+        createdAt: 'c.created_at',
+        periodEnd: 's.current_period_end',
+        trialEnd: 's.trial_ends_at',
+        status: sortEffectiveExpr || 's.status',
+      };
+      const sortCol = sortByMap[sortBy] || 'c.id';
+      dataParams.push(limit, offset);
 
       const result = await db.withSystemDb(async tx => {
         const countRes = await tx.query<{ cnt: string }>(
@@ -1228,14 +1426,13 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           params
         );
         const total = Number(countRes.rows[0]?.cnt ?? 0);
-        const dataParams = [...params, limit, offset];
         const r = await tx.query<any>(
           `SELECT c.id, c.slug, c.name, c.account_classification, c.classification_reason,
                   c.is_active, c.created_at,
                   s.id AS subscription_id, s.status AS subscription_status,
                   s.billing_cycle, s.trial_ends_at, s.current_period_end, s.grace_ends_at,
-                  s.cancel_at_period_end, s.admin_override_active, s.last_activation_source,
-                  s.suspended_at, s.suspended_reason,
+                  s.cancel_at_period_end, s.admin_override_active, s.admin_override_expires_at,
+                  s.last_activation_source, s.suspended_at, s.suspended_reason,
                   sp.slug AS plan_slug, sp.display_name AS plan_display_name
              FROM companies c
              LEFT JOIN subscriptions s ON s.company_id = c.id
@@ -1245,7 +1442,29 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`,
           dataParams
         );
-        return { companies: r.rows, pagination: { page, limit, offset, total } };
+        const companies = r.rows.map(row => {
+          const hasSub = row.subscription_id !== null && row.subscription_id !== undefined && Boolean(row.subscription_status);
+          const effectiveStatus = hasSub
+            ? deriveEffectiveStatusFromRow(
+                {
+                  status: row.subscription_status,
+                  trial_ends_at: row.trial_ends_at,
+                  current_period_end: row.current_period_end,
+                  grace_ends_at: row.grace_ends_at,
+                  cancel_at_period_end: row.cancel_at_period_end,
+                },
+                now
+              ).status
+            : null;
+          return {
+            ...row,
+            effective_status: effectiveStatus,
+            admin_override_is_effective: hasSub
+              ? isAdminOverrideEffective(row.admin_override_active, row.admin_override_expires_at, now)
+              : false,
+          };
+        });
+        return { companies, pagination: { page, limit, offset, total } };
       });
       return res.json(result);
     } catch (err) {
@@ -2119,8 +2338,62 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           createdAt: row.created_at,
         };
       });
-      const bytes = await loadCompanyFileBuffer({ config: db.config, companyId: evidence.companyId, storageKey: evidence.storageKey, storageKind: evidence.storageKind });
-      if (!bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== evidence.sha256Hex) {
+      const readResult = await loadCompanyFileResult({
+        config: db.config,
+        companyId: evidence.companyId,
+        storageKey: evidence.storageKey,
+        storageKind: evidence.storageKind,
+      });
+      if (readResult.status === 'unavailable') {
+        await db.withSystemDb(tx =>
+          writeSubscriptionAuditEvent(tx, {
+            companyId: evidence.companyId,
+            actorUserId: auth.userId,
+            actorUsername: auth.username,
+            actorScope: 'platform_admin',
+            eventType: 'PAYMENT_EVIDENCE_INTEGRITY_FAILED',
+            entityType: 'stored_files',
+            entityId: evidence.fileId,
+            newState: {
+              submissionId,
+              failureCategory: readResult.category,
+              operation: 'platform_evidence_download',
+            },
+          })
+        );
+        return res.status(readResult.statusCode).json({
+          error: readResult.message,
+          code: readResult.code,
+        });
+      }
+      const bytes = readResult.status === 'ok' ? readResult.buffer : null;
+      const lengthMismatch = Boolean(bytes && evidence.sizeBytes >= 0 && bytes.length !== evidence.sizeBytes);
+      const checksumOk = Boolean(bytes && verifyBufferSha256(bytes, evidence.sha256Hex));
+      if (!bytes || lengthMismatch || !checksumOk) {
+        const actualSha256 = bytes ? crypto.createHash('sha256').update(bytes).digest('hex') : null;
+        const failureCategory = !bytes
+          ? 'missing_file'
+          : lengthMismatch
+            ? 'size_mismatch'
+            : 'checksum_mismatch';
+        await db.withSystemDb(tx =>
+          writeSubscriptionAuditEvent(tx, {
+            companyId: evidence.companyId,
+            actorUserId: auth.userId,
+            actorUsername: auth.username,
+            actorScope: 'platform_admin',
+            eventType: 'PAYMENT_EVIDENCE_INTEGRITY_FAILED',
+            entityType: 'stored_files',
+            entityId: evidence.fileId,
+            newState: {
+              submissionId,
+              failureCategory,
+              operation: 'platform_evidence_download',
+              expectedSha256Prefix: evidence.sha256Hex ? evidence.sha256Hex.slice(0, 12) : null,
+              actualSha256Prefix: actualSha256 ? actualSha256.slice(0, 12) : null,
+            },
+          })
+        );
         return res.status(409).json({ error: 'Payment evidence integrity check failed.', code: 'EVIDENCE_INTEGRITY_FAILURE' });
       }
       await db.withSystemDb(tx =>
@@ -2132,7 +2405,7 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           eventType: 'PAYMENT_EVIDENCE_VIEWED',
           entityType: 'stored_files',
           entityId: evidence.fileId,
-          newState: { submissionId, originalName: evidence.originalName },
+          newState: { submissionId, sizeBytes: bytes.length },
         })
       );
       const safeFileName = evidence.originalName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180) || 'evidence';
@@ -2195,13 +2468,7 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
         req.query?.isPublic === 'true' ? true : req.query?.isPublic === 'false' ? false : null;
       const plans = await db.withSystemDb(async tx => {
         const all = await listPlans(tx, { activeOnly: false });
-        const countsRes = await tx.query<{ plan_id: number; cnt: string }>(
-          `SELECT plan_id, COUNT(*)::text AS cnt
-             FROM subscriptions
-            WHERE status IN ('trial', 'active', 'grace', 'pending_payment')
-            GROUP BY plan_id`
-        );
-        const countMap = new Map(countsRes.rows.map(r => [Number(r.plan_id), Number(r.cnt)]));
+        const countMap = await countActiveSubscribersByPlan(tx);
         return all
           .filter(p => (activeFilter === null ? true : p.isActive === activeFilter))
           .filter(p => (publicFilter === null ? true : p.isPublic === publicFilter))
@@ -2354,6 +2621,7 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
     try {
       const auth = req.auth!;
       const body = validateSellerProfileRequestBody(req.body);
+      const reason = validateSellerProfileReason((req.body as Record<string, unknown>)?.reason);
       const result = await db.withSystemDb(async tx => {
         const updated = await upsertPlatformSellerProfile(
           tx,
@@ -2381,7 +2649,9 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             ...updated.profile,
             isComplete: updated.completeness.isComplete,
             missingFields: updated.completeness.missingFields,
+            invalidFields: updated.completeness.invalidFields ?? [],
           },
+          reason,
         });
         const summary = await getPlatformSellerProfileSummary(tx);
         return summary;
@@ -2482,6 +2752,112 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
         return { events: r.rows, pagination: { page, limit, offset, total: Number(countRes.rows[0]?.cnt ?? 0) } };
       });
       return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // ─── Platform Operational Notifications (Phase 7B.3) ───────────────────────
+  router.get('/platform/notifications/provider-status', async (_req: Request, res: Response) => {
+    try {
+      const provider = getSmtpProviderStatus();
+      const summary = await db.withSystemDb(tx => getPlatformNotificationSummary(tx));
+      return res.json({ provider, summary });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/notifications', async (req: Request, res: Response) => {
+    try {
+      const { page, limit, offset } = parsePagination(req.query, 25, 100);
+      const allowedStatuses = new Set([
+        'pending',
+        'processing',
+        'sent',
+        'failed_retryable',
+        'failed_permanent',
+        'skipped_unconfigured',
+        'suppressed',
+      ]);
+      const allowedCategories = new Set(['lifecycle', 'payment', 'invoice']);
+      const rawStatus = req.query?.status ? String(req.query.status).trim() : '';
+      const rawCategory = req.query?.category ? String(req.query.category).trim() : '';
+      const status = rawStatus && allowedStatuses.has(rawStatus) ? rawStatus : null;
+      const category = rawCategory && allowedCategories.has(rawCategory) ? rawCategory : null;
+      const eventType = req.query?.eventType ? String(req.query.eventType).trim().slice(0, 64) : null;
+      const companyIdFilter = req.query?.companyId
+        ? parsePositiveIntParam(String(req.query.companyId), 'companyId')
+        : null;
+      const permanentOnly =
+        String(req.query?.permanentOnly || '').trim() === '1' ||
+        String(req.query?.permanentOnly || '').trim().toLowerCase() === 'true';
+
+      const data = await db.withSystemDb(async tx => {
+        const [{ notifications, total }, summary] = await Promise.all([
+          listPlatformNotifications(tx, {
+            page,
+            limit,
+            offset,
+            status,
+            category,
+            eventType,
+            companyId: companyIdFilter,
+            permanentOnly,
+          }),
+          getPlatformNotificationSummary(tx),
+        ]);
+        return {
+          notifications,
+          summary,
+          provider: getSmtpProviderStatus(),
+          pagination: { page, limit, offset, total },
+        };
+      });
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/notifications/:notificationId', async (req: Request, res: Response) => {
+    try {
+      const notificationId = parsePositiveIntParam(req.params.notificationId, 'notificationId');
+      const notification = await db.withSystemDb(tx =>
+        getPlatformNotificationDetail(tx, notificationId)
+      );
+      return res.json({ notification });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/notifications/:notificationId/retry', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const notificationId = parsePositiveIntParam(req.params.notificationId, 'notificationId');
+      const reason = typeof req.body?.reason === 'string' ? req.body.reason : null;
+      const notification = await db.withSystemDb(tx =>
+        retryPlatformNotification(tx, {
+          notificationId,
+          actor: { userId: auth.userId, username: auth.username },
+          reason,
+        })
+      );
+      return res.json({ notification });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/notifications/process', async (_req: Request, res: Response) => {
+    try {
+      const result = await claimAndProcessNotificationBatch(db, {
+        workerId: `platform-manual-${Date.now()}`,
+        batchSize: 25,
+      });
+      const summary = await db.withSystemDb(tx => getPlatformNotificationSummary(tx));
+      return res.json({ result, summary, provider: getSmtpProviderStatus() });
     } catch (err) {
       return handleErr(res, err);
     }

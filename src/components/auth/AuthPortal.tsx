@@ -146,9 +146,9 @@ export const AuthPortal: React.FC = () => {
           </div>
 
           <div className="relative flex items-center gap-3">
-            <span className="brand-mark">PB</span>
+            <span className="brand-mark">PF</span>
             <span className="text-base font-semibold tracking-tight text-white">
-              Prime Books
+              PrintFlow Manager
             </span>
           </div>
 

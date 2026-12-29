@@ -1422,4 +1422,278 @@ describe('PlatformPaymentsSection', () => {
     expect(banners).toHaveLength(1);
     expect(screen.queryByText(/New subscription invoices are blocked/i)).not.toBeInTheDocument();
   });
+
+  it('renders Commercial configuration readiness panel on overview and jumps to seller profile', async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith('/api/platform/subscriptions/overview')) {
+        return jsonResponse({
+          ...SAMPLE_OVERVIEW,
+          commercialReadiness: {
+            status: 'blocked',
+            evaluatedAt: '2026-12-28T08:00:00.000Z',
+            commercialActivationReady: false,
+            operationalLaunchReady: false,
+            summary: {
+              totalChecks: 3,
+              readyCount: 0,
+              blockedCount: 2,
+              pendingVerificationCount: 1,
+            },
+            blockingReasons: ['Silver unconfigured', 'Seller profile incomplete'],
+            pendingPrerequisites: ['Confirm Malawi tax treatment'],
+            checks: [
+              {
+                id: 'silver_pricing',
+                category: 'pricing',
+                label: 'Silver plan commercial pricing (MWK)',
+                status: 'blocked',
+                blocking: true,
+                detail: 'Silver monthly and annual prices are still unconfigured (0.00 placeholder).',
+                actionTab: 'platform-plans',
+              },
+              {
+                id: 'seller_profile',
+                category: 'seller',
+                label: 'Seller legal profile & payment instructions',
+                status: 'blocked',
+                blocking: true,
+                detail: 'Missing required seller fields.',
+                actionTab: 'platform-seller-profile',
+              },
+              {
+                id: 'tax_compliance_confirmation',
+                category: 'tax',
+                label: 'Malawi tax treatment confirmation',
+                status: 'pending_verification',
+                blocking: false,
+                detail: 'Pending business confirmation.',
+              },
+            ],
+            metrics: {
+              unpricedActivePlansCount: 1,
+              unpricedPlanSlugs: ['silver'],
+              nonMwkActivePlansCount: 0,
+              ineligibleOpenInvoicesCount: 0,
+              legacyInvoicesWithoutSnapshotCount: 0,
+              sellerProfileComplete: false,
+            },
+          },
+        });
+      }
+      if (url.startsWith('/api/platform/plans')) {
+        return jsonResponse({ plans: SAMPLE_PLANS, versioningMode: 'live_reference' });
+      }
+      if (url === '/api/platform/seller-profile') {
+        return jsonResponse({
+          profile: {
+            legalName: null,
+            address: null,
+            phone: null,
+            email: null,
+            website: null,
+            tpin: null,
+            paymentInstructions: { bank: [], mobileMoney: [] },
+            updatedBy: null,
+            updatedAt: null,
+          },
+          completeness: {
+            isComplete: false,
+            requiredFields: ['legalName', 'address', 'phone', 'email', 'paymentInstructions'],
+            missingFields: ['legalName'],
+            missingLabels: ['Legal name'],
+          },
+          legacyInvoicesWithoutSnapshotCount: 0,
+          invoiceConfig: {
+            currency: 'MWK',
+            invoiceNumberFormat: 'SUB-YYYYMMDD-XXXXXX',
+            taxTreatmentStatus: 'pending_business_confirmation',
+            taxTreatmentNote: 'Confirm TPIN display and Malawi tax requirements.',
+            snapshotProtection: 'immutable_after_issuance',
+            dueDaysDefault: 7,
+          },
+          auditEvents: [
+            {
+              id: 77,
+              actor_user_id: 1,
+              actor_username: 'platadmin',
+              event_type: 'SELLER_PROFILE_UPDATED',
+              previous_state: null,
+              new_state: { legalName: 'Draft Seller Ltd', isComplete: false },
+              reason: 'Initial draft',
+              created_at: '2026-12-28T08:00:00.000Z',
+            },
+          ],
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    render(<PlatformSubscriptionsDashboard />);
+
+    expect(await screen.findByText('Commercial configuration readiness')).toBeInTheDocument();
+    expect(screen.getByText('Blocked (2)')).toBeInTheDocument();
+    expect(screen.getByText('Silver plan commercial pricing (MWK)')).toBeInTheDocument();
+    expect(screen.getByText('Malawi tax treatment confirmation')).toBeInTheDocument();
+    expect(screen.getByText('Pending verification')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open seller profile' }));
+    expect(await screen.findByText('Invoice & tax configuration')).toBeInTheDocument();
+    expect(screen.getByText('SUB-YYYYMMDD-XXXXXX')).toBeInTheDocument();
+    expect(screen.getByText('Pending confirmation')).toBeInTheDocument();
+    expect(screen.getByText('Seller profile change history')).toBeInTheDocument();
+    expect(screen.getByText('Initial draft')).toBeInTheDocument();
+  });
+
+  it('displays Quote only badge and blocks disabling quote-only without positive prices and reason', async () => {
+    const quotePlan: PlatformPlan = {
+      ...SAMPLE_PLANS[1],
+      id: 201,
+      slug: 'diamond',
+      displayName: 'Diamond',
+      monthlyPrice: '0.00',
+      annualPrice: '0.00',
+      isQuoteOnly: true,
+      pricingStatus: 'quote_only',
+      isFreePlan: false,
+      supportedBillingCycles: ['custom'],
+    };
+    fetchMock.mockImplementation(async (input) => {
+      if (String(input) === '/api/platform/entitlements') {
+        return jsonResponse({ entitlements: [] });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    render(
+      <PlatformPlansSection
+        plans={[quotePlan]}
+        versioningMode="live_reference"
+        loading={false}
+        error={null}
+        onRefresh={vi.fn()}
+        onPlanMutated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Quote only')).toBeInTheDocument();
+    expect(screen.getByText(/diamond\s*·\s*custom/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    const quoteCheckbox = within(dialog).getByLabelText(/Quote-only/i);
+    fireEvent.click(quoteCheckbox);
+
+    const saveBtn = within(dialog).getByRole('button', { name: 'Save changes' });
+    expect(saveBtn).toBeDisabled();
+
+    fireEvent.change(
+      within(dialog).getByPlaceholderText(/Reference commercial approval/i),
+      { target: { value: 'Approved pricing review' } }
+    );
+    expect(saveBtn).toBeEnabled();
+
+    fireEvent.click(saveBtn);
+    expect(
+      await within(dialog).findByText(/positive monthly and annual prices/i)
+    ).toBeInTheDocument();
+  });
+
+  it('checks payment evidence storage readiness on click and shows dry-run consistency counts', async () => {
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.startsWith('/api/platform/subscriptions/overview')) {
+        return jsonResponse({
+          ...SAMPLE_OVERVIEW,
+          commercialReadiness: {
+            status: 'blocked',
+            evaluatedAt: '2026-12-29T08:00:00.000Z',
+            commercialActivationReady: false,
+            operationalLaunchReady: false,
+            summary: { totalChecks: 1, readyCount: 0, blockedCount: 0, pendingVerificationCount: 1 },
+            blockingReasons: [],
+            pendingPrerequisites: ['Verify durable storage'],
+            checks: [
+              {
+                id: 'evidence_storage',
+                category: 'payments',
+                label: 'Payment evidence storage durability',
+                status: 'pending_verification',
+                blocking: false,
+                detail: 'Durable private object storage requires live staging verification.',
+              },
+            ],
+            metrics: {
+              currency: 'MWK',
+              invoiceNumberFormat: 'SUB-YYYYMMDD-XXXXXX',
+              unpricedActivePlansCount: 0,
+              ineligibleOpenInvoicesCount: 0,
+              sellerProfileComplete: true,
+              legacyInvoicesWithoutSnapshotCount: 0,
+              diamondQuoteOnly: true,
+            },
+          },
+        });
+      }
+      if (url.startsWith('/api/platform/plans')) {
+        return jsonResponse({ plans: SAMPLE_PLANS, versioningMode: 'live_reference' });
+      }
+      if (url.startsWith('/api/platform/storage-readiness/probe') && init?.method === 'POST') {
+        return jsonResponse({
+          readiness: {
+            evaluatedAt: '2026-12-29T08:05:00.000Z',
+            mode: 'supabase',
+            state: 'private_access_invalid',
+            durable: false,
+            privateAccessConfirmed: false,
+            operationalVerified: false,
+            productionReady: false,
+            detail: 'Configured payment evidence bucket is marked public.',
+            missingEnvKeys: [],
+            lastProbeAt: '2026-12-29T08:05:00.000Z',
+            lastProbeState: 'private_access_invalid',
+          },
+        });
+      }
+      if (url.startsWith('/api/platform/storage-readiness')) {
+        return jsonResponse({
+          readiness: {
+            evaluatedAt: '2026-12-29T08:01:00.000Z',
+            mode: 'local',
+            state: 'not_configured',
+            durable: false,
+            privateAccessConfirmed: false,
+            operationalVerified: false,
+            productionReady: false,
+            detail: 'Durable private object storage is not configured.',
+            missingEnvKeys: ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_STORAGE_BUCKET'],
+            lastProbeAt: null,
+            lastProbeState: null,
+          },
+          consistency: {
+            dryRun: true,
+            checkedMetadataCount: 4,
+            missingObjectCount: 0,
+            checksumMismatchCount: 0,
+            providerErrorCount: 0,
+            unreferencedLocalFileCount: 1,
+            minOrphanAgeMs: 86400000,
+            missingObjectFileIds: [],
+            checksumMismatchFileIds: [],
+          },
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    render(<PlatformSubscriptionsDashboard />);
+    expect(await screen.findByText('Payment evidence storage durability')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check storage' }));
+    expect(await screen.findByText('Not configured')).toBeInTheDocument();
+    expect(screen.getByText(/Checked: 4 · Missing: 0 · Unreferenced: 1/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verify bucket access' }));
+    expect(await screen.findByText('Private access invalid')).toBeInTheDocument();
+  });
 });

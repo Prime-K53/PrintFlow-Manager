@@ -72,51 +72,51 @@
    Light matches PrimeERPsystem warm linen/paper; dark preserves teal identity.
    --------------------------------------------------------------------------- */
 :root {
-  --color-canvas: #f5f7f7;
+  --color-canvas: #f4f8f7;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f8faf9;
-  --color-surface-inset: #f0f4f3;
-  --color-surface-glass: rgba(255, 255, 255, 0.72);
-  --color-surface-glass-border: rgba(228, 233, 232, 0.85);
+  --color-surface-subtle: #f6f9f8;
+  --color-surface-inset: #eef4f2;
+  --color-surface-glass: rgba(255, 255, 255, 0.78);
+  --color-surface-glass-border: rgba(227, 235, 232, 0.9);
   --color-canvas-ambient:
-    radial-gradient(ellipse 80% 60% at 10% 15%, rgba(31, 133, 119, 0.06), transparent 60%),
-    radial-gradient(ellipse 60% 70% at 90% 80%, rgba(217, 154, 63, 0.055), transparent 60%);
-  --color-line: #e4e9e8;
-  --color-line-strong: #cfd8d6;
-  --color-fg: #23282A;
-  --color-fg-heading: #0b3e39;
-  --color-fg-muted: #475569;
-  --color-fg-subtle: #5c6567;
+    radial-gradient(ellipse 80% 55% at 8% 12%, rgba(8, 122, 91, 0.045), transparent 60%),
+    radial-gradient(ellipse 60% 65% at 92% 85%, rgba(39, 135, 199, 0.03), transparent 60%);
+  --color-line: #e3ebe8;
+  --color-line-strong: #cdd9d5;
+  --color-fg: #172b27;
+  --color-fg-heading: #085c44;
+  --color-fg-muted: #516661;
+  --color-fg-subtle: #667974;
   --color-fg-disabled: #94a3b8;
-  --color-brand-primary: #146b60;
-  --color-brand-primary-hover: #0f544c;
-  --color-brand-tint: #eef7f6;
-  --color-gold: #d99a3f;
-  --color-focus-ring: rgba(20, 107, 96, 0.35);
+  --color-brand-primary: #087a5b;
+  --color-brand-primary-hover: #06634a;
+  --color-brand-tint: #e8f5f0;
+  --color-gold: #d99a2b;
+  --color-focus-ring: rgba(8, 122, 91, 0.35);
 
-  /* Sidebar rail: exact PrimeERPsystem deep forest teal */
-  --sidebar-bg: linear-gradient(180deg, #0b3e39, #082e2a);
+  /* Sidebar rail: deep emerald enterprise ERP */
+  --sidebar-bg: linear-gradient(180deg, #063c32 0%, #05352c 68%, #042922 100%);
   --sidebar-surface: rgba(255, 255, 255, 0.08);
-  --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-hover: rgba(255, 255, 255, 0.075);
   --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-fg: rgba(255, 255, 255, 0.68);
-  --sidebar-fg-muted: rgba(255, 255, 255, 0.62);
-  --sidebar-icon: rgba(255, 255, 255, 0.44);
-  --sidebar-active-bg: linear-gradient(90deg, rgba(217, 154, 63, 0.22), rgba(217, 154, 63, 0.05));
+  --sidebar-fg: rgba(232, 245, 240, 0.84);
+  --sidebar-fg-muted: rgba(204, 229, 220, 0.56);
+  --sidebar-icon: rgba(196, 225, 214, 0.68);
+  --sidebar-active-bg: linear-gradient(90deg, rgba(64, 140, 115, 0.54), rgba(44, 114, 92, 0.38));
   --sidebar-active-fg: #ffffff;
-  --sidebar-active-indicator: #d99a3f;
+  --sidebar-active-indicator: #37a983;
   --sidebar-badge-bg: rgba(255, 255, 255, 0.14);
-  --sidebar-badge-fg: #fbead0;
+  --sidebar-badge-fg: #e8f5f0;
 
   /* Unified responsive layout & safe-area tokens */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  --topbar-height: 54px;
+  --topbar-height: 56px;
   --bottom-nav-height: 0px;
   --statusbar-height: 28px;
-  --page-max-width: 1520px;
+  --page-max-width: 1840px;
   --page-pad-x: 24px;
   --page-pad-y: 20px;
   --page-gap: 16px;

@@ -19,6 +19,7 @@ import {
   type SubscriptionStatus,
   deriveEffectiveSubscriptionStatus,
   evaluatePlanTransitionEligibility,
+  isAdminOverrideExpired,
   isBillingAdmin,
   isPlatformAdmin,
   isSubscriptionOwner,
@@ -308,7 +309,7 @@ export async function resolveCompanyEntitlements(
       now,
     }).allowed;
 
-  const usePreview = !applyPendingDowngrade && s.status === 'trial' && Boolean(s.preview_slug);
+  const usePreview = !applyPendingDowngrade && derived.status === 'trial' && Boolean(s.preview_slug);
   const planSlug = String(
     applyPendingDowngrade ? s.pending_slug : usePreview ? s.preview_slug : s.plan_slug
   );
@@ -346,11 +347,7 @@ export async function resolveCompanyEntitlements(
     if (v === true) features.add(k);
   }
 
-  const overrideExpiresMs = s.admin_override_expires_at
-    ? new Date(s.admin_override_expires_at).getTime()
-    : NaN;
-  const overrideExpired =
-    Number.isFinite(overrideExpiresMs) && overrideExpiresMs <= now.getTime();
+  const overrideExpired = isAdminOverrideExpired(s.admin_override_expires_at, now);
   const customAllowances =
     !overrideExpired && isPlainObject(s.custom_allowances)
       ? (s.custom_allowances as PlanAllowances)

@@ -178,7 +178,7 @@ export const CommandPalette: React.FC = () => {
     },
     {
       id: 'act-contracts',
-      title: 'Open School Printing Contracts',
+      title: 'Open Printing Contracts',
       subtitle: 'Prepaid lump-sum retainers & 2–5 assessment deductions',
       icon: FileSpreadsheet,
       handler: () => {

@@ -413,15 +413,15 @@ export function AdvancedActionsMenu<TRecord = unknown>({
               setOpen(false);
             }
           }}
-          className={`inline-flex items-center justify-center w-9 h-9 min-[768px]:w-8 min-[768px]:h-8 rounded-lg transition-colors cursor-pointer ${
+          className={`inline-flex items-center justify-center min-w-10 h-10 min-[768px]:min-w-9 min-[768px]:h-9 rounded-lg transition-colors cursor-pointer ${
             triggerVariant === 'ghost'
               ? open
                 ? isDark
-                  ? 'bg-slate-700/80 text-white'
-                  : 'bg-slate-100 text-slate-900'
+                  ? 'bg-slate-700/80 text-white ring-1 ring-slate-600'
+                  : 'bg-slate-100 text-slate-900 ring-1 ring-slate-300'
                 : isDark
-                ? 'text-slate-400 hover:bg-white/10 hover:text-white'
-                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                ? 'text-slate-300 border border-transparent hover:border-slate-700 hover:bg-white/10 hover:text-white'
+                : 'text-slate-600 border border-transparent hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900'
               : open
               ? isDark
                 ? 'border bg-slate-700 border-slate-500 text-white'
@@ -431,7 +431,7 @@ export function AdvancedActionsMenu<TRecord = unknown>({
               : 'border bg-white border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
           }`}
         >
-          {effectivePendingId ? <Loader2 className="w-4 h-4 animate-spin" /> : <MoreHorizontal className="w-4 h-4" />}
+          {effectivePendingId ? <Loader2 className="w-4 h-4 animate-spin" /> : <MoreHorizontal className="w-4.5 h-4.5" />}
         </button>
       )}
 

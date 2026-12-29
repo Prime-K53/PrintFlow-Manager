@@ -4,6 +4,7 @@ import { formatCurrency } from '../../utils/currency';
 import { computeQuickPrintEstimate, type QuickPrintEstimate } from '../../utils/quickPrintCalc';
 import type { QuickPrintJobType } from '../../types/accounting';
 import { ModalHeader, ModalShell } from '../common/ui';
+import { SearchableMaterialSelect, type MaterialOption } from '../common/SearchableMaterialSelect';
 import { AlertTriangle, Copy, FileText, Plus, Printer } from 'lucide-react';
 
 export interface QuickPrintJobDraft {
@@ -53,6 +54,19 @@ export const QuickPrintJobModal: React.FC<{
     [inventoryItems]
   );
 
+  const materialOptions: MaterialOption[] = useMemo(
+    () =>
+      rawMaterials.map(rm => ({
+        id: rm.id,
+        sku: rm.sku,
+        name: rm.name,
+        onHand: rm.onHand,
+        usageUnit: rm.usageUnit || 'units',
+        priceLabel: `${fmt(getRawUsageUnitCost(rm.id))} / ${rm.usageUnit || 'unit'}`,
+      })),
+    [rawMaterials, getRawUsageUnitCost, fmt]
+  );
+
   const defaultPaper =
     rawMaterials.find(r => (r.usageUnit || '').toLowerCase().includes('sheet')) || rawMaterials[0];
   const defaultToner =
@@ -86,6 +100,7 @@ export const QuickPrintJobModal: React.FC<{
     setRawTonerItemId(defaultToner?.id || '');
     setDate(today());
     setNotes('');
+    setConfirmLoss(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -121,11 +136,27 @@ export const QuickPrintJobModal: React.FC<{
     ]
   );
 
+  const isRateUnset = defaultSheetPrice <= 0;
+  const isLoss = !isRateUnset && estimate.realProfit < 0;
+  const [confirmLoss, setConfirmLoss] = useState(false);
+
   const canAdd =
     Boolean(title.trim()) &&
     Boolean(rawPaperItemId) &&
     Boolean(rawTonerItemId) &&
-    estimate.sellingPriceTotal > 0;
+    !isRateUnset &&
+    estimate.sellingPriceTotal > 0 &&
+    (!isLoss || confirmLoss);
+
+  const missingReason = isRateUnset
+    ? 'Set a price in Settings first'
+    : !title.trim()
+      ? 'Enter a job description'
+      : !rawPaperItemId || !rawTonerItemId
+        ? 'Select paper and toner materials'
+        : isLoss && !confirmLoss
+          ? 'Confirm below-cost warning'
+          : '';
 
   const applyTypePreset = (next: QuickPrintJobType) => {
     setJobType(next);
@@ -272,147 +303,148 @@ export const QuickPrintJobModal: React.FC<{
                 . Change these in Settings → Print Desk Pricing Defaults.
               </p>
 
-              <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3">
                 <div>
-                  <label className="app-label">Print side</label>
+                  <label className="app-label text-sm">Print side</label>
                   <select
                     value={printSide}
                     onChange={e => setPrintSide(e.target.value as 'Single-Sided' | 'Duplex')}
-                    className="app-input"
+                    className="app-input min-h-10 text-sm"
                   >
                     <option value="Duplex">Duplex (2 pp / sheet)</option>
                     <option value="Single-Sided">Single-sided (1 pp / sheet)</option>
                   </select>
                 </div>
-                <div>
-                  <label className="app-label">Paper raw material</label>
-                  <select
-                    value={rawPaperItemId}
-                    onChange={e => setRawPaperItemId(e.target.value)}
-                    className="app-input"
-                  >
-                    {rawMaterials.map(rm => (
-                      <option key={rm.id} value={rm.id}>
-                        {rm.sku} · {rm.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="app-label">Toner raw material</label>
-                  <select
-                    value={rawTonerItemId}
-                    onChange={e => setRawTonerItemId(e.target.value)}
-                    className="app-input"
-                  >
-                    {rawMaterials.map(rm => (
-                      <option key={rm.id} value={rm.id}>
-                        {rm.sku} · {rm.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <SearchableMaterialSelect
+                  id="qp-modal-paper"
+                  label="Paper material"
+                  value={rawPaperItemId}
+                  onChange={setRawPaperItemId}
+                  options={materialOptions}
+                  placeholder="Search paper material…"
+                  required
+                />
+                <SearchableMaterialSelect
+                  id="qp-modal-toner"
+                  label="Toner material"
+                  value={rawTonerItemId}
+                  onChange={setRawTonerItemId}
+                  options={materialOptions}
+                  placeholder="Search toner material…"
+                  required
+                />
               </div>
 
               <div>
-                <label className="app-label">Job notes</label>
+                <label className="app-label text-sm">Job notes</label>
                 <input
                   type="text"
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   placeholder="Finishing instructions, PO number…"
-                  className="app-input"
+                  className="app-input min-h-10 text-sm"
                 />
               </div>
             </div>
 
-            <div className="modal-paper space-y-2 p-3.5 text-caption">
-              <div className="modal-section-title"><span>Material &amp; price preview</span></div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">
-                  Sheets ({estimate.sheetsUsed.toLocaleString()})
-                </span>
-                <span className="font-mono text-slate-700 dark:text-slate-200">
-                  {estimate.impressionsUsed.toLocaleString()} imp
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Paper</span>
-                <span className="font-mono text-slate-700 dark:text-slate-200">
-                  {fmt(estimate.paperCost)}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Toner</span>
-                <span className="font-mono text-slate-700 dark:text-slate-200">
-                  {fmt(estimate.tonerCost)}
-                </span>
-              </div>
-              {estimate.finishingCost > 0 && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Physical finishing ({estimate.safePages} pp)
-                  </span>
-                  <span className="font-mono text-slate-700 dark:text-slate-200">
-                    {fmt(estimate.finishingCost)}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between gap-2 border-t border-slate-200 pt-2 font-semibold dark:border-white/[0.08]">
-                <span className="text-slate-600 dark:text-slate-300">Material cost</span>
-                <span className="font-mono text-slate-900 dark:text-white">{fmt(estimate.totalCost)}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">
-                  Photocopying ({estimate.sheetsUsed.toLocaleString()} sheets)
-                </span>
-                <span className="font-mono text-slate-700 dark:text-slate-200">
-                  {fmt(estimate.photocopyRevenue)}
-                </span>
-              </div>
-              {estimate.typingRevenue > 0 && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Typing &amp; Printing ({estimate.safePages} pp)
-                  </span>
-                  <span className="font-mono text-slate-700 dark:text-slate-200">
-                    {fmt(estimate.typingRevenue)}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between gap-2 font-semibold">
-                <span className="text-slate-600 dark:text-slate-300">Total revenue</span>
-                <span className="font-mono text-brand-600 dark:text-brand-400">
+            <div className="modal-paper space-y-3 p-4 text-sm">
+              <div className="rounded-xl bg-[#0d3b33] p-3.5 text-white">
+                <div className="text-xs text-emerald-100/80">Total price</div>
+                <div className="mt-0.5 text-2xl font-bold tabular-nums">
                   {fmt(estimate.sellingPriceTotal)}
+                </div>
+                <div className="mt-1 text-xs tabular-nums text-emerald-100/75">
+                  {estimate.sheetsUsed.toLocaleString()} sheets
+                </div>
+              </div>
+
+              <div
+                className={`flex items-center justify-between rounded-lg border px-3 py-2.5 ${
+                  isRateUnset || isLoss
+                    ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300'
+                }`}
+              >
+                <span className="text-xs font-medium">
+                  {isRateUnset ? 'Price needed' : isLoss ? 'Loss' : 'Profit'}
+                </span>
+                <span className="text-sm font-bold tabular-nums">
+                  {fmt(estimate.realProfit)}
+                  {!isRateUnset && ` (${Math.round(estimate.profitMarginPct) || 0}%)`}
                 </span>
               </div>
-              <div className="flex justify-between gap-2 text-2xs">
-                <span className="text-slate-500 dark:text-slate-400">Margin</span>
-                <span
-                  className={`font-mono font-semibold ${
-                    estimate.realProfit >= 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-rose-600 dark:text-rose-400'
-                  }`}
+
+              {isRateUnset && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs font-medium text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
                 >
-                  {fmt(estimate.realProfit)} ({Math.round(estimate.profitMarginPct) || 0}%)
-                </span>
-              </div>
-              {defaultSheetPrice <= 0 && (
-                <p className="flex items-start gap-1.5 pt-1 text-2xs text-amber-700 dark:text-amber-400">
-                  <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-                  No selling price configured — set Manual Selling Price / Sheet in Settings.
-                </p>
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span>Set a price in Settings before adding this photocopy job.</span>
+                </div>
               )}
+
+              {isLoss && (
+                <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  <input
+                    type="checkbox"
+                    checked={confirmLoss}
+                    onChange={e => setConfirmLoss(e.target.checked)}
+                    className="mt-0.5 rounded border-amber-400 text-amber-600"
+                  />
+                  <span>I confirm adding this job below cost ({fmt(estimate.realProfit)}).</span>
+                </label>
+              )}
+
+              <details className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900/60">
+                <summary className="cursor-pointer select-none font-medium text-slate-700 dark:text-slate-200">
+                  View calculations
+                </summary>
+                <div className="mt-2 space-y-1.5 border-t border-slate-200 pt-2 tabular-nums dark:border-slate-700">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Impressions</span>
+                    <span>{estimate.impressionsUsed.toLocaleString()} imp</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Paper</span>
+                    <span>{fmt(estimate.paperCost)}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Toner</span>
+                    <span>{fmt(estimate.tonerCost)}</span>
+                  </div>
+                  {estimate.finishingCost > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500">Finishing ({estimate.safePages} pp)</span>
+                      <span>{fmt(estimate.finishingCost)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-2 border-t border-slate-200 pt-1.5 font-semibold dark:border-slate-700">
+                    <span>Material cost</span>
+                    <span>{fmt(estimate.totalCost)}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Photocopying</span>
+                    <span>{fmt(estimate.photocopyRevenue)}</span>
+                  </div>
+                  {estimate.typingRevenue > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500">Typing ({estimate.safePages} pp)</span>
+                      <span>{fmt(estimate.typingRevenue)}</span>
+                    </div>
+                  )}
+                </div>
+              </details>
+
               {estimate.isEstimated && (
-                <p className="flex items-start gap-1.5 pt-1 text-2xs text-amber-700 dark:text-amber-400">
-                  <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   Toner cost is estimated — this material has no rated yield yet.
                 </p>
               )}
-              <p className="flex items-start gap-1.5 pt-1 text-2xs text-slate-500 dark:text-slate-400">
-                <FileText className="mt-0.5 h-3 w-3 shrink-0" />
-                Stock leaves inventory and cost enters WIP when the document is saved.
+              <p className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Stock leaves inventory when the document is saved.
               </p>
             </div>
           </div>
@@ -420,28 +452,26 @@ export const QuickPrintJobModal: React.FC<{
       </div>
 
       <footer className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-[22px] py-3.5 dark:border-white/10">
-        <span className="modal-status">
-          {fmt(estimate.sellingPriceTotal)} · {estimate.sheetsUsed.toLocaleString()} sheets
+        <span className="modal-status tabular-nums">
+          {missingReason ? (
+            <span className="font-medium text-rose-600 dark:text-rose-400">{missingReason}</span>
+          ) : (
+            `${fmt(estimate.sellingPriceTotal)} · ${estimate.sheetsUsed.toLocaleString()} sheets`
+          )}
         </span>
         <div className="flex items-center gap-2.5">
-          <button type="button" onClick={onClose} className="btn btn-secondary modal-btn-secondary">
+          <button type="button" onClick={onClose} className="btn btn-secondary modal-btn-secondary min-h-10">
             Cancel
           </button>
           <button
             type="button"
             onClick={handleAdd}
             disabled={!canAdd}
-            className="btn modal-btn-primary"
-            title={
-              canAdd
-                ? undefined
-                : defaultSheetPrice > 0
-                  ? 'Fill in the job description, paper and toner materials'
-                  : 'Set the Manual Selling Price / Sheet in Settings first'
-            }
+            className="btn modal-btn-primary min-h-10"
+            title={missingReason || undefined}
           >
             {jobType === 'quick_photocopy' ? <Printer className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-            Add to {targetLabel}
+            {isRateUnset ? 'Set a price to add' : `Add to ${targetLabel}`}
           </button>
         </div>
       </footer>

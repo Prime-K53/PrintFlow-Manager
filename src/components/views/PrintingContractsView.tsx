@@ -909,15 +909,25 @@ export const PrintingContractsView: React.FC = () => {
   const renderContractActions = (contract: any, nextPending: any) => {
     const ctx = buildContractActionContext(contract, null);
     const resolved = resolveActions(buildContractActionDefs(contract, nextPending), ctx);
-    if (resolved.length === 0) return null;
     return (
-      <AdvancedActionsMenu<any>
-        label={`Actions for ${contract.contractNumber}`}
-        actions={resolved}
-        executionContext={ctx}
-        idempotencyRecordKey={contract.id}
-        notify={(msg, tone) => triggerShortcutNotice(msg, tone)}
-      />
+      <div className="inline-flex items-center justify-end gap-1.5">
+        <button
+          type="button"
+          onClick={() => setSelectedContractId(contract.id)}
+          className="inline-flex min-h-8 items-center rounded-md border border-hairline bg-paper px-2.5 text-xs font-medium text-ink-2 hover:bg-paper-subtle hover:text-ink-heading transition-colors"
+        >
+          Open
+        </button>
+        {resolved.length > 0 && (
+          <AdvancedActionsMenu<any>
+            label={`Actions for ${contract.contractNumber}`}
+            actions={resolved}
+            executionContext={ctx}
+            idempotencyRecordKey={contract.id}
+            notify={(msg, tone) => triggerShortcutNotice(msg, tone)}
+          />
+        )}
+      </div>
     );
   };
 
@@ -979,8 +989,8 @@ export const PrintingContractsView: React.FC = () => {
         <>
       {/* Header */}
       <PageHeader
-        title="School Printing Contracts & Assessment Profit Schedule"
-        subtitle="Manage lump-sum school agreements (2 to 5 assessments), each with a specific scheduled date, prepaid deduction, and paper & toner profit calculation."
+        title="Printing Contracts"
+        subtitle="Manage prepaid school agreements, scheduled assessments, and profit margins."
         icon={<FileText className="h-5 w-5" />}
         actions={
           <>
@@ -998,7 +1008,7 @@ export const PrintingContractsView: React.FC = () => {
               onClick={() => setIsNewContractOpen(true)}
               icon={<Plus className="h-3.5 w-3.5" />}
             >
-              New Prepaid School Contract
+              New Contract
             </Button>
           </>
         }
@@ -1010,41 +1020,43 @@ export const PrintingContractsView: React.FC = () => {
         onRetry={() => void refreshFinancialData('printingContracts')}
       />
 
-      {/* KPI Strip (only present figures as current when the domain is ready/stale) */}
+      {/* Slim Summary Strip (only present figures as current when the domain is ready/stale) */}
       {(contractsFigureState === 'ready' || contractsFigureState === 'stale') && (
-      <div className="kpi-strip">
-        <MetricTile
-          compact
-          label="Total Contract Deposits"
-          value={formatCurrency(totalContracted, currency)}
-          hint={`${printingContracts.length} school agreements`}
-          tone="blue"
-          icon={<FileSpreadsheet className="h-4 w-4" />}
-        />
-        <MetricTile
-          compact
-          label="Remaining Prepaid Balance"
-          value={formatCurrency(totalRemainingRetainer, currency)}
-          hint={`${totalCompletedAssessments}/${totalAgreedAssessments} assessments completed`}
-          tone="amber"
-          icon={<Landmark className="h-4 w-4" />}
-        />
-        <MetricTile
-          compact
-          label="Paper & Toner Budget"
-          value={formatCurrency(totalContractMaterialCost, currency)}
-          hint="Driven from Raw Material costs"
-          tone="neutral"
-          icon={<CheckCircle2 className="h-4 w-4" />}
-        />
-        <MetricTile
-          compact
-          label="Projected Contract Profit"
-          value={formatCurrency(totalContractProfit, currency)}
-          hint={`${totalContracted > 0 ? ((totalContractProfit / totalContracted) * 100).toFixed(1) : '0.0'}% contract margin`}
-          tone="emerald"
-          icon={<TrendingUp className="h-4 w-4" />}
-        />
+      <div className="surface px-4 py-2.5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <div className="flex items-baseline gap-2">
+          <span className="text-xs text-ink-3">Deposits</span>
+          <span className="font-semibold text-ink-heading tabular-nums">
+            {formatCurrency(totalContracted, currency)}
+          </span>
+          <span className="text-xs text-ink-4 tabular-nums">({printingContracts.length})</span>
+        </div>
+        <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
+        <div className="flex items-baseline gap-2">
+          <span className="text-xs text-ink-3">Remaining balance</span>
+          <span className="font-semibold text-ink-heading tabular-nums">
+            {formatCurrency(totalRemainingRetainer, currency)}
+          </span>
+          <span className="text-xs text-ink-4 tabular-nums">
+            {totalCompletedAssessments}/{totalAgreedAssessments} done
+          </span>
+        </div>
+        <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
+        <div className="flex items-baseline gap-2">
+          <span className="text-xs text-ink-3">Materials</span>
+          <span className="font-semibold text-ink-heading tabular-nums">
+            {formatCurrency(totalContractMaterialCost, currency)}
+          </span>
+        </div>
+        <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
+        <div className="flex items-baseline gap-2">
+          <span className="text-xs text-ink-3">Projected profit</span>
+          <span className="font-semibold text-success tabular-nums">
+            {formatCurrency(totalContractProfit, currency)}
+          </span>
+          <span className="text-xs text-ink-4 tabular-nums">
+            ({totalContracted > 0 ? ((totalContractProfit / totalContracted) * 100).toFixed(1) : '0.0'}%)
+          </span>
+        </div>
       </div>
       )}
 
@@ -1257,41 +1269,39 @@ export const PrintingContractsView: React.FC = () => {
                     }}
                   />
                 </th>
-                <th aria-sort={sortKey === 'contractNumber' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
-                  <button type="button" onClick={() => toggleSort('contractNumber')} className="inline-flex items-center gap-1">
-                    CONTRACT #
+                <th className="normal-case tracking-normal text-xs" aria-sort={sortKey === 'contractNumber' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                  <button type="button" onClick={() => toggleSort('contractNumber')} className="inline-flex items-center gap-1 normal-case">
+                    Contract
                     {sortKey === 'contractNumber' ? (sortDir === 'asc' ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />) : <ArrowUpDown className="h-3 w-3 opacity-60" aria-hidden="true" />}
                   </button>
                 </th>
-                <th>SCHOOL / AGREEMENT TITLE</th>
-                <th className="text-center">ASSESSMENTS</th>
-                <th className="numeric-cell" aria-sort={sortKey === 'totalPrepaidAmount' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
-                  <button type="button" onClick={() => toggleSort('totalPrepaidAmount')} className="inline-flex items-center gap-1">
-                    PREPAID SUM
+                <th className="normal-case tracking-normal text-xs">School &amp; agreement</th>
+                <th className="normal-case tracking-normal text-xs w-36">Assessments</th>
+                <th className="numeric-cell normal-case tracking-normal text-xs" aria-sort={sortKey === 'totalPrepaidAmount' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                  <button type="button" onClick={() => toggleSort('totalPrepaidAmount')} className="inline-flex items-center gap-1 normal-case">
+                    Prepaid
                     {sortKey === 'totalPrepaidAmount' ? (sortDir === 'asc' ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />) : <ArrowUpDown className="h-3 w-3 opacity-60" aria-hidden="true" />}
                   </button>
                 </th>
-                <th className="numeric-cell hidden min-[900px]:table-cell">DEDUCTED</th>
-                <th className="numeric-cell" aria-sort={sortKey === 'remainingBalance' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
-                  <button type="button" onClick={() => toggleSort('remainingBalance')} className="inline-flex items-center gap-1">
-                    REMAINING BAL
+                <th className="numeric-cell normal-case tracking-normal text-xs" aria-sort={sortKey === 'remainingBalance' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                  <button type="button" onClick={() => toggleSort('remainingBalance')} className="inline-flex items-center gap-1 normal-case">
+                    Remaining
                     {sortKey === 'remainingBalance' ? (sortDir === 'asc' ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />) : <ArrowUpDown className="h-3 w-3 opacity-60" aria-hidden="true" />}
                   </button>
                 </th>
-                <th className="numeric-cell hidden min-[900px]:table-cell">EST. NET PROFIT</th>
-                <th className="text-center" aria-sort={sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
-                  <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1">
-                    STATUS
+                <th className="text-center normal-case tracking-normal text-xs" aria-sort={sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                  <button type="button" onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 normal-case">
+                    Status
                     {sortKey === 'status' ? (sortDir === 'asc' ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />) : <ArrowUpDown className="h-3 w-3 opacity-60" aria-hidden="true" />}
                   </button>
                 </th>
-                <th className="text-right">ACTIONS</th>
+                <th className="text-right normal-case tracking-normal text-xs">Actions</th>
               </tr>
             </thead>
-            <tbody className="font-mono">
+            <tbody>
               {contractsFigureState === 'loading' ? (
                 <tr>
-                  <td colSpan={10} className="py-10 text-center font-sans text-ink-3">
+                  <td colSpan={8} className="py-10 text-center text-ink-3">
                     <span className="inline-flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading contracts…
                     </span>
@@ -1299,7 +1309,7 @@ export const PrintingContractsView: React.FC = () => {
                 </tr>
               ) : pagedContracts.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-10 text-center font-sans text-ink-3">
+                  <td colSpan={8} className="py-10 text-center text-ink-3">
                     {printingContracts.length === 0 ? (
                       'No printing contracts yet. Create the first prepaid school contract to get started.'
                     ) : (
@@ -1323,12 +1333,14 @@ export const PrintingContractsView: React.FC = () => {
               ) : (
                 pagedContracts.map(contract => {
                 const school = customerById.get(String(contract.schoolCustomerId));
-                const deducted = contract.totalPrepaidAmount - contract.remainingBalance;
                 const nextPending = contract.assessments.find(a => a.status === 'pending');
                 const contractProfit = contract.assessments.reduce(
                   (s, a) => s + (a.profit ?? a.agreedAmount - (a.totalCost || 0)),
                   0
                 );
+                const progressPct = contract.totalAssessments > 0
+                  ? Math.min(100, Math.round((contract.completedAssessments / contract.totalAssessments) * 100))
+                  : 0;
 
                 return (
                   <tr
@@ -1347,7 +1359,7 @@ export const PrintingContractsView: React.FC = () => {
                         setSelectedContractId(contract.id);
                       }
                     }}
-                    className="cursor-pointer hover:bg-paper-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/80 hover:bg-paper-subtle"
+                    className="cursor-pointer hover:bg-paper-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/80"
                   >
                     <td className="text-center" onClick={e => e.stopPropagation()}>
                       <input
@@ -1357,34 +1369,47 @@ export const PrintingContractsView: React.FC = () => {
                         onChange={() => toggleSelectContract(contract.id)}
                       />
                     </td>
-                    <td className="font-bold text-ink-heading whitespace-nowrap">
+                    <td className="font-mono font-semibold text-ink-heading whitespace-nowrap">
                       <RecordNumberLink
                         number={contract.contractNumber}
                         onClick={() => setSelectedContractId(contract.id)}
                       />
                     </td>
-                    <td className="font-sans">
+                    <td>
                       <div className="font-semibold text-ink-heading">
                         {school?.companyName || 'School'}
                       </div>
-                      <div className="text-2xs text-ink-3">{contract.title}</div>
+                      <div className="text-xs text-ink-3">{contract.title}</div>
                     </td>
-                    <td className="text-center font-bold tabular-nums text-ink text-ink-2">
-                      {contract.completedAssessments} / {contract.totalAssessments}
+                    <td>
+                      <div className="flex items-center justify-between text-xs tabular-nums text-ink-2 mb-1">
+                        <span>{contract.completedAssessments} of {contract.totalAssessments}</span>
+                        <span className="text-ink-4">{progressPct}%</span>
+                      </div>
+                      <div
+                        className="h-1.5 w-full rounded-full bg-paper-inset overflow-hidden"
+                        role="progressbar"
+                        aria-valuenow={progressPct}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${contract.completedAssessments} of ${contract.totalAssessments} assessments completed`}
+                      >
+                        <div
+                          className="h-full rounded-full bg-brand-600 transition-all"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
                     </td>
-                    <td className="text-right tabular-nums text-ink-2 dark:text-ink-2">
-                      {formatCurrency(contract.totalPrepaidAmount, currency)}
+                    <td className="text-right tabular-nums text-ink-2 whitespace-nowrap">
+                      <div>{formatCurrency(contract.totalPrepaidAmount, currency)}</div>
+                      <div className="text-2xs text-success">
+                        Est. profit {formatCurrency(contractProfit, currency)}
+                      </div>
                     </td>
-                    <td className="hidden min-[900px]:table-cell text-right tabular-nums text-brand-600 text-brand-400 font-semibold">
-                      {formatCurrency(deducted, currency)}
-                    </td>
-                    <td className="text-right font-bold tabular-nums text-ink-heading">
+                    <td className="text-right font-semibold tabular-nums text-ink-heading whitespace-nowrap">
                       {formatCurrency(contract.remainingBalance, currency)}
                     </td>
-                    <td className="hidden min-[900px]:table-cell text-right font-bold tabular-nums text-success">
-                      {formatCurrency(contractProfit, currency)}
-                    </td>
-                    <td className="text-center font-sans text-2xs font-semibold">
+                    <td className="text-center text-xs font-medium whitespace-nowrap">
                       {contract.creditBalance && (
                         <StatusBadge tone="warning" className="mr-1">
                           Credit balance
@@ -1406,7 +1431,7 @@ export const PrintingContractsView: React.FC = () => {
                         <StatusBadge tone="neutral">Completed</StatusBadge>
                       )}
                     </td>
-                    <td className="text-right font-sans" onClick={e => e.stopPropagation()}>
+                    <td className="text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
                       {renderContractActions(contract, nextPending)}
                     </td>
                   </tr>
@@ -1448,7 +1473,7 @@ export const PrintingContractsView: React.FC = () => {
               >
                 Prev
               </button>
-              <span className="font-mono">
+              <span className="tabular-nums">
                 {currentPage} / {totalPages}
               </span>
               <button
@@ -1513,39 +1538,40 @@ export const PrintingContractsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="kpi-strip">
-            <MetricTile
-              compact
-              label="Total Contract Value"
-              value={formatCurrency(selectedContract.totalPrepaidAmount, currency)}
-              hint={`${selectedContract.academicYear} Academic Year`}
-              tone="blue"
-            />
-            <MetricTile
-              compact
-              label="Funded / Allocated"
-              value={formatCurrency(selectedContract.allocatedAmount ?? 0, currency)}
-              hint={
-                selectedContract.totalPrepaidAmount > 0
-                  ? `${Math.min(100, Math.round(((selectedContract.allocatedAmount ?? 0) / selectedContract.totalPrepaidAmount) * 100))}% funded`
-                  : '0% funded'
-              }
-              tone="emerald"
-            />
-            <MetricTile
-              compact
-              label="Remaining Balance"
-              value={formatCurrency(selectedContract.remainingBalance, currency)}
-              hint="Available for assessments"
-              tone="amber"
-            />
-            <MetricTile
-              compact
-              label="Assessments Progress"
-              value={`${selectedContract.assessments.filter(a => a.status === 'completed').length} / ${selectedContract.assessments.length}`}
-              hint={`${selectedContract.startDate} to ${selectedContract.endDate}`}
-              tone="neutral"
-            />
+          <div className="surface px-4 py-2.5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs text-ink-3">Contract value</span>
+              <span className="font-semibold text-ink-heading tabular-nums">
+                {formatCurrency(selectedContract.totalPrepaidAmount, currency)}
+              </span>
+              <span className="text-xs text-ink-4">({selectedContract.academicYear})</span>
+            </div>
+            <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs text-ink-3">Allocated</span>
+              <span className="font-semibold text-success tabular-nums">
+                {formatCurrency(selectedContract.allocatedAmount ?? 0, currency)}
+              </span>
+              <span className="text-xs text-ink-4 tabular-nums">
+                ({selectedContract.totalPrepaidAmount > 0
+                  ? `${Math.min(100, Math.round(((selectedContract.allocatedAmount ?? 0) / selectedContract.totalPrepaidAmount) * 100))}%`
+                  : '0%'})
+              </span>
+            </div>
+            <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs text-ink-3">Remaining</span>
+              <span className="font-semibold text-ink-heading tabular-nums">
+                {formatCurrency(selectedContract.remainingBalance, currency)}
+              </span>
+            </div>
+            <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs text-ink-3">Assessments</span>
+              <span className="font-semibold text-ink-heading tabular-nums">
+                {selectedContract.assessments.filter(a => a.status === 'completed').length} / {selectedContract.assessments.length}
+              </span>
+            </div>
           </div>
 
         <div className="register-shell">
@@ -1741,10 +1767,10 @@ export const PrintingContractsView: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex w-full items-center gap-6 font-mono min-[600px]:ml-2 min-[600px]:w-auto">
+              <div className="flex w-full items-center gap-6 min-[600px]:ml-2 min-[600px]:w-auto">
                 <div className="text-left min-[600px]:text-right">
-                  <div className="text-2xs text-ink-3 uppercase font-sans font-bold">
-                    Remaining Prepaid Fund
+                  <div className="text-xs text-ink-3 font-medium">
+                    Remaining prepaid fund
                   </div>
                   <div className="text-lg font-bold text-brand-600 text-brand-400 tabular-nums">
                     {formatCurrency(selectedContract.remainingBalance, currency)}{' '}
@@ -1793,7 +1819,7 @@ export const PrintingContractsView: React.FC = () => {
                 Assessments Completed: {selectedContract.completedAssessments} of{' '}
                 {selectedContract.totalAssessments}
               </span>
-              <span className="font-mono tabular-nums">
+              <span className="tabular-nums">
                 {Math.round(
                   ((selectedContract.totalPrepaidAmount - selectedContract.remainingBalance) /
                     (selectedContract.totalPrepaidAmount || 1)) *
@@ -1919,17 +1945,17 @@ export const PrintingContractsView: React.FC = () => {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>ASSESSMENT MILESTONE</th>
-                  <th>SCHEDULED DATE</th>
-                  <th className="numeric-cell">PAPER + TONER CALCULATION</th>
-                  <th className="numeric-cell">AGREED AMOUNT</th>
-                  <th className="numeric-cell">ASSESSMENT PROFIT</th>
-                  <th className="text-center">STATUS</th>
-                  <th className="text-right">ACTIONS</th>
+                  <th className="normal-case tracking-normal text-xs">#</th>
+                  <th className="normal-case tracking-normal text-xs">Assessment</th>
+                  <th className="normal-case tracking-normal text-xs">Scheduled date</th>
+                  <th className="numeric-cell normal-case tracking-normal text-xs">Paper &amp; toner cost</th>
+                  <th className="numeric-cell normal-case tracking-normal text-xs">Agreed amount</th>
+                  <th className="numeric-cell normal-case tracking-normal text-xs">Profit</th>
+                  <th className="text-center normal-case tracking-normal text-xs">Status</th>
+                  <th className="text-right normal-case tracking-normal text-xs">Actions</th>
                 </tr>
               </thead>
-              <tbody className="font-mono">
+              <tbody>
                 {selectedContract.assessments.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-10 text-center font-sans text-ink-3">
@@ -2102,28 +2128,28 @@ export const PrintingContractsView: React.FC = () => {
                 {loadingAdvanceAllocations ? 'Loading…' : 'Load Advance Ledger'}
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 lg:grid-cols-7 text-xs border-b border-hairline">
+            <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 lg:grid-cols-7 text-xs border-b border-hairline tabular-nums">
               <div>
                 <div className="text-2xs text-ink-3">Agreed Value</div>
-                <div className="font-mono font-bold text-ink-heading">
+                <div className="font-bold text-ink-heading">
                   {formatCurrency(selectedContract.totalPrepaidAmount, currency)}
                 </div>
               </div>
               <div>
                 <div className="text-2xs text-ink-3">Allocated</div>
-                <div className="font-mono font-bold text-success">
+                <div className="font-bold text-success">
                   {formatCurrency(selectedContract.allocatedAmount ?? 0, currency)}
                 </div>
               </div>
               <div>
                 <div className="text-2xs text-ink-3">Top-Ups</div>
-                <div className="font-mono font-semibold text-ink-heading">
+                <div className="font-semibold text-ink-heading">
                   {formatCurrency(selectedContract.topUpAmount ?? 0, currency)}
                 </div>
               </div>
               <div>
                 <div className="text-2xs text-ink-3">Consumed</div>
-                <div className="font-mono font-semibold text-ink-heading">
+                <div className="font-semibold text-ink-heading">
                   {formatCurrency(
                     Math.max(
                       0,
@@ -2138,13 +2164,13 @@ export const PrintingContractsView: React.FC = () => {
               </div>
               <div>
                 <div className="text-2xs text-ink-3">Unearned Liability</div>
-                <div className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                <div className="font-bold text-amber-600 dark:text-amber-400">
                   {formatCurrency(selectedContract.remainingBalance, currency)}
                 </div>
               </div>
               <div>
                 <div className="text-2xs text-ink-3">Released / Forfeited</div>
-                <div className="font-mono font-semibold text-ink-heading">
+                <div className="font-semibold text-ink-heading">
                   {formatCurrency(
                     (selectedContract.releasedToAdvanceAmount ?? 0) + (selectedContract.forfeitedAmount ?? 0),
                     currency
@@ -2153,7 +2179,7 @@ export const PrintingContractsView: React.FC = () => {
               </div>
               <div>
                 <div className="text-2xs text-ink-3">Funding Shortfall</div>
-                <div className="font-mono font-bold text-ink-heading">
+                <div className="font-bold text-ink-heading">
                   {formatCurrency(
                     Math.max(0, selectedContract.totalPrepaidAmount - (selectedContract.allocatedAmount ?? 0)),
                     currency

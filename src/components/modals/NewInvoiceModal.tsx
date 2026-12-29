@@ -176,8 +176,8 @@ const SearchDropdown: React.FC<{
   };
 
   return (
-    <div className="relative flex h-[34px] items-center gap-2 rounded-[9px] border border-slate-200 bg-white px-2.5 focus-within:border-brand-600 focus-within:ring-[3px] focus-within:ring-slate-100 dark:border-white/10 dark:bg-slate-900 dark:focus-within:ring-brand-600/30">
-      <span className="whitespace-nowrap text-2xs font-semibold uppercase tracking-[0.1em] text-brand-700 dark:text-brand-600">
+    <div className="relative flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-500/20 dark:border-white/15 dark:bg-slate-900">
+      <span className="whitespace-nowrap text-xs font-semibold text-brand-700 dark:text-brand-400">
         {label}
       </span>
       <input
@@ -203,12 +203,12 @@ const SearchDropdown: React.FC<{
           }
           if (e.key === 'Escape') setOpen(false);
         }}
-        className="search-dropdown-input w-full min-w-0 flex-1 border-0 bg-transparent px-0 py-1.5 text-body text-slate-900 outline-none placeholder:text-slate-600 focus:ring-0 dark:text-white"
+        className="search-dropdown-input w-full min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:ring-0 dark:text-white"
       />
       {open && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-pop dark:border-white/10 dark:bg-slate-900">
+        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-slate-900">
           {filtered.length === 0 && (
-            <div className="px-3 py-2 text-caption text-slate-400">No matches</div>
+            <div className="px-3.5 py-2.5 text-sm text-slate-400">No matches</div>
           )}
           {filtered.map((it, i) => {
             const hasVariants = (it.variants?.length ?? 0) > 0;
@@ -224,14 +224,18 @@ const SearchDropdown: React.FC<{
                   e.preventDefault();
                   pick(it);
                 }}
-                className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-body transition-colors hover:bg-brand-50 dark:hover:bg-white/[0.06] ${
+                className={`flex w-full items-start justify-between gap-3 px-3.5 py-2 text-left text-sm transition-colors hover:bg-brand-50 dark:hover:bg-white/[0.06] ${
                   i === 0 ? 'bg-slate-50 dark:bg-white/[0.03]' : ''
                 }`}
               >
-                <span className="truncate text-slate-700 dark:text-slate-200">{it.name}</span>
-                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-2xs text-slate-500 dark:text-slate-400">
-                  <span>{hasVariants ? `From ${formatMoney(fromPrice)}` : formatMoney(it.price)}</span>
-                  {hasVariants && <ChevronDown className="h-3 w-3 text-slate-400" aria-hidden="true" />}
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-medium leading-snug text-slate-800 dark:text-slate-100">
+                    {it.name}
+                  </span>
+                  <span className="mt-0.5 inline-flex items-center gap-1 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    <span>{hasVariants ? `From ${formatMoney(fromPrice)}` : formatMoney(it.price)}</span>
+                    {hasVariants && <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />}
+                  </span>
                 </span>
               </button>
             );
@@ -309,6 +313,7 @@ export const NewInvoiceModal: React.FC<{
   const [invoiceCurrency, setInvoiceCurrency] = useState('');
 
   const [lines, setLines] = useState<Line[]>([]);
+  const firstLineDescRef = useRef<HTMLInputElement | null>(null);
   const [variantPickerItem, setVariantPickerItem] = useState<SearchItem | null>(null);
   // Keep the user's in-progress number separately from the persisted line
   // value. Coercing on every keystroke makes it impossible to clear or type a
@@ -447,8 +452,22 @@ export const NewInvoiceModal: React.FC<{
             depositPercent: l.depositPercent != null ? Number(l.depositPercent) : undefined,
             preDeliveryInvoiceAllowed: Boolean(l.preDeliveryInvoiceAllowed),
           }))
-        : []
+        : [
+            {
+              id: `l-init-${dupStamp}`,
+              itemId: '',
+              description: '',
+              quantity: 1,
+              rate: 0,
+              unitCost: null,
+            },
+          ]
     );
+    if (!quotePre) {
+      window.setTimeout(() => {
+        firstLineDescRef.current?.focus();
+      }, 60);
+    }
     setInvoiceNumber('');
     setNotes(quotePre?.notes ?? '');
     setDiscountMode(quotePre?.discountType === 'percent' ? '%' : 'K');
@@ -804,19 +823,21 @@ export const NewInvoiceModal: React.FC<{
       if (existing) {
         return prev.map(l => (l.id === existing.id ? { ...l, quantity: l.quantity + 1 } : l));
       }
-      return [
-        ...prev,
-        {
-          id: `l-${Date.now()}-${item.id}-${variant ? variant.id : 'base'}`,
-          itemId: String(item.id),
-          variantId: variant ? variant.id : null,
-          variantName: variant ? variant.variantName : null,
-          description: variant ? `${item.name} — ${variant.variantName}` : item.name,
-          quantity: 1,
-          rate: variant && variant.salesPrice > 0 ? variant.salesPrice : item.price,
-          unitCost: variant ? variant.cost : item.unitCost,
-        },
-      ];
+      const nextLine: Line = {
+        id: `l-${Date.now()}-${item.id}-${variant ? variant.id : 'base'}`,
+        itemId: String(item.id),
+        variantId: variant ? variant.id : null,
+        variantName: variant ? variant.variantName : null,
+        description: variant ? `${item.name} — ${variant.variantName}` : item.name,
+        quantity: 1,
+        rate: variant && variant.salesPrice > 0 ? variant.salesPrice : item.price,
+        unitCost: variant ? variant.cost : item.unitCost,
+      };
+      // Replace untouched starter placeholder row instead of leaving a blank row above.
+      const base = prev.filter(
+        l => l.itemId || l.description.trim().length > 0 || Boolean(l.quickPrint)
+      );
+      return [...base, nextLine];
     });
     setLastAdded(item);
   };
@@ -843,7 +864,7 @@ export const NewInvoiceModal: React.FC<{
       draft.printSide
     } · ${draft.estimate.sheetsUsed.toLocaleString()} sheets)`;
     setLines(prev => [
-      ...prev,
+      ...prev.filter(l => l.itemId || l.description.trim().length > 0 || Boolean(l.quickPrint)),
       {
         id: `l-qp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         itemId: '',
@@ -1425,6 +1446,19 @@ export const NewInvoiceModal: React.FC<{
   };
 
   const saveDisabled = submitting || !canSave || discountExceedsSubtotal;
+  const saveDisabledReason = loading
+    ? 'Loading data…'
+    : !customerId
+      ? 'Select a customer'
+      : validLineCount === 0
+        ? 'Add one line item'
+        : !currencyReady
+          ? `Add an exchange rate for ${currency}`
+          : discountExceedsSubtotal
+            ? 'Discount exceeds subtotal'
+            : isReceiptDefault && !bankAccountId
+              ? 'Select a payment method'
+              : '';
 
   return (
     <>
@@ -1432,9 +1466,9 @@ export const NewInvoiceModal: React.FC<{
       open={open}
       onClose={close}
       beforeClose={beforeClose}
-      size="4xl"
+      size="5xl"
       titleId="invoice-modal-title"
-      className="create-invoice-modal min-[600px]:!max-w-[1040px]"
+      className="create-invoice-modal !w-screen !max-w-none !h-[100dvh] !max-h-[100dvh] !rounded-none !m-0"
     >
       <ModalHeader
         title={isQuoteMode ? 'New Quotation' : isReceiptDefault ? 'Create Sales Receipt' : 'Create Invoice'}
@@ -1456,21 +1490,21 @@ export const NewInvoiceModal: React.FC<{
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto min-[900px]:flex-row min-[900px]:overflow-hidden">
         {/* Sidebar */}
-        <aside className="space-y-3 border-b border-slate-200 bg-slate-50/70 p-4 min-[600px]:px-5 min-[600px]:py-3.5 text-body dark:border-white/[0.08] dark:bg-slate-900/50 min-[900px]:min-h-0 min-[900px]:w-[290px] min-[900px]:shrink-0 min-[900px]:overflow-y-auto min-[900px]:border-b-0 min-[900px]:border-r">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
+        <aside className="space-y-4 border-b border-slate-200 bg-slate-50/70 p-4 min-[600px]:px-6 min-[600px]:py-5 text-sm dark:border-white/[0.08] dark:bg-slate-900/50 min-[900px]:min-h-0 min-[900px]:w-[340px] min-[900px]:shrink-0 min-[900px]:overflow-y-auto min-[900px]:border-b-0 min-[900px]:border-r">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-brand-700 dark:text-brand-400">
               <span>Customer</span>
               <span className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
             </div>
             <div>
-              <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-customer">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="inv-customer">
                 Bill to <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <select
                 id="inv-customer"
                 value={customerId}
                 onChange={e => setCustomerId(e.target.value)}
-                className="app-input"
+                className="app-input min-h-10 h-10 text-sm"
                 required
                 disabled={loading}
               >
@@ -1546,12 +1580,12 @@ export const NewInvoiceModal: React.FC<{
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
+            <div className="flex items-center gap-2 text-xs font-semibold text-brand-700 dark:text-brand-400">
               <span>{isQuoteMode ? 'Quotation details' : 'Invoice details'}</span>
               <span className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
             </div>
             <div>
-              <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-number">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="inv-number">
                 {isQuoteMode
                   ? 'Quotation number'
                   : isEstimate
@@ -1565,9 +1599,9 @@ export const NewInvoiceModal: React.FC<{
                 value={invoiceNumber}
                 readOnly
                 placeholder="Auto-generated"
-                className="app-input font-mono font-semibold text-brand-700 dark:text-brand-300 bg-slate-50 dark:bg-slate-800/60 cursor-default"
+                className="app-input min-h-10 h-10 font-mono text-sm font-semibold text-brand-700 dark:text-brand-300 bg-slate-50 dark:bg-slate-800/60 cursor-default"
               />
-              <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Auto-generated number:{' '}
                 <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
                   {invoiceNumber || 'Fetching…'}
@@ -1575,7 +1609,7 @@ export const NewInvoiceModal: React.FC<{
               </p>
             </div>
             <div>
-              <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-date">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="inv-date">
                 {isQuoteMode ? 'Quotation date' : 'Invoice date'} <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
@@ -1583,16 +1617,16 @@ export const NewInvoiceModal: React.FC<{
                 type="date"
                 value={date}
                 onChange={e => setDate(e.target.value)}
-                className="app-input font-mono"
+                className="app-input min-h-10 h-10 text-sm tabular-nums"
                 required
               />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-terms">
+                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="inv-terms">
                   Terms
                 </label>
-                <select id="inv-terms" value={terms} onChange={e => setTerms(e.target.value)} className="app-input">
+                <select id="inv-terms" value={terms} onChange={e => setTerms(e.target.value)} className="app-input min-h-10 h-10 text-sm">
                   {termOptions.map(t => (
                     <option key={t.label} value={t.label}>
                       {t.label}
@@ -1601,7 +1635,7 @@ export const NewInvoiceModal: React.FC<{
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-due">
+                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="inv-due">
                   {isQuoteMode ? 'Valid until' : 'Due date'}
                 </label>
                 <input
@@ -1609,7 +1643,7 @@ export const NewInvoiceModal: React.FC<{
                   type="date"
                   value={dueDate}
                   onChange={e => setDueDate(e.target.value)}
-                  className="app-input font-mono"
+                  className="app-input min-h-10 h-10 text-sm tabular-nums"
                 />
               </div>
             </div>
@@ -1916,32 +1950,33 @@ export const NewInvoiceModal: React.FC<{
               </div>
             ) : (
             <div className="overflow-x-auto">
-            <table className="data-table data-table-compact min-w-[620px]">
+            <table className="data-table min-w-[680px]">
               <thead>
                 <tr>
-                  <th className="w-11 text-center">SN</th>
-                  <th>Description</th>
-                  <th className="w-24 text-right numeric-cell">Qty</th>
-                  <th className="w-28 text-right numeric-cell">Price</th>
-                  <th className="w-32 text-right numeric-cell">Amount</th>
-                  <th className="w-12" />
+                  <th className="w-12 text-center">#</th>
+                  <th>Item / Description</th>
+                  <th className="w-28 text-right numeric-cell">Qty</th>
+                  <th className="w-36 text-right numeric-cell">Unit price</th>
+                  <th className="w-36 text-right numeric-cell">Amount</th>
+                  <th className="w-14" />
                 </tr>
               </thead>
               <tbody>
                 {lines.map((line, idx) => (
                   <tr key={line.id}>
-                    <td className="w-11 text-center font-mono tabular-nums text-slate-500">{idx + 1}</td>
+                    <td className="w-12 text-center text-sm tabular-nums text-slate-500">{idx + 1}</td>
                     <td>
                       <input
+                        ref={idx === 0 ? firstLineDescRef : undefined}
                         value={line.description}
                         aria-label={`Description for line ${idx + 1}`}
                         onChange={e => updateLine(line.id, { description: e.target.value })}
-                        placeholder="Description"
+                        placeholder="Type an item or description…"
                         readOnly={!!line.quickPrint}
-                        className="w-full rounded border-0 bg-transparent px-1.5 py-1 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:text-slate-100"
+                        className="min-h-10 h-10 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
                       />
                     </td>
-                    <td className="w-24 text-right numeric-cell">
+                    <td className="w-28 text-right numeric-cell">
                       <input
                         type="text"
                         inputMode="numeric"
@@ -1958,10 +1993,10 @@ export const NewInvoiceModal: React.FC<{
                         onKeyDown={e => {
                           if (e.key === 'Enter') e.currentTarget.blur();
                         }}
-                        className="w-full rounded border-0 bg-transparent px-0 py-1 text-right font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:text-slate-100"
+                        className="min-h-10 h-10 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-sm tabular-nums text-slate-900 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
                       />
                     </td>
-                    <td className="w-28 text-right numeric-cell">
+                    <td className="w-36 text-right numeric-cell">
                       <input
                         type="text"
                         inputMode="decimal"
@@ -1978,16 +2013,16 @@ export const NewInvoiceModal: React.FC<{
                         onKeyDown={e => {
                           if (e.key === 'Enter') e.currentTarget.blur();
                         }}
-                        className="w-full rounded border-0 bg-transparent px-0 py-1 text-right font-mono tabular-nums text-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:text-slate-100"
+                        className="min-h-10 h-10 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-sm tabular-nums text-slate-900 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
                       />
                       {!line.priceOverride && line.appliedRuleName && (
-                        <div className="text-right text-[10px] text-emerald-700 dark:text-emerald-400 truncate" title={line.appliedRuleName}>
+                        <div className="text-right text-[11px] text-emerald-700 dark:text-emerald-400 truncate" title={line.appliedRuleName}>
                           {line.appliedRuleName}
                           {line.appliedDiscountPct ? ` (-${line.appliedDiscountPct}%)` : ''}
                         </div>
                       )}
                     </td>
-                    <td className="w-32 text-right numeric-cell font-mono font-medium tabular-nums whitespace-nowrap text-slate-900 dark:text-white">
+                    <td className="w-36 text-right numeric-cell text-sm font-semibold tabular-nums whitespace-nowrap text-slate-900 dark:text-white">
                       {fmt(line.quantity * line.rate)}
                     </td>
                     <td className="text-center">
@@ -1995,21 +2030,38 @@ export const NewInvoiceModal: React.FC<{
                         type="button"
                         onClick={() => removeLine(line.id)}
                         aria-label={`Remove line ${idx + 1}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
                       >
-                        <X className="h-3.5 w-3.5" />
+                        <X className="h-4 w-4" />
                       </button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            <div className="border-t border-slate-200/80 px-3 py-2 dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() =>
+                  setLines(prev => [
+                    ...prev,
+                    {
+                      id: `l-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                      itemId: '',
+                      description: '',
+                      quantity: 1,
+                      rate: 0,
+                      unitCost: null,
+                    },
+                  ])
+                }
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-white/[0.06]"
+              >
+                <Plus className="h-4 w-4" />
+                Add line
+              </button>
             </div>
-            )}
-            {validLineCount === 0 && (
-              <div className="border-t border-slate-200/80 px-3 py-2 text-center text-caption text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
-                Search for an item above, or type a description to add the first line
-              </div>
+            </div>
             )}
           </div>
 
@@ -2445,17 +2497,24 @@ export const NewInvoiceModal: React.FC<{
         </div>
       )}
 
-      <footer className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 min-[600px]:px-[22px] py-2.5 dark:border-white/10">
-        <span className="modal-status">
-          {loading
-            ? 'Loading customers & items…'
-            : `${fmt(total)} · ${selectedCustomer?.companyName || companyProfile?.name || 'No customer selected'}`}
-        </span>
+      <footer className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 min-[600px]:px-6 py-3 dark:border-white/10">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="modal-status tabular-nums">
+            {loading
+              ? 'Loading customers & items…'
+              : `${fmt(total)} · ${selectedCustomer?.companyName || companyProfile?.name || 'No customer selected'}`}
+          </span>
+          {!loading && saveDisabledReason && (
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-300" role="status">
+              {saveDisabledReason} to save
+            </span>
+          )}
+        </div>
         <div className="flex w-full min-[600px]:w-auto flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={beforeClose}
-            className="btn btn-secondary modal-btn-secondary flex-1 min-[600px]:flex-initial"
+            className="btn btn-secondary modal-btn-secondary min-h-10 flex-1 min-[600px]:flex-initial"
           >
             Cancel
           </button>
@@ -2464,7 +2523,8 @@ export const NewInvoiceModal: React.FC<{
               type="button"
               onClick={() => handleSave(true)}
               disabled={saveDisabled || !bankAccountId}
-              className="btn btn-secondary flex-1 min-[600px]:flex-initial"
+              title={saveDisabledReason || (!bankAccountId ? 'Select a payment method' : undefined)}
+              className="btn btn-secondary min-h-10 flex-1 min-[600px]:flex-initial"
             >
               Save &amp; Pay
             </button>
@@ -2479,7 +2539,8 @@ export const NewInvoiceModal: React.FC<{
                 : handleSave(isReceiptDefault)
             }
             disabled={saveDisabled || (isReceiptDefault && !bankAccountId)}
-            className="btn modal-btn-primary w-full min-[480px]:w-auto"
+            title={saveDisabledReason || undefined}
+            className="btn modal-btn-primary min-h-10 w-full min-[480px]:w-auto"
           >
             {isQuoteMode ? 'Save Quotation' : isEstimate ? 'Save Estimate' : isReceiptDefault ? 'Save Receipt' : 'Save & Finalise'}
           </button>

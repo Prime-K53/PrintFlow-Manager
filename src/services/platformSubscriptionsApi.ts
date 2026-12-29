@@ -11,6 +11,8 @@ export type SubscriptionStatus =
 
 export type BillingCycle = 'monthly' | 'annual' | 'custom';
 
+export type PlanPricingStatus = 'configured' | 'unconfigured' | 'quote_only';
+
 export type ActivationSource =
   | 'trial'
   | 'manual_payment'
@@ -52,6 +54,7 @@ export interface PlatformOverviewResponse {
     cancelledSubscriptions: number;
     pendingPaymentSubscriptions: number;
     overrideActiveCount: number;
+    overrideExpiredCount?: number;
     expiringWithinWindow: number;
   };
   planDistribution: Array<{
@@ -68,8 +71,10 @@ export interface PlatformOverviewResponse {
     currency: string;
     openCount: number;
     pendingVerificationCount: number;
+    rejectedCount?: number;
     totalCount: number;
     outstandingAmount: string;
+    rejectedAmount?: string;
   };
   payments: {
     pendingVerificationCount: number;
@@ -87,6 +92,79 @@ export interface PlatformOverviewResponse {
     unpricedActivePlansCount: number;
     ineligibleOpenInvoicesCount: number;
   };
+  commercialReadiness?: CommercialReadinessReport;
+}
+
+export type CommercialReadinessCheckStatus = 'ready' | 'blocked' | 'pending_verification';
+
+export interface CommercialReadinessCheck {
+  id: string;
+  category: 'pricing' | 'seller' | 'invoicing' | 'payments' | 'verification';
+  label: string;
+  status: CommercialReadinessCheckStatus;
+  blocking: boolean;
+  detail: string;
+  actionTab?: 'platform-plans' | 'platform-seller-profile' | 'platform-payments';
+}
+
+export interface CommercialReadinessReport {
+  evaluatedAt: string;
+  commercialActivationReady: boolean;
+  operationalLaunchReady: boolean;
+  status: 'blocked' | 'configuration_ready_pending_verification';
+  summary: {
+    totalChecks: number;
+    readyCount: number;
+    blockedCount: number;
+    pendingVerificationCount: number;
+  };
+  blockingReasons: string[];
+  pendingPrerequisites: string[];
+  checks: CommercialReadinessCheck[];
+  metrics: {
+    currency: string;
+    invoiceNumberFormat: string;
+    unpricedActivePlansCount: number;
+    ineligibleOpenInvoicesCount: number;
+    sellerProfileComplete: boolean;
+    legacyInvoicesWithoutSnapshotCount: number;
+    diamondQuoteOnly: boolean | null;
+  };
+}
+
+export type StorageReadinessState =
+  | 'not_configured'
+  | 'credentials_missing'
+  | 'credentials_invalid'
+  | 'provider_unavailable'
+  | 'private_access_invalid'
+  | 'configured_unverified'
+  | 'verified_operational';
+
+export interface StorageReadinessReport {
+  evaluatedAt: string;
+  mode: 'supabase' | 'local';
+  state: StorageReadinessState;
+  durable: boolean;
+  privateAccessConfirmed: boolean;
+  operationalVerified: boolean;
+  productionReady: boolean;
+  detail: string;
+  missingEnvKeys: string[];
+  lastProbeAt: string | null;
+  lastProbeState: StorageReadinessState | null;
+}
+
+export interface EvidenceConsistencyReport {
+  dryRun: true;
+  checkedMetadataCount: number;
+  missingObjectCount: number;
+  checksumMismatchCount: number;
+  providerErrorCount: number;
+  unreferencedLocalFileCount: number;
+  minOrphanAgeMs: number;
+  missingObjectFileIds: number[];
+  checksumMismatchFileIds: number[];
 }
 
 export interface PlatformCompanyRow {
@@ -99,12 +177,15 @@ export interface PlatformCompanyRow {
   created_at: string;
   subscription_id: number | null;
   subscription_status: SubscriptionStatus | null;
+  effective_status?: SubscriptionStatus | null;
   billing_cycle: BillingCycle | null;
   trial_ends_at: string | null;
   current_period_end: string | null;
   grace_ends_at: string | null;
   cancel_at_period_end: boolean | null;
   admin_override_active: boolean | null;
+  admin_override_expires_at?: string | null;
+  admin_override_is_effective?: boolean;
   last_activation_source: ActivationSource | null;
   suspended_at: string | null;
   suspended_reason: string | null;
@@ -284,12 +365,36 @@ export interface SellerProfileCompleteness {
   requiredFields: string[];
   missingFields: string[];
   missingLabels: string[];
+  invalidFields?: string[];
+  invalidLabels?: string[];
+}
+
+export interface InvoiceConfigurationSummary {
+  currency: string;
+  invoiceNumberFormat: string;
+  taxTreatmentStatus: 'pending_business_confirmation';
+  taxTreatmentNote: string;
+  snapshotProtection: 'immutable_after_issuance';
+  dueDaysDefault: number;
+}
+
+export interface SellerProfileAuditEvent {
+  id: number;
+  actor_user_id: number | null;
+  actor_username: string | null;
+  event_type: string;
+  previous_state: Record<string, unknown> | null;
+  new_state: Record<string, unknown> | null;
+  reason: string | null;
+  created_at: string;
 }
 
 export interface PlatformSellerProfileResponse {
   profile: PlatformSellerProfile;
   completeness: SellerProfileCompleteness;
   legacyInvoicesWithoutSnapshotCount: number;
+  invoiceConfig?: InvoiceConfigurationSummary;
+  auditEvents?: SellerProfileAuditEvent[];
 }
 
 export interface PlatformPaymentRow {
@@ -341,6 +446,9 @@ export interface PlatformPlan {
   sortOrder: number;
   allowances: PlanAllowances;
   features: Record<string, boolean>;
+  pricingStatus?: PlanPricingStatus;
+  isFreePlan?: boolean;
+  supportedBillingCycles?: BillingCycle[];
   createdAt: string;
   updatedAt: string;
   activeSubscriberCount?: number;
@@ -387,6 +495,10 @@ export const platformSubscriptionsApi = {
     return requestJson<PlatformOverviewResponse>(
       `/api/platform/subscriptions/overview${buildQuery({ expiringWithinDays })}`
     );
+  },
+
+  getCommercialReadiness() {
+    return requestJson<CommercialReadinessReport>('/api/platform/commercial-readiness');
   },
 
   listCompanies(params: {
@@ -714,10 +826,178 @@ export const platformSubscriptionsApi = {
     website?: string;
     tpin?: string;
     paymentInstructions: SellerPaymentInstructions;
+    reason?: string;
   }) {
     return requestJson<PlatformSellerProfileResponse>('/api/platform/seller-profile', {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
   },
+
+  getStorageReadiness(params: { includeConsistency?: boolean; verifyChecksums?: boolean } = {}) {
+    return requestJson<{
+      readiness: StorageReadinessReport;
+      consistency?: EvidenceConsistencyReport;
+    }>(
+      `/api/platform/storage-readiness${buildQuery({
+        includeConsistency: params.includeConsistency ? 1 : undefined,
+        verifyChecksums: params.verifyChecksums ? 1 : undefined,
+      })}`
+    );
+  },
+
+  probeStorageReadiness() {
+    return requestJson<{ readiness: StorageReadinessReport }>(
+      '/api/platform/storage-readiness/probe',
+      { method: 'POST' }
+    );
+  },
+
+  getNotificationProviderStatus() {
+    return requestJson<{
+      provider: EmailProviderStatus;
+      summary: NotificationSummaryCounts;
+    }>('/api/platform/notifications/provider-status');
+  },
+
+  listNotifications(params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    category?: string;
+    eventType?: string;
+    companyId?: number;
+    permanentOnly?: boolean;
+  }) {
+    return requestJson<{
+      notifications: PlatformNotificationRow[];
+      summary: NotificationSummaryCounts;
+      provider: EmailProviderStatus;
+      pagination: PaginationMeta;
+    }>(
+      `/api/platform/notifications${buildQuery({
+        page: params.page,
+        limit: params.limit,
+        status: params.status,
+        category: params.category,
+        eventType: params.eventType,
+        companyId: params.companyId,
+        permanentOnly: params.permanentOnly ? 1 : undefined,
+      })}`
+    );
+  },
+
+  getNotificationDetail(notificationId: number) {
+    return requestJson<{ notification: PlatformNotificationRow }>(
+      `/api/platform/notifications/${notificationId}`
+    );
+  },
+
+  retryNotification(notificationId: number, reason?: string) {
+    return requestJson<{ notification: PlatformNotificationRow }>(
+      `/api/platform/notifications/${notificationId}/retry`,
+      {
+        method: 'POST',
+        body: JSON.stringify(reason ? { reason } : {}),
+      }
+    );
+  },
+
+  processNotificationsNow() {
+    return requestJson<{
+      result: {
+        claimed: number;
+        sent: number;
+        failedRetryable: number;
+        failedPermanent: number;
+        skippedUnconfigured: number;
+        suppressed: number;
+      };
+      summary: NotificationSummaryCounts;
+      provider: EmailProviderStatus;
+    }>('/api/platform/notifications/process', { method: 'POST' });
+  },
 };
+
+export interface EmailProviderStatus {
+  configured: boolean;
+  provider: string;
+  mode: 'smtp' | 'custom_adapter' | 'unconfigured';
+  missingEnv: string[];
+  hasAuth: boolean;
+  partialAuth: boolean;
+  fromConfigured: boolean;
+  replyToConfigured: boolean;
+  portValid: boolean;
+  secure: boolean;
+  maxAttempts: number;
+  retryBaseMs: number;
+  sendTimeoutMs: number;
+}
+
+export interface NotificationAttemptEntry {
+  attempt: number;
+  at: string;
+  outcome: 'sent' | 'failed_retryable' | 'failed_permanent' | 'skipped_unconfigured' | 'suppressed';
+  provider: string;
+  providerMessageId?: string | null;
+  failureCategory?: string | null;
+  error?: string | null;
+  nextRetryAt?: string | null;
+}
+
+export interface NotificationSummaryCounts {
+  total: number;
+  pending: number;
+  processing: number;
+  sent: number;
+  failedRetryable: number;
+  failedPermanent: number;
+  skippedUnconfigured: number;
+  suppressed: number;
+}
+
+export interface PlatformNotificationRow {
+  id: number;
+  companyId: number;
+  companyName?: string | null;
+  subscriptionId: number | null;
+  invoiceId: number | null;
+  paymentSubmissionId: number | null;
+  eventType: string;
+  category: 'lifecycle' | 'payment' | 'invoice';
+  eventRef: string | null;
+  recipientEmail: string;
+  recipientUserId: number | null;
+  recipientRole: string | null;
+  isEssential: boolean;
+  idempotencyKey: string;
+  subject: string;
+  bodyText?: string;
+  replyTo: string | null;
+  payloadJson: Record<string, unknown>;
+  status:
+    | 'pending'
+    | 'processing'
+    | 'sent'
+    | 'failed_retryable'
+    | 'failed_permanent'
+    | 'skipped_unconfigured'
+    | 'suppressed';
+  attemptCount: number;
+  maxAttempts: number;
+  lastAttemptAt: string | null;
+  nextAttemptAt: string | null;
+  lockedUntil: string | null;
+  lockedBy: string | null;
+  sentAt: string | null;
+  provider: string | null;
+  providerMessageId: string | null;
+  failureCategory: string | null;
+  lastError: string | null;
+  isPermanentFailure: boolean;
+  attemptHistory: NotificationAttemptEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+

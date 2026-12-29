@@ -626,10 +626,14 @@ export async function getFinancialAnalyticsDashboard(
     tx.query<{
       ym: string;
       revenue: string;
+      cogs: string;
+      operating_expenses: string;
       expenses: string;
     }>(
       `SELECT TO_CHAR(t.txn_date, 'YYYY-MM') AS ym,
               COALESCE(SUM(CASE WHEN a.account_type IN ('Income', 'OtherIncome') THEN (l.credit - l.debit) ELSE 0 END), 0)::NUMERIC(19,4)::text AS revenue,
+              COALESCE(SUM(CASE WHEN a.account_type = 'CostOfGoodsSold' THEN (l.debit - l.credit) ELSE 0 END), 0)::NUMERIC(19,4)::text AS cogs,
+              COALESCE(SUM(CASE WHEN a.account_type IN ('Expense', 'OtherExpense') THEN (l.debit - l.credit) ELSE 0 END), 0)::NUMERIC(19,4)::text AS operating_expenses,
               COALESCE(SUM(CASE WHEN a.account_type IN ('CostOfGoodsSold', 'Expense', 'OtherExpense') THEN (l.debit - l.credit) ELSE 0 END), 0)::NUMERIC(19,4)::text AS expenses
          FROM journal_lines l
          JOIN journal_transactions t ON t.company_id = l.company_id AND t.id = l.transaction_id
@@ -1080,6 +1084,8 @@ export async function getFinancialAnalyticsDashboard(
     monthlyTrend: monthlyTrend.rows.map(m => ({
       month: m.ym,
       revenue: toMoneyNumber(parseDecimal4(m.revenue)),
+      cogs: toMoneyNumber(parseDecimal4(m.cogs)),
+      operatingExpenses: toMoneyNumber(parseDecimal4(m.operating_expenses)),
       expenses: toMoneyNumber(parseDecimal4(m.expenses)),
     })),
     topDebtors: topCustomers.rows.map(c => ({

@@ -1052,7 +1052,7 @@ export const SidebarNavigator: React.FC = () => {
         id="app-navigation-sidebar"
         aria-label="Main navigation"
         className={`app-sidebar no-print hidden shrink-0 flex-col transition-[width] duration-200 ease-out select-none min-[1200px]:flex ${
-          isSidebarCollapsed ? 'w-[68px]' : 'w-[248px]'
+          isSidebarCollapsed ? 'w-[68px]' : 'w-[260px]'
         }`}
       >
         {sidebarContent(isSidebarCollapsed, 'desktop')}
@@ -1072,7 +1072,7 @@ export const SidebarNavigator: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
-            className="app-sidebar animate-pop-enter relative z-10 flex h-full w-[248px] max-w-[82vw] flex-col overflow-hidden shadow-pop"
+            className="app-sidebar animate-pop-enter relative z-10 flex h-full w-[260px] max-w-[82vw] flex-col overflow-hidden shadow-pop"
           >
             <div className="sidebar-drawer-head">
               <span className="sidebar-drawer-title">Navigation</span>

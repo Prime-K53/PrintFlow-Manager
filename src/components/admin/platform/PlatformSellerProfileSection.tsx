@@ -58,6 +58,7 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
   const [tpin, setTpin] = useState('');
   const [bankAccounts, setBankAccounts] = useState<BankPaymentInstruction[]>([]);
   const [mobileMoney, setMobileMoney] = useState<MobileMoneyInstruction[]>([]);
+  const [changeReason, setChangeReason] = useState('');
 
   const hydrateFromResponse = useCallback((res: PlatformSellerProfileResponse) => {
     setSummary(res);
@@ -137,8 +138,10 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
             number: m.number.trim(),
           })),
         },
+        ...(changeReason.trim() ? { reason: changeReason.trim() } : {}),
       });
       hydrateFromResponse(res);
+      setChangeReason('');
       onSummaryLoaded?.(res);
       onProfileSaved(
         res.completeness.isComplete
@@ -173,6 +176,8 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
 
   const completeness = summary?.completeness;
   const legacyCount = summary?.legacyInvoicesWithoutSnapshotCount ?? 0;
+  const invoiceConfig = summary?.invoiceConfig;
+  const auditEvents = summary?.auditEvents ?? [];
 
   return (
     <div className="space-y-4">
@@ -180,7 +185,8 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
         <InlineAlert tone="warning">
           <strong className="font-semibold">New subscription invoices are blocked.</strong>{' '}
           Complete the required seller profile fields before new subscription invoices can be issued.
-          Missing: {completeness.missingLabels.join(', ')}.
+          {completeness.missingLabels.length > 0 && ` Missing: ${completeness.missingLabels.join(', ')}.`}
+          {completeness.invalidLabels && completeness.invalidLabels.length > 0 && ` Invalid: ${completeness.invalidLabels.join(', ')}.`}
         </InlineAlert>
       )}
 
@@ -191,6 +197,43 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
           stored snapshot. Historical invoices are left untouched and are never backfilled with
           guesses or live profile changes.
         </InlineAlert>
+      )}
+
+      {invoiceConfig && (
+        <Panel
+          title="Invoice & tax configuration"
+          description="Read-only commercial invoicing defaults. No Malawi tax rate is assumed automatically."
+        >
+          <dl className="grid gap-3 text-caption sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-2xs text-slate-500 dark:text-slate-400">Currency</dt>
+              <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                {invoiceConfig.currency}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-2xs text-slate-500 dark:text-slate-400">Invoice numbering format</dt>
+              <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                {invoiceConfig.invoiceNumberFormat}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-2xs text-slate-500 dark:text-slate-400">Snapshot protection</dt>
+              <dd className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
+                Immutable after issuance
+              </dd>
+            </div>
+            <div>
+              <dt className="text-2xs text-slate-500 dark:text-slate-400">Tax treatment status</dt>
+              <dd className="mt-0.5">
+                <StatusBadge tone="neutral">Pending confirmation</StatusBadge>
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-2xs text-slate-600 dark:text-slate-400">
+            {invoiceConfig.taxTreatmentNote}
+          </p>
+        </Panel>
       )}
 
       <Panel
@@ -445,6 +488,20 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
             )}
           </div>
 
+          <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
+            <FormField
+              label="Change reason (optional)"
+              hint="Recorded in the immutable audit log alongside before/after seller profile values."
+            >
+              <Input
+                value={changeReason}
+                maxLength={500}
+                onChange={e => setChangeReason(e.target.value)}
+                placeholder="e.g. Verified registered legal address and bank account"
+              />
+            </FormField>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
             <p className="text-caption text-slate-500 dark:text-slate-400">
               {summary?.profile.updatedAt
@@ -463,6 +520,53 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
             </Button>
           </div>
         </form>
+      </Panel>
+
+      <Panel
+        title="Seller profile change history"
+        description="Immutable audit trail of platform seller identity updates."
+        bodyClassName="p-0"
+      >
+        {auditEvents.length === 0 ? (
+          <p className="px-4 py-4 text-caption text-slate-500 dark:text-slate-400">
+            No seller profile updates have been recorded yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table data-table-compact w-full">
+              <thead>
+                <tr>
+                  <th className="text-left">Date</th>
+                  <th className="text-left">Actor</th>
+                  <th className="text-left">Completeness</th>
+                  <th className="text-left">Legal name</th>
+                  <th className="text-left">Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditEvents.map(ev => {
+                  const isComplete = Boolean(ev.new_state?.isComplete);
+                  const nextName = ev.new_state?.legalName ? String(ev.new_state.legalName) : '—';
+                  return (
+                    <tr key={ev.id}>
+                      <td className="whitespace-nowrap font-mono text-2xs tabular-nums">
+                        {formatDateTime(ev.created_at)}
+                      </td>
+                      <td className="text-2xs">{ev.actor_username || 'system'}</td>
+                      <td>
+                        <StatusBadge tone={isComplete ? 'success' : 'warning'}>
+                          {isComplete ? 'Complete' : 'Incomplete'}
+                        </StatusBadge>
+                      </td>
+                      <td className="text-xs">{nextName}</td>
+                      <td className="text-xs">{ev.reason || '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Panel>
     </div>
   );

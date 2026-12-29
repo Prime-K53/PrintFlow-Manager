@@ -83,6 +83,44 @@ export interface SellerProfileCompleteness {
   requiredFields: readonly RequiredSellerField[];
   missingFields: RequiredSellerField[];
   missingLabels: string[];
+  invalidFields?: string[];
+  invalidLabels?: string[];
+}
+
+export interface InvoiceConfigurationSummary {
+  currency: string;
+  invoiceNumberFormat: string;
+  taxTreatmentStatus: 'pending_business_confirmation';
+  taxTreatmentNote: string;
+  snapshotProtection: 'immutable_after_issuance';
+  dueDaysDefault: number;
+}
+
+export interface SellerProfileAuditEvent {
+  id: number;
+  actor_user_id: number | null;
+  actor_username: string | null;
+  event_type: string;
+  previous_state: Record<string, unknown> | null;
+  new_state: Record<string, unknown> | null;
+  reason: string | null;
+  created_at: string;
+}
+
+export const SUBSCRIPTION_DEFAULT_CURRENCY = 'MWK';
+export const SUBSCRIPTION_INVOICE_NUMBER_FORMAT = 'SUB-YYYYMMDD-XXXXXX';
+export const SUBSCRIPTION_INVOICE_DUE_DAYS = 7;
+
+export function getInvoiceConfigurationSummary(): InvoiceConfigurationSummary {
+  return {
+    currency: SUBSCRIPTION_DEFAULT_CURRENCY,
+    invoiceNumberFormat: SUBSCRIPTION_INVOICE_NUMBER_FORMAT,
+    taxTreatmentStatus: 'pending_business_confirmation',
+    taxTreatmentNote:
+      'No tax rate or VAT/withholding treatment is assumed automatically. Confirm TPIN display and Malawi tax requirements with your finance/tax advisor before issuing commercial invoices.',
+    snapshotProtection: 'immutable_after_issuance',
+    dueDaysDefault: SUBSCRIPTION_INVOICE_DUE_DAYS,
+  };
 }
 
 const MAX_PAYMENT_ENTRIES = 10;
@@ -285,20 +323,37 @@ export function evaluateSellerProfileCompleteness(
   profile: PlatformSellerProfile
 ): SellerProfileCompleteness {
   const missingFields: RequiredSellerField[] = [];
+  const invalidFields: string[] = [];
+  const invalidLabels: string[] = [];
   if (!profile.legalName?.trim()) missingFields.push('legalName');
   if (!profile.address?.trim()) missingFields.push('address');
   if (!profile.phone?.trim()) missingFields.push('phone');
-  if (!profile.email?.trim()) missingFields.push('email');
+  if (!profile.email?.trim()) {
+    missingFields.push('email');
+  } else if (!EMAIL_RE.test(profile.email.trim())) {
+    invalidFields.push('email');
+    invalidLabels.push('Email format is invalid');
+  }
+  if (profile.website?.trim()) {
+    try {
+      normalizeWebsite(profile.website);
+    } catch {
+      invalidFields.push('website');
+      invalidLabels.push('Website URL is invalid');
+    }
+  }
   const hasBank = profile.paymentInstructions.bank.length > 0;
   const hasMobile = profile.paymentInstructions.mobileMoney.length > 0;
   if (!hasBank && !hasMobile) {
     missingFields.push('paymentInstructions');
   }
   return {
-    isComplete: missingFields.length === 0,
+    isComplete: missingFields.length === 0 && invalidFields.length === 0,
     requiredFields: REQUIRED_SELLER_FIELDS,
     missingFields,
     missingLabels: missingFields.map(f => SELLER_FIELD_LABELS[f]),
+    invalidFields,
+    invalidLabels,
   };
 }
 
@@ -307,9 +362,17 @@ export function assertSellerProfileCompleteForInvoicing(
 ): { sellerSnapshot: SellerSnapshot; paymentInstructionsSnapshot: SellerPaymentInstructions } {
   const completeness = evaluateSellerProfileCompleteness(profile);
   if (!completeness.isComplete) {
+    const problems = [
+      ...(completeness.missingLabels.length > 0
+        ? [`Missing: ${completeness.missingLabels.join(', ')}`]
+        : []),
+      ...(completeness.invalidLabels && completeness.invalidLabels.length > 0
+        ? [`Invalid: ${completeness.invalidLabels.join(', ')}`]
+        : []),
+    ];
     throw new AccountingError(
       409,
-      `New subscription invoices are blocked until the platform seller profile is complete. Missing: ${completeness.missingLabels.join(', ')}.`,
+      `New subscription invoices are blocked until the platform seller profile is complete. ${problems.join('. ')}.`,
       'SELLER_PROFILE_INCOMPLETE'
     );
   }
@@ -392,19 +455,40 @@ export async function getPlatformSellerProfileSummary(tx: Queryable): Promise<{
   profile: PlatformSellerProfile;
   completeness: SellerProfileCompleteness;
   legacyInvoicesWithoutSnapshotCount: number;
+  invoiceConfig: InvoiceConfigurationSummary;
+  auditEvents: SellerProfileAuditEvent[];
 }> {
-  const [profile, legacyCountRes] = await Promise.all([
+  const [profile, legacyCountRes, auditRes] = await Promise.all([
     getPlatformSellerProfileRecord(tx),
     tx.query<{ cnt: string }>(
       `SELECT COUNT(*)::text AS cnt
          FROM subscription_invoices
         WHERE snapshot_version IS NULL`
     ),
+    tx.query<any>(
+      `SELECT id, actor_user_id, actor_username, event_type, previous_state, new_state, reason, created_at
+         FROM subscription_audit_events
+        WHERE entity_type = 'platform_seller_profiles'
+          AND event_type = 'SELLER_PROFILE_UPDATED'
+        ORDER BY id DESC
+        LIMIT 25`
+    ),
   ]);
   return {
     profile,
     completeness: evaluateSellerProfileCompleteness(profile),
     legacyInvoicesWithoutSnapshotCount: Number(legacyCountRes.rows[0]?.cnt ?? 0),
+    invoiceConfig: getInvoiceConfigurationSummary(),
+    auditEvents: auditRes.rows.map(r => ({
+      id: Number(r.id),
+      actor_user_id: r.actor_user_id !== null && r.actor_user_id !== undefined ? Number(r.actor_user_id) : null,
+      actor_username: r.actor_username ? String(r.actor_username) : null,
+      event_type: String(r.event_type),
+      previous_state: (r.previous_state && typeof r.previous_state === 'object' ? r.previous_state : null) as Record<string, unknown> | null,
+      new_state: (r.new_state && typeof r.new_state === 'object' ? r.new_state : null) as Record<string, unknown> | null,
+      reason: r.reason ? String(r.reason) : null,
+      created_at: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+    })),
   };
 }
 
@@ -483,6 +567,24 @@ export function validateSellerProfileRequestBody(body: unknown): UpsertPlatformS
   const input = body as UpsertPlatformSellerProfileInput;
   assertStringFieldTypes(input);
   return input;
+}
+
+/** Validates an optional administrative reason for updating the seller profile. */
+export function validateSellerProfileReason(raw: unknown): string | null {
+  if (raw === undefined) return null;
+  if (typeof raw !== 'string') {
+    throw new AccountingError(400, 'Reason must be a string.', 'INVALID_SELLER_PROFILE');
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 500) {
+    throw new AccountingError(
+      400,
+      'Reason must be at most 500 characters.',
+      'INVALID_SELLER_PROFILE'
+    );
+  }
+  return trimmed;
 }
 
 export async function upsertPlatformSellerProfile(

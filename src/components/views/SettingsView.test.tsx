@@ -213,34 +213,32 @@ describe('Master Settings Centre — taxonomy, ownership registry, and UX', () =
     }
   });
 
-  it('renders categories, filters by category and search, and displays honest ownership banners', async () => {
+  it('renders short categories, searches destinations, and omits developer database banners', async () => {
     render(<SettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText('Company Legal Identity')).toBeInTheDocument();
     });
 
-    // Ownership banner on destination #01 shows Wired
-    expect(screen.getByText('Wired')).toBeInTheDocument();
-    expect(screen.getByText('Ownership & Consumers')).toBeInTheDocument();
+    // Developer/ownership metadata banners are hidden from business owners
+    expect(screen.queryByText('Ownership & Consumers')).not.toBeInTheDocument();
+    expect(screen.queryByText(/PostgreSQL table/i)).not.toBeInTheDocument();
 
-    // Filter by category 01 and verify category 02 disappears from nav
-    const catSelect = screen.getByLabelText('Filter settings by category');
-    fireEvent.change(catSelect, { target: { value: '01_account_organization' } });
-    expect(screen.queryByText('Financial Years')).not.toBeInTheDocument();
-    expect(screen.getByText('General Operations')).toBeInTheDocument();
+    // Short category labels render without numeric prefixes
+    expect(screen.getByRole('button', { name: 'Business' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Finance' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'General Operations' })).toBeInTheDocument();
 
-    // Switch to destination #03 General Operations -> displays Centrally managed
-    fireEvent.click(screen.getByRole('button', { name: /03\s*General Operations/i }));
+    // Switch to General Operations
+    fireEvent.click(screen.getByRole('button', { name: 'General Operations' }));
     await waitFor(() => {
-      expect(screen.getByText('Centrally managed')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'General Operations' })).toBeInTheDocument();
     });
 
-    // Search for OCR across all categories (after resetting category filter via breadcrumb)
-    fireEvent.click(screen.getByRole('button', { name: 'Master Settings' }));
-    const searchInput = screen.getByLabelText('Search settings destinations');
+    // Search for OCR across all categories
+    const searchInput = screen.getByLabelText('Search settings');
     fireEvent.change(searchInput, { target: { value: 'OCR' } });
-    expect(screen.getByText('OCR & Document Intelligence')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'OCR & Document Intelligence' })).toBeInTheDocument();
   });
 
   it('protects unsaved edits with confirmation before switching destinations', async () => {
@@ -250,18 +248,19 @@ describe('Master Settings Centre — taxonomy, ownership registry, and UX', () =
       expect(screen.getByDisplayValue('Prime Printing Press')).toBeInTheDocument();
     });
 
+    // Sticky Save bar stays hidden until a change is made
+    expect(screen.queryByRole('region', { name: 'Unsaved changes bar' })).not.toBeInTheDocument();
+
     const nameInput = screen.getByDisplayValue('Prime Printing Press');
     fireEvent.change(nameInput, { target: { value: 'Prime Printing Press — Edited' } });
 
-    // Dirty state propagates up from the panel through a passive effect, so the
-    // badge appears on the next tick; wait for it instead of asserting inline.
     await waitFor(() => {
-      expect(screen.getByText('Unsaved edits')).toBeInTheDocument();
+      expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
     });
 
     // Reject navigation first
     mockConfirm.mockResolvedValueOnce(false);
-    fireEvent.click(screen.getByRole('button', { name: /02\s*Appearance/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Appearance' }));
 
     await waitFor(() => {
       expect(mockConfirm).toHaveBeenCalledTimes(1);
@@ -271,21 +270,22 @@ describe('Master Settings Centre — taxonomy, ownership registry, and UX', () =
 
     // Now confirm discard and navigate
     mockConfirm.mockResolvedValueOnce(true);
-    fireEvent.click(screen.getByRole('button', { name: /02\s*Appearance/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Appearance' }));
 
     await waitFor(() => {
       expect(screen.getByText('Workspace Theme & Interface Preferences')).toBeInTheDocument();
     });
   }, 15000);
 
-  it('lets admins configure whether item pictures show only on POS and related visual settings', async () => {
+  it('lets admins configure whether item pictures show only on POS and saves via sticky save bar', async () => {
     render(<SettingsView />);
 
     await waitFor(() => {
       expect(screen.getByText('Company Legal Identity')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /08\s*Sales & POS/i }));
+    const salesDestBtns = screen.getAllByRole('button', { name: 'Sales & POS' });
+    fireEvent.click(salesDestBtns[salesDestBtns.length - 1]);
     await waitFor(() => {
       expect(screen.getByText('Item Pictures & POS Visual Catalog')).toBeInTheDocument();
     });
@@ -304,9 +304,9 @@ describe('Master Settings Centre — taxonomy, ownership registry, and UX', () =
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Save Section Changes/i })).toBeEnabled();
+      expect(screen.getByRole('button', { name: /Save changes/i })).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole('button', { name: /Save Section Changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/i }));
 
     await waitFor(() => {
       expect(mockUpdateSection).toHaveBeenCalledWith(
@@ -329,7 +329,9 @@ describe('Master Settings Centre — taxonomy, ownership registry, and UX', () =
       expect(screen.getByText('Company Legal Identity')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /18\s*Transport Reserve Settings/i }));
+    // Search makes destinations in collapsed categories immediately accessible
+    fireEvent.change(screen.getByLabelText('Search settings'), { target: { value: 'Transport Reserve' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Transport Reserve Settings' }));
 
     await waitFor(() => {
       expect(screen.getByText('Sales Reserve Percentage')).toBeInTheDocument();
@@ -359,13 +361,13 @@ describe('Master Settings Centre — taxonomy, ownership registry, and UX', () =
       expect(screen.getByText('Company Legal Identity')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /02\s*Appearance/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Appearance' }));
     await waitFor(() => {
       expect(screen.getByText('Workspace Theme & Interface Preferences')).toBeInTheDocument();
     });
     expect(screen.queryByText('Design System Token Reference')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /11\s*Transaction Policies/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Transaction Policies' }));
     await waitFor(() => {
       expect(screen.getByText('Defective Product Exchanges (Separate Policy)')).toBeInTheDocument();
     });

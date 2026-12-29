@@ -21,13 +21,13 @@ describe('InstallAppPrompt', () => {
 
   it('stays hidden until the browser reports the app is installable', () => {
     render(<InstallAppPrompt />);
-    expect(screen.queryByLabelText('Install Prime Books')).toBeNull();
+    expect(screen.queryByLabelText('Install PrintFlow Manager')).toBeNull();
   });
 
   it('offers an install action once beforeinstallprompt fires', () => {
     render(<InstallAppPrompt />);
     fireBeforeInstallPrompt();
-    expect(screen.getByLabelText('Install Prime Books')).toBeInTheDocument();
+    expect(screen.getByLabelText('Install PrintFlow Manager')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /install app/i })).toBeInTheDocument();
   });
 

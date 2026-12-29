@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Prime Books",
-  "short_name": "Prime Books",
-  "description": "Prime Books — server-backed, multi-company accounting and print production suite with double-entry bookkeeping, invoicing, perpetual inventory, procurement, payroll and audit controls.",
+  "name": "PrintFlow Manager",
+  "short_name": "PrintFlow Manager",
+  "description": "PrintFlow Manager — print production management and double-entry accounting suite with invoicing, perpetual inventory, procurement, payroll and audit controls.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

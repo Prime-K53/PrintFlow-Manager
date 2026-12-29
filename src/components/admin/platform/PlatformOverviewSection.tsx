@@ -1,6 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import type { PlatformOverviewResponse } from '../../../services/platformSubscriptionsApi';
+import {
+  platformSubscriptionsApi,
+  type EvidenceConsistencyReport,
+  type PlatformOverviewResponse,
+  type StorageReadinessReport,
+  type StorageReadinessState,
+} from '../../../services/platformSubscriptionsApi';
 import {
   Button,
   EmptyState,
@@ -27,6 +33,7 @@ interface PlatformOverviewSectionProps {
   onJumpToPayments: () => void;
   onJumpToInvoices?: (eligibility?: 'all' | 'ineligible') => void;
   onJumpToPlans: () => void;
+  onJumpToSellerProfile?: () => void;
 }
 
 interface KpiItem {
@@ -56,7 +63,52 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
   onJumpToPayments,
   onJumpToInvoices,
   onJumpToPlans,
+  onJumpToSellerProfile,
 }) => {
+  const [storageReadiness, setStorageReadiness] = useState<StorageReadinessReport | null>(null);
+  const [storageConsistency, setStorageConsistency] = useState<EvidenceConsistencyReport | null>(null);
+  const [storageBusy, setStorageBusy] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
+
+  const storageStateLabel = (state: StorageReadinessState): string => {
+    switch (state) {
+      case 'verified_operational':
+        return 'Verified operational';
+      case 'configured_unverified':
+        return 'Configured · Unverified';
+      case 'private_access_invalid':
+        return 'Private access invalid';
+      case 'credentials_invalid':
+        return 'Credentials invalid';
+      case 'credentials_missing':
+        return 'Credentials missing';
+      case 'provider_unavailable':
+        return 'Provider unavailable';
+      case 'not_configured':
+      default:
+        return 'Not configured';
+    }
+  };
+
+  const handleCheckStorage = async (probeLive: boolean) => {
+    setStorageBusy(true);
+    setStorageError(null);
+    try {
+      if (probeLive) {
+        const res = await platformSubscriptionsApi.probeStorageReadiness();
+        setStorageReadiness(res.readiness);
+      } else {
+        const res = await platformSubscriptionsApi.getStorageReadiness({ includeConsistency: true });
+        setStorageReadiness(res.readiness);
+        setStorageConsistency(res.consistency ?? null);
+      }
+    } catch (err: any) {
+      setStorageError(err?.message || 'Unable to inspect payment evidence storage readiness.');
+    } finally {
+      setStorageBusy(false);
+    }
+  };
+
   if (error && !overview) {
     return (
       <ErrorState
@@ -85,7 +137,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
     );
   }
 
-  const { totals, outstandingInvoices, payments, planDistribution, expiringSoon, launchReadiness } = overview;
+  const { totals, outstandingInvoices, payments, planDistribution, expiringSoon, launchReadiness, commercialReadiness } = overview;
   const maxPlanTenants = Math.max(1, ...planDistribution.map(p => p.tenantCount));
   const unpricedCount = launchReadiness?.unpricedActivePlansCount ?? 0;
   const ineligibleOpenCount = launchReadiness?.ineligibleOpenInvoicesCount ?? 0;
@@ -106,7 +158,12 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
     {
       label: 'Active subscriptions',
       value: totals.activeSubscriptions,
-      detail: totals.overrideActiveCount > 0 ? `${totals.overrideActiveCount} with active override` : 'No active overrides',
+      detail:
+        totals.overrideActiveCount > 0
+          ? `${totals.overrideActiveCount} with active override${(totals.overrideExpiredCount ?? 0) > 0 ? ` · ${totals.overrideExpiredCount} expired` : ''}`
+          : (totals.overrideExpiredCount ?? 0) > 0
+            ? `No active overrides (${totals.overrideExpiredCount} expired)`
+            : 'No active overrides',
       tone: 'success',
       onClick: () => onJumpToTenants('active'),
     },
@@ -146,7 +203,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
     {
       label: 'Outstanding invoices',
       value: outstandingInvoices.totalCount,
-      detail: `${formatMoneyString(outstandingInvoices.outstandingAmount, outstandingInvoices.currency)} (${outstandingInvoices.openCount} open)`,
+      detail: `${formatMoneyString(outstandingInvoices.outstandingAmount, outstandingInvoices.currency)} (${outstandingInvoices.openCount} open${(outstandingInvoices.rejectedCount ?? 0) > 0 ? ` · ${outstandingInvoices.rejectedCount} rejected` : ''})`,
       tone: outstandingInvoices.totalCount > 0 ? 'warning' : 'default',
       onClick: () => (onJumpToInvoices ? onJumpToInvoices('all') : onJumpToPayments()),
     },
@@ -225,6 +282,140 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
             )}
           </div>
         </div>
+      )}
+
+      {commercialReadiness && (
+        <Panel
+          title="Commercial configuration readiness"
+          description="Configuration readiness is evaluated fail-closed separately from live commercial launch sign-off."
+          actions={
+            <StatusBadge
+              tone={commercialReadiness.commercialActivationReady ? 'info' : 'warning'}
+              showIcon
+            >
+              {commercialReadiness.commercialActivationReady
+                ? 'Config ready · Launch pending'
+                : `Blocked (${commercialReadiness.summary.blockedCount})`}
+            </StatusBadge>
+          }
+          bodyClassName="p-0"
+        >
+          <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+            {commercialReadiness.checks.map(check => {
+              const badgeTone =
+                check.status === 'ready'
+                  ? 'success'
+                  : check.status === 'blocked'
+                    ? 'warning'
+                    : 'neutral';
+              const badgeLabel =
+                check.status === 'ready'
+                  ? 'Ready'
+                  : check.status === 'blocked'
+                    ? 'Blocked'
+                    : 'Pending verification';
+              const handleAction =
+                check.actionTab === 'platform-plans'
+                  ? onJumpToPlans
+                  : check.actionTab === 'platform-seller-profile' && onJumpToSellerProfile
+                    ? onJumpToSellerProfile
+                    : check.actionTab === 'platform-payments'
+                      ? () => (onJumpToInvoices ? onJumpToInvoices('ineligible') : onJumpToPayments())
+                      : undefined;
+              const actionLabel =
+                check.actionTab === 'platform-plans'
+                  ? 'Open plans'
+                  : check.actionTab === 'platform-seller-profile'
+                    ? 'Open seller profile'
+                    : check.actionTab === 'platform-payments'
+                      ? 'Review invoices'
+                      : undefined;
+              return (
+                <li
+                  key={check.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-caption"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-slate-900 dark:text-slate-100">
+                        {check.label}
+                      </span>
+                      <StatusBadge tone={badgeTone}>{badgeLabel}</StatusBadge>
+                    </div>
+                    <p className="mt-0.5 text-2xs text-slate-600 dark:text-slate-400">
+                      {check.detail}
+                    </p>
+                  </div>
+                  {handleAction && actionLabel && check.status === 'blocked' && (
+                    <Button variant="secondary" size="sm" onClick={handleAction}>
+                      {actionLabel}
+                    </Button>
+                  )}
+                  {check.id === 'evidence_storage' && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={storageBusy}
+                        onClick={() => handleCheckStorage(false)}
+                      >
+                        Check storage
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={storageBusy}
+                        onClick={() => handleCheckStorage(true)}
+                      >
+                        Verify bucket access
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {(storageReadiness || storageError) && (
+            <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-2xs dark:border-white/[0.06] dark:bg-slate-800/40">
+              {storageError && (
+                <p className="text-rose-700 dark:text-rose-300" role="alert">
+                  {storageError}
+                </p>
+              )}
+              {storageReadiness && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      Storage status:
+                    </span>
+                    <StatusBadge
+                      tone={
+                        storageReadiness.state === 'verified_operational'
+                          ? 'success'
+                          : storageReadiness.state === 'configured_unverified'
+                            ? 'neutral'
+                            : 'warning'
+                      }
+                    >
+                      {storageStateLabel(storageReadiness.state)}
+                    </StatusBadge>
+                    <span className="text-slate-600 dark:text-slate-400">
+                      {storageReadiness.durable ? 'Durable private bucket' : 'Non-durable / unverified'}
+                    </span>
+                    <span className="text-slate-600 dark:text-slate-400">
+                      — {storageReadiness.detail}
+                    </span>
+                  </div>
+                  {storageConsistency && (
+                    <span className="font-mono text-slate-600 dark:text-slate-400">
+                      Checked: {storageConsistency.checkedMetadataCount} · Missing: {storageConsistency.missingObjectCount} · Unreferenced: {storageConsistency.unreferencedLocalFileCount}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </Panel>
       )}
 
       {/* Compact single-elevation KPI grid with hairline dividers */}

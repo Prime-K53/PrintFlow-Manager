@@ -19,6 +19,10 @@ import { runScheduledBackupTick, ScheduledBackupResult } from './services/backup
 import { hasEntitlement, resolveCompanyEntitlements } from './services/entitlements.ts';
 import { syncSubscriptionLifecycleStatus } from './services/subscriptionService.ts';
 import {
+  claimAndProcessNotificationBatch,
+  enqueueDueSubscriptionReminders,
+} from './services/subscriptionNotificationService.ts';
+import {
   expireStaleDeviceHandoffs,
   processDueCommunicationsForCompany,
 } from './services/communicationsService.ts';
@@ -440,6 +444,7 @@ export async function runTenantTick(
     // Essential platform check: synchronise derived expiry/grace status (never blocks backups/recovery).
     const ent = await db.withSystemDb(async (tx: any) => {
       await syncSubscriptionLifecycleStatus(tx, companyId, now);
+      await enqueueDueSubscriptionReminders(tx, companyId, now);
       return resolveCompanyEntitlements(tx, companyId, now);
     });
     const allowScheduledReports = ent.isWritable && hasEntitlement(ent, 'bi.forecasting');
@@ -578,6 +583,14 @@ export async function runTenantTick(
     }
     // Essential platform delivery: queued system/billing/recovery mail continues delivering.
     email = await processQueuedEmailsForCompany(db, companyId);
+    try {
+      await claimAndProcessNotificationBatch(db, {
+        workerId: SCHEDULER_OWNER_ID,
+        now,
+      });
+    } catch (err) {
+      console.error('[Scheduler] subscription notification outbox processing failed', err);
+    }
   } catch (err: any) {
     error = err?.message || String(err);
     console.error('[Scheduler] tenant tick failed for company', companyId, err);

@@ -34,7 +34,7 @@ export const InstallAppPrompt: React.FC = () => {
 
   return (
     <aside
-      aria-label="Install Prime Books"
+      aria-label="Install PrintFlow Manager"
       className="no-print fixed bottom-11 right-3 z-40 w-[min(21rem,calc(100vw-1.5rem))] rounded-xl border border-slate-200/80 bg-white/95 p-3 shadow-pop backdrop-blur-md dark:border-white/[0.08] dark:bg-slate-900/95"
     >
       <div className="flex items-start gap-2.5">
@@ -46,7 +46,7 @@ export const InstallAppPrompt: React.FC = () => {
         />
         <div className="min-w-0 flex-1">
           <p className="text-caption font-semibold leading-snug text-slate-900 dark:text-white">
-            Install Prime Books
+            Install PrintFlow Manager
           </p>
           <p className="mt-0.5 text-2xs leading-relaxed text-slate-500 dark:text-slate-400">
             Launch it from your desktop in its own window, like a native app.

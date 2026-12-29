@@ -159,20 +159,22 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
       priority: 'state',
       sortKey: 'status',
       renderCell: row => {
+        const displayStatus = row.effective_status ?? row.subscription_status;
+        const overrideEffective = row.admin_override_is_effective ?? Boolean(row.admin_override_active);
         const meta = getStatusMeta(
-          row.subscription_status ?? (row.account_classification === 'test_demo' ? 'test_demo' : 'missing')
+          displayStatus ?? (row.account_classification === 'test_demo' ? 'test_demo' : 'missing')
         );
         return (
           <div className="space-y-0.5">
             <StatusBadge tone={meta.tone} showIcon>
               {meta.label}
             </StatusBadge>
-            {row.admin_override_active && (
+            {overrideEffective && (
               <div className="text-2xs font-medium text-amber-700 dark:text-amber-400">
                 Override active
               </div>
             )}
-            {row.cancel_at_period_end && row.subscription_status !== 'cancelled' && (
+            {row.cancel_at_period_end && displayStatus !== 'cancelled' && (
               <div className="text-2xs text-slate-500 dark:text-slate-400">
                 Cancels at period end
               </div>
@@ -394,7 +396,10 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
         onRowClick={row => onOpenCompanyDetail(row.id)}
         cardTitle={row => row.name}
         cardStatus={row => {
-          const meta = getStatusMeta(row.subscription_status ?? 'missing');
+          const displayStatus = row.effective_status ?? row.subscription_status;
+          const meta = getStatusMeta(
+            displayStatus ?? (row.account_classification === 'test_demo' ? 'test_demo' : 'missing')
+          );
           return (
             <StatusBadge tone={meta.tone} showIcon>
               {meta.label}

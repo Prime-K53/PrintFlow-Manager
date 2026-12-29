@@ -29,14 +29,15 @@ describe('AppSplashScreen', () => {
     vi.useRealTimers();
   });
 
-  it('renders an app-shell skeleton with status semantics and no skip button', () => {
+  it('renders the branded PrintFlow Manager splash screen with status semantics, progressbar, and skip button', () => {
     render(<AppSplashScreen onRevealStart={vi.fn()} />);
 
-    const status = screen.getByRole('status', { name: 'Prime Books is loading' });
+    const status = screen.getByRole('status', { name: 'PrintFlow Manager is loading' });
     expect(status).toBeInTheDocument();
     expect(status).toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByRole('button', { name: /skip/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(status).toHaveTextContent('PrintFlow Manager');
+    expect(screen.getByRole('progressbar', { name: 'Loading workspace' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Skip loading screen' })).toBeInTheDocument();
   });
 
   it('auto-dismisses after the hold duration', () => {

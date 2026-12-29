@@ -97,7 +97,7 @@ describe('PrintingContractsView register', () => {
 
   it('renders the register heading and contract rows', () => {
     render(<PrintingContractsView />);
-    expect(screen.getByText(/School Printing Contracts/i)).toBeInTheDocument();
+    expect(screen.getByText(/Printing Contracts/i)).toBeInTheDocument();
     expect(screen.getByText('PC-0001')).toBeInTheDocument();
     expect(screen.getByText('PC-0002')).toBeInTheDocument();
   });
@@ -147,7 +147,7 @@ describe('PrintingContractsView register', () => {
   it('opens the new-contract modal with View Settings and sectioned form', async () => {
     const user = userEvent.setup();
     render(<PrintingContractsView />);
-    await user.click(screen.getByRole('button', { name: /New Prepaid School Contract/i }));
+    await user.click(screen.getByRole('button', { name: /New Contract/i }));
     expect(screen.getByText(/Parties & Period/i)).toBeInTheDocument();
     expect(screen.getByText(/Scope & Pricing/i)).toBeInTheDocument();
     expect(screen.getByText(/Delivery Terms/i)).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe('PrintingContractsView register', () => {
   it('multiplies Sheets/Lrnr and Pages/Lrnr by 6 subjects, renders Rate/Sheets/Pages as non-editable text (no textboxes), and saves computed totals', async () => {
     const user = userEvent.setup();
     render(<PrintingContractsView />);
-    await user.click(screen.getByRole('button', { name: /New Prepaid School Contract/i }));
+    await user.click(screen.getByRole('button', { name: /New Contract/i }));
 
     expect(screen.getByText(/Class Examination Packs \(Assessments\)/i)).toBeInTheDocument();
     const expectedCandidatesInput = screen.getByLabelText(/Expected candidates/i);
@@ -251,7 +251,7 @@ describe('PrintingContractsView register', () => {
   it('supports 5 assessments with per-assessment rate (1000 each) and Charge per candidate (5000)', async () => {
     const user = userEvent.setup();
     render(<PrintingContractsView />);
-    await user.click(screen.getByRole('button', { name: /New Prepaid School Contract/i }));
+    await user.click(screen.getByRole('button', { name: /New Contract/i }));
 
     await user.selectOptions(screen.getByLabelText(/Assessment type/i), 'assess_4p');
     const expectedCandidatesInput = screen.getByLabelText(/Expected candidates/i);
@@ -281,7 +281,7 @@ describe('PrintingContractsView register', () => {
     window.dispatchEvent(new Event('resize'));
     try {
       render(<PrintingContractsView />);
-      await user.click(screen.getByRole('button', { name: /New Prepaid School Contract/i }));
+      await user.click(screen.getByRole('button', { name: /New Contract/i }));
       await user.selectOptions(screen.getByLabelText(/Assessment type/i), 'assess_4p');
 
       const rateEl = screen.getByLabelText('Rate per learner row 1');

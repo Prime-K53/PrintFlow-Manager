@@ -6,6 +6,7 @@ import {
   Layers,
   LayoutDashboard,
   Lock,
+  Mail,
   ReceiptText,
   RefreshCw,
   ShieldAlert,
@@ -23,6 +24,7 @@ import { PlatformTenantsSection } from './PlatformTenantsSection';
 import { PlatformPlansSection } from './PlatformPlansSection';
 import { PlatformPaymentsSection } from './PlatformPaymentsSection';
 import { PlatformSellerProfileSection } from './PlatformSellerProfileSection';
+import { PlatformNotificationsSection } from './PlatformNotificationsSection';
 import { PlatformAuditSection } from './PlatformAuditSection';
 import { TenantSubscriptionDetailModal } from './TenantSubscriptionDetailModal';
 import { extractApiErrorInfo, type LifecycleAction } from './subscriptionUiHelpers';
@@ -33,6 +35,7 @@ type DashboardTab =
   | 'platform-plans'
   | 'platform-payments'
   | 'platform-seller-profile'
+  | 'platform-notifications'
   | 'platform-audit';
 
 type AccessState = 'checking' | 'authorized' | 'forbidden' | 'unauthenticated' | 'error';
@@ -390,6 +393,11 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
             icon: <Landmark className="h-3.5 w-3.5" strokeWidth={1.75} />,
           },
           {
+            id: 'platform-notifications',
+            label: 'Notifications',
+            icon: <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+          {
             id: 'platform-audit',
             label: 'Audit log',
             icon: <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.75} />,
@@ -410,6 +418,7 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
           onJumpToPayments={handleJumpToPayments}
           onJumpToInvoices={handleJumpToInvoices}
           onJumpToPlans={() => setActiveTab('platform-plans')}
+          onJumpToSellerProfile={() => setActiveTab('platform-seller-profile')}
         />
       )}
 
@@ -448,6 +457,13 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
           refreshTick={refreshTick}
           onProfileSaved={handleSellerProfileSaved}
           onSummaryLoaded={setSellerProfileSummary}
+        />
+      )}
+
+      {activeTab === 'platform-notifications' && (
+        <PlatformNotificationsSection
+          refreshTick={refreshTick}
+          onStatusMessage={msg => setStatusBanner(msg)}
         />
       )}
 

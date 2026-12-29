@@ -122,7 +122,7 @@ const ShellLoadingSpinner: React.FC<{ message: string }> = ({ message }) => (
  * — including its own error/denied states — is never trapped behind the
  * branded overlay. Skip / Escape remain available throughout.
  */
-const WORKSPACE_READY_FAILSAFE_MS = 15_000;
+const WORKSPACE_READY_FAILSAFE_MS = 6_000;
 
 /**
  * Behind-splash fallback for the lazy shell chunk. Normally invisible (the

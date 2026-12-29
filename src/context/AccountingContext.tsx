@@ -1910,9 +1910,46 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
       void refreshMasterSettings();
       void refreshFinancialYears();
     };
-    refreshAll();
+
+    const initialView =
+      typeof window !== 'undefined'
+        ? parseWorkspaceLocation(window.location)?.view || 'dashboard'
+        : 'dashboard';
+    const isDashboardEntry = initialView === 'dashboard' || initialView === 'workflow';
+
+    let backgroundLoaded = false;
+    let fallbackTimer: number | null = null;
+    const loadBackgroundDomains = () => {
+      if (backgroundLoaded) return;
+      backgroundLoaded = true;
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      const priorityDomains = new Set<FinancialDataDomain>(['printingContracts']);
+      const deferred = FINANCIAL_DATA_DOMAINS.filter(d => !priorityDomains.has(d));
+      void Promise.all(deferred.map(d => financialLoadersRef.current[d]()));
+    };
+
+    if (isDashboardEntry && typeof window !== 'undefined') {
+      // Load only the lightweight data DashboardView needs right away so
+      // /api/analytics/overview and /api/dashboard/alerts execute uncontested.
+      void refreshMasterSettings();
+      void refreshFinancialYears();
+      void financialLoadersRef.current.printingContracts();
+      window.addEventListener('pms:workspace-ready', loadBackgroundDomains, { once: true });
+      fallbackTimer = window.setTimeout(loadBackgroundDomains, 1200);
+    } else {
+      backgroundLoaded = true;
+      refreshAll();
+    }
+
     window.addEventListener(ACCOUNTING_UPDATED_EVENT, refreshAll);
-    return () => window.removeEventListener(ACCOUNTING_UPDATED_EVENT, refreshAll);
+    return () => {
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      window.removeEventListener('pms:workspace-ready', loadBackgroundDomains);
+      window.removeEventListener(ACCOUNTING_UPDATED_EVENT, refreshAll);
+    };
   }, []);
 
   // View state & modals

@@ -1,5 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FileCheck2, History, Landmark, Receipt, RefreshCw, Scale, TrendingUp } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  BarChart3,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  FileCheck2,
+  FileText,
+  History,
+  Landmark,
+  Printer,
+  RefreshCw,
+  Send,
+  Settings,
+  TrendingUp,
+  Truck,
+} from 'lucide-react';
 import { useAccounting } from '../../context/AccountingContext';
 import { useAuth } from '../../context/AuthContext';
 import { useEntitlements } from '../../context/EntitlementsContext';
@@ -40,6 +57,14 @@ interface DueSoonJobTask {
   stage: string;
 }
 
+interface MonthlyTrendPoint {
+  month: string;
+  revenue: number;
+  cogs?: number;
+  operatingExpenses?: number;
+  expenses: number;
+}
+
 interface DashboardOverviewPayload {
   ledgerBalanced?: boolean;
   ledgerVariance?: number;
@@ -73,6 +98,7 @@ interface DashboardOverviewPayload {
     ar?: MoMDelta;
     ap?: MoMDelta;
   };
+  monthlyTrend?: MonthlyTrendPoint[];
   needsYouToday?: {
     overdueInvoices?: OverdueInvoiceTask[];
     dueSoonJobs?: DueSoonJobTask[];
@@ -85,7 +111,7 @@ interface PeriodComparison {
   label: string;
 }
 
-/** Whole-currency format matching the crisp mockup figures (e.g. K5,400). */
+/** Whole-currency format matching crisp dashboard figures (e.g. K5,400). */
 function formatWholeMoney(value: number, symbol: string): string {
   const safe = Number.isFinite(value) ? value : 0;
   const sign = safe < 0 ? '-' : '';
@@ -93,7 +119,7 @@ function formatWholeMoney(value: number, symbol: string): string {
   return `${sign}${symbol}${rounded.toLocaleString('en-US')}`;
 }
 
-/** Compact currency format matching "K3k prepaid" in the contracts card. */
+/** Compact currency format matching "K3k prepaid" in the contracts strip. */
 function formatCompactMoney(value: number, symbol: string): string {
   const safe = Number.isFinite(value) ? value : 0;
   const sign = safe < 0 ? '-' : '';
@@ -164,13 +190,115 @@ function cardDeltaClasses(
   invertPolarity = false
 ): string {
   if (!delta || delta.direction === 'flat') {
-    return 'bg-[#edf1f0] text-[#455a56] dark:bg-white/10 dark:text-slate-300';
+    return 'bg-[#eef3f1] text-[#455a56] dark:bg-white/10 dark:text-slate-300';
   }
   const isPositive = invertPolarity ? delta.direction === 'down' : delta.direction === 'up';
   return isPositive
-    ? 'bg-[#e0f2e9] text-[#0f6b48] dark:bg-emerald-500/15 dark:text-emerald-300'
-    : 'bg-[#fde8e8] text-[#b42318] dark:bg-rose-500/15 dark:text-rose-300';
+    ? 'bg-[#e1f4eb] text-[#0c6c4a] dark:bg-emerald-500/15 dark:text-emerald-300'
+    : 'bg-[#fde9e9] text-[#c23535] dark:bg-rose-500/15 dark:text-rose-300';
 }
+
+/**
+ * Smooth SVG sparkline built strictly from real monthlyTrend ledger points.
+ * Never fabricates points: when fewer than 2 real periods exist, draws a calm
+ * baseline rule instead of synthetic peaks.
+ */
+const KpiSparkline: React.FC<{
+  values: number[];
+  stroke: string;
+  gradientId: string;
+}> = ({ values, stroke, gradientId }) => {
+  const width = 240;
+  const height = 54;
+  const padTop = 8;
+  const padBottom = 6;
+  const padRight = 4;
+  const cleanValues = values.filter(v => Number.isFinite(v));
+
+  if (cleanValues.length < 2) {
+    return (
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        className="mt-1.5 h-[30px] xl:h-[34px] w-full overflow-visible"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={stroke} stopOpacity="0.18" />
+            <stop offset="100%" stopColor={stroke} stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
+        <path
+          d={`M 0 ${height - 14} L ${width} ${height - 14} L ${width} ${height} L 0 ${height} Z`}
+          fill={`url(#${gradientId})`}
+        />
+        <line
+          x1="0"
+          y1={height - 14}
+          x2={width}
+          y2={height - 14}
+          stroke={stroke}
+          strokeWidth="1.8"
+          strokeOpacity="0.48"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  const min = Math.min(...cleanValues);
+  const max = Math.max(...cleanValues);
+  const span = max - min;
+  const usableH = height - padTop - padBottom;
+  const usableW = width - padRight;
+
+  const coords = cleanValues.map((v, i) => {
+    const x = (i / (cleanValues.length - 1)) * usableW;
+    const norm = span === 0 ? 0.5 : (v - min) / span;
+    const y = padTop + (1 - norm) * usableH;
+    return { x, y };
+  });
+
+  // Smooth monotone-like cubic bezier curve between consecutive points.
+  let linePath = `M ${coords[0].x.toFixed(2)} ${coords[0].y.toFixed(2)}`;
+  for (let i = 1; i < coords.length; i += 1) {
+    const prev = coords[i - 1];
+    const curr = coords[i];
+    const cpX = (prev.x + curr.x) / 2;
+    linePath += ` C ${cpX.toFixed(2)} ${prev.y.toFixed(2)}, ${cpX.toFixed(2)} ${curr.y.toFixed(2)}, ${curr.x.toFixed(2)} ${curr.y.toFixed(2)}`;
+  }
+
+  const lastPt = coords[coords.length - 1];
+  const areaPath = `${linePath} L ${lastPt.x.toFixed(2)} ${height} L 0 ${height} Z`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      className="mt-1.5 h-[30px] xl:h-[34px] w-full overflow-visible"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={stroke} stopOpacity="0.28" />
+          <stop offset="70%" stopColor={stroke} stopOpacity="0.08" />
+          <stop offset="100%" stopColor={stroke} stopOpacity="0.01" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#${gradientId})`} />
+      <path
+        d={linePath}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx={lastPt.x} cy={lastPt.y} r="3.2" fill="#ffffff" stroke={stroke} strokeWidth="2" />
+    </svg>
+  );
+};
 
 export const DashboardView: React.FC = () => {
   const {
@@ -182,6 +310,7 @@ export const DashboardView: React.FC = () => {
     activeFinancialYear,
     activeFinancialYearId,
     financialYears,
+    financialYearsLoading,
     setActiveFinancialYearId,
     openSettingsDestination,
     printingContracts = [],
@@ -204,7 +333,7 @@ export const DashboardView: React.FC = () => {
 
   const currency = getCurrencySymbol(companyProfile.currency);
   const greetingName = (user?.displayName?.trim().split(/\s+/)[0] || user?.username || 'Team').trim();
-  const displayCompanyName = activeCompany?.name || companyProfile.name || 'Prime Books';
+  const displayCompanyName = activeCompany?.name || companyProfile.name || 'PrintFlow Manager';
 
   // Live clock so the greeting/date stay current across day boundaries.
   const [now, setNow] = useState(() => new Date());
@@ -316,13 +445,12 @@ export const DashboardView: React.FC = () => {
               .catch(() => null)
           : Promise.resolve(null);
 
-      const [ov, alertFeed, comparison] = await Promise.all([
+      const [ov, alertFeed] = await Promise.all([
         ovPromise.catch(err => {
           if (isCurrent()) setOverviewError(err?.message || 'Dashboard data unavailable');
           return null;
         }),
         canReadReports ? financeControlsApi.dashboardAlerts().catch(() => null) : Promise.resolve(null),
-        comparisonPromise,
       ]);
 
       if (!isCurrent()) return;
@@ -331,7 +459,6 @@ export const DashboardView: React.FC = () => {
         const typedOv = ov as DashboardOverviewPayload;
         setOverview(typedOv);
         setOverviewError(null);
-        setComparisonOverview(comparison);
         setLastUpdated(updatedStr);
         setViewCache(
           dashboardCacheKey,
@@ -339,12 +466,30 @@ export const DashboardView: React.FC = () => {
             overview: typedOv,
             alerts: alertFeed,
             lastUpdated: updatedStr,
-            comparisonOverview: comparison,
+            comparisonOverview: null,
           },
           activeCompany?.id
         );
       }
       setAlerts(alertFeed);
+
+      // Load prior-year YoY comparison asynchronously without blocking dashboard readiness.
+      void comparisonPromise.then(comparison => {
+        if (!isCurrent() || !comparison) return;
+        setComparisonOverview(comparison);
+        if (ov) {
+          setViewCache(
+            dashboardCacheKey,
+            {
+              overview: ov as DashboardOverviewPayload,
+              alerts: alertFeed,
+              lastUpdated: updatedStr,
+              comparisonOverview: comparison,
+            },
+            activeCompany?.id
+          );
+        }
+      });
     } finally {
       if (loadSeqRef.current === seq) setLoading(false);
     }
@@ -361,8 +506,11 @@ export const DashboardView: React.FC = () => {
 
   useEffect(() => {
     if (!entitlementsLoaded) return;
+    // Wait briefly for financialYears to settle on initial mount so we don't
+    // fire a duplicate unfiltered analytics overview before FY dates arrive.
+    if (financialYearsLoading && activeFinancialYearId === null) return;
     loadDashboard();
-  }, [entitlementsLoaded, loadDashboard]);
+  }, [entitlementsLoaded, financialYearsLoading, activeFinancialYearId, loadDashboard]);
 
   useEffect(() => {
     if (!entitlementsLoaded) return;
@@ -391,8 +539,15 @@ export const DashboardView: React.FC = () => {
   const grossMarginPct = totalIncome > 0 ? (grossProfit / totalIncome) * 100 : null;
   const netBalance = totalIncome - totalExpenses;
   const barMax = Math.max(Math.abs(totalIncome), Math.abs(totalExpenses), 1);
-  const incomeBarPct = totalIncome > 0 ? Math.min(100, Math.max(2, (totalIncome / barMax) * 100)) : 0;
-  const expensesBarPct = totalExpenses > 0 ? Math.min(100, Math.max(2, (totalExpenses / barMax) * 100)) : 0;
+  const incomeBarPct = totalIncome > 0 ? Math.min(100, Math.max(3, (totalIncome / barMax) * 100)) : 0;
+  const expensesBarPct = totalExpenses > 0 ? Math.min(100, Math.max(3, (totalExpenses / barMax) * 100)) : 0;
+
+  const monthlyTrend = overview?.monthlyTrend ?? [];
+  const revenueSeries = monthlyTrend.map(m => Number(m.revenue || 0));
+  const grossProfitSeries = monthlyTrend.map(m => Number(m.revenue || 0) - Number(m.cogs || 0));
+  const expensesSeries = monthlyTrend.map(m =>
+    Number(m.operatingExpenses !== undefined ? m.operatingExpenses : m.expenses || 0)
+  );
 
   const priorKpis = comparisonOverview?.kpis;
   const revenueDelta =
@@ -447,21 +602,27 @@ export const DashboardView: React.FC = () => {
       label: 'Quotes',
       count: Number(pipeline?.quotesAwaiting ?? pipeline?.quoted ?? 0),
       caption: 'awaiting approval',
-      barColor: 'bg-[#d99a38]',
+      barColor: 'bg-[#10935d]',
+      iconBg: 'bg-[#10935d] text-white',
+      Icon: Check,
       onClick: () => setCurrentView('quotes'),
     },
     {
       label: 'In production',
       count: Number(pipeline?.jobsOnPress ?? pipeline?.inProduction ?? 0),
       caption: 'jobs on press',
-      barColor: 'bg-[#0e6257]',
+      barColor: 'bg-[#94a8b0]',
+      iconBg: 'bg-[#94a8b0] text-white',
+      Icon: Settings,
       onClick: () => setCurrentView('production-schedule'),
     },
     {
       label: 'Ready',
       count: Number(pipeline?.readyToDeliver ?? 0),
       caption: 'to deliver',
-      barColor: 'bg-[#319488]',
+      barColor: 'bg-[#0b8a78]',
+      iconBg: 'bg-[#0b8a78] text-white',
+      Icon: Check,
       onClick: () => setCurrentView('production-schedule'),
     },
     {
@@ -469,6 +630,8 @@ export const DashboardView: React.FC = () => {
       count: Number(pipeline?.deliveredToInvoice ?? pipeline?.delivered ?? 0),
       caption: 'to invoice',
       barColor: 'bg-[#08352e]',
+      iconBg: 'bg-[#08352e] text-white',
+      Icon: Truck,
       onClick: () => setCurrentView('sales-orders'),
     },
   ];
@@ -509,46 +672,59 @@ export const DashboardView: React.FC = () => {
   const greetingText = `Good ${now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : 'evening'}, ${greetingName}`;
   const netLabel = activeFinancialYear?.isCurrent === false ? `Net in ${periodLabel}:` : 'Net this year:';
 
+  const handlePeriodSelectChange = (value: string) => {
+    if (!setActiveFinancialYearId) return;
+    if (value === 'all') {
+      setActiveFinancialYearId('all');
+      return;
+    }
+    const parsedId = Number(value);
+    if (Number.isFinite(parsedId)) {
+      setActiveFinancialYearId(parsedId);
+    }
+  };
+
   return (
-    <PageShell className="!space-y-4 min-[600px]:!space-y-5 !max-w-[1440px]">
-      {/* Header Row */}
+    <PageShell className="dashboard-page-shell !max-w-none !space-y-3 min-[600px]:!space-y-3.5 !px-4 min-[600px]:!px-5 min-[1200px]:!px-6 !py-3 min-[600px]:!py-3.5">
+      {/* Header Greeting & Primary Quick Actions */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="page-title text-[24px] sm:text-[26px]">
+          <h1 className="page-title !text-[26px] sm:!text-[29px] xl:!text-[31px] !font-bold !tracking-[-0.025em] text-[#085c44] dark:text-emerald-300">
             {greetingText}
           </h1>
-          <p className="mt-1 text-[13px] font-normal text-[#566b66] dark:text-slate-400">
+          <p className="mt-1 text-[13.5px] font-normal text-[#566b66] dark:text-slate-400">
             {formatHeaderDate(now)} · {displayCompanyName} · {periodLabel}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap shrink-0">
           {canReceivePayment && (
-            <Button
-              variant="secondary"
-              size="sm"
+            <button
+              type="button"
               onClick={() => setIsReceivePaymentOpen(true)}
+              className="inline-flex h-[40px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13.5px] font-semibold text-[#172b27] dark:text-slate-100 shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:bg-[#f2f7f5] hover:border-[#b7cbc4] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
             >
               Receive payment
-            </Button>
+            </button>
           )}
           {canEnterBill && (
-            <Button
-              variant="secondary"
-              size="sm"
+            <button
+              type="button"
               onClick={() => setIsEnterBillOpen(true)}
+              className="inline-flex h-[40px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13.5px] font-semibold text-[#172b27] dark:text-slate-100 shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:bg-[#f2f7f5] hover:border-[#b7cbc4] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
             >
               Enter bill
-            </Button>
+            </button>
           )}
           {canCreateInvoice && (
-            <Button
-              variant="primary"
-              size="sm"
+            <button
+              type="button"
               onClick={() => setIsNewInvoiceOpen(true)}
+              className="inline-flex h-[40px] items-center justify-center gap-2 rounded-full bg-[#087a5b] px-5 text-[13.5px] font-semibold text-white shadow-[0_2px_8px_rgba(8,122,91,0.3)] transition-colors hover:bg-[#06634a] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
             >
+              <FileText className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
               Create invoice
-            </Button>
+            </button>
           )}
         </div>
       </header>
@@ -635,11 +811,50 @@ export const DashboardView: React.FC = () => {
         </InlineAlert>
       )}
 
-      {/* Hero Row: Dark Pine Cash Card (left) + 3+1 White KPI Grid (right) */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-12 items-stretch" aria-label="Financial overview">
-        {/* Left Dominant Cash Card */}
-        <div className="group lg:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0a3f36] via-[#08352e] to-[#062923] px-5 py-3.5 sm:px-6 sm:py-4 text-white shadow-[0_2px_8px_rgba(8,53,46,0.16)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.01] hover:shadow-[0_14px_30px_-10px_rgba(8,53,46,0.38)] motion-reduce:transform-none flex flex-col justify-between">
-          <div>
+      {/* Hero Financial Row: Deep Emerald Cash Card (left) + 3 KPI Cards + Horizontal Contracts Strip (right) */}
+      <section className="grid grid-cols-1 gap-3 xl:gap-4 lg:grid-cols-12 items-stretch" aria-label="Financial overview">
+        {/* Left Dominant Cash Position Card */}
+        <div className="group lg:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#066547] via-[#063f32] to-[#04271e] px-6 xl:px-7 py-3.5 xl:py-4 text-white ring-1 ring-inset ring-white/10 shadow-[0_12px_32px_-12px_rgba(4,39,30,0.46)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_38px_-14px_rgba(4,39,30,0.54)] motion-reduce:transform-none flex flex-col justify-between">
+          {/* Ambient glow + smooth layered emerald wave crest matching reference */}
+          <div
+            className="pointer-events-none absolute -right-14 -top-14 h-56 w-56 rounded-full bg-[#1ec088]/22 blur-3xl"
+            aria-hidden="true"
+          />
+          <svg
+            viewBox="0 0 480 200"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] w-full opacity-95"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="pf-cash-wave-1" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#0e865e" stopOpacity="0.14" />
+                <stop offset="52%" stopColor="#12a36e" stopOpacity="0.46" />
+                <stop offset="100%" stopColor="#28c88a" stopOpacity="0.60" />
+              </linearGradient>
+              <linearGradient id="pf-cash-wave-2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#149e6b" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#04241c" stopOpacity="0.06" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 0 138 C 66 116, 126 156, 188 126 C 250 96, 298 114, 358 78 C 408 48, 444 52, 480 32 L 480 200 L 0 200 Z"
+              fill="url(#pf-cash-wave-2)"
+            />
+            <path
+              d="M 0 138 C 66 116, 126 156, 188 126 C 250 96, 298 114, 358 78 C 408 48, 444 52, 480 32"
+              fill="none"
+              stroke="#48e6a4"
+              strokeOpacity="0.32"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M 0 154 C 74 138, 136 164, 212 134 C 288 104, 340 120, 400 84 C 436 62, 460 66, 480 54 L 480 200 L 0 200 Z"
+              fill="url(#pf-cash-wave-1)"
+            />
+          </svg>
+
+          <div className="relative z-10">
             <button
               type="button"
               onClick={canReadReports ? () => setCurrentView('banking') : undefined}
@@ -647,47 +862,50 @@ export const DashboardView: React.FC = () => {
               aria-label={`Cash in bank and on hand: ${formatCurrency(totalCash, currency)}`}
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="text-[13px] font-medium text-[#cbe0dc]">Cash in bank and on hand</span>
+                <span className="text-[14.5px] font-medium text-[#d7efe7]">Cash in bank and on hand</span>
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#cbe0dc] transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/15 backdrop-blur-[2px] transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
                   aria-hidden="true"
                 >
-                  <Landmark className="h-4 w-4" strokeWidth={1.75} />
+                  <Landmark className="h-[19px] w-[19px]" strokeWidth={1.85} />
                 </span>
               </div>
+
               {isInitialLoading ? (
-                <div className="skeleton mt-1.5 h-11 w-56 rounded-lg bg-white/15" aria-label="Loading cash balance" />
+                <div className="skeleton mt-2 h-13 w-60 rounded-lg bg-white/15" aria-label="Loading cash balance" />
               ) : (
-                <div className="mt-0.5 text-[36px] sm:text-[42px] font-bold leading-[1.1] tracking-tight tabular-nums text-white">
+                <div className="mt-1.5 text-[40px] sm:text-[44px] xl:text-[48px] font-bold leading-[1.05] tracking-[-0.03em] tabular-nums text-white">
                   {formatCurrency(totalCash, currency)}
                 </div>
               )}
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px]">
-                <span className="inline-flex items-center rounded bg-white/15 px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-white">
+
+              <div className="mt-2 flex flex-wrap items-center gap-2.5 text-[13.5px]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#107c57]/90 border border-white/12 px-3 py-0.5 text-[12px] font-semibold tabular-nums text-white">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#52eba4]" strokeWidth={2.4} aria-hidden="true" />
                   {formatDeltaBadge(cashMoM)}
                 </span>
-                <span className="text-[#c1d8d4]">
+                <span className="text-[#d2e7e0]">
                   vs last month · {ledgerBalanced ? 'ledger balanced' : 'ledger differs'}
                 </span>
               </div>
             </button>
           </div>
 
-          <div className="mt-3 border-t border-white/15 pt-2.5 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+          <div className="relative z-10 mt-3 border-t border-white/15 pt-2.5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 min-[420px]:gap-0 min-[420px]:divide-x min-[420px]:divide-white/15">
             <button
               type="button"
               onClick={canReadInvoices ? () => setCurrentView('invoices') : undefined}
-              className={`text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${canReadInvoices ? 'cursor-pointer group/sub' : 'cursor-default'}`}
+              className={`text-left min-[420px]:pr-5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${canReadInvoices ? 'cursor-pointer group/sub' : 'cursor-default'}`}
               aria-label={`Customers owe you: ${formatCurrency(totalAr, currency)}`}
             >
-              <div className="text-[12.5px] text-[#b4ccc7] group-hover/sub:text-white transition-colors">
+              <div className="text-[13px] text-[#c3ddd5] group-hover/sub:text-white transition-colors">
                 Customers owe you
               </div>
-              <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-                <span className="text-[18px] sm:text-[19px] font-bold tabular-nums text-[#f0c472]">
+              <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                <span className="text-[20px] xl:text-[22px] font-bold tabular-nums text-[#f4c96d]">
                   {isInitialLoading ? '—' : formatCurrency(totalAr, currency)}
                 </span>
-                <span className="inline-flex items-center rounded bg-white/15 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white">
+                <span className="inline-flex items-center rounded-full bg-white/14 px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums text-[#ecf6f2]">
                   {formatDeltaBadge(arMoM)}
                 </span>
               </div>
@@ -696,17 +914,17 @@ export const DashboardView: React.FC = () => {
             <button
               type="button"
               onClick={canReadBills ? () => setCurrentView('bills') : undefined}
-              className={`text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${canReadBills ? 'cursor-pointer group/sub' : 'cursor-default'}`}
+              className={`text-left min-[420px]:pl-6 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${canReadBills ? 'cursor-pointer group/sub' : 'cursor-default'}`}
               aria-label={`You owe suppliers: ${formatCurrency(totalAp, currency)}`}
             >
-              <div className="text-[12.5px] text-[#b4ccc7] group-hover/sub:text-white transition-colors">
+              <div className="text-[13px] text-[#c3ddd5] group-hover/sub:text-white transition-colors">
                 You owe suppliers
               </div>
-              <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-                <span className="text-[18px] sm:text-[19px] font-bold tabular-nums text-white">
+              <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                <span className="text-[20px] xl:text-[22px] font-bold tabular-nums text-white">
                   {isInitialLoading ? '—' : formatCurrency(totalAp, currency)}
                 </span>
-                <span className="inline-flex items-center rounded bg-white/15 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white">
+                <span className="inline-flex items-center rounded-full bg-white/14 px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums text-[#ecf6f2]">
                   {formatDeltaBadge(apMoM)}
                 </span>
               </div>
@@ -714,47 +932,58 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right 3+1 KPI Cards Grid */}
-        <div className="lg:col-span-7 grid grid-cols-1 gap-3 sm:grid-cols-3 content-start">
+        {/* Right Column: 3 KPI Sparkline Cards + Full-Width Active Print Contracts Strip */}
+        <div className="lg:col-span-7 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-rows-[1fr_auto]">
           {/* Card 1: Revenue */}
           <button
             type="button"
             onClick={canReadReports ? () => setCurrentView('reports') : undefined}
             title={formatCurrency(totalIncome, currency)}
             aria-label={`Revenue, ${periodLabel}: ${formatCurrency(totalIncome, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dbe4e1] dark:border-white/10 bg-gradient-to-br from-white via-white to-[#f5faf8] dark:from-[#1e2330] dark:via-[#1e2330] dark:to-[#17212c] px-4 py-2.5 sm:px-4 sm:py-3 shadow-[0_1px_3px_rgba(8,53,46,0.04)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e6257]/40 motion-reduce:transform-none ${
+            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 motion-reduce:transform-none ${
               canReadReports
-                ? 'hover:-translate-y-0.5 hover:scale-[1.02] hover:border-[#a8c6be] dark:hover:border-emerald-400/30 hover:shadow-[0_12px_24px_-12px_rgba(14,98,87,0.28)] cursor-pointer'
+                ? 'hover:-translate-y-0.5 hover:border-[#a2c8bc] dark:hover:border-emerald-400/30 hover:shadow-[0_12px_24px_-12px_rgba(8,122,91,0.24)] cursor-pointer'
                 : 'cursor-default'
             }`}
           >
-            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0e6257] to-[#2ea493]" aria-hidden="true" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="text-[12.5px] font-medium text-[#4f6560] dark:text-slate-400 leading-snug">
-                Revenue, {periodLabel}
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#119b6c] to-[#4ad19e]" aria-hidden="true" />
+            <div className="px-5">
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e3f5ee] text-[#0d8b60] dark:bg-emerald-500/15 dark:text-emerald-300 ring-1 ring-[#159b68]/10 transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
+                  aria-hidden="true"
+                >
+                  <BarChart3 className="h-[19px] w-[19px]" strokeWidth={2.1} />
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <div className="text-[14px] font-semibold text-[#172b27] dark:text-white">
+                    Revenue
+                  </div>
+                  <div className="mt-0.5 text-[12px] font-normal text-[#607570] dark:text-slate-400">
+                    {periodLabel}
+                  </div>
+                </div>
               </div>
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#e4f3ef] text-[#0e6257] dark:bg-emerald-500/15 dark:text-emerald-300 transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none"
-                aria-hidden="true"
-              >
-                <TrendingUp className="h-3.5 w-3.5" strokeWidth={2} />
-              </span>
-            </div>
-            {isInitialLoading ? (
-              <div className="skeleton my-1 h-8 w-24 rounded" />
-            ) : (
-              <div className="mt-0.5 text-[27px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[#0b2622] dark:text-white">
-                {formatWholeMoney(totalIncome, currency)}
+
+              {isInitialLoading ? (
+                <div className="skeleton mt-2 h-9 w-28 rounded" />
+              ) : (
+                <div className="mt-2 text-[28px] xl:text-[32px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[#172b27] dark:text-white">
+                  {formatWholeMoney(totalIncome, currency)}
+                </div>
+              )}
+
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px]">
+                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold tabular-nums ${cardDeltaClasses(revenueDelta)}`}>
+                  {formatDeltaBadge(revenueDelta)}
+                </span>
+                <span className="text-[#566b66] dark:text-slate-400">
+                  {revenueDelta ? revenueDelta.label : 'Posted revenue'}
+                </span>
               </div>
-            )}
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px]">
-              <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${cardDeltaClasses(revenueDelta)}`}>
-                {formatDeltaBadge(revenueDelta)}
-              </span>
-              <span className="text-[#5c706b] dark:text-slate-400">
-                {revenueDelta ? revenueDelta.label : 'Posted revenue'}
-              </span>
             </div>
+
+            <KpiSparkline values={revenueSeries} stroke="#159b68" gradientId="pf-spark-revenue" />
           </button>
 
           {/* Card 2: Gross profit */}
@@ -763,39 +992,45 @@ export const DashboardView: React.FC = () => {
             onClick={canReadReports ? () => setCurrentView('reports') : undefined}
             title={formatCurrency(grossProfit, currency)}
             aria-label={`Gross profit: ${formatCurrency(grossProfit, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dbe4e1] dark:border-white/10 bg-gradient-to-br from-white via-white to-[#f3f9fa] dark:from-[#1e2330] dark:via-[#1e2330] dark:to-[#16222a] px-4 py-2.5 sm:px-4 sm:py-3 shadow-[0_1px_3px_rgba(8,53,46,0.04)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e6257]/40 motion-reduce:transform-none ${
+            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 motion-reduce:transform-none ${
               canReadReports
-                ? 'hover:-translate-y-0.5 hover:scale-[1.02] hover:border-[#9ec3cb] dark:hover:border-cyan-400/30 hover:shadow-[0_12px_24px_-12px_rgba(11,107,120,0.26)] cursor-pointer'
+                ? 'hover:-translate-y-0.5 hover:border-[#9bc2dc] dark:hover:border-sky-400/30 hover:shadow-[0_12px_24px_-12px_rgba(39,135,199,0.24)] cursor-pointer'
                 : 'cursor-default'
             }`}
           >
-            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0b6b78] to-[#32a2b2]" aria-hidden="true" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="text-[12.5px] font-medium text-[#4f6560] dark:text-slate-400 leading-snug">
-                Gross profit
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#2787c7] to-[#6bb7ea]" aria-hidden="true" />
+            <div className="px-5">
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e4f2fb] text-[#1d75b0] dark:bg-sky-500/15 dark:text-sky-300 ring-1 ring-[#2787c7]/12 transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
+                  aria-hidden="true"
+                >
+                  <TrendingUp className="h-[19px] w-[19px]" strokeWidth={2.1} />
+                </span>
+                <div className="min-w-0 text-[14px] font-semibold text-[#172b27] dark:text-white leading-tight">
+                  Gross profit
+                </div>
               </div>
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#e3f2f4] text-[#0b6b78] dark:bg-cyan-500/15 dark:text-cyan-300 transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none"
-                aria-hidden="true"
-              >
-                <Scale className="h-3.5 w-3.5" strokeWidth={2} />
-              </span>
-            </div>
-            {isInitialLoading ? (
-              <div className="skeleton my-1 h-8 w-24 rounded" />
-            ) : (
-              <div className="mt-0.5 text-[27px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[#0b2622] dark:text-white">
-                {formatWholeMoney(grossProfit, currency)}
+
+              {isInitialLoading ? (
+                <div className="skeleton mt-2 h-9 w-28 rounded" />
+              ) : (
+                <div className="mt-2 text-[28px] xl:text-[32px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[#172b27] dark:text-white">
+                  {formatWholeMoney(grossProfit, currency)}
+                </div>
+              )}
+
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px]">
+                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold tabular-nums ${cardDeltaClasses(grossProfitDelta)}`}>
+                  {formatDeltaBadge(grossProfitDelta)}
+                </span>
+                <span className="text-[#566b66] dark:text-slate-400 tabular-nums">
+                  {grossMarginPct !== null ? `${grossMarginPct.toFixed(1)}% margin` : 'No revenue'}
+                </span>
               </div>
-            )}
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px]">
-              <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${cardDeltaClasses(grossProfitDelta)}`}>
-                {formatDeltaBadge(grossProfitDelta)}
-              </span>
-              <span className="text-[#5c706b] dark:text-slate-400 tabular-nums">
-                {grossMarginPct !== null ? `${grossMarginPct.toFixed(1)}% margin` : 'No revenue'}
-              </span>
             </div>
+
+            <KpiSparkline values={grossProfitSeries} stroke="#2787c7" gradientId="pf-spark-gp" />
           </button>
 
           {/* Card 3: Expenses */}
@@ -804,113 +1039,137 @@ export const DashboardView: React.FC = () => {
             onClick={canReadReports ? () => setCurrentView('expenses') : undefined}
             title={formatCurrency(totalExpenses, currency)}
             aria-label={`Expenses: ${formatCurrency(totalExpenses, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dbe4e1] dark:border-white/10 bg-gradient-to-br from-white via-white to-[#fcf8f2] dark:from-[#1e2330] dark:via-[#1e2330] dark:to-[#24201c] px-4 py-2.5 sm:px-4 sm:py-3 shadow-[0_1px_3px_rgba(8,53,46,0.04)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e6257]/40 motion-reduce:transform-none ${
+            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 motion-reduce:transform-none ${
               canReadReports
-                ? 'hover:-translate-y-0.5 hover:scale-[1.02] hover:border-[#dfbe8a] dark:hover:border-amber-400/30 hover:shadow-[0_12px_24px_-12px_rgba(200,138,46,0.28)] cursor-pointer'
+                ? 'hover:-translate-y-0.5 hover:border-[#e6c48c] dark:hover:border-amber-400/30 hover:shadow-[0_12px_24px_-12px_rgba(217,154,43,0.24)] cursor-pointer'
                 : 'cursor-default'
             }`}
           >
-            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#c88a2e] to-[#e2b05c]" aria-hidden="true" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="text-[12.5px] font-medium text-[#4f6560] dark:text-slate-400 leading-snug">
-                Expenses
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#df912e] to-[#f2bd6b]" aria-hidden="true" />
+            <div className="px-5">
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fdf1e1] text-[#c77c1f] dark:bg-amber-500/15 dark:text-amber-300 ring-1 ring-[#df912e]/14 transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
+                  aria-hidden="true"
+                >
+                  <FileText className="h-[19px] w-[19px]" strokeWidth={2.1} />
+                </span>
+                <div className="min-w-0 text-[14px] font-semibold text-[#172b27] dark:text-white leading-tight">
+                  Expenses
+                </div>
               </div>
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#fbf1df] text-[#9a6309] dark:bg-amber-500/15 dark:text-amber-300 transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none"
-                aria-hidden="true"
-              >
-                <Receipt className="h-3.5 w-3.5" strokeWidth={2} />
-              </span>
-            </div>
-            {isInitialLoading ? (
-              <div className="skeleton my-1 h-8 w-24 rounded" />
-            ) : (
-              <div className="mt-0.5 text-[27px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[#0b2622] dark:text-white">
-                {formatWholeMoney(totalExpenses, currency)}
+
+              {isInitialLoading ? (
+                <div className="skeleton mt-2 h-9 w-28 rounded" />
+              ) : (
+                <div className="mt-2 text-[28px] xl:text-[32px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[#172b27] dark:text-white">
+                  {formatWholeMoney(totalExpenses, currency)}
+                </div>
+              )}
+
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px]">
+                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold tabular-nums ${cardDeltaClasses(expensesDelta, true)}`}>
+                  {formatDeltaBadge(expensesDelta)}
+                </span>
+                <span className="text-[#566b66] dark:text-slate-400">
+                  {expensesDelta ? expensesDelta.label : 'Operating total'}
+                </span>
               </div>
-            )}
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px]">
-              <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${cardDeltaClasses(expensesDelta, true)}`}>
-                {formatDeltaBadge(expensesDelta)}
-              </span>
-              <span className="text-[#5c706b] dark:text-slate-400">
-                {expensesDelta ? expensesDelta.label : 'Operating total'}
-              </span>
             </div>
+
+            <KpiSparkline values={expensesSeries} stroke="#e08934" gradientId="pf-spark-expenses" />
           </button>
 
-          {/* Card 4: Active print contracts (second row, first column) */}
+          {/* Horizontal Full-Width Strip: Active print contracts */}
           <button
             type="button"
             onClick={canReadContracts ? () => setCurrentView('contracts') : undefined}
             aria-label={`Active print contracts: ${inForceContractsCount} (${activeContractsCount} active, ${suspendedContractsCount} suspended, ${draftContractsCount} draft), ${formatCurrency(activePrepaidBalance, currency)} prepaid`}
-            className={`group sm:col-start-1 relative overflow-hidden text-left rounded-2xl border border-[#dbe4e1] dark:border-white/10 bg-gradient-to-br from-white via-white to-[#f5f8f7] dark:from-[#1e2330] dark:via-[#1e2330] dark:to-[#1a2228] px-4 py-2.5 sm:px-4 sm:py-3 shadow-[0_1px_3px_rgba(8,53,46,0.04)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e6257]/40 motion-reduce:transform-none ${
+            className={`group sm:col-span-3 flex items-center justify-between gap-4 rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] px-5 xl:px-6 py-2.5 text-left shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 motion-reduce:transform-none ${
               canReadContracts
-                ? 'hover:-translate-y-0.5 hover:scale-[1.02] hover:border-[#a9beb8] dark:hover:border-teal-400/30 hover:shadow-[0_12px_24px_-12px_rgba(8,53,46,0.24)] cursor-pointer'
+                ? 'hover:-translate-y-0.5 hover:border-[#a2c8bc] dark:hover:border-emerald-400/30 hover:shadow-[0_10px_22px_-14px_rgba(8,122,91,0.26)] cursor-pointer'
                 : 'cursor-default'
             }`}
           >
-            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#08352e] to-[#237468]" aria-hidden="true" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="text-[12.5px] font-medium text-[#4f6560] dark:text-slate-400 leading-snug">
-                Active print contracts
-              </div>
+            <div className="flex items-center gap-4 min-w-0">
               <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#e7eeec] text-[#08352e] dark:bg-teal-500/15 dark:text-teal-300 transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ee] text-[#087a5b] dark:bg-emerald-500/15 dark:text-emerald-300 ring-1 ring-[#087a5b]/10"
                 aria-hidden="true"
               >
-                <FileCheck2 className="h-3.5 w-3.5" strokeWidth={2} />
+                <FileCheck2 className="h-[22px] w-[22px]" strokeWidth={2} />
               </span>
-            </div>
-            {contractsLoading ? (
-              <div className="skeleton my-1 h-8 w-12 rounded" />
-            ) : (
-              <div className="mt-0.5 text-[27px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[#0b2622] dark:text-white">
-                {inForceContractsCount}
+              <div className="min-w-0">
+                <div className="text-[14px] font-semibold text-[#172b27] dark:text-white leading-tight">
+                  Active print contracts
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-3">
+                  {contractsLoading ? (
+                    <span className="skeleton inline-block h-6 w-12 rounded align-middle" />
+                  ) : (
+                    <span className="text-[24px] font-bold leading-none tabular-nums text-[#172b27] dark:text-white">
+                      {inForceContractsCount}
+                    </span>
+                  )}
+                  <span className="text-[13px] font-medium text-[#5e736e] dark:text-slate-400 whitespace-nowrap">
+                    {contractsBadgeText}
+                  </span>
+                  <span className="hidden sm:inline-block h-4 w-px bg-[#d6e2de] dark:bg-white/15" aria-hidden="true" />
+                  <span className="text-[13.5px] font-medium text-[#4a605b] dark:text-slate-300 tabular-nums whitespace-nowrap">
+                    {formatCompactMoney(activePrepaidBalance, currency)} prepaid
+                  </span>
+                </div>
               </div>
-            )}
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px]">
-              <span className="inline-flex items-center rounded-md bg-[#edf1f0] dark:bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-[#3f5450] dark:text-slate-300 whitespace-nowrap">
-                {contractsBadgeText}
-              </span>
-              <span className="text-[#5c706b] dark:text-slate-400 tabular-nums whitespace-nowrap">
-                {formatCompactMoney(activePrepaidBalance, currency)} prepaid
-              </span>
             </div>
+
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#d6e2de] dark:border-white/15 bg-[#f6faf8] dark:bg-white/5 text-[#172b27] dark:text-slate-200 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:border-[#087a5b]/45 group-hover:text-[#087a5b] motion-reduce:transform-none"
+              aria-hidden="true"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
+            </span>
           </button>
         </div>
       </section>
 
-      {/* Needs you today — Full-width operational action panel */}
+      {/* Needs you today — Full-width action queue */}
       <section
-        className="rounded-2xl border border-[#dfe6e4] dark:border-white/10 bg-white dark:bg-[#1e2330] shadow-[0_1px_2px_rgba(8,53,46,0.03)] overflow-hidden"
+        className="rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] overflow-hidden"
         aria-label="Needs you today"
       >
-        <div className="flex items-center justify-between gap-4 px-5 sm:px-6 py-2.5 border-b border-[#ebf0ee] dark:border-white/10">
-          <h2 className="text-[15px] font-semibold text-[#0b2622] dark:text-white">
-            Needs you today
-          </h2>
+        <div className="flex items-center justify-between gap-4 px-5 sm:px-6 py-2 border-b border-[#ebf1ef] dark:border-white/10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full bg-[#0d9460] text-white"
+              aria-hidden="true"
+            >
+              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            </span>
+            <h2 className="text-[16px] font-semibold text-[#172b27] dark:text-white truncate">
+              Needs you today
+            </h2>
+          </div>
           <button
             type="button"
             onClick={() => setCurrentView(canReadReports ? 'finance-controls' : 'notifications')}
-            className="text-[12.5px] font-medium text-[#0e6257] dark:text-[#4eb8a9] underline underline-offset-2 hover:text-[#08352e] dark:hover:text-[#7ad1c5] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e6257]/40 rounded"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#087a5b] dark:text-[#4eb8a9] hover:text-[#064d3a] dark:hover:text-[#7ad1c5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 rounded"
           >
             All tasks
+            <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="divide-y divide-[#ebf0ee] dark:divide-white/10">
+        <div className="divide-y divide-[#ebf1ef] dark:divide-white/10">
           {isInitialLoading ? (
-            <div className="px-5 sm:px-6 py-3 space-y-2.5">
-              <div className="skeleton h-9 w-full rounded-lg" />
-              <div className="skeleton h-9 w-full rounded-lg" />
+            <div className="px-5 sm:px-6 py-2.5 space-y-2">
+              <div className="skeleton h-10 w-full rounded-lg" />
+              <div className="skeleton h-10 w-full rounded-lg" />
             </div>
           ) : !hasTasks ? (
-            <div className="px-5 sm:px-6 py-5 text-center">
-              <p className="text-[13.5px] font-medium text-[#0b2622] dark:text-slate-100">
+            <div className="px-5 sm:px-6 py-4 text-center">
+              <p className="text-[14px] font-medium text-[#172b27] dark:text-slate-100">
                 All caught up for today
               </p>
-              <p className="mt-0.5 text-[12.5px] text-[#5c706b] dark:text-slate-400">
+              <p className="mt-0.5 text-[13px] text-[#5c706b] dark:text-slate-400">
                 No overdue invoices or urgent production jobs need attention right now.
               </p>
             </div>
@@ -919,10 +1178,10 @@ export const DashboardView: React.FC = () => {
               {overdueInvoices.map(inv => (
                 <div
                   key={`overdue-${inv.id}`}
-                  className="flex flex-col gap-2 px-5 sm:px-6 py-2.5 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f8fbfa] dark:hover:bg-white/[0.02] transition-colors"
+                  className="flex flex-col gap-2 px-5 sm:px-6 py-2 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f6faf8] dark:hover:bg-white/[0.02] transition-colors"
                 >
-                  <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                    <span className="mt-0.5 sm:mt-0 inline-flex w-[76px] shrink-0 items-center justify-center rounded-md bg-[#fceaea] dark:bg-rose-500/15 px-2 py-0.5 text-[11.5px] font-semibold text-[#b42318] dark:text-rose-300">
+                  <div className="flex items-start sm:items-center gap-4 min-w-0">
+                    <span className="mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg bg-[#fce8e8] dark:bg-rose-500/15 px-3 py-1 text-[12.5px] font-semibold text-[#c23535] dark:text-rose-300">
                       Overdue
                     </span>
                     <div className="min-w-0">
@@ -932,11 +1191,11 @@ export const DashboardView: React.FC = () => {
                           openInvoiceRecord({ invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, mode: 'workspace' });
                           setCurrentView('invoices');
                         }}
-                        className="block max-w-full truncate text-left text-[13.5px] font-semibold leading-tight text-[#0b2622] dark:text-white hover:text-[#0e6257] dark:hover:text-[#4eb8a9] transition-colors"
+                        className="block max-w-full truncate text-left text-[14.5px] font-semibold leading-tight text-[#172b27] dark:text-white hover:text-[#087a5b] dark:hover:text-[#4eb8a9] transition-colors"
                       >
                         {inv.customerName}
                       </button>
-                      <p className="mt-0.5 text-[12.5px] leading-tight text-[#5c706b] dark:text-slate-400 tabular-nums">
+                      <p className="mt-0.5 text-[13px] leading-tight text-[#5a6f6a] dark:text-slate-400 tabular-nums">
                         {inv.invoiceNumber} · due {formatDayMonth(inv.dueDate)}
                         {inv.daysOverdue > 0
                           ? `, ${inv.daysOverdue} day${inv.daysOverdue === 1 ? '' : 's'} late`
@@ -945,17 +1204,18 @@ export const DashboardView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-3.5 shrink-0">
-                    <span className="text-[13.5px] font-semibold tabular-nums text-[#0b2622] dark:text-white">
+                  <div className="flex items-center justify-between sm:justify-end gap-4.5 shrink-0">
+                    <span className="text-[15px] font-bold tabular-nums text-[#172b27] dark:text-white">
                       {formatWholeMoney(inv.balanceDue, currency)}
                     </span>
-                    <Button
-                      variant="primary"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => openReminderForInvoice(inv)}
+                      className="inline-flex h-[36px] items-center justify-center gap-2 rounded-full bg-[#087a5b] px-4.5 text-[13px] font-semibold text-white shadow-[0_1px_4px_rgba(8,122,91,0.28)] transition-colors hover:bg-[#06634a] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
                     >
+                      <Send className="h-3.5 w-3.5" strokeWidth={2.1} aria-hidden="true" />
                       Send reminder
-                    </Button>
+                    </button>
                   </div>
                 </div>
               ))}
@@ -963,30 +1223,30 @@ export const DashboardView: React.FC = () => {
               {dueSoonJobs.map(job => (
                 <div
                   key={`job-${job.source}-${job.id}`}
-                  className="flex flex-col gap-2 px-5 sm:px-6 py-2.5 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f8fbfa] dark:hover:bg-white/[0.02] transition-colors"
+                  className="flex flex-col gap-2 px-5 sm:px-6 py-2 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f6faf8] dark:hover:bg-white/[0.02] transition-colors"
                 >
-                  <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                    <span className="mt-0.5 sm:mt-0 inline-flex w-[76px] shrink-0 items-center justify-center rounded-md bg-[#fef3dc] dark:bg-amber-500/15 px-2 py-0.5 text-[11.5px] font-semibold text-[#9a6309] dark:text-amber-300">
+                  <div className="flex items-start sm:items-center gap-4 min-w-0">
+                    <span className="mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg bg-[#fef3dc] dark:bg-amber-500/15 px-3 py-1 text-[12.5px] font-semibold text-[#9a6309] dark:text-amber-300">
                       Due soon
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-[13.5px] font-semibold leading-tight text-[#0b2622] dark:text-white">
+                      <div className="truncate text-[14.5px] font-semibold leading-tight text-[#172b27] dark:text-white">
                         {job.title}
                       </div>
-                      <p className="mt-0.5 text-[12.5px] leading-tight text-[#5c706b] dark:text-slate-400">
+                      <p className="mt-0.5 text-[13px] leading-tight text-[#5a6f6a] dark:text-slate-400">
                         {formatDayMonth(job.dueDate)} · {formatStageLabel(job.stage)}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-end shrink-0">
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => setCurrentView('production-schedule')}
+                      className="inline-flex h-[36px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13px] font-semibold text-[#172b27] dark:text-slate-100 transition-colors hover:bg-[#f2f7f5] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
                     >
                       Open job
-                    </Button>
+                    </button>
                   </div>
                 </div>
               ))}
@@ -994,42 +1254,42 @@ export const DashboardView: React.FC = () => {
               {fallbackAlerts.map(alert => (
                 <div
                   key={alert.key}
-                  className="flex flex-col gap-2 px-5 sm:px-6 py-2.5 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f8fbfa] dark:hover:bg-white/[0.02] transition-colors"
+                  className="flex flex-col gap-2 px-5 sm:px-6 py-2 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f6faf8] dark:hover:bg-white/[0.02] transition-colors"
                 >
-                  <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                  <div className="flex items-start sm:items-center gap-4 min-w-0">
                     <span
-                      className={`mt-0.5 sm:mt-0 inline-flex w-[76px] shrink-0 items-center justify-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold ${
+                      className={`mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg px-3 py-1 text-[12.5px] font-semibold ${
                         alert.severity === 'critical'
-                          ? 'bg-[#fceaea] text-[#b42318] dark:bg-rose-500/15 dark:text-rose-300'
+                          ? 'bg-[#fce8e8] text-[#c23535] dark:bg-rose-500/15 dark:text-rose-300'
                           : 'bg-[#fef3dc] text-[#9a6309] dark:bg-amber-500/15 dark:text-amber-300'
                       }`}
                     >
                       {alert.severity === 'critical' ? 'Action' : 'Review'}
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-[13.5px] font-semibold leading-tight text-[#0b2622] dark:text-white">
+                      <div className="truncate text-[14.5px] font-semibold leading-tight text-[#172b27] dark:text-white">
                         {alert.title}
                       </div>
                       {alert.detail && (
-                        <p className="mt-0.5 text-[12.5px] leading-tight text-[#5c706b] dark:text-slate-400">
+                        <p className="mt-0.5 text-[13px] leading-tight text-[#5a6f6a] dark:text-slate-400">
                           {alert.detail}
                         </p>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center justify-end gap-3.5 shrink-0">
+                  <div className="flex items-center justify-end gap-4.5 shrink-0">
                     {alert.amount !== undefined && Number(alert.amount) > 0 && (
-                      <span className="text-[13.5px] font-semibold tabular-nums text-[#0b2622] dark:text-white">
+                      <span className="text-[15px] font-bold tabular-nums text-[#172b27] dark:text-white">
                         {formatWholeMoney(Number(alert.amount), currency)}
                       </span>
                     )}
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => setCurrentView(alertTargetView(alert.key))}
+                      className="inline-flex h-[36px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13px] font-semibold text-[#172b27] dark:text-slate-100 transition-colors hover:bg-[#f2f7f5] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
                     >
                       Open
-                    </Button>
+                    </button>
                   </div>
                 </div>
               ))}
@@ -1039,103 +1299,197 @@ export const DashboardView: React.FC = () => {
       </section>
 
       {/* Bottom 2-Column Row: Print pipeline (left) + Income against expenses (right) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch">
+      <div className="grid grid-cols-1 gap-3 xl:gap-4 lg:grid-cols-12 items-stretch">
         {/* Print pipeline */}
         <section
-          className="lg:col-span-7 rounded-2xl border border-[#dfe6e4] dark:border-white/10 bg-white dark:bg-[#1e2330] p-5 sm:p-6 shadow-[0_1px_2px_rgba(8,53,46,0.03)]"
+          className="lg:col-span-7 rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] px-5 py-3 sm:px-6 sm:py-3.5 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] flex flex-col justify-between"
           aria-label="Print pipeline"
         >
-          <h2 className="text-[15.5px] font-semibold text-[#0b2622] dark:text-white">
-            Print pipeline
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Printer className="h-[19px] w-[19px] shrink-0 text-[#087a5b] dark:text-[#4eb8a9]" strokeWidth={2} aria-hidden="true" />
+              <h2 className="text-[16px] font-semibold text-[#172b27] dark:text-white truncate">
+                Print pipeline
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCurrentView('production-schedule')}
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#087a5b] dark:text-[#4eb8a9] hover:text-[#064d3a] dark:hover:text-[#7ad1c5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 rounded"
+            >
+              View details
+              <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
-            {pipelineStages.map(stage => (
-              <button
-                key={stage.label}
-                type="button"
-                onClick={stage.onClick}
-                aria-label={`${stage.label}: ${stage.count} ${stage.caption}`}
-                className="group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e6257]/40 rounded-lg transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.02] motion-reduce:transform-none"
-              >
-                <div className={`h-[3px] w-full rounded-full ${stage.barColor}`} aria-hidden="true" />
-                <div className="mt-3 text-[12.5px] font-medium text-[#566b66] dark:text-slate-400 group-hover:text-[#0b2622] dark:group-hover:text-white transition-colors">
-                  {stage.label}
-                </div>
-                {isInitialLoading ? (
-                  <div className="skeleton mt-1.5 h-8 w-10 rounded" />
-                ) : (
-                  <div className="mt-1 text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[#0b2622] dark:text-white">
-                    {stage.count}
+          <div className="mt-2.5 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
+            {pipelineStages.map((stage, idx) => {
+              const StageIcon = stage.Icon;
+              const isLast = idx === pipelineStages.length - 1;
+              return (
+                <button
+                  key={stage.label}
+                  type="button"
+                  onClick={stage.onClick}
+                  aria-label={`${stage.label}: ${stage.count} ${stage.caption}`}
+                  className="group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 rounded-lg transition-transform duration-200 ease-out hover:-translate-y-0.5 motion-reduce:transform-none flex flex-col justify-between"
+                >
+                  <div>
+                    {/* Stage circular icon + faint connecting track */}
+                    <div className="flex items-center">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${stage.iconBg} shadow-[0_2px_5px_rgba(6,60,50,0.16)]`}
+                        aria-hidden="true"
+                      >
+                        <StageIcon className="h-4 w-4" strokeWidth={2.4} />
+                      </span>
+                      {!isLast && (
+                        <span
+                          className="ml-2.5 h-[3px] flex-1 rounded-full bg-[#e4ece9] dark:bg-white/10"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+
+                    <div className="mt-1.5 flex items-center justify-between gap-1 pr-1">
+                      <span className="text-[13.5px] font-semibold text-[#172b27] dark:text-slate-200 group-hover:text-[#087a5b] dark:group-hover:text-emerald-300 transition-colors truncate">
+                        {stage.label}
+                      </span>
+                      {!isLast && (
+                        <ArrowRight
+                          className="hidden sm:inline-block h-3.5 w-3.5 shrink-0 text-[#607771] dark:text-slate-500 transition-transform duration-200 group-hover:translate-x-0.5"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+
+                    {isInitialLoading ? (
+                      <div className="skeleton mt-1 h-8 w-12 rounded" />
+                    ) : (
+                      <div className="mt-0.5 text-[30px] xl:text-[32px] font-bold leading-tight tracking-tight tabular-nums text-[#172b27] dark:text-white">
+                        {stage.count}
+                      </div>
+                    )}
+                    <div className="text-[12.5px] text-[#5a6f6a] dark:text-slate-400">
+                      {stage.caption}
+                    </div>
                   </div>
-                )}
-                <div className="mt-1 text-[12px] text-[#5c706b] dark:text-slate-400">
-                  {stage.caption}
-                </div>
-              </button>
-            ))}
+
+                  <div className={`mt-2 h-[6px] w-full rounded-full ${stage.barColor}`} aria-hidden="true" />
+                </button>
+              );
+            })}
           </div>
         </section>
 
         {/* Income against expenses */}
         <section
-          className="lg:col-span-5 rounded-2xl border border-[#dfe6e4] dark:border-white/10 bg-white dark:bg-[#1e2330] p-5 sm:p-6 shadow-[0_1px_2px_rgba(8,53,46,0.03)] flex flex-col justify-between"
+          className="lg:col-span-5 rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] px-5 py-3 sm:px-6 sm:py-3.5 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] flex flex-col justify-between"
           aria-label="Income against expenses"
         >
           <div>
-            <h2 className="text-[15.5px] font-semibold text-[#0b2622] dark:text-white">
-              Income against expenses
-            </h2>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e3f5ee] text-[#087a5b] dark:bg-emerald-500/15 dark:text-emerald-300"
+                  aria-hidden="true"
+                >
+                  <TrendingUp className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                </span>
+                <h2 className="text-[16px] font-semibold text-[#172b27] dark:text-white truncate">
+                  Income against expenses
+                </h2>
+              </div>
 
-            <div className="mt-4 space-y-4">
-              <div>
-                <div className="flex items-center justify-between gap-2 text-[13px]">
-                  <span className="text-[#4b605c] dark:text-slate-300">Income</span>
-                  <span className="font-semibold tabular-nums text-[#0b2622] dark:text-white">
-                    {isInitialLoading ? '—' : formatWholeMoney(totalIncome, currency)}
-                  </span>
-                </div>
-                <div className="mt-2 h-2.5 w-full rounded-full bg-[#edf1f0] dark:bg-white/10 overflow-hidden" aria-hidden="true">
+              {financialYears.length > 0 && (
+                <select
+                  aria-label="Select financial period"
+                  value={activeFinancialYearId === 'all' ? 'all' : String(activeFinancialYear?.id ?? '')}
+                  onChange={e => handlePeriodSelectChange(e.target.value)}
+                  className="h-[34px] shrink-0 rounded-full border border-[#d6e2de] dark:border-white/15 bg-white dark:bg-[#151b26] px-3.5 text-[12.5px] font-medium text-[#172b27] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#087a5b]/40 cursor-pointer"
+                >
+                  {financialYears.map(fy => (
+                    <option key={fy.id} value={String(fy.id)}>
+                      {fy.isCurrent ? 'This year' : fy.code}
+                    </option>
+                  ))}
+                  <option value="all">All years</option>
+                </select>
+              )}
+            </div>
+
+            <div className="mt-2.5 space-y-2">
+              <div className="grid grid-cols-[78px_1fr_auto] items-center gap-3.5">
+                <span className="text-[13.5px] font-medium text-[#425853] dark:text-slate-300">Income</span>
+                <div className="h-3.5 w-full rounded-full bg-[#eef3f1] dark:bg-white/10 overflow-hidden" aria-hidden="true">
                   <div
-                    className="h-full rounded-full bg-[#0e6257] transition-[width] duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-[#0a6d51] to-[#118d67] transition-[width] duration-300"
                     style={{ width: `${incomeBarPct}%` }}
                   />
                 </div>
+                <span className="text-[14px] font-bold tabular-nums text-[#172b27] dark:text-white text-right min-w-[68px]">
+                  {isInitialLoading ? '—' : formatWholeMoney(totalIncome, currency)}
+                </span>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between gap-2 text-[13px]">
-                  <span className="text-[#4b605c] dark:text-slate-300">Expenses</span>
-                  <span className="font-semibold tabular-nums text-[#0b2622] dark:text-white">
-                    {isInitialLoading ? '—' : formatWholeMoney(totalExpenses, currency)}
-                  </span>
-                </div>
-                <div className="mt-2 h-2.5 w-full rounded-full bg-[#edf1f0] dark:bg-white/10 overflow-hidden" aria-hidden="true">
+              <div className="grid grid-cols-[78px_1fr_auto] items-center gap-3.5">
+                <span className="text-[13.5px] font-medium text-[#425853] dark:text-slate-300">Expenses</span>
+                <div className="h-3.5 w-full rounded-full bg-[#eef3f1] dark:bg-white/10 overflow-hidden" aria-hidden="true">
                   <div
-                    className="h-full rounded-full bg-[#c88a2e] transition-[width] duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-[#d99521] to-[#f0b443] transition-[width] duration-300"
                     style={{ width: `${expensesBarPct}%` }}
                   />
                 </div>
+                <span className="text-[14px] font-bold tabular-nums text-[#172b27] dark:text-white text-right min-w-[68px]">
+                  {isInitialLoading ? '—' : formatWholeMoney(totalExpenses, currency)}
+                </span>
               </div>
             </div>
+
+            {!isInitialLoading && totalIncome > 0 && (
+              <div className="mt-2 flex items-center justify-between text-[12.5px] text-[#5e736e] dark:text-slate-400 tabular-nums">
+                <span>Expense ratio</span>
+                <span className="font-semibold text-[#314742] dark:text-slate-300">
+                  {((totalExpenses / totalIncome) * 100).toFixed(1)}% of income
+                </span>
+              </div>
+            )}
           </div>
 
-          <p className="mt-5 text-[13px] text-[#566b66] dark:text-slate-400">
-            {netLabel}{' '}
-            {isInitialLoading ? (
-              <span className="font-semibold text-[#0b2622] dark:text-white">—</span>
+          <div
+            className={`mt-2.5 flex items-center gap-2.5 rounded-xl px-4 py-2 text-[13.5px] ${
+              isInitialLoading || netBalance === 0
+                ? 'bg-[#f2f6f5] text-[#465c57] dark:bg-white/5 dark:text-slate-300'
+                : netBalance > 0
+                  ? 'bg-[#eaf7f0] text-[#0c6c4a] dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'bg-[#fdecec] text-[#b42318] dark:bg-rose-500/15 dark:text-rose-300'
+            }`}
+          >
+            {isInitialLoading || netBalance === 0 ? (
+              <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-[#687f79] dark:text-slate-400" strokeWidth={2.2} aria-hidden="true" />
             ) : netBalance > 0 ? (
-              <span className="font-semibold tabular-nums text-[#0e6257] dark:text-[#4eb8a9]">
-                {formatWholeMoney(netBalance, currency)} ahead
-              </span>
-            ) : netBalance < 0 ? (
-              <span className="font-semibold tabular-nums text-[#b42318] dark:text-rose-400">
-                {formatWholeMoney(Math.abs(netBalance), currency)} behind
-              </span>
+              <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-[#0f9d58] dark:text-emerald-400" strokeWidth={2.2} aria-hidden="true" />
             ) : (
-              <span className="font-semibold text-[#0b2622] dark:text-white">Break even</span>
+              <AlertCircle className="h-[18px] w-[18px] shrink-0 text-[#d93025] dark:text-rose-400" strokeWidth={2.2} aria-hidden="true" />
             )}
-          </p>
+            <p className="min-w-0 truncate">
+              {netLabel}{' '}
+              {isInitialLoading ? (
+                <span className="font-bold">—</span>
+              ) : netBalance > 0 ? (
+                <span className="font-bold tabular-nums">
+                  {formatWholeMoney(netBalance, currency)} ahead
+                </span>
+              ) : netBalance < 0 ? (
+                <span className="font-bold tabular-nums">
+                  {formatWholeMoney(Math.abs(netBalance), currency)} behind
+                </span>
+              ) : (
+                <span className="font-bold">Break even</span>
+              )}
+            </p>
+          </div>
         </section>
       </div>
 

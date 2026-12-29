@@ -18,13 +18,21 @@ import crypto from 'node:crypto';
 import type { Transaction } from '@electric-sql/pglite';
 import { AccountingError } from './accountingEngine.ts';
 import {
+  SUBSCRIPTION_DEFAULT_CURRENCY,
+  SUBSCRIPTION_INVOICE_DUE_DAYS,
+  SUBSCRIPTION_INVOICE_NUMBER_FORMAT,
   buildInvoiceLineDescription,
+  getInvoiceConfigurationSummary,
+  getPlatformSellerProfileSummary,
   loadCustomerSnapshot,
   requireCompleteSellerProfileForInvoicing,
 } from './platformSellerProfileService.ts';
+import type { StorageHealthReport } from './fileVault.ts';
+import { enqueueSubscriptionNotification } from './subscriptionNotificationService.ts';
 
 export type AccountClassification = 'test_demo' | 'production';
 export type BillingCycle = 'monthly' | 'annual' | 'custom';
+export type PlanPricingStatus = 'configured' | 'unconfigured' | 'quote_only';
 export type SubscriptionStatus =
   | 'trial'
   | 'active'
@@ -63,6 +71,10 @@ export interface SubscriptionPlan {
   sortOrder: number;
   allowances: PlanAllowances;
   features: Record<string, boolean>;
+  pricingStatus: PlanPricingStatus;
+  /** Always false until explicit free-tier policy exists; prevents 0.00 placeholders from looking free. */
+  isFreePlan: boolean;
+  supportedBillingCycles: BillingCycle[];
   createdAt: string;
   updatedAt: string;
 }
@@ -196,23 +208,44 @@ function toIsoOrNull(val: unknown): string | null {
   return Number.isNaN(d.getTime()) ? String(val) : d.toISOString();
 }
 
+export function derivePlanPricingStatus(plan: {
+  isQuoteOnly: boolean;
+  monthlyPrice: string | number;
+  annualPrice: string | number;
+}): PlanPricingStatus {
+  if (plan.isQuoteOnly) return 'quote_only';
+  const monthlyCents = parseMoneyCents(plan.monthlyPrice);
+  const annualCents = parseMoneyCents(plan.annualPrice);
+  return monthlyCents > 0n && annualCents > 0n ? 'configured' : 'unconfigured';
+}
+
+export function deriveSupportedBillingCycles(isQuoteOnly: boolean): BillingCycle[] {
+  return isQuoteOnly ? ['custom'] : ['monthly', 'annual'];
+}
+
 function mapPlan(r: any): SubscriptionPlan {
+  const isQuoteOnly = Boolean(r.is_quote_only);
+  const monthlyPrice = formatMoneyCents(parseMoneyCents(r.monthly_price));
+  const annualPrice = formatMoneyCents(parseMoneyCents(r.annual_price));
   return {
     id: Number(r.id),
     name: String(r.name),
     slug: String(r.slug),
     displayName: String(r.display_name || r.name),
     description: r.description ?? null,
-    currency: String(r.currency || 'MWK'),
-    monthlyPrice: formatMoneyCents(parseMoneyCents(r.monthly_price)),
-    annualPrice: formatMoneyCents(parseMoneyCents(r.annual_price)),
+    currency: String(r.currency || SUBSCRIPTION_DEFAULT_CURRENCY),
+    monthlyPrice,
+    annualPrice,
     maxUsers: Number(r.max_users ?? 0),
-    isQuoteOnly: Boolean(r.is_quote_only),
+    isQuoteOnly,
     isPublic: Boolean(r.is_public),
     isActive: Boolean(r.is_active),
     sortOrder: Number(r.sort_order ?? 0),
     allowances: (r.allowances && typeof r.allowances === 'object' ? r.allowances : {}) as PlanAllowances,
     features: (r.features && typeof r.features === 'object' ? r.features : {}) as Record<string, boolean>,
+    pricingStatus: derivePlanPricingStatus({ isQuoteOnly, monthlyPrice, annualPrice }),
+    isFreePlan: false,
+    supportedBillingCycles: deriveSupportedBillingCycles(isQuoteOnly),
     createdAt: toIsoOrNull(r.created_at) || new Date().toISOString(),
     updatedAt: toIsoOrNull(r.updated_at) || new Date().toISOString(),
   };
@@ -1073,6 +1106,83 @@ export function deriveEffectiveSubscriptionStatus(
   return { status: 'read_only', isWritable: false, isReadOnly: true, graceEndsAt: graceEnd };
 }
 
+export const ACTIVE_SUBSCRIBER_EFFECTIVE_STATUSES = new Set<SubscriptionStatus>([
+  'trial',
+  'active',
+  'grace',
+  'pending_payment',
+]);
+
+/**
+ * Shared DB-row adapter for deriveEffectiveSubscriptionStatus so lifecycle actions,
+ * overview KPIs, and subscriber counts always use one authoritative evaluation path.
+ */
+export function deriveEffectiveStatusFromRow(
+  row: {
+    status: string | null | undefined;
+    trial_ends_at?: string | Date | null;
+    current_period_end?: string | Date | null;
+    grace_ends_at?: string | Date | null;
+    cancel_at_period_end?: boolean | null;
+  },
+  now: Date = new Date()
+): { status: SubscriptionStatus; isWritable: boolean; isReadOnly: boolean; graceEndsAt: Date | null } {
+  return deriveEffectiveSubscriptionStatus(
+    {
+      status: String(row.status || '') as SubscriptionStatus,
+      trialEndsAt: toIsoOrNull(row.trial_ends_at),
+      currentPeriodEnd: toIsoOrNull(row.current_period_end),
+      graceEndsAt: toIsoOrNull(row.grace_ends_at),
+      cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
+    },
+    now
+  );
+}
+
+/**
+ * PostgreSQL mirror of deriveEffectiveSubscriptionStatus for paginated SQL WHERE/ORDER BY
+ * clauses (e.g. GET /api/platform/companies). Returns NULL when there is no subscription row.
+ */
+export function deriveEffectiveStatusSql(alias: string, nowParam: string): string {
+  const endExpr = `(CASE WHEN ${alias}.status = 'trial' THEN ${alias}.trial_ends_at ELSE ${alias}.current_period_end END)`;
+  const graceExpr = `COALESCE(${alias}.grace_ends_at, ${endExpr} + INTERVAL '${GRACE_PERIOD_DAYS} days')`;
+  return `(CASE
+    WHEN ${alias}.id IS NULL OR ${alias}.status IS NULL THEN NULL
+    WHEN ${alias}.status IN ('suspended', 'cancelled', 'read_only', 'pending_payment') THEN ${alias}.status
+    WHEN ${alias}.status IN ('trial', 'active', 'grace') THEN
+      CASE
+        WHEN ${endExpr} IS NULL THEN ${alias}.status
+        WHEN ${nowParam}::timestamptz <= ${endExpr} THEN ${alias}.status
+        WHEN COALESCE(${alias}.cancel_at_period_end, FALSE) = TRUE THEN 'cancelled'
+        WHEN ${nowParam}::timestamptz <= ${graceExpr} THEN 'grace'
+        ELSE 'read_only'
+      END
+    ELSE 'read_only'
+  END)`;
+}
+
+/**
+ * Consistent override expiration evaluation (expiresAt <= now means expired).
+ * Malformed non-empty timestamps fail closed (treated as expired).
+ */
+export function isAdminOverrideExpired(
+  expiresAt: string | Date | null | undefined,
+  now: Date = new Date()
+): boolean {
+  if (expiresAt === null || expiresAt === undefined || expiresAt === '') return false;
+  const ms = new Date(expiresAt).getTime();
+  if (!Number.isFinite(ms)) return true;
+  return ms <= now.getTime();
+}
+
+export function isAdminOverrideEffective(
+  active: boolean | null | undefined,
+  expiresAt: string | Date | null | undefined,
+  now: Date = new Date()
+): boolean {
+  return Boolean(active) && !isAdminOverrideExpired(expiresAt, now);
+}
+
 export async function getCompanySubscription(
   tx: Queryable,
   companyId: number
@@ -1227,6 +1337,61 @@ export async function syncSubscriptionLifecycleStatus(
     previousState: { status: sub.status },
     newState: { status: derived.status, graceEndsAt: derived.graceEndsAt?.toISOString() ?? null },
   });
+
+  const graceEndsIso = derived.graceEndsAt?.toISOString() ?? sub.graceEndsAt ?? null;
+  const syncKeyBase = `sub:${sub.id}:sync:${sub.status}->${derived.status}:${graceEndsIso || sub.currentPeriodEnd || sub.trialEndsAt || 'na'}`;
+  const syncData = {
+    planName: sub.planDisplayName || sub.planName || null,
+    billingCycle: sub.billingCycle,
+    trialEndsAt: sub.trialEndsAt,
+    periodEnd: sub.currentPeriodEnd,
+    graceEndsAt: graceEndsIso,
+  };
+  if (sub.status === 'trial' && derived.status === 'grace') {
+    await enqueueSubscriptionNotification(tx, {
+      companyId,
+      subscriptionId: sub.id,
+      eventType: 'trial_expired',
+      eventRef: `SUB-${sub.id}`,
+      eventIdempotencyKey: `${syncKeyBase}:trial_expired`,
+      data: syncData,
+    });
+    await enqueueSubscriptionNotification(tx, {
+      companyId,
+      subscriptionId: sub.id,
+      eventType: 'grace_period_started',
+      eventRef: `SUB-${sub.id}`,
+      eventIdempotencyKey: `${syncKeyBase}:grace_started`,
+      data: syncData,
+    });
+  } else if (sub.status === 'active' && derived.status === 'grace') {
+    await enqueueSubscriptionNotification(tx, {
+      companyId,
+      subscriptionId: sub.id,
+      eventType: 'grace_period_started',
+      eventRef: `SUB-${sub.id}`,
+      eventIdempotencyKey: syncKeyBase,
+      data: syncData,
+    });
+  } else if (derived.status === 'read_only' && ['trial', 'active', 'grace'].includes(sub.status)) {
+    await enqueueSubscriptionNotification(tx, {
+      companyId,
+      subscriptionId: sub.id,
+      eventType: 'subscription_expired',
+      eventRef: `SUB-${sub.id}`,
+      eventIdempotencyKey: syncKeyBase,
+      data: syncData,
+    });
+  } else if (derived.status === 'cancelled') {
+    await enqueueSubscriptionNotification(tx, {
+      companyId,
+      subscriptionId: sub.id,
+      eventType: 'subscription_cancelled',
+      eventRef: `SUB-${sub.id}`,
+      eventIdempotencyKey: syncKeyBase,
+      data: syncData,
+    });
+  }
 
   return getCompanySubscription(tx, companyId);
 }
@@ -1541,6 +1706,58 @@ export async function createTrialSubscriptionForNewCompany(
       trialEndsAt: trialEndsAt.toISOString(),
     },
   });
+
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: subId,
+    eventType: 'trial_started',
+    eventRef: `SUB-${subId}`,
+    eventIdempotencyKey: `sub:${subId}:trial_started`,
+    data: {
+      companyName: params.companyName,
+      planName: gold.displayName || gold.name,
+      billingCycle: 'monthly',
+      trialEndsAt: trialEndsAt.toISOString(),
+    },
+  });
+
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: Number(cur.id),
+    eventType: 'subscription_suspended',
+    eventRef: `SUB-${cur.id}`,
+    eventIdempotencyKey: `sub:${cur.id}:suspended:${now.toISOString()}`,
+    data: {
+      planName: null,
+      billingCycle: cur.billing_cycle || null,
+    },
+  });
+
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: Number(cur.id),
+    eventType: 'subscription_reactivated',
+    eventRef: `SUB-${cur.id}`,
+    eventIdempotencyKey: `sub:${cur.id}:reactivated:${now.toISOString()}`,
+    data: {
+      planName: targetPlan!.displayName || targetPlan!.name,
+      billingCycle: nextBillingCycle,
+      periodEnd: periodEndIso,
+    },
+  });
+
+  if (immediate) {
+    await enqueueSubscriptionNotification(tx, {
+      companyId: params.companyId,
+      subscriptionId: Number(cur.id),
+      eventType: 'subscription_cancelled',
+      eventRef: `SUB-${cur.id}`,
+      eventIdempotencyKey: `sub:${cur.id}:cancelled:${now.toISOString()}`,
+      data: {
+        billingCycle: cur.billing_cycle || null,
+      },
+    });
+  }
 
   return (await getCompanySubscription(tx, params.companyId))!;
 }
@@ -1975,14 +2192,19 @@ export async function createSubscriptionInvoice(
 
   let planSlug: string | null = null;
   let planDisplayName: string | null = null;
+  let invoiceCurrency = SUBSCRIPTION_DEFAULT_CURRENCY;
   if (params.planId) {
-    const planLabelRes = await tx.query<{ slug: string; display_name: string }>(
-      `SELECT slug, display_name FROM subscription_plans WHERE id = $1 LIMIT 1`,
+    const planLabelRes = await tx.query<{ slug: string; display_name: string; currency: string }>(
+      `SELECT slug, display_name, currency FROM subscription_plans WHERE id = $1 LIMIT 1`,
       [params.planId]
     );
     if (planLabelRes.rows.length > 0) {
       planSlug = planLabelRes.rows[0].slug;
       planDisplayName = planLabelRes.rows[0].display_name;
+      invoiceCurrency =
+        String(planLabelRes.rows[0].currency || SUBSCRIPTION_DEFAULT_CURRENCY)
+          .trim()
+          .toUpperCase() || SUBSCRIPTION_DEFAULT_CURRENCY;
     }
   }
   const lineDescriptionSnapshot = buildInvoiceLineDescription({
@@ -2000,6 +2222,9 @@ export async function createSubscriptionInvoice(
   }
   const totalCents = subtotalCents > creditCents ? subtotalCents - creditCents : 0n;
   const invNumber = generateInvoiceNumber();
+  const dueAtIso = new Date(
+    Date.now() + SUBSCRIPTION_INVOICE_DUE_DAYS * 24 * 60 * 60 * 1000
+  ).toISOString();
 
   const res = await tx.query<any>(
     `INSERT INTO subscription_invoices (
@@ -2010,10 +2235,10 @@ export async function createSubscriptionInvoice(
        line_description_snapshot, snapshot_version, snapshotted_at
      ) VALUES (
        $1, $2, $3, $4, $5,
-       $6, 'MWK', $7::NUMERIC(14,2), $8::NUMERIC(14,2), $9::NUMERIC(14,2),
-       'open', NOW() + INTERVAL '7 days', $10, $11::jsonb, $12,
-       $13::jsonb, $14::jsonb, $15::jsonb,
-       $16, 1, NOW()
+       $6, $7, $8::NUMERIC(14,2), $9::NUMERIC(14,2), $10::NUMERIC(14,2),
+       'open', $11::timestamptz, $12, $13::jsonb, $14,
+       $15::jsonb, $16::jsonb, $17::jsonb,
+       $18, 1, NOW()
      )
      RETURNING *`,
     [
@@ -2023,9 +2248,11 @@ export async function createSubscriptionInvoice(
       params.invoiceType,
       params.planId ?? null,
       params.billingCycle,
+      invoiceCurrency,
       formatMoneyCents(subtotalCents),
       formatMoneyCents(creditCents),
       formatMoneyCents(totalCents),
+      dueAtIso,
       params.notes ?? null,
       params.metadata ? JSON.stringify(params.metadata) : JSON.stringify({}),
       params.createdBy ?? null,
@@ -2049,9 +2276,27 @@ export async function createSubscriptionInvoice(
       invoiceType: params.invoiceType,
       planId: params.planId ?? null,
       billingCycle: params.billingCycle,
+      currency: invoiceCurrency,
       subtotal: formatMoneyCents(subtotalCents),
       prorationCredit: formatMoneyCents(creditCents),
       totalAmount: formatMoneyCents(totalCents),
+    },
+  });
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: params.subscriptionId,
+    invoiceId: Number(invoice.id),
+    eventType: 'invoice_issued',
+    eventRef: invNumber,
+    eventIdempotencyKey: `inv:${invoice.id}:issued`,
+    data: {
+      planName: planDisplayName,
+      billingCycle: params.billingCycle,
+      invoiceNumber: invNumber,
+      invoiceType: params.invoiceType,
+      amount: formatMoneyCents(totalCents),
+      currency: invoiceCurrency,
+      dueAt: dueAtIso,
     },
   });
   return invoice;
@@ -2776,6 +3021,25 @@ export async function submitManualPayment(
     },
   });
 
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: Number(inv.subscription_id),
+    invoiceId: params.invoiceId,
+    paymentSubmissionId: Number(inserted.id),
+    eventType: 'payment_evidence_submitted',
+    eventRef: String(inv.invoice_number || `PAY-${inserted.id}`),
+    eventIdempotencyKey: `pay:${inserted.id}:submitted`,
+    data: {
+      invoiceNumber: inv.invoice_number ? String(inv.invoice_number) : null,
+      invoiceType: inv.invoice_type ? String(inv.invoice_type) : null,
+      billingCycle: inv.billing_cycle ? String(inv.billing_cycle) : null,
+      amount: formattedAmount,
+      currency: String(inv.currency || 'MWK'),
+      paymentMethod,
+      paymentReference: rawReference,
+    },
+  });
+
   return { ...inserted, idempotentReplay: false };
 }
 
@@ -2860,6 +3124,13 @@ export async function verifyManualPayment(
     if (inv.status === 'paid') {
       throw new AccountingError(409, 'Cannot reject a submission against an already-paid invoice.', 'INVOICE_ALREADY_PAID');
     }
+    if (inv.status === 'void' || inv.status === 'cancelled') {
+      throw new AccountingError(
+        409,
+        `Cannot reject a payment against a ${inv.status} invoice.`,
+        'INVOICE_NOT_PAYABLE'
+      );
+    }
     const updSub = await tx.query(
       `UPDATE subscription_payment_submissions
           SET status = 'rejected',
@@ -2872,12 +3143,15 @@ export async function verifyManualPayment(
     if (updSub.rowCount !== 1) {
       throw new AccountingError(409, 'Payment submission state changed concurrently.', 'PAYMENT_ALREADY_DECIDED');
     }
-    await tx.query(
+    const updInv = await tx.query(
       `UPDATE subscription_invoices
           SET status = 'rejected'
         WHERE company_id = $1 AND id = $2 AND status = 'pending_verification'`,
       [companyId, invoiceId]
     );
+    if (updInv.rowCount !== 1) {
+      throw new AccountingError(409, 'Invoice state changed concurrently; rejection rolled back.', 'INVOICE_STATE_CONFLICT');
+    }
     await writeSubscriptionAuditEvent(tx, {
       companyId,
       actorUserId: params.actor.userId,
@@ -2887,8 +3161,30 @@ export async function verifyManualPayment(
       entityType: 'subscription_payment_submissions',
       entityId: params.submissionId,
       previousState: { status: 'pending_verification', invoiceStatus: inv.status },
-      newState: { status: 'rejected', invoiceId, normalizedReference: submission.normalized_reference },
+      newState: {
+        status: 'rejected',
+        invoiceStatus: 'rejected',
+        invoiceId,
+        normalizedReference: submission.normalized_reference,
+      },
       reason,
+    });
+    await enqueueSubscriptionNotification(tx, {
+      companyId,
+      subscriptionId: Number(inv.subscription_id),
+      invoiceId,
+      paymentSubmissionId: params.submissionId,
+      eventType: 'payment_rejected',
+      eventRef: String(inv.invoice_number || `PAY-${params.submissionId}`),
+      eventIdempotencyKey: `pay:${params.submissionId}:rejected`,
+      data: {
+        invoiceNumber: inv.invoice_number ? String(inv.invoice_number) : null,
+        amount: formatMoneyCents(parsePositivePaymentAmountCents(submission.amount_paid)),
+        currency: String(submission.currency || inv.currency || 'MWK'),
+        paymentMethod: submission.payment_method ? String(submission.payment_method) : null,
+        paymentReference: submission.payment_reference ? String(submission.payment_reference) : null,
+        rejectionReason: reason,
+      },
     });
     return {
       submissionId: params.submissionId,
@@ -3082,6 +3378,82 @@ export async function verifyManualPayment(
       planId: inv.plan_id ? Number(inv.plan_id) : null,
     },
   });
+
+  const invRef = String(inv.invoice_number || `PAY-${params.submissionId}`);
+  const paidAtIso = new Date().toISOString();
+  const basePayData = {
+    planName: subscription?.planDisplayName || subscription?.planName || null,
+    billingCycle: subscription?.billingCycle || String(inv.billing_cycle || 'monthly'),
+    invoiceNumber: inv.invoice_number ? String(inv.invoice_number) : null,
+    invoiceType: inv.invoice_type ? String(inv.invoice_type) : null,
+    amount: formatMoneyCents(paidCents),
+    currency: String(submission.currency || inv.currency || 'MWK'),
+    paymentMethod: submission.payment_method ? String(submission.payment_method) : null,
+    paymentReference: submission.payment_reference ? String(submission.payment_reference) : null,
+    paidAt: paidAtIso,
+    periodEnd: subscription?.currentPeriodEnd ?? null,
+    activationSource: 'manual_payment',
+  };
+
+  await enqueueSubscriptionNotification(tx, {
+    companyId,
+    subscriptionId: Number(inv.subscription_id),
+    invoiceId,
+    paymentSubmissionId: params.submissionId,
+    eventType: 'payment_approved',
+    eventRef: invRef,
+    eventIdempotencyKey: `pay:${params.submissionId}:approved`,
+    data: basePayData,
+  });
+  await enqueueSubscriptionNotification(tx, {
+    companyId,
+    subscriptionId: Number(inv.subscription_id),
+    invoiceId,
+    paymentSubmissionId: params.submissionId,
+    eventType: 'invoice_paid',
+    eventRef: invRef,
+    eventIdempotencyKey: `inv:${invoiceId}:paid:${params.submissionId}`,
+    data: basePayData,
+  });
+  if (isPlanInvoice && subscription) {
+    await enqueueSubscriptionNotification(tx, {
+      companyId,
+      subscriptionId: Number(inv.subscription_id),
+      invoiceId,
+      paymentSubmissionId: params.submissionId,
+      eventType: 'payment_allocated',
+      eventRef: invRef,
+      eventIdempotencyKey: `pay:${params.submissionId}:allocated`,
+      data: basePayData,
+    });
+    if (inv.invoice_type === 'upgrade_proration') {
+      const prevPlan = await getPlanById(tx, Number(lockedSubRow.plan_id)).catch(() => null);
+      await enqueueSubscriptionNotification(tx, {
+        companyId,
+        subscriptionId: Number(inv.subscription_id),
+        invoiceId,
+        paymentSubmissionId: params.submissionId,
+        eventType: 'subscription_plan_upgraded',
+        eventRef: invRef,
+        eventIdempotencyKey: `sub:${inv.subscription_id}:upgraded:${params.submissionId}`,
+        data: {
+          ...basePayData,
+          previousPlanName: prevPlan?.displayName || prevPlan?.name || null,
+        },
+      });
+    } else if (lockedSubRow.status !== 'active' || inv.invoice_type === 'new') {
+      await enqueueSubscriptionNotification(tx, {
+        companyId,
+        subscriptionId: Number(inv.subscription_id),
+        invoiceId,
+        paymentSubmissionId: params.submissionId,
+        eventType: 'subscription_activated',
+        eventRef: invRef,
+        eventIdempotencyKey: `sub:${inv.subscription_id}:activated:${params.submissionId}`,
+        data: basePayData,
+      });
+    }
+  }
 
   return {
     submissionId: params.submissionId,
@@ -3307,16 +3679,33 @@ export async function setBillingAdmin(
       );
     }
   }
+  const prevRes = await tx.query<{
+    id: number;
+    is_active: boolean;
+    granted_by: number;
+    revoked_by: number | null;
+  }>(
+    `SELECT id, is_active, granted_by, revoked_by
+       FROM company_billing_admins
+      WHERE company_id = $1 AND user_id = $2
+      FOR UPDATE`,
+    [params.companyId, params.targetUserId]
+  );
+  const prev = prevRes.rows[0] ?? null;
+
   const res = await tx.query<any>(
     `INSERT INTO company_billing_admins (company_id, user_id, granted_by, is_active, revoked_at, revoked_by)
      VALUES ($1, $2, $3::BIGINT, $4::BOOLEAN, CASE WHEN $4::BOOLEAN = FALSE THEN NOW() ELSE NULL END, CASE WHEN $4::BOOLEAN = FALSE THEN $3::BIGINT ELSE NULL END)
      ON CONFLICT (company_id, user_id) DO UPDATE
        SET is_active = EXCLUDED.is_active,
+           granted_by = CASE WHEN EXCLUDED.is_active = TRUE THEN EXCLUDED.granted_by ELSE company_billing_admins.granted_by END,
+           granted_at = CASE WHEN EXCLUDED.is_active = TRUE THEN NOW() ELSE company_billing_admins.granted_at END,
            revoked_at = CASE WHEN EXCLUDED.is_active = FALSE THEN NOW() ELSE NULL END,
            revoked_by = CASE WHEN EXCLUDED.is_active = FALSE THEN EXCLUDED.granted_by ELSE NULL END
      RETURNING *`,
     [params.companyId, params.targetUserId, params.actor.userId, params.active]
   );
+  const updated = res.rows[0];
   await writeSubscriptionAuditEvent(tx, {
     companyId: params.companyId,
     actorUserId: params.actor.userId,
@@ -3324,10 +3713,37 @@ export async function setBillingAdmin(
     actorScope: params.actor.scope,
     eventType: params.active ? 'BILLING_ADMIN_GRANTED' : 'BILLING_ADMIN_REVOKED',
     entityType: 'company_billing_admins',
-    entityId: Number(res.rows[0].id),
-    newState: { targetUserId: params.targetUserId, isActive: params.active },
+    entityId: Number(updated.id),
+    previousState: prev
+      ? {
+          targetUserId: params.targetUserId,
+          isActive: Boolean(prev.is_active),
+          grantedBy: Number(prev.granted_by),
+          revokedBy: prev.revoked_by ? Number(prev.revoked_by) : null,
+        }
+      : null,
+    newState: {
+      targetUserId: params.targetUserId,
+      isActive: params.active,
+      grantedBy: Number(updated.granted_by),
+      revokedBy: updated.revoked_by ? Number(updated.revoked_by) : null,
+      isRegrant: Boolean(params.active && prev && !prev.is_active),
+    },
   });
-  return res.rows[0];
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: updated.id,
+    eventType: 'subscription_activated',
+    eventRef: `SUB-${updated.id}`,
+    eventIdempotencyKey: `sub:${updated.id}:platform_activated:${now.toISOString()}`,
+    data: {
+      planName: updated.planDisplayName || updated.planName,
+      billingCycle: updated.billingCycle,
+      periodEnd: updated.currentPeriodEnd,
+      activationSource: 'platform_admin',
+    },
+  });
+  return updated;
 }
 
 // ─── Phase 2: Platform Subscription Administration Services ──────────────────
@@ -3455,9 +3871,424 @@ export async function withPlatformAdminIdempotency<T extends Record<string, unkn
   return { ...result, idempotentReplay: false };
 }
 
+export type CommercialReadinessCheckStatus = 'ready' | 'blocked' | 'pending_verification';
+
+export interface CommercialReadinessCheck {
+  id: string;
+  category: 'pricing' | 'seller' | 'invoicing' | 'payments' | 'verification';
+  label: string;
+  status: CommercialReadinessCheckStatus;
+  blocking: boolean;
+  detail: string;
+  actionTab?: 'platform-plans' | 'platform-seller-profile' | 'platform-payments';
+}
+
+export interface CommercialReadinessReport {
+  evaluatedAt: string;
+  commercialActivationReady: boolean;
+  /** Always false until external PG16, durable storage, tax, and owner launch sign-offs are complete. */
+  operationalLaunchReady: boolean;
+  status: 'blocked' | 'configuration_ready_pending_verification';
+  summary: {
+    totalChecks: number;
+    readyCount: number;
+    blockedCount: number;
+    pendingVerificationCount: number;
+  };
+  blockingReasons: string[];
+  pendingPrerequisites: string[];
+  checks: CommercialReadinessCheck[];
+  metrics: {
+    currency: string;
+    invoiceNumberFormat: string;
+    unpricedActivePlansCount: number;
+    ineligibleOpenInvoicesCount: number;
+    sellerProfileComplete: boolean;
+    legacyInvoicesWithoutSnapshotCount: number;
+    diamondQuoteOnly: boolean | null;
+  };
+}
+
+export async function evaluateCommercialReadiness(
+  tx: Queryable,
+  opts: {
+    storageHealth?: StorageHealthReport;
+    now?: Date;
+    preloadedPlans?: SubscriptionPlan[];
+    preloadedIneligibleOpenInvoicesCount?: number;
+  } = {}
+): Promise<CommercialReadinessReport> {
+  const now = opts.now ?? new Date();
+  const [plans, sellerSummary] = await Promise.all([
+    opts.preloadedPlans ? Promise.resolve(opts.preloadedPlans) : listPlans(tx, { activeOnly: false }),
+    getPlatformSellerProfileSummary(tx),
+  ]);
+
+  let ineligibleOpenInvoicesCount = opts.preloadedIneligibleOpenInvoicesCount;
+  if (ineligibleOpenInvoicesCount === undefined) {
+    const actionableInvRes = await tx.query<any>(
+      `SELECT i.id, i.company_id, i.invoice_type, i.plan_id, i.billing_cycle, i.status, i.metadata,
+              s.status AS sub_status, s.plan_id AS sub_plan_id, s.billing_cycle AS sub_billing_cycle,
+              s.trial_ends_at AS sub_trial_ends_at, s.current_period_start AS sub_period_start,
+              s.current_period_end AS sub_period_end, s.grace_ends_at AS sub_grace_ends_at,
+              s.cancel_at_period_end AS sub_cancel_at_period_end
+         FROM subscription_invoices i
+         LEFT JOIN subscriptions s ON s.company_id = i.company_id
+        WHERE i.status IN ('open', 'pending_verification', 'rejected')`
+    );
+    const planMap = new Map(plans.map(p => [p.id, p]));
+    ineligibleOpenInvoicesCount = 0;
+    for (const row of actionableInvRes.rows) {
+      const elig = evaluatePlatformInvoiceEligibility({
+        invoice: row,
+        sub: row.sub_status
+          ? {
+              status: row.sub_status as SubscriptionStatus,
+              plan_id: Number(row.sub_plan_id),
+              billing_cycle: (row.sub_billing_cycle || 'monthly') as BillingCycle,
+              trial_ends_at: row.sub_trial_ends_at,
+              current_period_start: row.sub_period_start,
+              current_period_end: row.sub_period_end,
+              grace_ends_at: row.sub_grace_ends_at,
+              cancel_at_period_end: Boolean(row.sub_cancel_at_period_end),
+            }
+          : null,
+        planById: planMap,
+        now,
+      });
+      if (!elig.allowed) ineligibleOpenInvoicesCount += 1;
+    }
+  }
+
+  const bySlug = new Map(plans.map(p => [p.slug.toLowerCase(), p]));
+  const silver = bySlug.get('silver') ?? null;
+  const gold = bySlug.get('gold') ?? null;
+  const diamond = bySlug.get('diamond') ?? null;
+
+  const activeStandardPlans = plans.filter(p => p.isActive && !p.isQuoteOnly);
+  const unpricedActivePlans = activeStandardPlans.filter(p => p.pricingStatus !== 'configured');
+  const nonMwkActivePlans = activeStandardPlans.filter(
+    p => p.currency.toUpperCase() !== SUBSCRIPTION_DEFAULT_CURRENCY
+  );
+
+  const checks: CommercialReadinessCheck[] = [];
+
+  // 1. Silver MWK pricing
+  if (!silver || !silver.isActive) {
+    checks.push({
+      id: 'silver_pricing',
+      category: 'pricing',
+      label: 'Silver plan commercial pricing (MWK)',
+      status: 'blocked',
+      blocking: true,
+      detail: 'Silver plan is missing or inactive.',
+      actionTab: 'platform-plans',
+    });
+  } else if (silver.isQuoteOnly) {
+    checks.push({
+      id: 'silver_pricing',
+      category: 'pricing',
+      label: 'Silver plan commercial pricing (MWK)',
+      status: 'blocked',
+      blocking: true,
+      detail: 'Silver plan is marked quote-only instead of having standard MWK pricing.',
+      actionTab: 'platform-plans',
+    });
+  } else if (silver.pricingStatus !== 'configured') {
+    checks.push({
+      id: 'silver_pricing',
+      category: 'pricing',
+      label: 'Silver plan commercial pricing (MWK)',
+      status: 'blocked',
+      blocking: true,
+      detail: 'Silver monthly and annual prices are still unconfigured (0.00 placeholder).',
+      actionTab: 'platform-plans',
+    });
+  } else if (silver.currency.toUpperCase() !== SUBSCRIPTION_DEFAULT_CURRENCY) {
+    checks.push({
+      id: 'silver_pricing',
+      category: 'pricing',
+      label: 'Silver plan commercial pricing (MWK)',
+      status: 'blocked',
+      blocking: true,
+      detail: `Silver currency is ${silver.currency}; expected ${SUBSCRIPTION_DEFAULT_CURRENCY}.`,
+      actionTab: 'platform-plans',
+    });
+  } else {
+    checks.push({
+      id: 'silver_pricing',
+      category: 'pricing',
+      label: 'Silver plan commercial pricing (MWK)',
+      status: 'ready',
+      blocking: true,
+      detail: `Configured at ${silver.currency} ${silver.monthlyPrice}/mo · ${silver.annualPrice}/yr.`,
+      actionTab: 'platform-plans',
+    });
+  }
+
+  // 2. Gold MWK pricing
+  if (!gold || !gold.isActive) {
+    checks.push({
+      id: 'gold_pricing',
+      category: 'pricing',
+      label: 'Gold plan commercial pricing (MWK)',
+      status: 'blocked',
+      blocking: true,
+      detail: 'Gold plan is missing or inactive.',
+      actionTab: 'platform-plans',
+    });
+  } else if (gold.isQuoteOnly) {
+    checks.push({
+      id: 'gold_pricing',
+      category: 'pricing',
+      label: 'Gold plan commercial pricing (MWK)',
+      status: 'blocked',
+      blocking: true,
+      detail: 'Gold plan is marked quote-only instead of having standard MWK pricing.',
+      actionTab: 'platform-plans',
+    });
+  } else if (gold.pricingStatus !== 'configured') {
+    checks.push({
+      id: 'gold_pricing',
+      category: 'pricing',
+      label: 'Gold plan commercial pricing (MWK)',
+      status: 'blocked',
+      blocking: true,
+      detail: 'Gold monthly and annual prices are still unconfigured (0.00 placeholder).',
+      actionTab: 'platform-plans',
+    });
+  } else if (gold.currency.toUpperCase() !== SUBSCRIPTION_DEFAULT_CURRENCY) {
+    checks.push({
+      id: 'gold_pricing',
+      category: 'pricing',
+      label: 'Gold plan commercial pricing (MWK)',
+      status: 'blocked',
+      blocking: true,
+      detail: `Gold currency is ${gold.currency}; expected ${SUBSCRIPTION_DEFAULT_CURRENCY}.`,
+      actionTab: 'platform-plans',
+    });
+  } else {
+    checks.push({
+      id: 'gold_pricing',
+      category: 'pricing',
+      label: 'Gold plan commercial pricing (MWK)',
+      status: 'ready',
+      blocking: true,
+      detail: `Configured at ${gold.currency} ${gold.monthlyPrice}/mo · ${gold.annualPrice}/yr.`,
+      actionTab: 'platform-plans',
+    });
+  }
+
+  // 3. Diamond quotation-only status
+  if (!diamond) {
+    checks.push({
+      id: 'diamond_model',
+      category: 'pricing',
+      label: 'Diamond plan quotation-only status',
+      status: 'pending_verification',
+      blocking: false,
+      detail: 'Diamond plan is not present in the catalogue.',
+      actionTab: 'platform-plans',
+    });
+  } else if (diamond.isQuoteOnly) {
+    checks.push({
+      id: 'diamond_model',
+      category: 'pricing',
+      label: 'Diamond plan quotation-only status',
+      status: 'ready',
+      blocking: true,
+      detail: 'Diamond remains quotation-only until an approved commercial rate is configured.',
+      actionTab: 'platform-plans',
+    });
+  } else if (diamond.pricingStatus === 'configured') {
+    checks.push({
+      id: 'diamond_model',
+      category: 'pricing',
+      label: 'Diamond plan quotation-only status',
+      status: 'ready',
+      blocking: true,
+      detail: `Diamond converted to standard pricing (${diamond.currency} ${diamond.monthlyPrice}/mo · ${diamond.annualPrice}/yr).`,
+      actionTab: 'platform-plans',
+    });
+  } else {
+    checks.push({
+      id: 'diamond_model',
+      category: 'pricing',
+      label: 'Diamond plan quotation-only status',
+      status: 'blocked',
+      blocking: true,
+      detail: 'Diamond is no longer quote-only but lacks positive monthly and annual prices.',
+      actionTab: 'platform-plans',
+    });
+  }
+
+  // 4. All active standard plans priced & currency consistent
+  checks.push({
+    id: 'standard_plan_pricing',
+    category: 'pricing',
+    label: 'All active standard plans priced',
+    status: unpricedActivePlans.length === 0 && activeStandardPlans.length > 0 ? 'ready' : 'blocked',
+    blocking: true,
+    detail:
+      activeStandardPlans.length === 0
+        ? 'No active non-quote-only plans are configured.'
+        : unpricedActivePlans.length === 0
+          ? `${activeStandardPlans.length} active standard plan(s) have explicit non-zero prices.`
+          : `${unpricedActivePlans.length} active standard plan(s) lack positive pricing: ${unpricedActivePlans.map(p => p.displayName).join(', ')}.`,
+    actionTab: 'platform-plans',
+  });
+
+  checks.push({
+    id: 'currency_consistency',
+    category: 'pricing',
+    label: `Catalogue currency consistency (${SUBSCRIPTION_DEFAULT_CURRENCY})`,
+    status: nonMwkActivePlans.length === 0 ? 'ready' : 'blocked',
+    blocking: true,
+    detail:
+      nonMwkActivePlans.length === 0
+        ? `All active standard plans use ${SUBSCRIPTION_DEFAULT_CURRENCY}.`
+        : `Non-${SUBSCRIPTION_DEFAULT_CURRENCY} active standard plans found: ${nonMwkActivePlans.map(p => `${p.displayName} (${p.currency})`).join(', ')}.`,
+    actionTab: 'platform-plans',
+  });
+
+  // 5. Seller profile completeness
+  const sellerComp = sellerSummary.completeness;
+  const sellerProblems = [
+    ...(sellerComp.missingLabels.length > 0 ? [`Missing: ${sellerComp.missingLabels.join(', ')}`] : []),
+    ...(sellerComp.invalidLabels && sellerComp.invalidLabels.length > 0
+      ? [`Invalid: ${sellerComp.invalidLabels.join(', ')}`]
+      : []),
+  ];
+  checks.push({
+    id: 'seller_profile',
+    category: 'seller',
+    label: 'Platform seller identity & payment instructions',
+    status: sellerComp.isComplete ? 'ready' : 'blocked',
+    blocking: true,
+    detail: sellerComp.isComplete
+      ? 'Seller profile complete; new subscription invoices freeze an immutable snapshot.'
+      : `New invoice issuance blocked. ${sellerProblems.join('. ')}.`,
+    actionTab: 'platform-seller-profile',
+  });
+
+  // 6. Invoice numbering & tax confirmation
+  const invCfg = getInvoiceConfigurationSummary();
+  const invFormatValid = invCfg.invoiceNumberFormat === SUBSCRIPTION_INVOICE_NUMBER_FORMAT;
+  checks.push({
+    id: 'invoice_configuration',
+    category: 'invoicing',
+    label: 'Invoice numbering & currency configuration',
+    status: invFormatValid ? 'ready' : 'blocked',
+    blocking: true,
+    detail: `Format ${invCfg.invoiceNumberFormat}, currency ${invCfg.currency}, due in ${invCfg.dueDaysDefault} days, immutable snapshots enabled.`,
+    actionTab: 'platform-seller-profile',
+  });
+
+  checks.push({
+    id: 'tax_compliance_confirmation',
+    category: 'invoicing',
+    label: 'Tax registration & Malawi tax treatment confirmation',
+    status: 'pending_verification',
+    blocking: false,
+    detail: sellerSummary.profile.tpin
+      ? 'TPIN recorded on seller profile; confirm VAT/withholding treatment with your tax advisor before commercial launch.'
+      : 'TPIN not entered and no tax rate is assumed; confirm Malawi tax registration & treatment before commercial launch.',
+    actionTab: 'platform-seller-profile',
+  });
+
+  // 7. Ineligible open/pending/rejected invoices
+  checks.push({
+    id: 'ineligible_invoices',
+    category: 'invoicing',
+    label: 'No ineligible open subscription invoices',
+    status: ineligibleOpenInvoicesCount === 0 ? 'ready' : 'blocked',
+    blocking: true,
+    detail:
+      ineligibleOpenInvoicesCount === 0
+        ? 'No ineligible open, pending, or rejected invoices require cleanup.'
+        : `${ineligibleOpenInvoicesCount} open/pending/rejected invoice(s) are ineligible for activation and should be reviewed or voided.`,
+    actionTab: 'platform-payments',
+  });
+
+  // 8. Payment evidence storage readiness (Phase 7B.2 verifies staging durability)
+  if (opts.storageHealth) {
+    const sh = opts.storageHealth;
+    const isExplicitlyBad =
+      sh.status === 'error' ||
+      sh.readinessState === 'private_access_invalid' ||
+      sh.readinessState === 'credentials_invalid' ||
+      sh.readinessState === 'credentials_missing' ||
+      sh.readinessState === 'provider_unavailable';
+    const isVerifiedDurable = sh.readinessState === 'verified_operational' && sh.durable === true;
+    const storageStatus: CommercialReadinessCheckStatus = isVerifiedDurable
+      ? 'ready'
+      : isExplicitlyBad || sh.status === 'not_configured'
+        ? 'blocked'
+        : 'pending_verification';
+    checks.push({
+      id: 'evidence_storage',
+      category: 'payments',
+      label: 'Payment evidence storage durability',
+      status: storageStatus,
+      blocking: isExplicitlyBad,
+      detail: sh.detail,
+    });
+  } else {
+    checks.push({
+      id: 'evidence_storage',
+      category: 'payments',
+      label: 'Payment evidence storage durability',
+      status: 'pending_verification',
+      blocking: false,
+      detail: 'Durable private object storage requires live staging verification before launch.',
+    });
+  }
+
+  // 9. Deferred PG16 & browser E2E gates
+  checks.push({
+    id: 'pg16_acceptance',
+    category: 'verification',
+    label: 'PostgreSQL 16 concurrency & migration acceptance',
+    status: 'pending_verification',
+    blocking: false,
+    detail: 'Deferred to the PostgreSQL 16 verification phase (migrations 0172–0178 & concurrency scenarios).',
+  });
+
+  const readyCount = checks.filter(c => c.status === 'ready').length;
+  const blockedChecks = checks.filter(c => c.status === 'blocked');
+  const pendingChecks = checks.filter(c => c.status === 'pending_verification');
+  const blockingReasons = blockedChecks.filter(c => c.blocking).map(c => c.detail);
+  const commercialActivationReady = blockingReasons.length === 0;
+
+  return {
+    evaluatedAt: now.toISOString(),
+    commercialActivationReady,
+    operationalLaunchReady: false,
+    status: commercialActivationReady ? 'configuration_ready_pending_verification' : 'blocked',
+    summary: {
+      totalChecks: checks.length,
+      readyCount,
+      blockedCount: blockedChecks.length,
+      pendingVerificationCount: pendingChecks.length,
+    },
+    blockingReasons,
+    pendingPrerequisites: pendingChecks.map(c => c.detail),
+    checks,
+    metrics: {
+      currency: SUBSCRIPTION_DEFAULT_CURRENCY,
+      invoiceNumberFormat: SUBSCRIPTION_INVOICE_NUMBER_FORMAT,
+      unpricedActivePlansCount: unpricedActivePlans.length,
+      ineligibleOpenInvoicesCount,
+      sellerProfileComplete: sellerComp.isComplete,
+      legacyInvoicesWithoutSnapshotCount: sellerSummary.legacyInvoicesWithoutSnapshotCount,
+      diamondQuoteOnly: diamond ? diamond.isQuoteOnly : null,
+    },
+  };
+}
+
 export async function getPlatformSubscriptionOverview(
   tx: Queryable,
-  opts: { expiringWithinDays?: number } = {},
+  opts: { expiringWithinDays?: number; storageHealth?: StorageHealthReport } = {},
   now: Date = new Date()
 ) {
   const expiringDays = Math.min(90, Math.max(1, Math.floor(opts.expiringWithinDays ?? 14)));
@@ -3467,6 +4298,7 @@ export async function getPlatformSubscriptionOverview(
     tx.query<{
       company_id: number;
       account_classification: string;
+      plan_id: number | null;
       status: string | null;
       trial_ends_at: string | null;
       current_period_end: string | null;
@@ -3475,10 +4307,12 @@ export async function getPlatformSubscriptionOverview(
       plan_slug: string | null;
       plan_display_name: string | null;
       admin_override_active: boolean | null;
+      admin_override_expires_at: string | null;
       last_activation_source: string | null;
     }>(
       `SELECT c.id AS company_id,
               c.account_classification,
+              s.plan_id,
               s.status,
               s.trial_ends_at,
               s.current_period_end,
@@ -3487,6 +4321,7 @@ export async function getPlatformSubscriptionOverview(
               sp.slug AS plan_slug,
               sp.display_name AS plan_display_name,
               s.admin_override_active,
+              s.admin_override_expires_at,
               s.last_activation_source
          FROM companies c
          LEFT JOIN subscriptions s ON s.company_id = c.id
@@ -3499,17 +4334,13 @@ export async function getPlatformSubscriptionOverview(
       is_active: boolean;
       is_quote_only: boolean;
       tenant_count: string;
-      active_count: string;
-      trial_count: string;
     }>(
       `SELECT sp.id AS plan_id,
               sp.slug,
               sp.display_name,
               sp.is_active,
               sp.is_quote_only,
-              COUNT(s.id)::text AS tenant_count,
-              COUNT(s.id) FILTER (WHERE s.status = 'active')::text AS active_count,
-              COUNT(s.id) FILTER (WHERE s.status = 'trial')::text AS trial_count
+              COUNT(s.id)::text AS tenant_count
          FROM subscription_plans sp
          LEFT JOIN subscriptions s ON s.plan_id = sp.id
         GROUP BY sp.id, sp.slug, sp.display_name, sp.is_active, sp.is_quote_only, sp.sort_order
@@ -3518,12 +4349,16 @@ export async function getPlatformSubscriptionOverview(
     tx.query<{
       open_count: string;
       pending_verification_count: string;
+      rejected_count: string;
       outstanding_total: string;
+      rejected_total: string;
       currency: string;
     }>(
       `SELECT COUNT(*) FILTER (WHERE status = 'open')::text AS open_count,
               COUNT(*) FILTER (WHERE status = 'pending_verification')::text AS pending_verification_count,
-              COALESCE(SUM(total_amount) FILTER (WHERE status IN ('open', 'pending_verification')), 0)::text AS outstanding_total,
+              COUNT(*) FILTER (WHERE status = 'rejected')::text AS rejected_count,
+              COALESCE(SUM(total_amount) FILTER (WHERE status IN ('open', 'pending_verification', 'rejected')), 0)::text AS outstanding_total,
+              COALESCE(SUM(total_amount) FILTER (WHERE status = 'rejected'), 0)::text AS rejected_total,
               'MWK' AS currency
          FROM subscription_invoices`
     ),
@@ -3554,6 +4389,9 @@ export async function getPlatformSubscriptionOverview(
   let pendingPaymentSubscriptions = 0;
   let expiringWithinWindow = 0;
   let overrideActiveCount = 0;
+  let overrideExpiredCount = 0;
+  const planActiveCounts = new Map<number, number>();
+  const planTrialCounts = new Map<number, number>();
   const expiringSoon: Array<{
     companyId: number;
     status: SubscriptionStatus;
@@ -3569,24 +4407,24 @@ export async function getPlatformSubscriptionOverview(
       continue;
     }
     totalSubscribedTenants += 1;
-    if (row.admin_override_active) overrideActiveCount += 1;
+    if (row.admin_override_active) {
+      if (isAdminOverrideEffective(row.admin_override_active, row.admin_override_expires_at, now)) {
+        overrideActiveCount += 1;
+      } else {
+        overrideExpiredCount += 1;
+      }
+    }
 
-    const derived = deriveEffectiveSubscriptionStatus(
-      {
-        status: row.status as SubscriptionStatus,
-        trialEndsAt: row.trial_ends_at,
-        currentPeriodEnd: row.current_period_end,
-        graceEndsAt: row.grace_ends_at,
-        cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
-      },
-      now
-    );
+    const derived = deriveEffectiveStatusFromRow(row, now);
+    const planIdNum = row.plan_id !== null && row.plan_id !== undefined ? Number(row.plan_id) : null;
     switch (derived.status) {
       case 'active':
         activeSubscriptions += 1;
+        if (planIdNum !== null) planActiveCounts.set(planIdNum, (planActiveCounts.get(planIdNum) ?? 0) + 1);
         break;
       case 'trial':
         trialSubscriptions += 1;
+        if (planIdNum !== null) planTrialCounts.set(planIdNum, (planTrialCounts.get(planIdNum) ?? 0) + 1);
         break;
       case 'grace':
         graceSubscriptions += 1;
@@ -3626,6 +4464,9 @@ export async function getPlatformSubscriptionOverview(
 
   const invRow = invoicesRes.rows[0];
   const payRow = paymentsRes.rows[0];
+  const openInvCount = Number(invRow?.open_count ?? 0);
+  const pendingInvCount = Number(invRow?.pending_verification_count ?? 0);
+  const rejectedInvCount = Number(invRow?.rejected_count ?? 0);
 
   // Additive launch-readiness checks: unpriced active non-quote-only plans & ineligible open/rejected/pending invoices
   const [allPlansForReady, actionableInvRes] = await Promise.all([
@@ -3670,6 +4511,13 @@ export async function getPlatformSubscriptionOverview(
     if (!elig.allowed) ineligibleOpenInvoicesCount += 1;
   }
 
+  const commercialReadiness = await evaluateCommercialReadiness(tx, {
+    storageHealth: opts.storageHealth,
+    now,
+    preloadedPlans: allPlansForReady,
+    preloadedIneligibleOpenInvoicesCount: ineligibleOpenInvoicesCount,
+  });
+
   return {
     generatedAt: now.toISOString(),
     expiringWithinDays: expiringDays,
@@ -3687,28 +4535,35 @@ export async function getPlatformSubscriptionOverview(
       cancelledSubscriptions,
       pendingPaymentSubscriptions,
       overrideActiveCount,
+      overrideExpiredCount,
       expiringWithinWindow,
     },
     launchReadiness: {
       unpricedActivePlansCount,
       ineligibleOpenInvoicesCount,
     },
-    planDistribution: planDistRes.rows.map(r => ({
-      planId: Number(r.plan_id),
-      planSlug: r.slug,
-      displayName: r.display_name,
-      isActive: Boolean(r.is_active),
-      isQuoteOnly: Boolean(r.is_quote_only),
-      tenantCount: Number(r.tenant_count),
-      activeCount: Number(r.active_count),
-      trialCount: Number(r.trial_count),
-    })),
+    commercialReadiness,
+    planDistribution: planDistRes.rows.map(r => {
+      const planId = Number(r.plan_id);
+      return {
+        planId,
+        planSlug: r.slug,
+        displayName: r.display_name,
+        isActive: Boolean(r.is_active),
+        isQuoteOnly: Boolean(r.is_quote_only),
+        tenantCount: Number(r.tenant_count),
+        activeCount: planActiveCounts.get(planId) ?? 0,
+        trialCount: planTrialCounts.get(planId) ?? 0,
+      };
+    }),
     outstandingInvoices: {
       currency: invRow?.currency || 'MWK',
-      openCount: Number(invRow?.open_count ?? 0),
-      pendingVerificationCount: Number(invRow?.pending_verification_count ?? 0),
-      totalCount: Number(invRow?.open_count ?? 0) + Number(invRow?.pending_verification_count ?? 0),
+      openCount: openInvCount,
+      pendingVerificationCount: pendingInvCount,
+      rejectedCount: rejectedInvCount,
+      totalCount: openInvCount + pendingInvCount + rejectedInvCount,
       outstandingAmount: formatMoneyCents(parseMoneyCents(invRow?.outstanding_total ?? '0')),
+      rejectedAmount: formatMoneyCents(parseMoneyCents(invRow?.rejected_total ?? '0')),
     },
     payments: {
       pendingVerificationCount: Number(payRow?.pending_count ?? 0),
@@ -3785,15 +4640,59 @@ export async function validatePlanAllowancesAndFeatures(
   return out;
 }
 
-export async function countActiveSubscribersForPlan(tx: Queryable, planId: number): Promise<number> {
-  const res = await tx.query<{ cnt: string }>(
-    `SELECT COUNT(*)::text AS cnt
+export async function countActiveSubscribersByPlan(
+  tx: Queryable,
+  now: Date = new Date()
+): Promise<Map<number, number>> {
+  const res = await tx.query<{
+    plan_id: number;
+    status: string;
+    trial_ends_at: string | null;
+    current_period_end: string | null;
+    grace_ends_at: string | null;
+    cancel_at_period_end: boolean | null;
+  }>(
+    `SELECT plan_id, status, trial_ends_at, current_period_end, grace_ends_at, cancel_at_period_end
+       FROM subscriptions
+      WHERE status IN ('trial', 'active', 'grace', 'pending_payment')`
+  );
+  const counts = new Map<number, number>();
+  for (const row of res.rows) {
+    const derived = deriveEffectiveStatusFromRow(row, now);
+    if (ACTIVE_SUBSCRIBER_EFFECTIVE_STATUSES.has(derived.status)) {
+      const planId = Number(row.plan_id);
+      counts.set(planId, (counts.get(planId) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+export async function countActiveSubscribersForPlan(
+  tx: Queryable,
+  planId: number,
+  now: Date = new Date()
+): Promise<number> {
+  const res = await tx.query<{
+    status: string;
+    trial_ends_at: string | null;
+    current_period_end: string | null;
+    grace_ends_at: string | null;
+    cancel_at_period_end: boolean | null;
+  }>(
+    `SELECT status, trial_ends_at, current_period_end, grace_ends_at, cancel_at_period_end
        FROM subscriptions
       WHERE plan_id = $1
         AND status IN ('trial', 'active', 'grace', 'pending_payment')`,
     [planId]
   );
-  return Number(res.rows[0]?.cnt ?? 0);
+  let count = 0;
+  for (const row of res.rows) {
+    const derived = deriveEffectiveStatusFromRow(row, now);
+    if (ACTIVE_SUBSCRIBER_EFFECTIVE_STATUSES.has(derived.status)) {
+      count += 1;
+    }
+  }
+  return count;
 }
 
 export async function createSubscriptionPlan(
@@ -3921,6 +4820,8 @@ export async function createSubscriptionPlan(
       sortOrder: created.sortOrder,
       allowances: created.allowances,
       featuresCount: Object.values(created.features).filter(Boolean).length,
+      pricingStatus: created.pricingStatus,
+      isFreePlan: created.isFreePlan,
       annualPriceOverride,
     },
     reason: annualPriceOverride ? overrideReason : null,
@@ -4026,6 +4927,17 @@ export async function updateSubscriptionPlan(
   const nextDescription =
     params.description !== undefined ? (params.description ? String(params.description).trim() : null) : prev.description;
   const nextIsQuoteOnly = params.isQuoteOnly !== undefined ? Boolean(params.isQuoteOnly) : prev.isQuoteOnly;
+  // Prevent disabling quote-only mode unless explicit non-zero prices and a recorded reason are supplied.
+  if (prev.isQuoteOnly && !nextIsQuoteOnly) {
+    if (monthlyCents <= 0n || annualCents <= 0n) {
+      throw new AccountingError(
+        409,
+        `Plan '${prev.displayName}' cannot leave quotation-only mode without explicit positive monthly and annual prices.`,
+        'QUOTE_ONLY_REQUIRES_EXPLICIT_PRICE'
+      );
+    }
+    explicitReason = requireAdminReason(params.reason ?? params.overrideReason, 'reason');
+  }
   const nextIsPublic = params.isPublic !== undefined ? Boolean(params.isPublic) : prev.isPublic;
   const nextSortOrder =
     params.sortOrder !== undefined && Number.isInteger(params.sortOrder)
@@ -4093,6 +5005,8 @@ export async function updateSubscriptionPlan(
       isPublic: prev.isPublic,
       sortOrder: prev.sortOrder,
       allowances: prev.allowances,
+      features: prev.features,
+      pricingStatus: prev.pricingStatus,
     },
     newState: {
       planId: params.planId,
@@ -4105,6 +5019,9 @@ export async function updateSubscriptionPlan(
       isPublic: updated.isPublic,
       sortOrder: updated.sortOrder,
       allowances: updated.allowances,
+      features: updated.features,
+      pricingStatus: updated.pricingStatus,
+      isFreePlan: updated.isFreePlan,
       annualPriceOverride,
       activeSubscriberCount,
       appliedToExistingSubscribers: affectsExisting && activeSubscriberCount > 0,
@@ -4255,18 +5172,33 @@ export async function platformActivateSubscription(
       },
       reason,
     });
+    await enqueueSubscriptionNotification(tx, {
+      companyId: params.companyId,
+      subscriptionId: Number(ins.rows[0].id),
+      eventType: 'subscription_activated',
+      eventRef: `SUB-${ins.rows[0].id}`,
+      eventIdempotencyKey: `sub:${ins.rows[0].id}:platform_activated:${now.toISOString()}`,
+      data: {
+        planName: plan!.displayName || plan!.name,
+        billingCycle: params.billingCycle,
+        periodStart: now.toISOString(),
+        periodEnd: periodEnd.toISOString(),
+        activationSource: 'platform_admin',
+      },
+    });
     return (await getCompanySubscription(tx, params.companyId))!;
   }
 
   const cur = curRes.rows[0];
-  if (cur.status === 'suspended') {
+  const effective = deriveEffectiveStatusFromRow(cur, now);
+  if (effective.status === 'suspended') {
     throw new AccountingError(
       409,
       'Suspended subscriptions must be reactivated explicitly before activation.',
       'SUBSCRIPTION_SUSPENDED'
     );
   }
-  if (cur.status === 'active') {
+  if (effective.status === 'active') {
     throw new AccountingError(
       409,
       'Subscription is already active. Use renew or assign-plan instead.',
@@ -4293,7 +5225,12 @@ export async function platformActivateSubscription(
     eventType: 'PLATFORM_SUBSCRIPTION_ACTIVATED',
     entityType: 'subscriptions',
     entityId: updated.id,
-    previousState: { status: cur.status, planId: Number(cur.plan_id), billingCycle: cur.billing_cycle },
+    previousState: {
+      status: effective.status,
+      storedStatus: cur.status,
+      planId: Number(cur.plan_id),
+      billingCycle: cur.billing_cycle,
+    },
     newState: {
       status: updated.status,
       planId: updated.planId,
@@ -4332,21 +5269,22 @@ export async function platformRenewSubscription(
     throw new AccountingError(404, 'Subscription not found', 'SUBSCRIPTION_NOT_FOUND');
   }
   const cur = curRes.rows[0];
-  if (cur.status === 'suspended') {
+  const effective = deriveEffectiveStatusFromRow(cur, now);
+  if (effective.status === 'suspended') {
     throw new AccountingError(
       409,
       'Suspended subscriptions cannot be renewed; reactivate explicitly first.',
       'SUBSCRIPTION_SUSPENDED'
     );
   }
-  if (cur.status === 'cancelled') {
+  if (effective.status === 'cancelled') {
     throw new AccountingError(
       409,
       'Cancelled subscriptions cannot be renewed directly; use activate or reactivate.',
       'SUBSCRIPTION_CANCELLED'
     );
   }
-  if (cur.status === 'trial') {
+  if (effective.status === 'trial') {
     throw new AccountingError(
       409,
       'Trial subscriptions cannot be renewed; use activate to convert the trial to an active subscription.',
@@ -4385,7 +5323,8 @@ export async function platformRenewSubscription(
     entityType: 'subscriptions',
     entityId: updated.id,
     previousState: {
-      status: cur.status,
+      status: effective.status,
+      storedStatus: cur.status,
       planId: Number(cur.plan_id),
       billingCycle: cur.billing_cycle,
       currentPeriodEnd: toIsoOrNull(cur.current_period_end),
@@ -4409,9 +5348,11 @@ export async function platformSuspendSubscription(
     companyId: number;
     reason: string;
     actor: { userId: number; username: string };
+    now?: Date;
   }
 ): Promise<CompanySubscriptionRecord> {
   const reason = requireAdminReason(params.reason);
+  const now = params.now ?? new Date();
   await ensureCompanyExists(tx, params.companyId);
 
   const curRes = await tx.query<any>(
@@ -4422,10 +5363,11 @@ export async function platformSuspendSubscription(
     throw new AccountingError(404, 'Subscription not found', 'SUBSCRIPTION_NOT_FOUND');
   }
   const cur = curRes.rows[0];
-  if (cur.status === 'suspended') {
+  const effective = deriveEffectiveStatusFromRow(cur, now);
+  if (effective.status === 'suspended') {
     throw new AccountingError(409, 'Subscription is already suspended.', 'ALREADY_SUSPENDED');
   }
-  if (cur.status === 'cancelled') {
+  if (effective.status === 'cancelled') {
     throw new AccountingError(409, 'Cancelled subscriptions cannot be suspended.', 'SUBSCRIPTION_CANCELLED');
   }
 
@@ -4450,7 +5392,8 @@ export async function platformSuspendSubscription(
     entityType: 'subscriptions',
     entityId: Number(cur.id),
     previousState: {
-      status: cur.status,
+      status: effective.status,
+      storedStatus: cur.status,
       planId: Number(cur.plan_id),
       pendingPlanId: cur.pending_plan_id ? Number(cur.pending_plan_id) : null,
     },
@@ -4485,10 +5428,11 @@ export async function platformReactivateSubscription(
     throw new AccountingError(404, 'Subscription not found', 'SUBSCRIPTION_NOT_FOUND');
   }
   const cur = curRes.rows[0];
-  if (!['suspended', 'cancelled', 'read_only'].includes(cur.status)) {
+  const effective = deriveEffectiveStatusFromRow(cur, now);
+  if (!['suspended', 'cancelled', 'read_only'].includes(effective.status)) {
     throw new AccountingError(
       409,
-      `Cannot reactivate a subscription from status '${cur.status}'.`,
+      `Cannot reactivate a subscription from status '${effective.status}'.`,
       'INVALID_STATUS_TRANSITION'
     );
   }
@@ -4574,7 +5518,8 @@ export async function platformReactivateSubscription(
     entityType: 'subscriptions',
     entityId: Number(cur.id),
     previousState: {
-      status: cur.status,
+      status: effective.status,
+      storedStatus: cur.status,
       planId: Number(cur.plan_id),
       suspendedReason: cur.suspended_reason ?? null,
     },
@@ -4600,9 +5545,11 @@ export async function platformCancelSubscription(
     immediate?: boolean;
     reason: string;
     actor: { userId: number; username: string };
+    now?: Date;
   }
 ): Promise<CompanySubscriptionRecord> {
   const reason = requireAdminReason(params.reason);
+  const now = params.now ?? new Date();
   await ensureCompanyExists(tx, params.companyId);
 
   const curRes = await tx.query<any>(
@@ -4613,7 +5560,8 @@ export async function platformCancelSubscription(
     throw new AccountingError(404, 'Subscription not found', 'SUBSCRIPTION_NOT_FOUND');
   }
   const cur = curRes.rows[0];
-  if (cur.status === 'cancelled') {
+  const effective = deriveEffectiveStatusFromRow(cur, now);
+  if (effective.status === 'cancelled') {
     throw new AccountingError(409, 'Subscription is already cancelled.', 'ALREADY_CANCELLED');
   }
 
@@ -4651,11 +5599,12 @@ export async function platformCancelSubscription(
     entityType: 'subscriptions',
     entityId: Number(cur.id),
     previousState: {
-      status: cur.status,
+      status: effective.status,
+      storedStatus: cur.status,
       cancelAtPeriodEnd: Boolean(cur.cancel_at_period_end),
     },
     newState: {
-      status: immediate ? 'cancelled' : cur.status,
+      status: immediate ? 'cancelled' : effective.status,
       cancelAtPeriodEnd: true,
       immediate,
     },
@@ -4674,9 +5623,11 @@ export async function platformAssignSubscriptionPlan(
     allowQuoteOnly?: boolean;
     reason: string;
     actor: { userId: number; username: string };
+    now?: Date;
   }
 ): Promise<CompanySubscriptionRecord> {
   const reason = requireAdminReason(params.reason);
+  const now = params.now ?? new Date();
   await ensureCompanyExists(tx, params.companyId);
 
   const curRes = await tx.query<any>(
@@ -4687,14 +5638,15 @@ export async function platformAssignSubscriptionPlan(
     throw new AccountingError(404, 'Subscription not found', 'SUBSCRIPTION_NOT_FOUND');
   }
   const cur = curRes.rows[0];
-  if (cur.status === 'suspended') {
+  const effective = deriveEffectiveStatusFromRow(cur, now);
+  if (effective.status === 'suspended') {
     throw new AccountingError(
       409,
       'Suspended subscriptions cannot change plans; reactivate first.',
       'SUBSCRIPTION_SUSPENDED'
     );
   }
-  if (cur.status === 'cancelled') {
+  if (effective.status === 'cancelled') {
     throw new AccountingError(
       409,
       'Cancelled subscriptions cannot change plans; activate or reactivate first.',
@@ -4715,12 +5667,12 @@ export async function platformAssignSubscriptionPlan(
     `UPDATE subscriptions
         SET plan_id = $2,
             billing_cycle = $3,
-            trial_preview_plan_id = CASE WHEN status = 'trial' THEN $2 ELSE trial_preview_plan_id END,
+            trial_preview_plan_id = CASE WHEN $4::BOOLEAN THEN $2 ELSE trial_preview_plan_id END,
             pending_plan_id = NULL,
             pending_billing_cycle = NULL,
             pending_change_effective_at = NULL
       WHERE id = $1`,
-    [cur.id, targetPlan!.id, nextCycle]
+    [cur.id, targetPlan!.id, nextCycle, effective.status === 'trial']
   );
 
   await writeSubscriptionAuditEvent(tx, {
@@ -4732,12 +5684,13 @@ export async function platformAssignSubscriptionPlan(
     entityType: 'subscriptions',
     entityId: Number(cur.id),
     previousState: {
-      status: cur.status,
+      status: effective.status,
+      storedStatus: cur.status,
       planId: Number(cur.plan_id),
       billingCycle: cur.billing_cycle,
     },
     newState: {
-      status: cur.status,
+      status: effective.status,
       planId: targetPlan!.id,
       planSlug: targetPlan!.slug,
       billingCycle: nextCycle,

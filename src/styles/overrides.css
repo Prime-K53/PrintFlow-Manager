@@ -112,59 +112,67 @@ html:not(.dark) .hover\:bg-slate-50\/80:hover {
   color: #fff;
 }
 
-/* Comfortable measure on very wide monitors. */
+/* Expansive desktop measure: dashboards use the full available canvas cleanly. */
 @media (min-width: 1600px) {
   .app-canvas .page-shell {
-    max-width: 1560px;
+    max-width: var(--page-max-width, 1840px);
   }
 }
 
+.app-canvas .page-shell.dashboard-page-shell {
+  max-width: none;
+  width: 100%;
+}
 
 /* ===========================================================================
-   Reference design (PrimeERPsystem) � Inter type, teal sidebar, gold accent.
+   Reference design — Inter type, deep emerald sidebar, rounded active pill.
    Unlayered: outranks layered shell/tokens without !important.
    =========================================================================== */
 :root {
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --color-gold: #d99a3f;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --color-gold: #d99a2b;
   --color-gold-500: #f0b35c;
-  --sidebar-1: #0b3e39;
-  --sidebar-2: #082e2a;
+  --sidebar-1: #063c32;
+  --sidebar-2: #042922;
   --paper: #fefdfb;
-  --canvas: #f6f3ef;
+  --canvas: #f4f8f7;
 }
 
-/* Sidebar shell � deep teal gradient, white text */
+/* Sidebar shell — deep emerald gradient, rounded translucent active pill */
 .app-sidebar {
-  background: linear-gradient(180deg, var(--sidebar-1), var(--sidebar-2));
-  border-right: 0;
-  color: rgba(255, 255, 255, 0.62);
+  background: var(--sidebar-bg, linear-gradient(180deg, var(--sidebar-1), var(--sidebar-2)));
+  border-right: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.08));
+  color: var(--sidebar-fg, rgba(232, 245, 240, 0.84));
 }
-.app-sidebar .nav-group-label { color: rgba(255, 255, 255, 0.4); }
-.app-sidebar .nav-group-label:hover { color: rgba(255, 255, 255, 0.8); }
-.app-sidebar .nav-item { color: rgba(255, 255, 255, 0.62); font-weight: 600; }
-.app-sidebar .nav-item:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
-.app-sidebar .nav-item-active {
-  color: #fff;
-  background: linear-gradient(90deg, rgba(217, 154, 63, 0.2), rgba(217, 154, 63, 0.04));
-  box-shadow: inset 3px 0 0 var(--color-gold);
+.app-sidebar .nav-group-label { color: var(--sidebar-fg-muted, rgba(204, 229, 220, 0.58)); }
+.app-sidebar .nav-group-label:hover { color: #ffffff; }
+.app-sidebar .nav-item { color: var(--sidebar-fg, rgba(232, 245, 240, 0.84)); font-weight: 500; }
+.app-sidebar .nav-item:hover { color: #ffffff; background: var(--sidebar-hover, rgba(255, 255, 255, 0.08)); }
+.app-sidebar .nav-item-active,
+.app-sidebar .nav-item-active:hover {
+  color: #ffffff;
+  font-weight: 600;
+  background: var(--sidebar-active-bg, linear-gradient(90deg, rgba(64, 140, 115, 0.56), rgba(44, 114, 92, 0.40)));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 1px 4px rgba(0, 0, 0, 0.14);
 }
-.app-sidebar .nav-icon { color: rgba(255, 255, 255, 0.4); }
-.app-sidebar .nav-item-active .nav-icon { color: #fff; }
-.app-sidebar .nav-count { color: rgba(255, 255, 255, 0.55); }
-.app-sidebar .nav-count-active { color: #fff; background: rgba(217, 154, 63, 0.25); }
+.app-sidebar .nav-icon { color: var(--sidebar-icon, rgba(196, 225, 214, 0.72)); }
+.app-sidebar .nav-item-active .nav-icon { color: #ffffff; }
+.app-sidebar .nav-count { color: var(--sidebar-badge-fg, #e8f5f0); }
+.app-sidebar .nav-count-warning,
+.app-sidebar .nav-count-danger { background: #e13b3b; color: #ffffff; }
+.app-sidebar .nav-count-active { color: #ffffff; background: rgba(255, 255, 255, 0.22); }
 
-/* Dashboard / cards � reference soft elevation + Inter numerals */
-.surface { box-shadow: 0 4px 20px -2px rgba(0,0,0,0.05); }
-.surface-hover:hover { box-shadow: 0 10px 30px -5px rgba(0,0,0,0.08); }
+/* Dashboard / cards — soft elevation + Inter numerals */
+.surface { box-shadow: 0 4px 20px -2px rgba(6, 60, 50, 0.05); }
+.surface-hover:hover { box-shadow: 0 10px 30px -5px rgba(6, 60, 50, 0.08); }
 
 /* ===========================================================================
-   Reference design � top bar, buttons, modals.
+   Reference design — top bar, buttons, modals.
    =========================================================================== */
 .app-topbar {
   background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  color: #1e293b;
+  border-bottom: 1px solid #e3ebe8;
+  color: #172b27;
 }
 .dark .app-topbar { background: #0f172a; border-bottom-color: rgba(255,255,255,0.08); color: #e2e8f0; }
 

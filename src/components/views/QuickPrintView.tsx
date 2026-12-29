@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { Button, MetricTile, MobileRecordCard, PageHeader, PageShell, Tabs } from '../common/ui';
 import { CustomerBranchSelect, useCustomerBranches, withBranchNote } from '../common/CustomerBranchSelect';
+import { SearchableMaterialSelect, type MaterialOption } from '../common/SearchableMaterialSelect';
 import { computeQuickPrintEstimate } from '../../utils/quickPrintCalc';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 
@@ -66,6 +67,24 @@ export const QuickPrintView: React.FC = () => {
   const rawMaterials = useMemo(
     () => inventoryItems.filter(i => i.type === 'raw_material'),
     [inventoryItems]
+  );
+
+  const materialOptions: MaterialOption[] = useMemo(
+    () =>
+      rawMaterials.map(rm => {
+        const unitCost = getRawUsageUnitCost(rm.id);
+        return {
+          id: rm.id,
+          sku: rm.sku,
+          name: rm.name,
+          onHand: rm.onHand,
+          usageUnit: rm.usageUnit || 'units',
+          priceLabel: canReadCosts
+            ? `${formatCurrency(unitCost, currency)} / ${rm.usageUnit || 'unit'}`
+            : null,
+        };
+      }),
+    [rawMaterials, getRawUsageUnitCost, canReadCosts, currency]
   );
 
   const defaultPaper =
@@ -453,19 +472,29 @@ export const QuickPrintView: React.FC = () => {
     const resolved = resolveActions(defs, ctx);
     if (resolved.length === 0) return null;
     return (
-      <AdvancedActionsMenu<QuickPrintJob>
-        label={`Actions for ${job.jobNumber}`}
-        actions={resolved}
-        executionContext={ctx}
-        idempotencyRecordKey={job.id}
-        notify={(msg, tone) => triggerShortcutNotice(msg, tone)}
-        onExecuteAction={async (action) => {
-          const def = action.definition;
-          if (typeof def.execute === 'function') {
-            await def.execute(ctx, { notify: (m, t) => triggerShortcutNotice(m, t) });
-          }
-        }}
-      />
+      <div className="inline-flex items-center justify-end gap-1.5">
+        <button
+          type="button"
+          onClick={() => openQuickPrintReceiptPreview(job)}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-brand-500 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-400"
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Receipt</span>
+        </button>
+        <AdvancedActionsMenu<QuickPrintJob>
+          label={`Actions for ${job.jobNumber}`}
+          actions={resolved}
+          executionContext={ctx}
+          idempotencyRecordKey={job.id}
+          notify={(msg, tone) => triggerShortcutNotice(msg, tone)}
+          onExecuteAction={async (action) => {
+            const def = action.definition;
+            if (typeof def.execute === 'function') {
+              await def.execute(ctx, { notify: (m, t) => triggerShortcutNotice(m, t) });
+            }
+          }}
+        />
+      </div>
     );
   };
 
@@ -529,16 +558,16 @@ export const QuickPrintView: React.FC = () => {
       {isRateUnset && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-200"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-200"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
             <div>
               <p className="font-semibold">
-                Sheet rate is set to {formatCurrency(0, currency)} — posting is blocked.
+                Set a price before posting — selling price is {formatCurrency(0, currency)}.
               </p>
-              <p className="mt-0.5 text-rose-800/80 dark:text-rose-300/80">
-                Set a selling price per sheet in Settings before taking payment for counter jobs.
+              <p className="mt-0.5 text-xs text-rose-800/80 dark:text-rose-300/80">
+                Set a selling price per sheet in Settings so this job does not post at a loss.
               </p>
             </div>
           </div>
@@ -548,7 +577,7 @@ export const QuickPrintView: React.FC = () => {
             onClick={() => openSettingsDestination('production_manufacturing')}
             icon={<Settings className="h-3.5 w-3.5" />}
           >
-            Set sheet rate
+            Set a price
           </Button>
         </div>
       )}
@@ -628,7 +657,7 @@ export const QuickPrintView: React.FC = () => {
         className="surface grid grid-cols-1 gap-5 p-4 min-[600px]:p-5 min-[900px]:grid-cols-12"
       >
         {/* Left: Production Specs */}
-        <div className={`space-y-4 min-[900px]:col-span-8 ${counterMode ? 'text-sm' : 'text-xs'}`}>
+        <div className="space-y-4 text-sm min-[900px]:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
             <div className="flex items-center gap-2 section-title">
               <Keyboard className="h-4 w-4 text-brand-600 dark:text-brand-400" />
@@ -672,14 +701,14 @@ export const QuickPrintView: React.FC = () => {
                       setPages(Math.max(1, parseInt(e.target.value) || 1));
                       setAllowLossOverride(false);
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-right font-mono text-2xl font-bold text-slate-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="w-full min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-right text-2xl font-bold tabular-nums text-slate-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     required
                   />
                 </div>
 
                 {jobType !== 'type_and_printing' && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Copies</label>
+                    <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Copies</label>
                     <input
                       type="number"
                       min="1"
@@ -688,7 +717,7 @@ export const QuickPrintView: React.FC = () => {
                         setCopies(Math.max(1, parseInt(e.target.value) || 1));
                         setAllowLossOverride(false);
                       }}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-right font-mono text-2xl font-bold text-slate-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      className="w-full min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-right text-2xl font-bold tabular-nums text-slate-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                       required
                     />
                   </div>
@@ -776,17 +805,17 @@ export const QuickPrintView: React.FC = () => {
                 />
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-2xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
-                <span>
-                  Rate: <strong className="font-mono tabular-nums text-slate-900 dark:text-white">{formatCurrency(safePricePerSheet, currency)}/sheet</strong>
-                  {jobType === 'type_and_printing' && (
-                    <> · Typing: <strong className="font-mono tabular-nums text-slate-900 dark:text-white">{formatCurrency(safeExtraPerPage, currency)}/page</strong></>
-                  )}
-                </span>
-                <span className="font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200">
-                  {sheetsUsed.toLocaleString()} sheets · {impressionsUsed.toLocaleString()} impressions
-                </span>
-              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {sheetsUsed.toLocaleString()} sheets · {impressionsUsed.toLocaleString()} impressions
+                {safePricePerSheet > 0 && (
+                  <>
+                    {' '}· Rate{' '}
+                    <span className="font-medium tabular-nums text-slate-700 dark:text-slate-200">
+                      {formatCurrency(safePricePerSheet, currency)}/sheet
+                    </span>
+                  </>
+                )}
+              </p>
             </>
           ) : (
             <>
@@ -885,8 +914,8 @@ export const QuickPrintView: React.FC = () => {
               )}
 
               <div className={jobType === 'type_and_printing' ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 gap-3 min-[360px]:grid-cols-2'}>
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
                     {jobType === 'type_and_printing' ? 'Number of pages' : 'Pages in document'}
                   </label>
                   <input
@@ -894,167 +923,169 @@ export const QuickPrintView: React.FC = () => {
                     min="1"
                     value={pages}
                     onChange={e => setPages(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-right outline-none"
+                    className="w-full min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-right text-sm tabular-nums text-slate-900 outline-none focus:border-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     required
                   />
                 </div>
 
                 {jobType !== 'type_and_printing' && (
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300">Copies</label>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Copies</label>
                     <input
                       type="number"
                       min="1"
                       value={copies}
                       onChange={e => setCopies(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-xs font-mono text-right outline-none"
+                      className="w-full min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-right text-sm tabular-nums text-slate-900 outline-none focus:border-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                       required
                     />
                   </div>
                 )}
               </div>
 
-              <div className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-2xs font-mono">
-                <span className="font-sans text-slate-600 dark:text-slate-300">
-                  <strong className="text-slate-900 dark:text-white">
-                    {printSide === 'Duplex' ? 'Duplex (Front & Back):' : 'Single-Sided (Front Only):'}
-                  </strong>{' '}
-                  {printSide === 'Duplex'
-                    ? safePages === 1
-                      ? '1-page document prints 1 side per sheet.'
-                      : safePages % 2 === 0
-                      ? 'Prints 2 sides per sheet.'
-                      : '2 sides per full sheet, 1 side on the final sheet.'
-                    : 'Prints 1 side per sheet.'}
-                </span>
-                <span className="tabular-nums text-slate-700 dark:text-slate-200 font-semibold">
-                  {sheetsUsed.toLocaleString()} shts · {impressionsUsed.toLocaleString()} imp ({avgSidesPerSheet % 1 === 0 ? avgSidesPerSheet.toFixed(0) : avgSidesPerSheet.toFixed(2)} sides/sht)
-                </span>
-              </div>
+              <div className="grid grid-cols-1 gap-3">
+                <SearchableMaterialSelect
+                  id="quick-print-paper-material"
+                  label="Paper material"
+                  value={rawPaperItemId}
+                  onChange={setRawPaperItemId}
+                  options={materialOptions}
+                  placeholder="Search paper material…"
+                  required
+                />
 
-              <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
-                    Paper material {canReadCosts ? `(${currencySymbol}${paperUnitCost.toFixed(4)}/${selectedPaperMat?.usageUnit || 'Sheet'})` : ''}
-                  </label>
-                  <select
-                    value={rawPaperItemId}
-                    onChange={e => setRawPaperItemId(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-xs outline-none"
-                    required
-                  >
-                    {rawMaterials.map(rm => (
-                      <option key={rm.id} value={rm.id}>
-                        {rm.sku} · {rm.name} ({rm.onHand} {rm.usageUnit || 'Units'} left)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">
-                    Toner material {canReadCosts ? `(${currencySymbol}${tonerUnitCost.toFixed(4)}/${selectedTonerMat?.usageUnit || 'Impression'})` : ''}
-                  </label>
-                  <select
-                    value={rawTonerItemId}
-                    onChange={e => setRawTonerItemId(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-xs outline-none"
-                    required
-                  >
-                    {rawMaterials.map(rm => (
-                      <option key={rm.id} value={rm.id}>
-                        {rm.sku} · {rm.name} ({rm.onHand} {rm.usageUnit || 'Units'} left)
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <SearchableMaterialSelect
+                  id="quick-print-toner-material"
+                  label="Toner material"
+                  value={rawTonerItemId}
+                  onChange={setRawTonerItemId}
+                  options={materialOptions}
+                  placeholder="Search toner material…"
+                  required
+                />
               </div>
             </>
           )}
         </div>
 
-        {/* Right: Live customer price (+ manager-only cost & margin) */}
-        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-850 min-[900px]:col-span-4">
-          <div className="space-y-3 text-xs">
-            {/* Live customer price card */}
+        {/* Right: Simple price & profit summary with collapsed calculations */}
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-850 min-[900px]:col-span-5">
+          <div className="space-y-3 text-sm">
+            {/* Simple Price Card */}
             <div className="rounded-xl border border-brand-200 bg-[#0d3b33] p-4 text-white dark:border-brand-800/60">
-              <div className="text-[11px] font-medium text-emerald-100/80">
-                Customer price
+              <div className="text-xs font-medium text-emerald-100/80">
+                Total price
               </div>
-              <div className="mt-1 font-mono text-3xl font-extrabold tracking-tight tabular-nums">
+              <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums">
                 {formatCurrency(sellingPriceTotal, currency)}
               </div>
-              <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-emerald-100/75">
-                <span className="font-mono tabular-nums">
-                  {sheetsUsed.toLocaleString()} shts × {currencySymbol}{safePricePerSheet.toFixed(2)}
-                </span>
-                {typingRevenue > 0 && (
-                  <span className="font-mono tabular-nums">
-                    + {formatCurrency(typingRevenue, currency)} typing
-                  </span>
+              <div className="mt-2 flex items-center justify-between gap-2 text-xs tabular-nums text-emerald-100/75">
+                <span>{sheetsUsed.toLocaleString()} sheets</span>
+                {isRateUnset ? (
+                  <span className="font-semibold text-amber-300">Set a price in Settings</span>
+                ) : (
+                  <span>{formatCurrency(safePricePerSheet, currency)} / sheet</span>
                 )}
               </div>
             </div>
 
             {canReadCosts && (
-              <div className="space-y-2 pt-1">
-                <div className="border-b border-slate-200 pb-1.5 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                  Manager cost &amp; margin
-                </div>
-
-                <div className="flex justify-between gap-2 font-mono">
-                  <span className="font-sans text-slate-600 dark:text-slate-400">
-                    Paper ({currencySymbol}{paperCostPerSheet.toFixed(3)}/sht)
-                  </span>
-                  <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(paperCost, currency)}</span>
-                </div>
-
-                <div className="flex justify-between gap-2 font-mono">
-                  <span className="font-sans text-slate-600 dark:text-slate-400">
-                    Toner ({currencySymbol}{tonerCostPerSheet.toFixed(3)}/sht)
-                  </span>
-                  <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(tonerCost, currency)}</span>
-                </div>
-
-                {finishingCost > 0 && (
-                  <div className="flex justify-between gap-2 font-mono">
-                    <span className="font-sans text-slate-600 dark:text-slate-400">
-                      Finishing ({safePages} pp)
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(finishingCost, currency)}</span>
-                  </div>
-                )}
-
-                <div className="flex justify-between gap-2 border-t border-slate-200 pt-2 font-mono font-bold text-slate-800 dark:border-slate-700 dark:text-slate-200">
-                  <span className="font-sans">Total cost</span>
-                  <span className="shrink-0 tabular-nums">{formatCurrency(totalCost, currency)}</span>
-                </div>
-
-                <div
-                  className={`flex items-center justify-between rounded-lg border p-3 font-mono ${
-                    realProfit >= 0
+              <div
+                className={`flex items-center justify-between rounded-xl border p-3.5 ${
+                  isRateUnset
+                    ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300'
+                    : realProfit >= 0
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300'
                       : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300'
-                  }`}
-                >
-                  <div>
-                    <div className="font-sans text-[11px] font-semibold">
-                      {realProfit >= 0 ? 'Profit' : 'Loss'}
-                    </div>
-                    <div className="text-lg font-extrabold tabular-nums">
-                      {formatCurrency(realProfit, currency)}
-                    </div>
+                }`}
+              >
+                <div>
+                  <div className="text-xs font-medium">
+                    {isRateUnset ? 'Price needed' : realProfit >= 0 ? 'Estimated profit' : 'Estimated loss'}
                   </div>
-                  <div className="text-right">
-                    <div className="font-sans text-[11px] font-semibold">Margin</div>
-                    <div className="text-sm font-bold tabular-nums">{profitMarginPct.toFixed(1)}%</div>
+                  <div className="text-xl font-bold tabular-nums">
+                    {formatCurrency(realProfit, currency)}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs font-medium">Margin</div>
+                  <div className="text-sm font-semibold tabular-nums">
+                    {isRateUnset ? '—' : `${profitMarginPct.toFixed(1)}%`}
                   </div>
                 </div>
               </div>
             )}
 
+            {/* Collapsed calculations & formulas */}
+            <details className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-900/60">
+              <summary className="cursor-pointer select-none font-medium text-slate-700 hover:text-brand-700 dark:text-slate-200">
+                View calculations &amp; rates
+              </summary>
+              <div className="mt-3 space-y-2 border-t border-slate-200 pt-2.5 tabular-nums dark:border-slate-700">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    Sheet usage ({printSide === 'Duplex' ? 'Both sides' : 'One side'})
+                  </span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {sheetsUsed.toLocaleString()} shts · {impressionsUsed.toLocaleString()} imp
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    Selling rate ({avgSidesPerSheet % 1 === 0 ? avgSidesPerSheet.toFixed(0) : avgSidesPerSheet.toFixed(2)} sides/sht)
+                  </span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {formatCurrency(safePricePerSheet, currency)} / sheet
+                  </span>
+                </div>
+                {typingRevenue > 0 && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400">Typing ({safePages} pp)</span>
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {formatCurrency(typingRevenue, currency)}
+                    </span>
+                  </div>
+                )}
+                {canReadCosts && (
+                  <>
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Paper ({currencySymbol}{paperCostPerSheet.toFixed(3)}/sht)
+                      </span>
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                        {formatCurrency(paperCost, currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Toner ({currencySymbol}{tonerCostPerSheet.toFixed(3)}/sht)
+                      </span>
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                        {formatCurrency(tonerCost, currency)}
+                      </span>
+                    </div>
+                    {finishingCost > 0 && (
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Finishing ({safePages} pp)
+                        </span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200">
+                          {formatCurrency(finishingCost, currency)}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-2 border-t border-slate-200 pt-2 font-semibold text-slate-900 dark:border-slate-700 dark:text-slate-100">
+                      <span>Total cost</span>
+                      <span>{formatCurrency(totalCost, currency)}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </details>
+
             {isSellingBelowCost && (
-              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-amber-50/90 p-2.5 text-[11px] font-medium text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-amber-50/90 p-3 text-xs font-medium text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                 <input
                   type="checkbox"
                   checked={allowLossOverride}
@@ -1077,17 +1108,23 @@ export const QuickPrintView: React.FC = () => {
               loading={submitting}
               loadingLabel="Processing…"
               icon={<CheckCircle2 className="h-4 w-4" />}
-              className="w-full justify-center py-3 text-sm font-semibold"
+              className="w-full min-h-11 justify-center py-3 text-sm font-semibold"
             >
               {isRateUnset
-                ? 'Set sheet rate to continue'
+                ? 'Set a price to post'
                 : createInvoice && customerId
                   ? 'Create invoice'
                   : 'Take payment'}
             </Button>
-            {isRateUnset && (
-              <p className="text-center text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                Disabled until selling price per sheet is greater than {formatCurrency(0, currency)}.
+            {isPostBlocked && (
+              <p className="text-center text-xs font-medium text-rose-600 dark:text-rose-400">
+                {!canInvoice
+                  ? 'You need invoicing permission to post a print job.'
+                  : isRateUnset
+                    ? 'Set a selling price per sheet in Settings first.'
+                    : !rawPaperItemId || !rawTonerItemId
+                      ? 'Select both paper and toner materials.'
+                      : 'Confirm the below-cost warning above to post.'}
               </p>
             )}
           </div>
@@ -1144,29 +1181,29 @@ export const QuickPrintView: React.FC = () => {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>JOB # / DATE</th>
-                  <th>SERVICE &amp; DESCRIPTION</th>
-                  <th>CUSTOMER</th>
-                  <th className="hidden numeric-cell min-[900px]:table-cell">SHEETS / IMP</th>
+                  <th>Job # / Date</th>
+                  <th>Service &amp; description</th>
+                  <th>Customer</th>
+                  <th className="hidden numeric-cell min-[900px]:table-cell">Sheets / Imp</th>
                   {canReadCosts && (
-                    <th className="hidden numeric-cell min-[900px]:table-cell">COST</th>
+                    <th className="hidden numeric-cell min-[900px]:table-cell">Cost</th>
                   )}
-                  <th className="numeric-cell">PRICE</th>
+                  <th className="numeric-cell">Price</th>
                   {canReadCosts && (
-                    <th className="hidden numeric-cell min-[900px]:table-cell">PROFIT</th>
+                    <th className="hidden numeric-cell min-[900px]:table-cell">Profit</th>
                   )}
-                  <th className="text-right">ACTIONS</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="font-mono">
+              <tbody>
                 {filteredJobs.map(job => {
                   const margin =
                     job.sellingPriceTotal > 0 ? (job.profit / job.sellingPriceTotal) * 100 : 0;
                   return (
                     <tr key={job.id}>
                       <td className="whitespace-nowrap">
-                        <div className="font-bold text-slate-900 dark:text-white">{job.jobNumber}</div>
-                        <div className="text-2xs text-slate-500">{job.date}</div>
+                        <div className="font-mono font-semibold text-slate-900 dark:text-white">{job.jobNumber}</div>
+                        <div className="text-2xs tabular-nums text-slate-500">{job.date}</div>
                       </td>
                       <td className="font-sans">
                         <div className="font-semibold text-slate-900 dark:text-white">{job.title}</div>

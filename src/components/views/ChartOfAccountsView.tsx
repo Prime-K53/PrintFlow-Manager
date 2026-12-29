@@ -73,6 +73,9 @@ import {
   Download,
   Upload,
   Loader2,
+  MoreHorizontal,
+  ShieldCheck,
+  X,
 } from 'lucide-react';
 import { excelApi } from '../../services/excelApi';
 import { ExcelImportModal } from '../modals/ExcelImportModal';
@@ -85,6 +88,72 @@ import {
 } from '../../services/recordNavigation';
 
 type CoaTab = 'accounts' | 'journals' | 'opening' | 'periods';
+
+type AccountClassKey = 'Assets' | 'Liabilities' | 'Equity' | 'Income' | 'Expenses';
+const ACCOUNT_CLASS_ORDER: AccountClassKey[] = ['Assets', 'Liabilities', 'Equity', 'Income', 'Expenses'];
+
+function getAccountClass(accountType: string): AccountClassKey {
+  if (
+    accountType === 'Bank' ||
+    accountType === 'AccountsReceivable' ||
+    accountType === 'OtherCurrentAsset' ||
+    accountType === 'Inventory' ||
+    accountType === 'FixedAsset' ||
+    accountType === 'OtherAsset'
+  ) {
+    return 'Assets';
+  }
+  if (
+    accountType === 'AccountsPayable' ||
+    accountType === 'CreditCard' ||
+    accountType === 'OtherCurrentLiability' ||
+    accountType === 'PayrollLiability' ||
+    accountType === 'LongTermLiability'
+  ) {
+    return 'Liabilities';
+  }
+  if (accountType === 'Equity') return 'Equity';
+  if (accountType === 'Income' || accountType === 'OtherIncome') return 'Income';
+  return 'Expenses';
+}
+
+function getShortAccountTypeLabel(acc: ApiAccount): string {
+  if (acc.account_type === 'Bank') {
+    if (acc.bank_kind === 'cash' || acc.detail_type === 'cash') return 'Cash';
+    if (acc.bank_kind === 'mobile_money' || acc.detail_type === 'mobile_money') return 'Mobile money';
+    return 'Bank';
+  }
+  switch (acc.account_type) {
+    case 'AccountsReceivable':
+      return 'Receivable';
+    case 'OtherCurrentAsset':
+      return 'Current asset';
+    case 'Inventory':
+      return 'Inventory';
+    case 'FixedAsset':
+      return 'Fixed asset';
+    case 'AccountsPayable':
+      return 'Payable';
+    case 'CreditCard':
+      return 'Credit card';
+    case 'OtherCurrentLiability':
+      return 'Current liability';
+    case 'PayrollLiability':
+      return 'Payroll';
+    case 'LongTermLiability':
+      return 'Long-term debt';
+    case 'Equity':
+      return 'Equity';
+    case 'Income':
+      return 'Income';
+    case 'CostOfGoodsSold':
+      return 'Cost of sales';
+    case 'OtherExpense':
+      return 'Other expense';
+    default:
+      return acc.account_type.replace(/([A-Z])/g, ' $1').trim();
+  }
+}
 
 const ACCOUNT_TYPE_OPTIONS: Array<{ value: ApiAccountType; label: string; defaultDetail: ApiDetailType }> = [
   { value: 'Bank', label: 'Bank', defaultDetail: 'bank' },
@@ -249,7 +318,7 @@ function buildJournalSections(
                 <th>Basis</th>
               </tr>
             </thead>
-            <tbody className="font-mono">
+            <tbody>
               {entry.lines.map((l) => (
                 <tr key={l.id}>
                   <td className="font-sans">
@@ -651,7 +720,7 @@ function JournalLedgerInner({
                             {je.isAdjusting ? ' · ADJ' : ''}
                           </div>
                         </td>
-                        <td className="font-mono text-slate-600 dark:text-slate-300 align-top whitespace-nowrap">
+                        <td className="text-slate-600 dark:text-slate-300 align-top whitespace-nowrap tabular-nums">
                           <div>{je.txnDate}</div>
                           {je.reference && (
                             <div className="text-2xs text-slate-400">
@@ -675,7 +744,7 @@ function JournalLedgerInner({
                           </div>
                         </td>
                         <td className="align-top">
-                          <div className="space-y-1 font-mono text-2xs">
+                          <div className="space-y-1 text-2xs">
                             {je.lines.map((l) => (
                               <div key={l.id} className="flex items-center justify-between gap-4">
                                 <span className="font-sans text-slate-700 dark:text-slate-300">
@@ -693,7 +762,7 @@ function JournalLedgerInner({
                             ))}
                           </div>
                         </td>
-                        <td className="text-right font-mono tabular-nums font-bold align-top whitespace-nowrap">
+                        <td className="text-right tabular-nums font-semibold align-top whitespace-nowrap">
                           {formatCurrency(Number(je.totalDebits), currency)}
                         </td>
                         <td className="text-right align-top" onClick={(e) => e.stopPropagation()}>
@@ -914,6 +983,26 @@ export const ChartOfAccountsView: React.FC = () => {
   const [importExcelOpen, setImportExcelOpen] = useState(false);
   const [importExcelEntity, setImportExcelEntity] = useState<'accounts' | 'journals'>('accounts');
   const [exportingExcel, setExportingExcel] = useState(false);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const headerMenuRef = React.useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!headerMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (headerMenuRef.current && !headerMenuRef.current.contains(e.target as Node)) {
+        setHeaderMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHeaderMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [headerMenuOpen]);
 
   const handleExportExcel = useCallback(async () => {
     const targetEntity = activeTab === 'journals' ? 'journals' : 'accounts';
@@ -964,7 +1053,7 @@ export const ChartOfAccountsView: React.FC = () => {
       );
       setSelectedAccountId(prev => {
         if (prev && acctList.some(a => a.id === prev)) return prev;
-        return acctList[0]?.id ?? null;
+        return null;
       });
       setObAutoEquityId(prev => {
         if (prev && acctList.some(a => String(a.id) === prev && a.account_type === 'Equity')) return prev;
@@ -1088,7 +1177,22 @@ export const ChartOfAccountsView: React.FC = () => {
     [accounts, searchQuery, filterType]
   );
 
-  const selectedAccount = accounts.find(a => a.id === selectedAccountId) || filteredAccounts[0] || null;
+  const selectedAccount = useMemo(
+    () => (selectedAccountId != null ? accounts.find(a => a.id === selectedAccountId) ?? null : null),
+    [accounts, selectedAccountId]
+  );
+
+  const groupedAccounts = useMemo(() => {
+    const map = new Map<AccountClassKey, ApiAccount[]>();
+    for (const cls of ACCOUNT_CLASS_ORDER) map.set(cls, []);
+    for (const acc of filteredAccounts) {
+      const cls = getAccountClass(acc.account_type);
+      map.get(cls)!.push(acc);
+    }
+    return ACCOUNT_CLASS_ORDER
+      .map(cls => ({ key: cls, accounts: map.get(cls) || [] }))
+      .filter(group => group.accounts.length > 0);
+  }, [filteredAccounts]);
 
   const yearScopedJournals = useMemo(() => {
     if (!activeFinancialYear) return journals;
@@ -1343,14 +1447,23 @@ export const ChartOfAccountsView: React.FC = () => {
     const resolved = resolveActions(defs, ctx);
     if (resolved.length === 0) return null;
     return (
-      <AdvancedActionsMenu<any>
-        label={`Actions for account ${acc.code || acc.name}`}
-        actions={resolved}
-        executionContext={ctx}
-        idempotencyRecordKey={acc.id}
-        notify={(msg, tone) => triggerShortcutNotice(msg, tone)}
-        onExecuteAction={async (action) => { const def = action.definition; if (typeof def.execute === 'function') await def.execute(ctx, { notify: (m, t) => triggerShortcutNotice(m, t) }); }}
-      />
+      <div className="inline-flex items-center justify-end gap-1.5">
+        <button
+          type="button"
+          onClick={() => setSelectedAccountId(acc.id)}
+          className="inline-flex min-h-8 items-center rounded-md border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
+        >
+          Ledger
+        </button>
+        <AdvancedActionsMenu<any>
+          label={`Actions for account ${acc.code || acc.name}`}
+          actions={resolved}
+          executionContext={ctx}
+          idempotencyRecordKey={acc.id}
+          notify={(msg, tone) => triggerShortcutNotice(msg, tone)}
+          onExecuteAction={async (action) => { const def = action.definition; if (typeof def.execute === 'function') await def.execute(ctx, { notify: (m, t) => triggerShortcutNotice(m, t) }); }}
+        />
+      </div>
     );
   };
 
@@ -1400,49 +1513,100 @@ export const ChartOfAccountsView: React.FC = () => {
   return (
     <PageShell>
       <PageHeader
-        title="Chart of Accounts & General Ledger"
-        subtitle="Double-entry Chart of Accounts, immutable journals, traceable reversals, opening balances and period closing locks."
+        title="Chart of Accounts"
+        subtitle="Manage your accounts, journal entries, opening balances, and fiscal periods."
         icon={<BookOpen className="h-4 w-4" />}
         actions={
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleExportExcel}
-              disabled={exportingExcel}
-              icon={exportingExcel ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-            >
-              Export Excel
-            </Button>
-            {((activeTab === 'journals' && canWriteJournals) || (activeTab !== 'journals' && canWriteAccounts)) && (
+          <div className="flex items-center gap-2">
+            <div ref={headerMenuRef} className="relative">
               <Button
                 variant="secondary"
                 size="sm"
-                icon={<Upload className="h-3.5 w-3.5" />}
-                onClick={() => {
-                  setImportExcelEntity(activeTab === 'journals' ? 'journals' : 'accounts');
-                  setImportExcelOpen(true);
-                }}
+                icon={<MoreHorizontal className="h-4 w-4" />}
+                aria-expanded={headerMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setHeaderMenuOpen(prev => !prev)}
               >
-                Import Excel
+                More
               </Button>
-            )}
-            {canRebuild && (
-              <Button variant="secondary" size="sm" icon={<RefreshCw className="h-3.5 w-3.5" />} onClick={handleRebuildBalances}>
-                Rebuild Balances
-              </Button>
-            )}
-            {canWriteJournals && (
-              <Button variant="secondary" size="sm" icon={<Scale className="h-3.5 w-3.5" />} onClick={() => setIsJournalEntryOpen(true)}>
-                New Journal Entry
-              </Button>
-            )}
+              {headerMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="More accounting actions"
+                  className="absolute right-0 mt-1.5 z-40 w-52 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 shadow-lg py-1"
+                >
+                  {canWriteJournals && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHeaderMenuOpen(false);
+                        setIsJournalEntryOpen(true);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2.5"
+                    >
+                      <Scale className="h-4 w-4 text-slate-500" />
+                      <span>New journal entry</span>
+                    </button>
+                  )}
+                  {((activeTab === 'journals' && canWriteJournals) || (activeTab !== 'journals' && canWriteAccounts)) && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHeaderMenuOpen(false);
+                        setImportExcelEntity(activeTab === 'journals' ? 'journals' : 'accounts');
+                        setImportExcelOpen(true);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2.5"
+                    >
+                      <Upload className="h-4 w-4 text-slate-500" />
+                      <span>Import Excel</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={exportingExcel}
+                    onClick={() => {
+                      setHeaderMenuOpen(false);
+                      void handleExportExcel();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 disabled:opacity-50 flex items-center gap-2.5"
+                  >
+                    {exportingExcel ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
+                    ) : (
+                      <Download className="h-4 w-4 text-slate-500" />
+                    )}
+                    <span>Export Excel</span>
+                  </button>
+                  {canRebuild && (
+                    <>
+                      <div className="my-1 border-t border-slate-100 dark:border-white/10" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setHeaderMenuOpen(false);
+                          void handleRebuildBalances();
+                        }}
+                        className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2.5"
+                      >
+                        <RefreshCw className="h-4 w-4 text-slate-500" />
+                        <span>Rebuild balances</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
             {canWriteAccounts && (
               <Button variant="primary" size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={openCreateAccountModal}>
                 Add Account
               </Button>
             )}
-          </>
+          </div>
         }
       />
 
@@ -1461,8 +1625,8 @@ export const ChartOfAccountsView: React.FC = () => {
 
       {/* TAB 1: CHART OF ACCOUNTS & LIVE REGISTER */}
       {activeTab === 'accounts' && (
-        <div className="grid grid-cols-1 min-[900px]:grid-cols-12 gap-6 items-start">
-          <div className="min-[900px]:col-span-7 surface overflow-hidden">
+        <div className="grid grid-cols-1 min-[900px]:grid-cols-12 gap-5 items-start">
+          <div className={`${selectedAccount ? 'min-[900px]:col-span-7' : 'min-[900px]:col-span-12'} surface overflow-hidden`}>
             <div className="surface-header flex-wrap gap-2">
               <div className="relative w-full min-[600px]:flex-1 min-[600px]:min-w-[180px]">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1495,117 +1659,144 @@ export const ChartOfAccountsView: React.FC = () => {
                   onChange={e => setShowInactive(e.target.checked)}
                   className="rounded border-slate-300"
                 />
-                <span>Show Inactive</span>
+                <span>Show inactive</span>
               </label>
             </div>
 
             {isMobileLayout ? (
-              <div className="p-3 space-y-2.5 max-h-[620px] overflow-y-auto">
+              <div className="p-3 space-y-3 max-h-[640px] overflow-y-auto">
                 {loading ? (
-                  <div className="px-4 py-8 text-center text-xs text-slate-400">Loading Chart of Accounts...</div>
-                ) : filteredAccounts.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-xs text-slate-400">Loading accounts…</div>
+                ) : groupedAccounts.length === 0 ? (
                   <div className="px-4 py-8 text-center text-xs text-slate-400">No accounts match your filter.</div>
                 ) : (
-                  filteredAccounts.map(acc => {
-                    const isSelected = acc.id === selectedAccount?.id;
-                    return (
-                      <MobileRecordCard
-                        key={acc.id}
-                        title={`${acc.parent_id ? '↳ ' : ''}${acc.name}`}
-                        subtitle={`${acc.code || 'No Code'} · ${acc.account_type.replace(/([A-Z])/g, ' $1').trim()}`}
-                        badge={
-                          <div className="flex items-center gap-1">
-                            {acc.is_control && <StatusBadge tone="warning">Control</StatusBadge>}
-                            {!acc.is_active && <StatusBadge tone="neutral">Inactive</StatusBadge>}
-                          </div>
-                        }
-                        amount={formatCurrency(acc.balanceNum, currency)}
-                        amountLabel={`Balance (${acc.normal_balance})`}
-                        selected={isSelected}
-                        onClick={() => setSelectedAccountId(acc.id)}
-                        className={!acc.is_active ? 'opacity-65' : undefined}
-                        actions={renderAccountActions(acc)}
-                      />
-                    );
-                  })
+                  groupedAccounts.map(group => (
+                    <div key={group.key} className="space-y-2">
+                      <div className="px-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {group.key}
+                      </div>
+                      {group.accounts.map(acc => {
+                        const isSelected = acc.id === selectedAccount?.id;
+                        return (
+                          <MobileRecordCard
+                            key={acc.id}
+                            title={`${acc.parent_id ? '↳ ' : ''}${acc.name}`}
+                            subtitle={`${acc.code || 'No code'} · ${getShortAccountTypeLabel(acc)}`}
+                            badge={
+                              <div className="flex items-center gap-1.5">
+                                {acc.is_control && (
+                                  <span
+                                    title="Control account — updated automatically by transactions"
+                                    className="inline-flex items-center text-amber-600 dark:text-amber-400"
+                                  >
+                                    <ShieldCheck className="h-3.5 w-3.5" aria-label="Control account" />
+                                  </span>
+                                )}
+                                {!acc.is_active && <StatusBadge tone="neutral">Inactive</StatusBadge>}
+                              </div>
+                            }
+                            amount={formatCurrency(acc.balanceNum, currency)}
+                            amountLabel="Balance"
+                            selected={isSelected}
+                            onClick={() => setSelectedAccountId(acc.id)}
+                            className={!acc.is_active ? 'opacity-65' : undefined}
+                            actions={renderAccountActions(acc)}
+                          />
+                        );
+                      })}
+                    </div>
+                  ))
                 )}
               </div>
             ) : (
-              <div className="overflow-x-auto max-h-[620px] overflow-y-auto">
+              <div className="overflow-x-auto max-h-[640px] overflow-y-auto">
                 <table className="data-table">
                   <thead className="sticky top-0 z-10">
                     <tr>
-                      <th className="w-16">CODE</th>
-                      <th>ACCOUNT NAME</th>
-                      <th>TYPE / NORMAL</th>
-                      <th className="text-right">BALANCE</th>
-                      <th className="text-right">ACTIONS</th>
+                      <th className="w-20 normal-case tracking-normal text-xs">Code</th>
+                      <th className="normal-case tracking-normal text-xs">Account name</th>
+                      <th className="normal-case tracking-normal text-xs whitespace-nowrap">Type</th>
+                      <th className="text-right normal-case tracking-normal text-xs">Balance</th>
+                      <th className="text-right normal-case tracking-normal text-xs">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loading ? (
                       <tr>
                         <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                          Loading Chart of Accounts...
+                          Loading accounts…
                         </td>
                       </tr>
-                    ) : filteredAccounts.length === 0 ? (
+                    ) : groupedAccounts.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
                           No accounts match your filter.
                         </td>
                       </tr>
                     ) : (
-                      filteredAccounts.map(acc => {
-                        const isSelected = acc.id === selectedAccount?.id;
-                        return (
-                          <tr
-                            key={acc.id}
-                            onClick={() => setSelectedAccountId(acc.id)}
-                            className={`cursor-pointer transition-colors ${
-                              !acc.is_active ? 'opacity-55' : ''
-                            } ${
-                              isSelected ? 'row-selected' : ''
-                            }`}
-                          >
-                            <td className="font-mono font-bold text-slate-500">
-                              {acc.code || '—'}
-                            </td>
-                            <td>
-                              <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                {acc.parent_id ? <span className="text-slate-400">↳</span> : null}
-                                <span>{acc.name}</span>
-                                {acc.is_control && (
-                                  <span className="text-2xs font-mono text-amber-700 dark:text-amber-400">
-                                    [Control]
-                                  </span>
-                                )}
-                                {!acc.is_active && (
-                                  <span className="text-2xs font-mono text-slate-400">[Inactive]</span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="text-2xs text-slate-500">
-                              {acc.account_type === 'Bank' && (acc.bank_kind === 'cash' || acc.detail_type === 'cash')
-                                ? 'Cash Account'
-                                : acc.account_type === 'Bank' && (acc.bank_kind === 'mobile_money' || acc.detail_type === 'mobile_money')
-                                ? 'Mobile Money'
-                                : acc.account_type.replace(/([A-Z])/g, ' $1').trim()} ·{' '}
-                              <span className="uppercase">{acc.normal_balance}</span>
-                            </td>
+                      groupedAccounts.map(group => (
+                        <React.Fragment key={group.key}>
+                          <tr className="bg-slate-50/80 dark:bg-white/[0.03] hover:bg-slate-50/80 dark:hover:bg-white/[0.03]">
                             <td
-                              className={`px-4 py-2.5 text-right font-mono tabular-nums font-bold ${
-                                acc.balanceNum < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
-                              }`}
+                              colSpan={5}
+                              className="px-4 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 border-y border-slate-100 dark:border-white/[0.06]"
                             >
-                              {formatCurrency(acc.balanceNum, currency)}
-                            </td>
-                            <td className="text-right" onClick={e => e.stopPropagation()}>
-                              {renderAccountActions(acc)}
+                              {group.key}{' '}
+                              <span className="font-normal text-slate-400 tabular-nums">
+                                ({group.accounts.length})
+                              </span>
                             </td>
                           </tr>
-                        );
-                      })
+                          {group.accounts.map(acc => {
+                            const isSelected = acc.id === selectedAccount?.id;
+                            return (
+                              <tr
+                                key={acc.id}
+                                onClick={() => setSelectedAccountId(acc.id)}
+                                className={`cursor-pointer transition-colors ${
+                                  !acc.is_active ? 'opacity-55' : ''
+                                } ${
+                                  isSelected ? 'row-selected' : ''
+                                }`}
+                              >
+                                <td className="font-mono text-xs font-medium text-slate-500 whitespace-nowrap">
+                                  {acc.code || '—'}
+                                </td>
+                                <td>
+                                  <div className="font-medium text-slate-900 dark:text-white flex items-center gap-1.5">
+                                    {acc.parent_id ? <span className="text-slate-400">↳</span> : null}
+                                    <span>{acc.name}</span>
+                                    {acc.is_control && (
+                                      <span
+                                        title="Control account — managed automatically by transactions"
+                                        className="inline-flex shrink-0 items-center text-amber-600 dark:text-amber-400"
+                                      >
+                                        <ShieldCheck className="h-3.5 w-3.5" aria-label="Control account" />
+                                      </span>
+                                    )}
+                                    {!acc.is_active && (
+                                      <span className="text-xs font-normal text-slate-400">Inactive</span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="text-xs text-slate-500 whitespace-nowrap">
+                                  {getShortAccountTypeLabel(acc)}
+                                </td>
+                                <td
+                                  className={`px-4 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap ${
+                                    acc.balanceNum < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
+                                  }`}
+                                >
+                                  {formatCurrency(acc.balanceNum, currency)}
+                                </td>
+                                <td className="text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
+                                  {renderAccountActions(acc)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </React.Fragment>
+                      ))
                     )}
                   </tbody>
                 </table>
@@ -1613,41 +1804,92 @@ export const ChartOfAccountsView: React.FC = () => {
             )}
           </div>
 
-          {/* Right Column: Live General Ledger Register Drill-Down */}
-          <div className="min-[900px]:col-span-5">
-            {selectedAccount ? (
+          {/* Right Column: On-demand General Ledger Register Drill-Down */}
+          {selectedAccount && (
+            <div className="min-[900px]:col-span-5">
               <div className="surface p-5 space-y-4">
                 <div className="border-b border-slate-200 dark:border-white/[0.08] pb-3 flex items-start justify-between gap-3">
-                  <div>
-                    <div className="font-mono text-xs font-bold text-slate-500">
-                      {selectedAccount.code || 'No Code'} · {selectedAccount.account_type} ({selectedAccount.detail_type})
+                  <div className="min-w-0">
+                    <div className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
+                      <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">
+                        {selectedAccount.code || 'No code'}
+                      </span>
+                      <span>·</span>
+                      <span>{getShortAccountTypeLabel(selectedAccount)}</span>
+                      <span>·</span>
+                      <span className="capitalize">Normal {selectedAccount.normal_balance}</span>
                     </div>
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                      {selectedAccount.name}
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 flex items-center gap-1.5">
+                      <span className="truncate">{selectedAccount.name}</span>
+                      {selectedAccount.is_control && (
+                        <span
+                          title="Control account — managed automatically by transactions"
+                          className="inline-flex shrink-0 text-amber-600 dark:text-amber-400"
+                        >
+                          <ShieldCheck className="h-4 w-4" aria-label="Control account" />
+                        </span>
+                      )}
                     </h2>
                     {selectedAccount.description && (
                       <p className="text-xs text-slate-500 mt-1">{selectedAccount.description}</p>
                     )}
                   </div>
-                  <span className="font-mono text-2xs uppercase text-slate-500">
-                    Normal: {selectedAccount.normal_balance}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAccountId(null)}
+                    aria-label="Close account details"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
 
-                <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">Current Ledger Balance</span>
-                  <span className="text-xl font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Current balance</span>
+                  <span className="text-xl font-bold text-slate-900 dark:text-white tabular-nums">
                     {formatCurrency(selectedAccount.balanceNum, currency)}
                   </span>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-2">
+                  {canWriteAccounts && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<Pencil className="h-3.5 w-3.5" />}
+                      onClick={() => openEditAccountModal(selectedAccount)}
+                    >
+                      Edit account
+                    </Button>
+                  )}
+                  {canWriteJournals && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<Scale className="h-3.5 w-3.5" />}
+                      onClick={() => setIsJournalEntryOpen(true)}
+                    >
+                      Post journal
+                    </Button>
+                  )}
+                </div>
+
                 <div className="space-y-2">
-                  <div className="text-2xs font-bold uppercase tracking-wider text-slate-400">
-                    General Ledger Register History
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    Recent entries
                   </div>
                   {!accountRegister || accountRegister.entries.length === 0 ? (
-                    <div className="p-6 text-center text-slate-400 text-xs bg-slate-50 dark:bg-slate-850 rounded-lg">
-                      No posted ledger lines on this account yet.
+                    <div className="p-5 text-center text-slate-500 text-xs bg-slate-50 dark:bg-slate-850 rounded-lg space-y-2">
+                      <div>No entries posted to this account yet.</div>
+                      {canWriteJournals && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => setIsJournalEntryOpen(true)}
+                        >
+                          Post first journal entry
+                        </Button>
+                      )}
                     </div>
                   ) : (
                     <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs max-h-[380px] overflow-y-auto">
@@ -1657,23 +1899,25 @@ export const ChartOfAccountsView: React.FC = () => {
                             <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                               {line.description}
                             </div>
-                            <div className="font-mono text-2xs text-slate-400">
+                            <div className="text-xs text-slate-400 tabular-nums mt-0.5">
                               {line.txnDate} ·{' '}
-                              <RecordNumberLink
-                                number={line.entryNumber}
-                                onClick={() => applyJournalTarget({ recordNumber: line.entryNumber })}
-                              />
-                              {line.isAdjusting ? ' · ADJ' : ''}
-                              {line.voided ? ' · VOID' : ''}
+                              <span className="font-mono">
+                                <RecordNumberLink
+                                  number={line.entryNumber}
+                                  onClick={() => applyJournalTarget({ recordNumber: line.entryNumber })}
+                                />
+                              </span>
+                              {line.isAdjusting ? ' · Adjusting' : ''}
+                              {line.voided ? ' · Voided' : ''}
                             </div>
                           </div>
-                          <div className="text-right font-mono tabular-nums shrink-0">
+                          <div className="text-right tabular-nums shrink-0">
                             {line.debitNum > 0 ? (
-                              <div className="font-bold text-blue-600 dark:text-blue-400">
+                              <div className="font-semibold text-blue-600 dark:text-blue-400">
                                 Dr {formatCurrency(line.debitNum, currency)}
                               </div>
                             ) : (
-                              <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                              <div className="font-semibold text-emerald-600 dark:text-emerald-400">
                                 Cr {formatCurrency(line.creditNum, currency)}
                               </div>
                             )}
@@ -1687,8 +1931,8 @@ export const ChartOfAccountsView: React.FC = () => {
                   )}
                 </div>
               </div>
-            ) : null}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1700,7 +1944,7 @@ export const ChartOfAccountsView: React.FC = () => {
               <span className="text-slate-600 dark:text-slate-300">
                 Showing journal entries for{' '}
                 <strong className="text-slate-900 dark:text-white">{activeFinancialYear.label}</strong>{' '}
-                <span className="font-mono text-2xs text-slate-500">
+                <span className="text-2xs text-slate-500 tabular-nums">
                   ({activeFinancialYear.startDate} to {activeFinancialYear.endDate})
                 </span>
               </span>
@@ -1776,7 +2020,7 @@ export const ChartOfAccountsView: React.FC = () => {
                   type="date"
                   value={obDate}
                   onChange={e => setObDate(e.target.value)}
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5 font-mono"
+                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1.5 tabular-nums"
                   required
                 />
               </div>
@@ -1836,7 +2080,7 @@ export const ChartOfAccountsView: React.FC = () => {
                       <tr key={acc.id}>
                         <td className="font-mono text-slate-500">{acc.code || '—'}</td>
                         <td className="font-semibold text-slate-900 dark:text-white">{acc.name}</td>
-                        <td className="text-2xs uppercase font-mono text-slate-500">
+                        <td className="text-xs capitalize text-slate-500">
                           {acc.normal_balance}
                         </td>
                         <td className="text-right">
@@ -1846,7 +2090,7 @@ export const ChartOfAccountsView: React.FC = () => {
                             placeholder="0.00"
                             value={obAmounts[acc.id] ?? ''}
                             onChange={e => setObAmounts(prev => ({ ...prev, [acc.id]: e.target.value }))}
-                            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1 text-right font-mono tabular-nums outline-none"
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2.5 py-1 text-right tabular-nums outline-none"
                           />
                         </td>
                       </tr>
@@ -1858,7 +2102,7 @@ export const ChartOfAccountsView: React.FC = () => {
           )}
 
           <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
-            <div className="flex flex-wrap items-center gap-5 font-mono tabular-nums">
+            <div className="flex flex-wrap items-center gap-5 tabular-nums">
               <span>Debits: <strong>{formatCurrency(obTotals.debit, currency)}</strong></span>
               <span>Credits: <strong>{formatCurrency(obTotals.credit, currency)}</strong></span>
               <span>
@@ -2214,10 +2458,10 @@ export const ChartOfAccountsView: React.FC = () => {
                             {l.accountCode ? `${l.accountCode} ` : ''}{l.accountName}
                             {l.basis !== 'both' ? ` [${l.basis}]` : ''}
                           </td>
-                          <td className="text-right font-mono tabular-nums text-brand-600 dark:text-brand-400">
+                          <td className="text-right tabular-nums text-brand-600 dark:text-brand-400">
                             {l.debitNum > 0 ? formatCurrency(l.debitNum, currency) : ''}
                           </td>
-                          <td className="text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                          <td className="text-right tabular-nums text-emerald-600 dark:text-emerald-400">
                             {l.creditNum > 0 ? formatCurrency(l.creditNum, currency) : ''}
                           </td>
                         </tr>

@@ -204,7 +204,9 @@ describe('DashboardView', () => {
     expect(container.textContent).toContain('ledger balanced');
     expect(container.textContent).toContain('K5,400.00');
     expect(container.textContent).toContain('K0.00');
-    expect(screen.getByText('Revenue, FY-2026')).toBeInTheDocument();
+    const revenueCard = screen.getByRole('button', { name: 'Revenue, FY-2026: K5,400.00' });
+    expect(revenueCard).toHaveTextContent('Revenue');
+    expect(revenueCard).toHaveTextContent('FY-2026');
     expect(screen.getByText('Gross profit')).toBeInTheDocument();
     expect(screen.getByText('60.2% margin')).toBeInTheDocument();
     expect(screen.getAllByText('Expenses')).toHaveLength(2);

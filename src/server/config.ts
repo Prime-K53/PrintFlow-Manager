@@ -153,7 +153,7 @@ export function loadServerConfig(): ServerConfig {
   const databaseUrl =
     (process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || '').trim() || null;
 
-  const defaultPort = isProduction ? 3000 : 5173;
+  const defaultPort = 3000;
 
   return {
     port: parsePositiveInt(explicitPort, defaultPort),

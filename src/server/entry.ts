@@ -238,13 +238,13 @@ async function startServer() {
 
   server.listen(port, '0.0.0.0', () => {
     console.log(
-      `[Prime Books] Full-stack server listening on http://0.0.0.0:${port} (${config.nodeEnv})`
+      `[PrintFlow Manager] Full-stack server listening on http://0.0.0.0:${port} (${config.nodeEnv})`
     );
   });
 
   await initPromise;
   console.log(
-    `[Prime Books] Full-stack server ready at http://0.0.0.0:${port} (${config.nodeEnv})`
+    `[PrintFlow Manager] Full-stack server ready at http://0.0.0.0:${port} (${config.nodeEnv})`
   );
 
   let shuttingDown = false;

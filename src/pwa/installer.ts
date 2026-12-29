@@ -92,14 +92,14 @@ export function installInstructions(isIos: boolean): string {
   if (isIos) {
     return 'On iPhone or iPad: open this app in Safari, tap the Share button, then choose “Add to Home Screen”.';
   }
-  return 'Open the browser menu (⋮ or ⋯ in the address bar) and choose “Install app” / “Install Prime Books”. In Firefox, use “Add to Home Screen” from the menu.';
+  return 'Open the browser menu (⋮ or ⋯ in the address bar) and choose “Install app” / “Install PrintFlow Manager”. In Firefox, use “Add to Home Screen” from the menu.';
 }
 
 export async function requestInstall(): Promise<InstallOutcome> {
   const event = deferredEvent;
   if (!event) {
     await appDialog.alert({
-      title: 'Install Prime Books',
+      title: 'Install PrintFlow Manager',
       message: installInstructions(state.isIos),
       closeLabel: 'Got it',
       tone: 'brand',

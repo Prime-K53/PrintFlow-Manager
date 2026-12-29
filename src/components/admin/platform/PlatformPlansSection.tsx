@@ -252,6 +252,17 @@ export const PlatformPlansSection: React.FC<PlatformPlansSectionProps> = ({
       setFormError('Provide a reason (at least 3 characters) when overriding the 10x annual pricing rule.');
       return;
     }
+    const disablingQuoteOnly = Boolean(editorMode === 'edit' && editingPlan?.isQuoteOnly && !form.isQuoteOnly);
+    if (disablingQuoteOnly) {
+      if (Number(form.monthlyPrice.trim()) <= 0 || Number(effectiveAnnual) <= 0) {
+        setFormError('Leaving quote-only mode requires explicit positive monthly and annual prices.');
+        return;
+      }
+      if (form.reason.trim().length < 3) {
+        setFormError('Provide an administrative reason (at least 3 characters) to disable quote-only mode.');
+        return;
+      }
+    }
     if (impactsActiveSubscribers) {
       if (!form.applyToExistingSubscribers) {
         setFormError(
@@ -464,10 +475,20 @@ export const PlatformPlansSection: React.FC<PlatformPlansSectionProps> = ({
                 <tbody>
                   {plans.map(plan => {
                     const enabledCount = Object.values(plan.features || {}).filter(Boolean).length;
-                    const needsPricing =
-                      plan.isActive &&
-                      !plan.isQuoteOnly &&
-                      (Number(plan.monthlyPrice) <= 0 || Number(plan.annualPrice) <= 0 || Number.isNaN(Number(plan.monthlyPrice)) || Number.isNaN(Number(plan.annualPrice)));
+                    const derivedPricingStatus =
+                      plan.pricingStatus ??
+                      (plan.isQuoteOnly
+                        ? 'quote_only'
+                        : Number(plan.monthlyPrice) > 0 && Number(plan.annualPrice) > 0
+                          ? 'configured'
+                          : 'unconfigured');
+                    const needsPricing = plan.isActive && derivedPricingStatus === 'unconfigured';
+                    const cyclesLabel =
+                      plan.supportedBillingCycles && plan.supportedBillingCycles.length > 0
+                        ? plan.supportedBillingCycles.join(' / ')
+                        : plan.isQuoteOnly
+                          ? 'custom quote'
+                          : 'monthly / annual';
                     return (
                       <tr key={plan.id}>
                         <td>
@@ -475,8 +496,7 @@ export const PlatformPlansSection: React.FC<PlatformPlansSectionProps> = ({
                             {plan.displayName}
                           </div>
                           <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
-                            {plan.slug}
-                            {plan.isQuoteOnly ? ' · Quote only' : ''}
+                            {plan.slug} · {cyclesLabel}
                           </div>
                         </td>
                         <td>
@@ -484,21 +504,29 @@ export const PlatformPlansSection: React.FC<PlatformPlansSectionProps> = ({
                             <StatusBadge tone={plan.isActive ? 'success' : 'neutral'} showIcon>
                               {plan.isActive ? 'Active' : 'Inactive'}
                             </StatusBadge>
-                            {needsPricing && (
+                            {derivedPricingStatus === 'quote_only' ? (
+                              <StatusBadge tone="info">Quote only</StatusBadge>
+                            ) : needsPricing ? (
                               <StatusBadge tone="warning" showIcon>
                                 Pricing needed
                               </StatusBadge>
-                            )}
+                            ) : derivedPricingStatus === 'configured' ? (
+                              <StatusBadge tone="success">Configured</StatusBadge>
+                            ) : null}
                             <span className="text-2xs text-slate-500 dark:text-slate-400">
                               {plan.isPublic ? 'Public' : 'Hidden'}
                             </span>
                           </div>
                         </td>
                         <td className="numeric-cell font-mono tabular-nums">
-                          {formatMoneyString(plan.monthlyPrice, plan.currency)}
+                          {derivedPricingStatus === 'quote_only'
+                            ? 'Quote'
+                            : formatMoneyString(plan.monthlyPrice, plan.currency)}
                         </td>
                         <td className="numeric-cell font-mono tabular-nums">
-                          {formatMoneyString(plan.annualPrice, plan.currency)}
+                          {derivedPricingStatus === 'quote_only'
+                            ? 'Quote'
+                            : formatMoneyString(plan.annualPrice, plan.currency)}
                         </td>
                         <td className="numeric-cell font-mono tabular-nums">
                           {plan.activeSubscriberCount ?? 0}
@@ -599,21 +627,39 @@ export const PlatformPlansSection: React.FC<PlatformPlansSectionProps> = ({
                         <tr>
                           <th className="text-left">Date</th>
                           <th className="text-left">Event</th>
+                          <th className="text-left">Change</th>
                           <th className="text-left">Actor</th>
                           <th className="text-left">Reason</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {detailData.auditEvents.map(ev => (
-                          <tr key={ev.id}>
-                            <td className="whitespace-nowrap font-mono text-2xs tabular-nums">
-                              {formatDateTime(ev.created_at)}
-                            </td>
-                            <td className="font-mono text-2xs">{ev.event_type}</td>
-                            <td className="text-2xs">{ev.actor_username || 'system'}</td>
-                            <td className="text-xs">{ev.reason || '—'}</td>
-                          </tr>
-                        ))}
+                        {detailData.auditEvents.map(ev => {
+                          const prev = ev.previous_state as Record<string, unknown> | null;
+                          const next = ev.new_state as Record<string, unknown> | null;
+                          const changeParts: string[] = [];
+                          if (prev && next && prev.monthlyPrice !== next.monthlyPrice) {
+                            changeParts.push(`Monthly: ${String(prev.monthlyPrice ?? '—')} → ${String(next.monthlyPrice ?? '—')}`);
+                          }
+                          if (prev && next && prev.annualPrice !== next.annualPrice) {
+                            changeParts.push(`Annual: ${String(prev.annualPrice ?? '—')} → ${String(next.annualPrice ?? '—')}`);
+                          }
+                          if (prev && next && prev.isQuoteOnly !== next.isQuoteOnly) {
+                            changeParts.push(`Quote-only: ${String(prev.isQuoteOnly)} → ${String(next.isQuoteOnly)}`);
+                          }
+                          return (
+                            <tr key={ev.id}>
+                              <td className="whitespace-nowrap font-mono text-2xs tabular-nums">
+                                {formatDateTime(ev.created_at)}
+                              </td>
+                              <td className="font-mono text-2xs">{ev.event_type}</td>
+                              <td className="font-mono text-2xs text-slate-600 dark:text-slate-300">
+                                {changeParts.length > 0 ? changeParts.join(' · ') : '—'}
+                              </td>
+                              <td className="text-2xs">{ev.actor_username || 'system'}</td>
+                              <td className="text-xs">{ev.reason || '—'}</td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -871,6 +917,26 @@ export const PlatformPlansSection: React.FC<PlatformPlansSectionProps> = ({
                 </FormField>
               </div>
             )}
+            {editorMode === 'edit' && !impactsActiveSubscribers && (
+              <div className="border-t border-slate-200 pt-4 dark:border-white/10">
+                <FormField
+                  label={
+                    editingPlan?.isQuoteOnly && !form.isQuoteOnly
+                      ? 'Administrative reason (required to disable quote-only mode)'
+                      : 'Change reason (optional — recorded in audit history)'
+                  }
+                  required={Boolean(editingPlan?.isQuoteOnly && !form.isQuoteOnly)}
+                  hint="Historical invoices keep their frozen snapshots when plan prices change."
+                >
+                  <Input
+                    required={Boolean(editingPlan?.isQuoteOnly && !form.isQuoteOnly)}
+                    placeholder="Reference commercial approval or pricing update…"
+                    value={form.reason}
+                    onChange={e => setForm(prev => ({ ...prev, reason: e.target.value }))}
+                  />
+                </FormField>
+              </div>
+            )}
           </ModalBody>
           <ModalFooter
             onCancel={() => {
@@ -878,7 +944,11 @@ export const PlatformPlansSection: React.FC<PlatformPlansSectionProps> = ({
             }}
             submitLabel={editorMode === 'create' ? 'Create plan' : 'Save changes'}
             busy={saving}
-            disabled={saving || (impactsActiveSubscribers && (!form.applyToExistingSubscribers || form.reason.trim().length < 3))}
+            disabled={
+              saving ||
+              (impactsActiveSubscribers && (!form.applyToExistingSubscribers || form.reason.trim().length < 3)) ||
+              Boolean(editorMode === 'edit' && editingPlan?.isQuoteOnly && !form.isQuoteOnly && form.reason.trim().length < 3)
+            }
           />
         </form>
       </ModalShell>
