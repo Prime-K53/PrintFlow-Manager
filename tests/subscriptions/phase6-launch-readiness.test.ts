@@ -25,6 +25,7 @@ import {
   submitManualPayment,
   verifyManualPayment,
 } from '../../src/server/services/subscriptionService.ts';
+import { recordPriceVersion } from '../../src/server/services/subscriptionPricingService.ts';
 
 function wrapClient(client: CookieClient, initialCsrf: string | null = null) {
   let csrf: string | null = initialCsrf;
@@ -79,6 +80,30 @@ async function main() {
 
     // Configure disposable test prices (no migration/seed change)
     await db.withSystemDb(async tx => {
+      const eff = new Date();
+      for (const spec of [
+        { slug: 'silver', monthly: '50000.00', annual: '500000.00' },
+        { slug: 'gold', monthly: '100000.00', annual: '1000000.00' },
+        { slug: 'diamond', monthly: '250000.00', annual: '2500000.00' },
+      ]) {
+        const plan = (await getPlanBySlug(tx, spec.slug))!;
+        for (const [billingCycle, unitPrice] of [['monthly', spec.monthly], ['annual', spec.annual]] as const) {
+          await recordPriceVersion(tx, {
+            itemType: 'plan',
+            itemKey: spec.slug,
+            planId: plan.id,
+            planDisplayName: plan.displayName,
+            billingCycle,
+            unitPrice,
+            currency: 'MWK',
+            effectiveFrom: eff,
+            notifyTenants: false,
+            reason: 'Phase 6 test seed',
+            actor: { userId: adminId, username: 'admin' },
+            now: eff,
+          });
+        }
+      }
       await tx.query(`
         UPDATE subscription_plans
            SET monthly_price = CASE slug WHEN 'silver' THEN 50000.00 WHEN 'gold' THEN 100000.00 WHEN 'diamond' THEN 250000.00 END,

@@ -635,7 +635,9 @@ export async function copyDatabaseDataAndReconcile(params: {
           });
 
           const isMigrationSeeded =
-            table === 'subscription_entitlements' || table === 'subscription_plans';
+            table === 'subscription_entitlements' ||
+            table === 'subscription_plans' ||
+            table === 'subscription_price_versions';
           await target.query(
             `INSERT INTO "public".${quoteIdent(table)} (${colListSql})
              VALUES (${placeholders.join(', ')})${isMigrationSeeded ? ' ON CONFLICT DO NOTHING' : ''}`,

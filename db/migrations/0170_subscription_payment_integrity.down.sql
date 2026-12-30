@@ -15,5 +15,8 @@ UPDATE subscription_invoices
  WHERE status = 'cancelled';
 
 ALTER TABLE subscription_invoices
+  DROP CONSTRAINT IF EXISTS subscription_invoices_status_check;
+
+ALTER TABLE subscription_invoices
   ADD CONSTRAINT subscription_invoices_status_check
     CHECK (status IN ('open', 'pending_verification', 'paid', 'void', 'rejected'));

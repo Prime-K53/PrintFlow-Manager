@@ -32,7 +32,8 @@ import {
   validateEvidenceUploadPayload,
   type StorageBucketAdapter,
 } from '../../src/server/services/fileVault.ts';
-import { grantPlatformAdmin } from '../../src/server/services/subscriptionService.ts';
+import { getPlanBySlug, grantPlatformAdmin } from '../../src/server/services/subscriptionService.ts';
+import { recordPriceVersion } from '../../src/server/services/subscriptionPricingService.ts';
 
 const VALID_PDF = Buffer.from('%PDF-1.4\nPhase 7B.2 Payment Slip Fixture\n%%EOF\n', 'utf8');
 const VALID_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
@@ -331,6 +332,24 @@ async function main() {
 
     // Configure Silver & seller profile so we can issue invoices & submit payment evidence
     await srv.db.withSystemDb(async tx => {
+      const eff = new Date();
+      const silverPlan = (await getPlanBySlug(tx, 'silver'))!;
+      for (const [billingCycle, unitPrice] of [['monthly', '10000.00'], ['annual', '100000.00']] as const) {
+        await recordPriceVersion(tx, {
+          itemType: 'plan',
+          itemKey: 'silver',
+          planId: silverPlan.id,
+          planDisplayName: silverPlan.displayName,
+          billingCycle,
+          unitPrice,
+          currency: 'MWK',
+          effectiveFrom: eff,
+          notifyTenants: false,
+          reason: 'Phase 7B.2 test seed',
+          actor: { userId: adminUserId, username: 'admin' },
+          now: eff,
+        });
+      }
       await tx.query(
         `UPDATE subscription_plans SET monthly_price = 10000.00, annual_price = 100000.00 WHERE slug = 'silver'`
       );
