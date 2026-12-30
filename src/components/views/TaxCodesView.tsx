@@ -140,7 +140,7 @@ export const TaxCodesView: React.FC = () => {
         {isMobileLayout ? (
           <div className="p-3 space-y-2.5">
             {codes.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">No tax codes defined.</div>
+              <div className="py-8 text-center text-xs text-slate-500">No tax codes defined.</div>
             ) : (
               codes.map(c => (
                 <MobileRecordCard
@@ -173,14 +173,14 @@ export const TaxCodesView: React.FC = () => {
               <tbody>
                 {codes.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-400">
+                    <td colSpan={5} className="py-8 text-center text-slate-500">
                       No tax codes defined.
                     </td>
                   </tr>
                 ) : (
                   codes.map(c => (
                     <tr key={c.id}>
-                      <td className="font-mono font-bold">{c.code}</td>
+                      <td className="font-mono font-semibold">{c.code}</td>
                       <td className="font-medium">{c.name}</td>
                       <td className="numeric-cell font-mono">{(Number(c.rate) || 0).toFixed(4)}%</td>
                       <td className="text-slate-500 dark:text-slate-400">{c.jurisdiction}</td>
@@ -225,7 +225,7 @@ export const TaxCodesView: React.FC = () => {
         {isMobileLayout ? (
           <div className="p-3 space-y-2.5">
             {(summary?.rows || []).length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">No invoices in this period.</div>
+              <div className="py-8 text-center text-xs text-slate-500">No invoices in this period.</div>
             ) : (
               <>
                 {(summary?.rows || []).map((r: any) => (
@@ -247,7 +247,7 @@ export const TaxCodesView: React.FC = () => {
                       <span className="text-slate-500">Taxable Sales</span>
                       <span>{formatCurrency(Number(summary.totals.taxableSales), currency)}</span>
                     </div>
-                    <div className="flex items-center justify-between font-mono tabular-nums font-bold">
+                    <div className="flex items-center justify-between font-mono tabular-nums font-semibold">
                       <span className="text-slate-700 dark:text-slate-200">Tax Collected</span>
                       <span>{formatCurrency(Number(summary.totals.taxCollected), currency)}</span>
                     </div>
@@ -270,7 +270,7 @@ export const TaxCodesView: React.FC = () => {
               <tbody>
                 {(summary?.rows || []).length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-slate-400">
+                    <td colSpan={4} className="py-8 text-center text-slate-500">
                       No invoices in this period.
                     </td>
                   </tr>

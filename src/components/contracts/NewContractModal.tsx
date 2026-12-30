@@ -646,10 +646,10 @@ export const NewContractModal: React.FC<{
               <div className="space-y-4">
               {/* Parties & Period */}
               <section className="space-y-2.5">
-                <h3 className="text-2xs font-bold uppercase tracking-wider text-ink-3">Parties &amp; Period</h3>
+                <h3 className="text-xs font-bold text-ink-3">Parties &amp; Period</h3>
                 <div className="grid grid-cols-1 min-[600px]:grid-cols-[minmax(0,1fr)_112px] gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">
+                    <label className="font-medium text-ink-2 dark:text-ink-2">
                       Title <span className="text-danger">*</span>
                     </label>
                     <input
@@ -662,7 +662,7 @@ export const NewContractModal: React.FC<{
                     />
                   </div>
                   <div className="space-y-1">
-                    <label htmlFor="contract-academic-year" className="font-semibold text-ink-2 dark:text-ink-2">Academic year</label>
+                    <label htmlFor="contract-academic-year" className="font-medium text-ink-2 dark:text-ink-2">Academic year</label>
                     <select
                       id="contract-academic-year"
                       aria-label="Academic year"
@@ -678,7 +678,7 @@ export const NewContractModal: React.FC<{
                 </div>
                 <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">Customer <span className="text-danger">*</span></label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">Customer <span className="text-danger">*</span></label>
                     <select
                       value={schoolCustomerId}
                       onChange={e => setSchoolCustomerId(e.target.value)}
@@ -702,15 +702,15 @@ export const NewContractModal: React.FC<{
                 </div>
                 <div className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">Start date</label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">Start date</label>
                     <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="app-input app-input-mono" required />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">End date (may cross FY)</label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">End date (may cross FY)</label>
                     <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="app-input app-input-mono" required />
                   </div>
                   <div className="space-y-1">
-                    <label htmlFor="new-contract-payment-method" className="font-semibold text-ink-2 dark:text-ink-2">
+                    <label htmlFor="new-contract-payment-method" className="font-medium text-ink-2 dark:text-ink-2">
                       Payment Method <span className="text-danger">*</span>
                     </label>
                     <FinancialAccountSelector
@@ -728,15 +728,15 @@ export const NewContractModal: React.FC<{
 
               {/* Scope & Pricing — candidates/type/sides drive the assessments table below */}
               <section className="space-y-2.5">
-                <h3 className="text-2xs font-bold uppercase tracking-wider text-ink-3">Scope &amp; Pricing</h3>
+                <h3 className="text-xs font-bold text-ink-3">Scope &amp; Pricing</h3>
                 <div className="grid grid-cols-1 min-[600px]:grid-cols-[140px_minmax(0,1fr)_132px] gap-3">
                   <div className="space-y-1">
-                    <label htmlFor="contract-expected-candidates" className="font-semibold text-ink-2 dark:text-ink-2">Expected candidates</label>
+                    <label htmlFor="contract-expected-candidates" className="font-medium text-ink-2 dark:text-ink-2">Expected candidates</label>
                     <input id="contract-expected-candidates" type="number" min="0" step="1" value={expectedCandidates} onChange={e => setExpectedCandidates(Math.max(0, parseInt(e.target.value, 10) || 0))} placeholder="e.g. 450" className="app-input app-input-mono min-w-0" />
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <label htmlFor="contract-assessment-type" className="font-semibold text-ink-2 dark:text-ink-2">
+                      <label htmlFor="contract-assessment-type" className="font-medium text-ink-2 dark:text-ink-2">
                         Assessment type <span className="text-danger">*</span>
                       </label>
                       {openSettingsDestination && (
@@ -747,7 +747,7 @@ export const NewContractModal: React.FC<{
                             onClose();
                             openSettingsDestination('production_manufacturing');
                           }}
-                          className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                         >
                           <SlidersHorizontal className="h-3 w-3" />
                           View Settings
@@ -771,7 +771,7 @@ export const NewContractModal: React.FC<{
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label htmlFor="contract-print-sides" className="font-semibold text-ink-2 dark:text-ink-2">Sides</label>
+                    <label htmlFor="contract-print-sides" className="font-medium text-ink-2 dark:text-ink-2">Sides</label>
                     <select id="contract-print-sides" value={sides} onChange={e => handleSidesChange(e.target.value)} className="app-input">
                       <option value="">Select…</option>
                       {['Single-Sided', 'Duplex'].map(s => <option key={s}>{s}</option>)}
@@ -781,7 +781,7 @@ export const NewContractModal: React.FC<{
 
                 <div className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label htmlFor="contract-pricing-model" className="font-semibold text-ink-2 dark:text-ink-2">Pricing model</label>
+                    <label htmlFor="contract-pricing-model" className="font-medium text-ink-2 dark:text-ink-2">Pricing model</label>
                     <select
                       id="contract-pricing-model"
                       aria-label="Pricing model"
@@ -794,7 +794,7 @@ export const NewContractModal: React.FC<{
                     </select>
                     {pricingModel === 'per_candidate' && (
                       <div className="space-y-1 pt-2">
-                        <label htmlFor="contract-charge-per-candidate" className="font-semibold text-ink-2 dark:text-ink-2">Charge per candidate ({currencySymbol})</label>
+                        <label htmlFor="contract-charge-per-candidate" className="font-medium text-ink-2 dark:text-ink-2">Charge per candidate ({currencySymbol})</label>
                         <input
                           id="contract-charge-per-candidate"
                           type="number"
@@ -805,7 +805,7 @@ export const NewContractModal: React.FC<{
                           className="app-input app-input-mono min-w-0"
                         />
                         {selectedAssessmentType && (
-                          <p className="text-2xs text-ink-3">
+                          <p className="text-xs text-ink-3">
                             Auto: {formatCurrency(selectedAssessmentType.amountPerLearner, currency)} × {assessmentRows.length} assessments = {formatCurrency(selectedAssessmentType.amountPerLearner * assessmentRows.length, currency)}
                           </p>
                         )}
@@ -813,11 +813,11 @@ export const NewContractModal: React.FC<{
                     )}
                   </div>
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">Tax handling</label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">Tax handling</label>
                     <input type="text" value={taxHandling} onChange={e => setTaxHandling(e.target.value)} placeholder="e.g. VAT inclusive" className="app-input" />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">Discount</label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">Discount</label>
                     <input type="text" value={discount} onChange={e => setDiscount(e.target.value)} placeholder="e.g. 5% for 500+ candidates" className="app-input" />
                   </div>
                 </div>
@@ -863,7 +863,7 @@ export const NewContractModal: React.FC<{
                 </div>
 
                 {(learnersPerAssessment <= 0 || !selectedAssessmentType) && (
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs font-medium text-warning">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-warning">
                     <span>
                       {[
                         learnersPerAssessment <= 0 && 'Enter Expected candidates',
@@ -892,7 +892,7 @@ export const NewContractModal: React.FC<{
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="modal-section-title" style={{ marginBottom: 0 }}>Class Examination Packs (Assessments)</span>
-                    <span className="font-mono text-2xs text-ink-3">
+                    <span className="font-mono text-xs text-ink-3">
                       {assessmentRows.length} assessment{assessmentRows.length === 1 ? '' : 's'} · {SUBJECTS_PER_ASSESSMENT} subjects · {learnersPerAssessment.toLocaleString()} learners/assessment
                     </span>
                   </div>
@@ -910,7 +910,7 @@ export const NewContractModal: React.FC<{
                             <div key={row.id} className="space-y-2.5 p-3">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1 space-y-1">
-                                  <span className="text-2xs font-semibold uppercase tracking-wider text-ink-3">
+                                  <span className="text-xs font-semibold text-ink-3">
                                     Assessment #{idx + 1} · {learnersPerAssessment.toLocaleString()} learners
                                   </span>
                                   <input
@@ -928,14 +928,14 @@ export const NewContractModal: React.FC<{
                                   onClick={() => handleRemoveAssessmentRow(row.id)}
                                   disabled={assessmentRows.length <= 2}
                                   aria-label={`Remove assessment row ${idx + 1}`}
-                                  className="mt-5 rounded p-1.5 text-ink-4 hover:bg-danger/10 hover:text-danger disabled:opacity-30 dark:hover:bg-danger/10"
+                                  className="mt-5 rounded p-1.5 text-ink-4 hover:bg-danger/10 hover:text-danger disabled:opacity-50 dark:hover:bg-danger/10"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                               <div className="grid grid-cols-1 gap-2 rounded-lg border border-hairline bg-paper-subtle px-2.5 py-2 min-[390px]:grid-cols-3 dark:border-white/10 dark:bg-white/[0.02]">
                                 <div className="space-y-0.5">
-                                  <div className="text-2xs font-medium text-ink-3">Rate / Lrnr ({currencySymbol})</div>
+                                  <div className="text-xs font-medium text-ink-3">Rate / Lrnr ({currencySymbol})</div>
                                   <div
                                     aria-label={`Rate per learner row ${idx + 1}`}
                                     className="font-mono text-xs font-semibold tabular-nums text-ink-2"
@@ -947,7 +947,7 @@ export const NewContractModal: React.FC<{
                                   </div>
                                 </div>
                                 <div className="space-y-0.5">
-                                  <div className="text-2xs font-medium text-ink-3">Sheets / Lrnr</div>
+                                  <div className="text-xs font-medium text-ink-3">Sheets / Lrnr</div>
                                   <div
                                     aria-label={`Sheets per learner row ${idx + 1}`}
                                     className="font-mono text-xs font-semibold tabular-nums text-ink-2"
@@ -956,7 +956,7 @@ export const NewContractModal: React.FC<{
                                   </div>
                                 </div>
                                 <div className="space-y-0.5">
-                                  <div className="text-2xs font-medium text-ink-3">Pages / Lrnr</div>
+                                  <div className="text-xs font-medium text-ink-3">Pages / Lrnr</div>
                                   <div
                                     aria-label={`Printed pages per learner row ${idx + 1}`}
                                     className="font-mono text-xs font-semibold tabular-nums text-ink-2"
@@ -965,7 +965,7 @@ export const NewContractModal: React.FC<{
                                   </div>
                                 </div>
                               </div>
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-2xs font-mono text-ink-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink-3">
                                 <span>CPS: {currencySymbol}{rowCps.toFixed(4)} ({totalRowSheets.toLocaleString()} sh)</span>
                                 <span className="font-semibold text-warning">Cost: {formatCurrency(rowMatCost, currency)}</span>
                               </div>
@@ -1043,7 +1043,7 @@ export const NewContractModal: React.FC<{
                                   <div className="font-semibold text-ink-heading text-ink" title="Cost per sheet">
                                     {currencySymbol}{rowCps.toFixed(4)}
                                   </div>
-                                  <div className="text-[10px] text-ink-4">
+                                  <div className="text-xs text-ink-4">
                                     {totalRowSheets.toLocaleString()} sh
                                   </div>
                                 </td>
@@ -1056,7 +1056,7 @@ export const NewContractModal: React.FC<{
                                     onClick={() => handleRemoveAssessmentRow(row.id)}
                                     disabled={assessmentRows.length <= 2}
                                     aria-label={`Remove assessment row ${idx + 1}`}
-                                    className="rounded p-1 text-ink-4 hover:bg-danger/10 hover:text-danger disabled:opacity-30 dark:hover:bg-danger/10"
+                                    className="rounded p-1 text-ink-4 hover:bg-danger/10 hover:text-danger disabled:opacity-50 dark:hover:bg-danger/10"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
@@ -1073,11 +1073,11 @@ export const NewContractModal: React.FC<{
                         type="button"
                         onClick={handleAddAssessmentRow}
                         disabled={assessmentRows.length >= 5}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-600 transition hover:bg-brand-50 disabled:opacity-40 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                        className="inline-flex min-h-8 items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-brand-600 transition hover:bg-brand-50 disabled:opacity-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
                       >
                         <Plus className="h-3.5 w-3.5" /> Add assessment
                       </button>
-                      <div className="font-mono text-2xs text-ink-3">
+                      <div className="font-mono text-xs text-ink-3">
                         Entitlement {assessmentRows.length}/5 · Total{' '}
                         <span className="font-bold text-success">
                           {formatCurrency(effectiveContractTotal, currency)}
@@ -1091,39 +1091,39 @@ export const NewContractModal: React.FC<{
                     </div>
                   </div>
                   {!assessmentRowsValid && (
-                    <p className="text-2xs font-semibold text-danger">
+                    <p className="text-xs font-semibold text-danger">
                       A contract requires 2 to 5 named assessments.
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-ink-2 dark:text-ink-2">Pricing notes</label>
+                  <label className="font-medium text-ink-2 dark:text-ink-2">Pricing notes</label>
                   <input type="text" value={pricingNotes} onChange={e => setPricingNotes(e.target.value)} placeholder="Reprint, over-run rules…" className="app-input" />
                 </div>
               </section>
 
               {/* Delivery Terms — Sides lives in Scope & Pricing above, with the other table drivers */}
               <section className="space-y-2.5">
-                <h3 className="text-2xs font-bold uppercase tracking-wider text-ink-3">Delivery Terms</h3>
+                <h3 className="text-xs font-bold text-ink-3">Delivery Terms</h3>
                 <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">Delivery method</label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">Delivery method</label>
                     <select value={deliveryMethod} onChange={e => setDeliveryMethod(e.target.value)} className="app-input">
                       <option value="">Select…</option>
                       {['School pickup', 'Delivered to school', 'Courier'].map(s => <option key={s}>{s}</option>)}
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">Delivery packaging</label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">Delivery packaging</label>
                     <input type="text" value={deliveryPackaging} onChange={e => setDeliveryPackaging(e.target.value)} placeholder="e.g. Sealed per subject" className="app-input" />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">Delivery address</label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">Delivery address</label>
                     <input type="text" value={deliveryAddress} onChange={e => setDeliveryAddress(e.target.value)} placeholder="School / collection point address" className="app-input" />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-2 dark:text-ink-2">Delivery notes</label>
+                    <label className="font-medium text-ink-2 dark:text-ink-2">Delivery notes</label>
                     <input type="text" value={deliveryNotes} onChange={e => setDeliveryNotes(e.target.value)} placeholder="Contact person, proof of delivery…" className="app-input" />
                   </div>
                 </div>
@@ -1131,9 +1131,9 @@ export const NewContractModal: React.FC<{
 
               {/* Additional Notes */}
               <section className="space-y-2.5">
-                <h3 className="text-2xs font-bold uppercase tracking-wider text-ink-3">Additional Notes</h3>
+                <h3 className="text-xs font-bold text-ink-3">Additional Notes</h3>
                 <div className="space-y-1">
-                  <label className="font-semibold text-ink-2 dark:text-ink-2">Notes</label>
+                  <label className="font-medium text-ink-2 dark:text-ink-2">Notes</label>
                   <textarea value={contractNotes} onChange={e => setContractNotes(e.target.value)} rows={2} placeholder="Any additional notes" className="w-full bg-paper border border-hairline-strong border-hairline rounded-md px-3 py-2 text-xs resize-none outline-none" />
                 </div>
               </section>
@@ -1155,31 +1155,31 @@ export const NewContractModal: React.FC<{
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ink-3">Period</span>
-                    <span className="font-mono text-2xs text-ink-2">
+                    <span className="font-mono text-xs text-ink-2">
                       {startDate} → {endDate}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ink-3">Assessments</span>
-                    <span className="font-mono text-2xs font-semibold text-ink">
+                    <span className="font-mono text-xs font-semibold text-ink">
                       {assessmentRows.length}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ink-3">Expected candidates</span>
-                    <span className="font-mono text-2xs font-semibold tabular-nums text-ink">
+                    <span className="font-mono text-xs font-semibold tabular-nums text-ink">
                       {learnersPerAssessment.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ink-3">Total sheets</span>
-                    <span className="font-mono text-2xs tabular-nums text-ink">
+                    <span className="font-mono text-xs tabular-nums text-ink">
                       {contractPreview.totalSheets.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ink-3">Printed pages</span>
-                    <span className="font-mono text-2xs tabular-nums text-ink">
+                    <span className="font-mono text-xs tabular-nums text-ink">
                       {contractPreview.totalImp.toLocaleString()}
                     </span>
                   </div>
@@ -1188,19 +1188,19 @@ export const NewContractModal: React.FC<{
                 <div className="space-y-1.5 border-t border-hairline pt-3 text-caption dark:border-white/10">
                   <div className="flex items-center justify-between">
                     <span className="text-ink-3">Auto CPS (per sheet)</span>
-                    <span className="font-mono text-2xs font-semibold tabular-nums text-ink-heading">
+                    <span className="font-mono text-xs font-semibold tabular-nums text-ink-heading">
                       {currencySymbol}{contractPreview.avgCps.toFixed(4)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-ink-3">Cost / candidate</span>
-                    <span className="font-mono text-2xs tabular-nums text-ink-2">
+                    <span className="font-mono text-xs tabular-nums text-ink-2">
                       {formatCurrency(contractPreview.costPerCandidate, currency)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-ink-3">Paper · Toner</span>
-                    <span className="font-mono text-2xs tabular-nums text-ink-2 dark:text-ink-2">
+                    <span className="font-mono text-xs tabular-nums text-ink-2 dark:text-ink-2">
                       {formatCurrency(contractPreview.pCost, currency)} · {formatCurrency(contractPreview.tCost, currency)}
                     </span>
                   </div>
@@ -1211,7 +1211,7 @@ export const NewContractModal: React.FC<{
                     </span>
                   </div>
                   {candidateTotal > 0 && (
-                    <div className="flex items-center justify-between text-2xs text-ink-3">
+                    <div className="flex items-center justify-between text-xs text-ink-3">
                       <span>Per-candidate calc</span>
                       <span className="font-mono">{learnersPerAssessment} × {formatCurrency(chargePerCandidate, currency)}</span>
                     </div>
@@ -1226,7 +1226,7 @@ export const NewContractModal: React.FC<{
                     <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">
                       Contract Total
                     </span>
-                    <span className="font-mono text-lg font-bold tabular-nums text-brand-700 dark:text-brand-400">
+                    <span className="font-mono text-lg font-semibold tabular-nums text-brand-700 dark:text-brand-400">
                       {formatCurrency(effectiveContractTotal, currency)}
                     </span>
                   </div>
@@ -1246,7 +1246,7 @@ export const NewContractModal: React.FC<{
                 ? 'Set Expected candidates above to calculate learners & papers'
                 : 'A contract requires 2–5 named assessments with positive billing'}
             </span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {

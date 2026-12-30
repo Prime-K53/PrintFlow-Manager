@@ -204,7 +204,7 @@ export const AdvanceDetailsWorkspace: React.FC<AdvanceDetailsWorkspaceProps> = (
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Customer Advances
@@ -226,7 +226,7 @@ export const AdvanceDetailsWorkspace: React.FC<AdvanceDetailsWorkspaceProps> = (
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Customer Advances
@@ -260,12 +260,12 @@ export const AdvanceDetailsWorkspace: React.FC<AdvanceDetailsWorkspaceProps> = (
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Customer Advance Receipt
               </span>
               <StatusBadge tone={statusTone(adv.status)}>{statusLabel(adv.status)}</StatusBadge>
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">
               {adv.advanceNumber}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
@@ -311,19 +311,19 @@ export const AdvanceDetailsWorkspace: React.FC<AdvanceDetailsWorkspaceProps> = (
                   </button>
                 </span>
               ) : (
-                <span className="text-slate-400">Unallocated (Departmental)</span>
+                <span className="text-slate-500">Unallocated (Departmental)</span>
               )}
             </div>
           </div>
 
           <div className="text-right">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Available Balance
             </div>
-            <div className="font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+            <div className="font-mono text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
               {formatCurrency(adv.availableBalance, ccy)}
             </div>
-            <div className="text-2xs text-slate-500">
+            <div className="text-xs text-slate-500">
               of {formatCurrency(adv.amount, ccy)} received
             </div>
           </div>
@@ -403,7 +403,27 @@ export const AdvanceDetailsWorkspace: React.FC<AdvanceDetailsWorkspaceProps> = (
                         <tbody>
                           {buckets.map((b) => (
                             <tr key={`${b.docType}-${b.docId ?? 0}`}>
-                              <td className="font-medium">{b.docNumber || statusLabel(b.docType)}</td>
+                              <td className="font-medium">
+                                {b.docNumber && b.docId && (b.docType === 'quote' || b.docType === 'sales_order') ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (b.docType === 'quote') {
+                                        openQuoteRecord({ recordId: b.docId!, recordNumber: b.docNumber! });
+                                        setCurrentView('quotes');
+                                      } else {
+                                        openSalesOrderRecord(b.docId!);
+                                        setCurrentView('sales-orders');
+                                      }
+                                    }}
+                                    className="font-mono font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                                  >
+                                    {b.docNumber}
+                                  </button>
+                                ) : (
+                                  b.docNumber || statusLabel(b.docType)
+                                )}
+                              </td>
                               <td className="text-right font-mono">{formatCurrency(b.received, ccy)}</td>
                               <td className="text-right font-mono">{formatCurrency(b.transferredIn, ccy)}</td>
                               <td className="text-right font-mono">{formatCurrency(b.transferredOut, ccy)}</td>
@@ -456,6 +476,12 @@ export const AdvanceDetailsWorkspace: React.FC<AdvanceDetailsWorkspaceProps> = (
                       />
                     )}
                     {adv.memo && <SummaryRow label="Memo" value={adv.memo} />}
+                    {adv.status === 'reversed' && adv.reversalReason && (
+                      <SummaryRow label="Reversal Reason" value={adv.reversalReason} />
+                    )}
+                    {adv.status === 'reversed' && adv.reversedByUsername && (
+                      <SummaryRow label="Reversed By" value={adv.reversedByUsername} />
+                    )}
                   </div>
                 </Panel>
               </div>
@@ -484,6 +510,7 @@ export const AdvanceDetailsWorkspace: React.FC<AdvanceDetailsWorkspaceProps> = (
                         <th className="text-right">Amount</th>
                         <th>By</th>
                         <th>Reason</th>
+                        <th className="text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -827,7 +854,7 @@ export const AdvanceDetailsWorkspace: React.FC<AdvanceDetailsWorkspaceProps> = (
                         <div className="space-y-0.5">
                           <div className="font-semibold text-text-primary">{att.label}</div>
                           {att.note && <div className="text-text-muted">{att.note}</div>}
-                          <div className="text-[11px] text-text-muted">{formatDateTime(att.createdAt)}</div>
+                          <div className="text-xs text-text-muted">{formatDateTime(att.createdAt)}</div>
                         </div>
                         {href && (
                           <a

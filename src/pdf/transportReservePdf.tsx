@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
   },
   summaryLabel: {
-    fontSize: 7,
+    fontSize: 8,
     textTransform: 'uppercase',
     color: '#64748b',
     marginBottom: 2,
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 6,
     fontFamily: 'Helvetica-Bold',
-    fontSize: 7.5,
+    fontSize: 8,
   },
   tableRow: {
     flexDirection: 'row',
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     right: 28,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    fontSize: 7,
+    fontSize: 8,
     color: '#64748b',
     borderTopWidth: 0.5,
     borderTopColor: '#cbd5e1',
@@ -201,7 +201,7 @@ export const TransportReserveReportDoc: React.FC<PdfExportOptions> = ({
           <View>
             <Text style={[styles.companyName, { fontFamily: boldFont, fontSize: 13 * fontScale }]}>{companyName || 'Prime PRINTING'}</Text>
             <Text style={[styles.reportTitle, { fontFamily: boldFont, fontSize: 11 * fontScale }]}>{REPORT_TITLES[reportType]}</Text>
-            <Text style={{ fontSize: 7, color: '#991b1b', fontFamily: boldFont, marginTop: 2 }}>
+            <Text style={{ fontSize: 8, color: '#991b1b', fontFamily: boldFont, marginTop: 2 }}>
               INTERNAL DOCUMENT — NOT FOR EXTERNAL DISTRIBUTION
             </Text>
           </View>

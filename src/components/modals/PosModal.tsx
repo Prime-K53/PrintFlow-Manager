@@ -950,7 +950,7 @@ export const PosModal: React.FC = () => {
             {/* Compact Mobile / Tablet Pane Toggle */}
             {isCompactPos && (
               <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline bg-paper px-3.5 py-2.5">
-                <div className="flex flex-1 items-center gap-1.5">
+                <div className="flex flex-1 items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setMobilePane('catalog')}
@@ -1023,7 +1023,7 @@ export const PosModal: React.FC = () => {
                         <div className="text-xs font-semibold text-ink-heading">
                           {cashierDisplay}
                         </div>
-                        <div className="text-[11px] text-ink-3">
+                        <div className="text-xs text-ink-3">
                           Point of Sale · {dateLabel}
                         </div>
                       </div>
@@ -1033,7 +1033,7 @@ export const PosModal: React.FC = () => {
                   {/* Scrollable Main Area: Categories + Actions + Grid / Orders / Reports */}
                   <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 sm:px-6">
                     {/* Row 1: Quick Actions (buttons only, no descriptions) */}
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
                         onClick={() => setShowQuickPrint(true)}
@@ -1075,7 +1075,7 @@ export const PosModal: React.FC = () => {
                     </div>
 
                     {/* Row 2: Category Buttons (buttons only, no descriptions) */}
-                    <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {categoryCards.map(card => {
                         const Icon = card.icon;
                         const active = catalogTab === card.id;
@@ -1145,7 +1145,7 @@ export const PosModal: React.FC = () => {
                                     <span className="truncate font-medium text-ink-heading">
                                       {ord.customerName}
                                     </span>
-                                    <span className="text-[11px] font-medium uppercase text-ink-3">
+                                    <span className="text-xs font-medium uppercase text-ink-3">
                                       {ord.status}
                                     </span>
                                   </div>
@@ -1155,8 +1155,8 @@ export const PosModal: React.FC = () => {
                                   </div>
                                 </div>
 
-                                <div className="flex items-center gap-1.5">
-                                  <span className="mr-1 font-mono text-sm font-bold tabular-nums text-ink-heading">
+                                <div className="flex items-center gap-2">
+                                  <span className="mr-1 font-mono text-sm font-semibold tabular-nums text-ink-heading">
                                     {formatCurrency(ord.total, currency)}
                                   </span>
                                   <button
@@ -1233,7 +1233,7 @@ export const PosModal: React.FC = () => {
                                     ? `Select variant for ${item.name}`
                                     : `Add ${item.name} to ticket`
                                 }
-                                className={`group flex flex-col rounded-2xl border bg-paper p-3.5 text-left transition hover:border-brand-400 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:border-brand-400/70 ${
+                                className={`group flex flex-col rounded-2xl border bg-paper p-4 text-left transition hover:border-brand-400 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:border-brand-400/70 ${
                                   qtyInCart > 0
                                     ? 'border-brand-600 ring-1 ring-brand-500/20'
                                     : 'border-hairline'
@@ -1264,7 +1264,7 @@ export const PosModal: React.FC = () => {
                                     <div className="truncate text-sm font-semibold text-ink-heading">
                                       {item.name}
                                     </div>
-                                    <div className="mt-0.5 truncate text-[11px] text-ink-3">
+                                    <div className="mt-0.5 truncate text-xs text-ink-3">
                                       {item.availableQty !== null
                                         ? `${item.sku} · ${item.availableQty} in stock`
                                         : `${item.sku} · ${item.itemType.replace(/_/g, ' ')}`}
@@ -1274,7 +1274,7 @@ export const PosModal: React.FC = () => {
                                         {itemPriceLabel(item)}
                                       </span>
                                       {qtyInCart > 0 && (
-                                        <span className="text-[11px] font-bold tabular-nums text-brand-700 dark:text-brand-300">
+                                        <span className="text-xs font-bold tabular-nums text-brand-700 dark:text-brand-300">
                                           ×{qtyInCart}
                                         </span>
                                       )}
@@ -1307,7 +1307,7 @@ export const PosModal: React.FC = () => {
                         className="btn btn-primary h-11 w-full justify-between rounded-xl"
                       >
                         <span>Review Invoice ({totalQty})</span>
-                        <span className="font-mono font-bold tabular-nums">
+                        <span className="font-mono font-semibold tabular-nums">
                           {formatCurrency(totalDue, currency)}
                         </span>
                       </button>
@@ -1373,7 +1373,7 @@ export const PosModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowWalkInDetails(v => !v)}
-                          className="text-[11px] font-medium text-ink-3 transition hover:text-brand-700 dark:hover:text-brand-300"
+                          className="text-xs font-medium text-ink-3 transition hover:text-brand-700 dark:hover:text-brand-300"
                         >
                           {showWalkInDetails ? 'Hide walk-in details' : '+ Walk-in name / WhatsApp phone'}
                         </button>
@@ -1402,7 +1402,7 @@ export const PosModal: React.FC = () => {
                   </div>
 
                   {/* Cart Table Header */}
-                  <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_88px_76px] items-center gap-2 border-b border-hairline px-5 pb-2 text-[11px] font-medium text-ink-3">
+                  <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_88px_76px] items-center gap-2 border-b border-hairline px-5 pb-2 text-xs font-medium text-ink-3">
                     <span>Item</span>
                     <span className="text-center">Qty</span>
                     <span className="text-right">Total</span>
@@ -1438,7 +1438,7 @@ export const PosModal: React.FC = () => {
                                 <div className="truncate font-semibold text-ink-heading">
                                   {line.description}
                                 </div>
-                                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-3">
+                                <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-3">
                                   {line.quickPrint ? (
                                     <span className="tabular-nums">
                                       @{formatCurrency(line.unitPrice, currency)}
@@ -1455,7 +1455,7 @@ export const PosModal: React.FC = () => {
                                         onChange={e =>
                                           updateCartPrice(line.key, Number(e.target.value) || 0)
                                         }
-                                        className="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-[11px] tabular-nums text-ink-2 outline-none transition hover:border-hairline focus:border-brand-500 focus:bg-paper"
+                                        className="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-xs tabular-nums text-ink-2 outline-none transition hover:border-hairline focus:border-brand-500 focus:bg-paper"
                                       />
                                     </label>
                                   )}
@@ -1471,7 +1471,7 @@ export const PosModal: React.FC = () => {
                                   </button>
                                 </div>
                                 {pLine && !line.quickPrint && pLine.appliedDiscountPct > 0 && (
-                                  <div className="mt-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                                  <div className="mt-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                                     {pLine.appliedRuleName || pLine.appliedPriceSource.replace(/_/g, ' ')} (−{pLine.appliedDiscountPct}%)
                                   </div>
                                 )}
@@ -1548,7 +1548,7 @@ export const PosModal: React.FC = () => {
                           className={`font-mono font-semibold tabular-nums ${
                             costKnown
                               ? (grossProfit ?? 0) >= 0
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : 'text-rose-600 dark:text-rose-400'
                               : 'text-slate-500'
                           }`}
@@ -1559,7 +1559,7 @@ export const PosModal: React.FC = () => {
                         </span>
                       </div>
                       {!costKnown && (
-                        <p className="text-2xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           Cost unavailable for one or more lines; profit is shown once authoritative costing is known.
                         </p>
                       )}
@@ -1591,7 +1591,7 @@ export const PosModal: React.FC = () => {
                           {formatCurrency(totalDue, currency)}
                         </span>
                       </div>
-                      <p className="flex items-start gap-1.5 pt-1 text-2xs text-slate-500 dark:text-slate-400">
+                      <p className="flex items-start gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
                         <FileText className="mt-0.5 h-3 w-3 shrink-0" />
                         Posted directly to Accounts Receivable, Inventory &amp; General Ledger on save.
                       </p>
@@ -1601,7 +1601,7 @@ export const PosModal: React.FC = () => {
                       type="button"
                       disabled={cart.length === 0 || submitting}
                       onClick={handleOpenPaymentModal}
-                      className="flex h-12 w-full items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-45"
+                      className="flex h-12 w-full items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Complete Sale
                     </button>
@@ -1636,7 +1636,7 @@ export const PosModal: React.FC = () => {
             {showPosPictures &&
               showPicturesInVariantPicker &&
               (Boolean(variantPickerItem.imageUrl) || showMissingPicturePlaceholder) && (
-                <div className="mb-1 flex items-center gap-3 rounded-xl border border-hairline bg-paper-subtle p-2.5">
+                <div className="mb-1 flex items-center gap-3 rounded-xl border border-hairline bg-paper-subtle p-3">
                   <ItemThumbnail
                     src={variantPickerItem.imageUrl}
                     alt={variantPickerItem.name}
@@ -1647,7 +1647,7 @@ export const PosModal: React.FC = () => {
                     <div className="truncate text-sm font-semibold text-ink-heading">
                       {variantPickerItem.name}
                     </div>
-                    <div className="truncate font-mono text-2xs text-ink-3">
+                    <div className="truncate font-mono text-xs text-ink-3">
                       {variantPickerItem.sku}
                     </div>
                   </div>
@@ -1668,12 +1668,12 @@ export const PosModal: React.FC = () => {
                   <span className="block truncate text-sm font-semibold text-ink-heading">
                     {v.variantName}
                   </span>
-                  <span className="block truncate font-mono text-2xs text-ink-3">
+                  <span className="block truncate font-mono text-xs text-ink-3">
                     {v.sku}
                     {v.onHand ? ` · ${v.onHand} in stock` : ''}
                   </span>
                 </span>
-                <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-brand-700 dark:text-brand-300">
+                <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-brand-700 dark:text-brand-300">
                   {formatCurrency(v.salesPrice, currency)}
                 </span>
               </button>

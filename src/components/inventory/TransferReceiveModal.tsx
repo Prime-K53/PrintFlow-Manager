@@ -79,14 +79,14 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
       <ModalBody columns={1}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-body text-slate-500">Showing <span className="font-semibold">in_transit</span> and <span className="font-semibold">partially_received</span> transfers.</p>
-          <button type="button" onClick={() => void load()} className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-2xs"><RefreshCw className="h-3.5 w-3.5" />Refresh</button>
+          <button type="button" onClick={() => void load()} className="btn-secondary inline-flex items-center gap-2 px-3 py-1.5 text-xs"><RefreshCw className="h-3.5 w-3.5" />Refresh</button>
         </div>
         {error && <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-body text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{error}</span></div>}
         {isMobileLayout ? (
           loading ? (
-            <div className="py-8 text-center text-body text-slate-400">Loading…</div>
+            <div className="py-8 text-center text-body text-slate-500">Loading…</div>
           ) : transfers.length === 0 ? (
-            <div className="py-8 text-center text-body text-slate-400">No receivable transfers.</div>
+            <div className="py-8 text-center text-body text-slate-500">No receivable transfers.</div>
           ) : (
             <div className="record-card-list">
               {transfers.map(t => {
@@ -96,7 +96,7 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
                     <MobileRecordCard
                       title={t.transfer_number}
                       subtitle={`${t.from_location} → ${t.to_location}`}
-                      badge={<span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600 dark:bg-white/10 dark:text-slate-300">{t.status}</span>}
+                      badge={<span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-slate-600 dark:bg-white/10 dark:text-slate-300">{t.status}</span>}
                       amount={`${Number(t.received_qty || 0)}/${Number(t.total_qty || 0)}`}
                       amountLabel="Received"
                       fields={[{ label: 'Date', value: t.transfer_date, mono: true }]}
@@ -116,21 +116,21 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
                     {isExpanded && (
                       <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-slate-800/40">
                         {detailLoading || !detail ? (
-                          <div className="text-body text-slate-400">Loading lines…</div>
+                          <div className="text-body text-slate-500">Loading lines…</div>
                         ) : (
                           <div className="space-y-2.5">
                             {(detail.lines || []).map((l: any) => {
                               const remaining = Math.max(0, Number(l.quantity) - Number(l.received_qty));
                               return (
-                                <div key={l.id} className="rounded-lg border border-slate-200/70 bg-white p-2.5 text-xs dark:border-white/[0.06] dark:bg-slate-900">
+                                <div key={l.id} className="rounded-lg border border-slate-200/70 bg-white p-3 text-xs dark:border-white/[0.06] dark:bg-slate-900">
                                   <div className="font-semibold text-slate-800 dark:text-slate-100">{l.sku} — {l.item_name}</div>
-                                  <div className="mt-1 flex flex-wrap gap-3 font-mono text-[11px] text-slate-500">
+                                  <div className="mt-1 flex flex-wrap gap-3 font-mono text-xs text-slate-500">
                                     <span>Qty: {l.quantity}</span>
                                     <span>Received: {l.received_qty}</span>
                                     <span>Remaining: {remaining}</span>
                                   </div>
                                   <div className="mt-2 flex items-center justify-between gap-2">
-                                    <label className="text-[11px] font-medium text-slate-500">Receive now</label>
+                                    <label className="text-xs font-medium text-slate-500">Receive now</label>
                                     <input
                                       type="number"
                                       min="0"
@@ -138,7 +138,7 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
                                       step="0.0001"
                                       value={receiveQty[Number(l.id)] ?? String(remaining)}
                                       onChange={e => setReceiveQty(p => ({ ...p, [Number(l.id)]: e.target.value }))}
-                                      className="app-input w-28 text-right font-mono text-2xs"
+                                      className="app-input w-28 text-right font-mono text-xs"
                                       disabled={remaining <= 0}
                                     />
                                   </div>
@@ -174,9 +174,9 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
                 </thead>
                 <tbody>
                   {loading ? (
-                    <tr><td colSpan={5} className="py-6 text-center text-slate-400">Loading…</td></tr>
+                    <tr><td colSpan={5} className="py-6 text-center text-slate-500">Loading…</td></tr>
                   ) : transfers.length === 0 ? (
-                    <tr><td colSpan={5} className="py-6 text-center text-slate-400">No receivable transfers.</td></tr>
+                    <tr><td colSpan={5} className="py-6 text-center text-slate-500">No receivable transfers.</td></tr>
                   ) : transfers.map(t => (
                     <>
                       <tr key={t.id}>
@@ -185,13 +185,13 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
                             {expandedId === Number(t.id) ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                             {t.transfer_number}
                           </button>
-                          <div className="text-2xs font-normal text-slate-400">{t.status}</div>
+                          <div className="text-xs font-normal text-slate-500">{t.status}</div>
                         </td>
                         <td className="text-slate-600 dark:text-slate-300">{t.from_location} → {t.to_location}</td>
                         <td className="font-mono text-slate-500">{t.transfer_date}</td>
                         <td className="text-right font-mono">{Number(t.received_qty || 0)}/{Number(t.total_qty || 0)}</td>
                         <td className="text-right">
-                          <button type="button" disabled={receivingId === Number(t.id)} onClick={() => void receive(Number(t.id), false)} className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-2xs disabled:opacity-50">
+                          <button type="button" disabled={receivingId === Number(t.id)} onClick={() => void receive(Number(t.id), false)} className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-xs disabled:opacity-50">
                             <CheckCircle2 className="h-3.5 w-3.5" />{receivingId === Number(t.id) ? 'Receiving…' : 'Receive All'}
                           </button>
                         </td>
@@ -199,7 +199,7 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
                       {expandedId === Number(t.id) && (
                         <tr key={`${t.id}-detail`}>
                           <td colSpan={5} className="bg-slate-50/70 px-3 py-3 dark:bg-slate-800/30">
-                            {detailLoading || !detail ? <div className="text-slate-400">Loading lines…</div> : (
+                            {detailLoading || !detail ? <div className="text-slate-500">Loading lines…</div> : (
                               <div className="space-y-2">
                                 <div className="surface overflow-hidden">
                                   <div className="overflow-x-auto">
@@ -223,7 +223,7 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
                                               <td className="text-right font-mono">{l.received_qty}</td>
                                               <td className="text-right font-mono">{remaining}</td>
                                               <td className="text-right">
-                                                <input type="number" min="0" max={remaining} step="0.0001" value={receiveQty[Number(l.id)] ?? String(remaining)} onChange={e => setReceiveQty(p => ({ ...p, [Number(l.id)]: e.target.value }))} className="app-input w-28 text-right font-mono text-2xs" disabled={remaining <= 0} />
+                                                <input type="number" min="0" max={remaining} step="0.0001" value={receiveQty[Number(l.id)] ?? String(remaining)} onChange={e => setReceiveQty(p => ({ ...p, [Number(l.id)]: e.target.value }))} className="app-input w-28 text-right font-mono text-xs" disabled={remaining <= 0} />
                                               </td>
                                             </tr>
                                           );
@@ -233,7 +233,7 @@ export const TransferReceiveModal: React.FC<TransferReceiveModalProps> = ({ open
                                   </div>
                                 </div>
                                 <div className="flex justify-end gap-2">
-                                  <button type="button" disabled={receivingId === Number(t.id)} onClick={() => void receive(Number(t.id), true)} className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-2xs disabled:opacity-50">
+                                  <button type="button" disabled={receivingId === Number(t.id)} onClick={() => void receive(Number(t.id), true)} className="btn-secondary inline-flex items-center gap-2 px-3 py-1.5 text-xs disabled:opacity-50">
                                     <CheckCircle2 className="h-3.5 w-3.5" />Receive Selected Qty
                                   </button>
                                 </div>

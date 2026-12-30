@@ -243,7 +243,7 @@ export function TransactionBulkActionToolbar<TRecord = unknown>({
               {confirmation.message}
             </p>
             {confirmation.impactSummary && (
-              <p className="modal-paper p-3 text-2xs text-slate-600 dark:text-slate-500">{confirmation.impactSummary}</p>
+              <p className="modal-paper p-3 text-xs text-slate-600 dark:text-slate-500">{confirmation.impactSummary}</p>
             )}
             {confirmation.requireReason && (
               <div className="space-y-1">
@@ -261,11 +261,11 @@ export function TransactionBulkActionToolbar<TRecord = unknown>({
                   rows={3}
                   className="app-input"
                 />
-                {reasonError && <div className="text-2xs text-rose-600 dark:text-rose-400">{reasonError}</div>}
+                {reasonError && <div className="text-xs text-rose-600 dark:text-rose-400">{reasonError}</div>}
               </div>
             )}
           </div>
-          <div className="modal-foot flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 px-[22px] py-3.5 dark:border-white/10">
+          <div className="modal-foot flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-[22px] py-3.5 dark:border-white/10">
             <button
               type="button"
               onClick={() => closeConfirm({ confirmed: false })}
@@ -293,10 +293,10 @@ export function TransactionBulkActionToolbar<TRecord = unknown>({
       role="toolbar"
       aria-label="Bulk actions"
     >
-      <span className="text-2xs font-semibold text-slate-500 dark:text-slate-400">
+      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
         {records.length} selected
       </span>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {definitions.map((def) => (
           <button
             key={def.id}
@@ -304,7 +304,7 @@ export function TransactionBulkActionToolbar<TRecord = unknown>({
             disabled={busy || records.length === 0}
             onClick={() => void runBulk(def)}
             title={def.description}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-2xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : def.icon}
             {def.label}
@@ -313,9 +313,9 @@ export function TransactionBulkActionToolbar<TRecord = unknown>({
       </div>
 
       {result && (
-        <div className="w-full mt-1 border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1 text-2xs">
+        <div className="w-full mt-1 border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1 text-xs">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1 text-emerald-600">
+            <span className="inline-flex items-center gap-1 text-emerald-700">
               <CheckCircle2 className="w-3.5 h-3.5" /> {result.succeeded.length} succeeded
             </span>
             <span className="inline-flex items-center gap-1 text-rose-600">

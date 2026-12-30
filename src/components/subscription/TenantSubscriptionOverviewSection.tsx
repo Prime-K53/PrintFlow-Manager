@@ -247,7 +247,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
       >
         <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-3 lg:grid-cols-4">
           <div>
-            <dt className="text-2xs text-slate-500 dark:text-slate-400">Status</dt>
+            <dt className="text-xs text-slate-500 dark:text-slate-400">Status</dt>
             <dd className="mt-1">
               <StatusBadge tone={statusMeta.tone} showIcon>
                 {statusMeta.label}
@@ -255,13 +255,13 @@ export const TenantSubscriptionOverviewSection: React.FC<
             </dd>
           </div>
           <div>
-            <dt className="text-2xs text-slate-500 dark:text-slate-400">Access</dt>
+            <dt className="text-xs text-slate-500 dark:text-slate-400">Access</dt>
             <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
               {current.isWritable ? 'Full access' : 'Read-only'}
             </dd>
           </div>
           <div>
-            <dt className="text-2xs text-slate-500 dark:text-slate-400">Plan type</dt>
+            <dt className="text-xs text-slate-500 dark:text-slate-400">Plan type</dt>
             <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
               {sub?.billingCycle
                 ? `${sub.billingCycle.charAt(0).toUpperCase()}${sub.billingCycle.slice(1)} billing`
@@ -269,7 +269,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
             </dd>
           </div>
           <div>
-            <dt className="text-2xs text-slate-500 dark:text-slate-400">Your billing role</dt>
+            <dt className="text-xs text-slate-500 dark:text-slate-400">Your billing role</dt>
             <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
               {authority.isOwner
                 ? 'Business Owner'
@@ -282,7 +282,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
           </div>
           {sub?.startedAt && (
             <div>
-              <dt className="text-2xs text-slate-500 dark:text-slate-400">Started</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Started</dt>
               <dd className="mt-1 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
                 {formatShortDate(sub.startedAt)}
               </dd>
@@ -290,11 +290,11 @@ export const TenantSubscriptionOverviewSection: React.FC<
           )}
           {current.currentPeriodEnd && (
             <div>
-              <dt className="text-2xs text-slate-500 dark:text-slate-400">Current period ends</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Current period ends</dt>
               <dd className="mt-1 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
                 {formatShortDate(current.currentPeriodEnd)}
                 {periodDaysLeft !== null && (
-                  <span className="ml-1.5 font-sans text-2xs font-normal text-slate-500 dark:text-slate-400">
+                  <span className="ml-1.5 font-sans text-xs font-normal text-slate-500 dark:text-slate-400">
                     ({periodDaysLeft} day{periodDaysLeft === 1 ? '' : 's'} left)
                   </span>
                 )}
@@ -303,11 +303,11 @@ export const TenantSubscriptionOverviewSection: React.FC<
           )}
           {current.trialEndsAt && (
             <div>
-              <dt className="text-2xs text-slate-500 dark:text-slate-400">Trial ends</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Trial ends</dt>
               <dd className="mt-1 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
                 {formatShortDate(current.trialEndsAt)}
                 {trialDaysLeft !== null && (
-                  <span className="ml-1.5 font-sans text-2xs font-normal text-slate-500 dark:text-slate-400">
+                  <span className="ml-1.5 font-sans text-xs font-normal text-slate-500 dark:text-slate-400">
                     ({trialDaysLeft} day{trialDaysLeft === 1 ? '' : 's'} left)
                   </span>
                 )}
@@ -316,7 +316,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
           )}
           {current.graceEndsAt && (
             <div>
-              <dt className="text-2xs text-slate-500 dark:text-slate-400">Grace period ends</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Grace period ends</dt>
               <dd className="mt-1 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
                 {formatShortDate(current.graceEndsAt)}
               </dd>
@@ -354,7 +354,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
                       <div className="font-medium text-slate-900 dark:text-slate-100">
                         {field.label}
                       </div>
-                      <div className="text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {field.hint}
                         {field.key === 'monthlyPrimeAiTokens'
                           ? ` · Period ${usage.primeAiPeriod}`
@@ -364,7 +364,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
                     <td className="numeric-cell font-mono tabular-nums">{label}</td>
                     <td className="numeric-cell font-mono tabular-nums">
                       {max === null || max === undefined ? (
-                        <span className="font-sans text-2xs text-slate-500 dark:text-slate-400">No limit</span>
+                        <span className="font-sans text-xs text-slate-500 dark:text-slate-400">No limit</span>
                       ) : (
                         formatLimitNumber(max, field.format)
                       )}
@@ -405,7 +405,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
             </tbody>
           </table>
         </div>
-        <div className="border-t border-slate-100 px-4 py-2 text-2xs text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
+        <div className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
           Note: Branch counts are not currently tracked by the subscription usage API. Extra seats granted via platform override are already reflected in the effective seat limit above.
         </div>
       </Panel>
@@ -430,7 +430,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
                 <span className="font-medium text-slate-800 dark:text-slate-200">
                   {formatEntitlementLabel(key)}
                 </span>
-                <span className="shrink-0 font-mono text-2xs text-slate-400">{key}</span>
+                <span className="shrink-0 font-mono text-xs text-slate-500">{key}</span>
               </div>
             ))}
           </div>

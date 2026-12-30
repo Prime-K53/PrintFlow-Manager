@@ -98,7 +98,7 @@ const SearchDropdown: React.FC<{
 
   return (
     <div className="relative flex h-[34px] items-center gap-2 rounded-[9px] border border-slate-200 bg-white px-2.5 focus-within:border-brand-600 focus-within:ring-[3px] focus-within:ring-slate-100 dark:border-white/10 dark:bg-slate-900 dark:focus-within:ring-brand-600/30">
-      <span className="whitespace-nowrap text-2xs font-semibold uppercase tracking-[0.1em] text-brand-700 dark:text-brand-400">
+      <span className="whitespace-nowrap text-xs font-semibold uppercase tracking-[0.1em] text-brand-700 dark:text-brand-400">
         {label}
       </span>
       <input
@@ -129,7 +129,7 @@ const SearchDropdown: React.FC<{
       {open && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-pop dark:border-white/10 dark:bg-slate-900">
           {filtered.length === 0 && (
-            <div className="px-3 py-2 text-caption text-slate-400">No matches</div>
+            <div className="px-3 py-2 text-caption text-slate-500">No matches</div>
           )}
           {filtered.map((it, i) => (
             <button
@@ -146,12 +146,12 @@ const SearchDropdown: React.FC<{
               <span className="min-w-0 truncate text-slate-700 dark:text-slate-200">
                 {it.name}
                 {it.onHand != null && (
-                  <span className="ml-1.5 font-mono text-2xs text-slate-400">
+                  <span className="ml-1.5 font-mono text-xs text-slate-500">
                     ({it.onHand} {it.usageUnit} on hand)
                   </span>
                 )}
               </span>
-              <span className="shrink-0 font-mono text-2xs text-slate-500 dark:text-slate-400">
+              <span className="shrink-0 font-mono text-xs text-slate-500 dark:text-slate-400">
                 {formatMoney(it.unitCost)}
                 {(it.conversionFactor > 1 || it.purchaseUnit !== it.usageUnit) ? ` / ${it.purchaseUnit}` : ''}
               </span>
@@ -668,13 +668,13 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
         <aside className="space-y-5 border-b border-slate-200 bg-slate-50/70 p-4 min-[600px]:p-5 text-body dark:border-white/[0.08] dark:bg-slate-900/50 min-[900px]:min-h-0 min-[900px]:w-[290px] min-[900px]:shrink-0 min-[900px]:overflow-y-auto min-[900px]:border-b-0 min-[900px]:border-r">
           {/* Supplier section */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
               <span>Supplier</span>
               <span className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
             </div>
             <div>
               <label
-                className="mb-1.5 block text-2xs font-medium text-slate-600 dark:text-slate-300"
+                className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
                 htmlFor="po-vendor"
               >
                 Order from <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -698,14 +698,14 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
             </div>
 
             {selectedVendor && (
-              <div className="surface border-l-[3px] border-l-brand-600 p-3.5 text-caption">
+              <div className="surface border-l-[3px] border-l-brand-600 p-4 text-caption">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-semibold text-slate-900 dark:text-white">
                     {selectedVendor.companyName}
                   </div>
                   {selectedVendor.status && selectedVendor.status !== 'active' && (
                     <span
-                      className={`shrink-0 rounded px-1.5 py-0.5 text-2xs font-semibold uppercase ${
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold uppercase ${
                         vendorNotOrderable
                           ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
                           : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
@@ -719,7 +719,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                   <div className="mt-0.5 text-slate-500 dark:text-slate-400">{selectedVendor.phone}</div>
                 )}
                 {selectedVendor.email && (
-                  <div className="truncate text-2xs text-slate-500 dark:text-slate-400">
+                  <div className="truncate text-xs text-slate-500 dark:text-slate-400">
                     {selectedVendor.email}
                   </div>
                 )}
@@ -730,7 +730,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                   </span>
                 </div>
                 {selectedVendor.terms && (
-                  <div className="mt-1 flex items-center justify-between text-2xs text-slate-500 dark:text-slate-400">
+                  <div className="mt-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span>Terms</span>
                     <span className="font-medium text-slate-700 dark:text-slate-200">
                       {selectedVendor.terms}
@@ -754,13 +754,13 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
           {/* Order details section */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
               <span>Order details</span>
               <span className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
             </div>
             <div>
               <label
-                className="mb-1.5 block text-2xs font-medium text-slate-600 dark:text-slate-300"
+                className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
                 htmlFor="po-number"
               >
                 PO number
@@ -772,16 +772,16 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                 placeholder="Auto-generated"
                 className="app-input cursor-default bg-slate-50 font-mono font-semibold text-brand-700 dark:bg-slate-800/60 dark:text-brand-300"
               />
-              <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Auto-generated number:{' '}
-                <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                   {poNumber || 'Fetching…'}
                 </span>
               </p>
             </div>
             <div>
               <label
-                className="mb-1.5 block text-2xs font-medium text-slate-600 dark:text-slate-300"
+                className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
                 htmlFor="po-date"
               >
                 Order date <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -795,10 +795,10 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                 required
               />
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <div>
                 <label
-                  className="mb-1.5 block text-2xs font-medium text-slate-600 dark:text-slate-300"
+                  className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
                   htmlFor="po-lead-time"
                 >
                   Lead time
@@ -818,7 +818,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
               </div>
               <div>
                 <label
-                  className="mb-1.5 block text-2xs font-medium text-slate-600 dark:text-slate-300"
+                  className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
                   htmlFor="po-expected"
                 >
                   Expected date
@@ -837,7 +837,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
             </div>
             <div>
               <label
-                className="mb-1.5 block text-2xs font-medium text-slate-600 dark:text-slate-300"
+                className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
                 htmlFor="po-ship-to"
               >
                 Ship to / Delivery location
@@ -855,7 +855,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
           {/* Notes section */}
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
               <span>Notes</span>
               <span className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
             </div>
@@ -872,7 +872,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
         {/* Right Main Section — matches NewInvoiceModal */}
         <section className="min-w-0 space-y-4 p-4 min-[600px]:p-6 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-y-auto">
-          <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
             <span>Line items</span>
             <span className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
           </div>
@@ -891,7 +891,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                 onClick={addLowStockLines}
                 className="inline-flex h-[34px] items-center gap-[7px] rounded-full border border-amber-300 bg-amber-50 px-[13px] text-body font-medium text-amber-900 transition-colors hover:border-amber-500 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
               >
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
                 Add Low-Stock ({lowStockItems.length})
               </button>
             )}
@@ -915,7 +915,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-slate-500 dark:text-slate-400">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <span>
                 On hand:{' '}
                 <span className="font-mono font-medium text-slate-700 dark:text-slate-200">
@@ -938,14 +938,14 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                 {lines.map((line, idx) => (
                   <div key={line.id} className="space-y-2.5 p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-2xs font-bold text-slate-500 dark:text-slate-400">
+                      <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
                         #{idx + 1} · {fmt((Number(line.quantity) || 0) * (Number(line.rate) || 0))}
                       </span>
                       <button
                         type="button"
                         onClick={() => removeLine(line.id)}
                         aria-label={`Remove line ${idx + 1}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -958,7 +958,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                       className="app-input"
                     />
                     {line.purchaseUnit && line.usageUnit && ((line.conversionFactor || 1) > 1 || line.purchaseUnit !== line.usageUnit) && (
-                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                         Ordering in {line.purchaseUnit} · Receives {((Number(line.quantity) || 0) * (line.conversionFactor || 1)).toLocaleString()} {line.usageUnit} (1 {line.purchaseUnit} = {line.conversionFactor} {line.usageUnit})
                       </div>
                     )}
@@ -967,7 +967,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                         aria-label={`GL account for line ${idx + 1}`}
                         value={line.accountId}
                         onChange={e => updateLine(line.id, { accountId: e.target.value })}
-                        className="app-input text-2xs"
+                        className="app-input text-xs"
                       >
                         <option value="">Default account</option>
                         {expenseAndInventoryAccounts.map(a => (
@@ -977,9 +977,9 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                         ))}
                       </select>
                     )}
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="app-label !text-2xs">Qty</label>
+                        <label className="app-label !text-xs">Qty</label>
                         <input
                           type="text"
                           inputMode="decimal"
@@ -999,7 +999,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="app-label !text-2xs">Unit Cost</label>
+                        <label className="app-label !text-xs">Unit Cost</label>
                         <input
                           type="text"
                           inputMode="decimal"
@@ -1051,7 +1051,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                             className="w-full rounded border-0 bg-transparent px-1.5 py-1 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:text-slate-100"
                           />
                           {line.purchaseUnit && line.usageUnit && ((line.conversionFactor || 1) > 1 || line.purchaseUnit !== line.usageUnit) && (
-                            <div className="px-1.5 pb-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            <div className="px-1.5 pb-1 font-mono text-xs text-slate-500 dark:text-slate-400">
                               Ordering in {line.purchaseUnit} · Receives {((Number(line.quantity) || 0) * (line.conversionFactor || 1)).toLocaleString()} {line.usageUnit} (1 {line.purchaseUnit} = {line.conversionFactor} {line.usageUnit})
                             </div>
                           )}
@@ -1062,7 +1062,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                               aria-label={`GL account for line ${idx + 1}`}
                               value={line.accountId}
                               onChange={e => updateLine(line.id, { accountId: e.target.value })}
-                              className="w-full rounded border-0 bg-transparent px-1 py-1 text-2xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:text-slate-200"
+                              className="w-full rounded border-0 bg-transparent px-1 py-1 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:text-slate-200"
                             >
                               <option value="">Default account</option>
                               {expenseAndInventoryAccounts.map(a => (
@@ -1119,7 +1119,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                             type="button"
                             onClick={() => removeLine(line.id)}
                             aria-label={`Remove line ${idx + 1}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -1139,14 +1139,14 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-brand-50 px-2.5 py-1 font-mono text-2xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+              <span className="rounded-md bg-brand-50 px-2.5 py-1 font-mono text-xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
                 {validLineCount} item{validLineCount === 1 ? '' : 's'}
               </span>
-              <span className="rounded-md bg-brand-50 px-2.5 py-1 font-mono text-2xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+              <span className="rounded-md bg-brand-50 px-2.5 py-1 font-mono text-xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
                 {Number(totalQty.toFixed(2))} qty
               </span>
             </div>
-            <div className="text-2xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
               SUBTOTAL{' '}
               <span className="ml-2 font-mono text-[16px] font-semibold tabular-nums text-slate-900 dark:text-white">
                 {fmt(subtotal)}
@@ -1166,7 +1166,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                 Freight / Other charges
               </label>
               {freightEnabled && (
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <label htmlFor="po-freight" className="w-16 text-caption text-slate-500 dark:text-slate-400">
                     Amount
                   </label>
@@ -1183,7 +1183,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <span className="w-16 text-caption text-slate-500 dark:text-slate-400">Discount</span>
                 <div className="seg" role="group" aria-label="Discount type">
                   {(['K', '%'] as const).map(m => (
@@ -1227,7 +1227,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
               )}
             </div>
 
-            <div className="modal-paper space-y-2 p-3.5 text-caption">
+            <div className="modal-paper space-y-2 p-4 text-caption">
               <div className="modal-section-title">
                 <span>Order summary</span>
               </div>
@@ -1254,7 +1254,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                   <span className="text-slate-500 dark:text-slate-400">
                     Discount{discountMode === '%' ? ` (${rawDiscount}%)` : ''}
                   </span>
-                  <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                     -{fmt(discountAmount)}
                   </span>
                 </div>
@@ -1273,7 +1273,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
                   {fmt(total)}
                 </span>
               </div>
-              <p className="flex items-start gap-1.5 pt-1 text-2xs text-slate-500 dark:text-slate-400">
+              <p className="flex items-start gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
                 <FileText className="mt-0.5 h-3 w-3 shrink-0" />
                 Issued as an open Purchase Order. No GL posting occurs until goods are received or billed.
               </p>
@@ -1298,7 +1298,7 @@ export const NewPurchaseOrderModal: React.FC<NewPurchaseOrderModalProps> = ({
             ? 'Loading suppliers & items…'
             : `${fmt(total)} · ${selectedVendor?.companyName || 'No supplier selected'}`}
         </span>
-        <div className="flex w-full min-[600px]:w-auto items-center gap-2.5">
+        <div className="flex w-full min-[600px]:w-auto items-center gap-2">
           <button
             type="button"
             onClick={() => {

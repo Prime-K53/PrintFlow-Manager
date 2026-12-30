@@ -106,8 +106,8 @@ export const BillingAdminsPanel: React.FC<Props> = ({ admins, canDelegate, onCha
                   <td className="text-xs font-medium text-slate-900 dark:text-slate-100">
                     {ba.display_name || ba.username}
                   </td>
-                  <td className="text-2xs text-slate-600 dark:text-slate-400">{ba.email || '—'}</td>
-                  <td className="font-mono text-2xs tabular-nums">{formatShortDate(ba.granted_at)}</td>
+                  <td className="text-xs text-slate-600 dark:text-slate-400">{ba.email || '—'}</td>
+                  <td className="font-mono text-xs tabular-nums">{formatShortDate(ba.granted_at)}</td>
                   {canDelegate && (
                     <td className="text-right">
                       <Button

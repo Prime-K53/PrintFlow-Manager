@@ -168,12 +168,12 @@ export const WorkOrderDetailsWorkspace: React.FC<WorkOrderDetailsWorkspaceProps>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Work Orders
         </button>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {permissions.canWrite &&
             onUpdateStatus &&
             transitions.map(t => (
@@ -209,17 +209,17 @@ export const WorkOrderDetailsWorkspace: React.FC<WorkOrderDetailsWorkspaceProps>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <Factory className="h-3 w-3" /> Internal Production Work Order
               </span>
               <StatusBadge tone={docStatusTone(workOrder.status)}>{humanizeStatus(workOrder.status)}</StatusBadge>
               {!permissions.canReadCosts && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                   <EyeOff className="h-3 w-3" /> Costs Redacted
                 </span>
               )}
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">{workOrder.workOrderNumber}</h1>
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">{workOrder.workOrderNumber}</h1>
             <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{workOrder.productName}</div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               {customer?.id && (
@@ -248,13 +248,13 @@ export const WorkOrderDetailsWorkspace: React.FC<WorkOrderDetailsWorkspaceProps>
               )}
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="text-right text-xs text-slate-500 dark:text-slate-400">
             <div>Created by {workOrder.createdBy || '—'}</div>
             <div>{fmtDateTime(workOrder.createdAt)}</div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <WorkspaceKpiTile label="Ordered Qty" value={`${fmtQty(quantities.ordered)} ${workOrder.unit}`} />
           <WorkspaceKpiTile
             label="Completed Qty"
@@ -281,7 +281,7 @@ export const WorkOrderDetailsWorkspace: React.FC<WorkOrderDetailsWorkspaceProps>
         <div className="p-4">
           {activeTab === 'specs' && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-lg border border-slate-200/80 p-3.5 dark:border-white/[0.08]">
+              <div className="rounded-lg border border-slate-200/80 p-4 dark:border-white/[0.08]">
                 <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Product &amp; Order Reference</h2>
                 <dl className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                   <WorkspaceSpecRow label="Product" value={workOrder.productName} strong />
@@ -312,13 +312,13 @@ export const WorkOrderDetailsWorkspace: React.FC<WorkOrderDetailsWorkspaceProps>
                   <WorkspaceSpecRow label="Production Status" value={humanizeStatus(workOrder.status)} />
                 </dl>
                 {workOrder.notes && (
-                  <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
-                    <div className="mb-0.5 text-[11px] font-semibold text-slate-500">Production Instructions</div>
+                  <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
+                    <div className="mb-0.5 text-xs font-semibold text-slate-500">Production Instructions</div>
                     {workOrder.notes}
                   </div>
                 )}
               </div>
-              <div className="rounded-lg border border-slate-200/80 p-3.5 dark:border-white/[0.08]">
+              <div className="rounded-lg border border-slate-200/80 p-4 dark:border-white/[0.08]">
                 <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Technical Specifications</h2>
                 {specEntries.length === 0 ? (
                   <p className="py-6 text-center text-xs text-slate-500">No structured technical specifications captured.</p>
@@ -376,7 +376,7 @@ export const WorkOrderDetailsWorkspace: React.FC<WorkOrderDetailsWorkspaceProps>
                                   openInventoryRecord({ recordId: m.itemId, recordNumber: m.itemSku });
                                   setCurrentView('inventory');
                                 }}
-                                className="font-mono text-[11px] text-blue-700 hover:underline dark:text-blue-400"
+                                className="font-mono text-xs text-blue-700 hover:underline dark:text-blue-400"
                               >
                                 {m.itemSku}
                               </button>
@@ -468,7 +468,7 @@ export const WorkOrderDetailsWorkspace: React.FC<WorkOrderDetailsWorkspaceProps>
                           <td>{q.inspector}</td>
                           <td className="text-right font-mono tabular-nums">{q.sampleSize}</td>
                           <td className="text-right font-mono tabular-nums">{q.defectCount}</td>
-                          <td className="text-[11px] text-slate-600 dark:text-slate-300">
+                          <td className="text-xs text-slate-600 dark:text-slate-300">
                             Reg: {q.registrationOk ? 'OK' : 'Fail'} · Density: {q.printDensityOk ? 'OK' : 'Fail'} · Bind: {q.bindingOk ? 'OK' : 'Fail'}
                           </td>
                           <td>
@@ -500,7 +500,7 @@ export const WorkOrderDetailsWorkspace: React.FC<WorkOrderDetailsWorkspaceProps>
                       <button
                         type="button"
                         onClick={() => setCurrentView('delivery-notes')}
-                        className="font-mono font-bold text-blue-700 hover:underline dark:text-blue-400"
+                        className="font-mono font-semibold text-blue-700 hover:underline dark:text-blue-400"
                       >
                         {d.deliveryNumber}
                       </button>

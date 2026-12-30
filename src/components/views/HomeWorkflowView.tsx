@@ -49,8 +49,8 @@ const TONE_ICON: Record<FlowTone, string> = {
   brand: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300',
   cyan: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300',
   indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300',
-  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
-  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
   slate: 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
 };
@@ -88,7 +88,7 @@ const FlowNode: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`group flex min-h-[112px] min-w-[124px] flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border px-3 py-3.5 text-center transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover active:scale-[0.98] ${
+    className={`group flex min-h-[112px] min-w-[124px] flex-1 flex-col items-center justify-center gap-2 rounded-lg border px-3 py-3.5 text-center transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover active:scale-[0.98] ${
       featured ? TONE_FEATURED[tone] : `border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900 ${TONE_BORDER[tone]}`
     }`}
   >
@@ -100,13 +100,13 @@ const FlowNode: React.FC<{
     </span>
     <span
       className={`leading-tight ${
-        featured ? 'text-[13px] font-extrabold text-slate-900 dark:text-white' : 'text-[12.5px] font-bold text-slate-900 dark:text-white'
+        featured ? 'text-[13px] font-bold text-slate-900 dark:text-white' : 'text-[13px] font-bold text-slate-900 dark:text-white'
       }`}
     >
       {label}
     </span>
     <span
-      className={`text-2xs font-mono ${
+      className={`text-xs font-mono ${
         alert ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'
       }`}
     >
@@ -141,7 +141,7 @@ const FlowConnector: React.FC<{ tone?: keyof typeof CONNECTOR }> = ({ tone = 'br
 
 const FlowCanvas: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="bg-workbench-grid rounded-lg border border-slate-200/80 p-3 dark:border-white/[0.06] sm:p-4">
-    <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-0">{children}</div>
+    <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-0">{children}</div>
   </div>
 );
 
@@ -167,11 +167,11 @@ const FlowTile: React.FC<{
       <span className="flex items-center gap-1 text-[13px] font-bold text-slate-900 dark:text-white">
         {title}
         <ArrowUpRight
-          className="h-3.5 w-3.5 shrink-0 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100 dark:text-slate-500"
+          className="h-3.5 w-3.5 shrink-0 text-slate-500 opacity-0 transition-opacity group-hover:opacity-100 dark:text-slate-500"
           aria-hidden="true"
         />
       </span>
-      <span className="mt-1 block text-2xs leading-relaxed text-slate-500 dark:text-slate-400">{meta}</span>
+      <span className="mt-1 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">{meta}</span>
     </span>
   </button>
 );
@@ -375,7 +375,7 @@ export const HomeWorkflowView: React.FC = () => {
             footer={
               <div className="kpi-meta-row">
                 <span>All Bank Accounts</span>
-                <span className="font-mono font-bold tabular-nums text-slate-800 dark:text-slate-100">
+                <span className="font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-100">
                   <AnimatedCounter value={totalBankBalances} delayMs={90} formatter={v => formatCurrency(v, currency)} />
                 </span>
               </div>
@@ -482,7 +482,7 @@ export const HomeWorkflowView: React.FC = () => {
                 <BarChart3 className="h-4 w-4 text-brand-600 dark:text-brand-400" aria-hidden="true" />
                 <div>
                   <h2 className="section-title">Sales Overview Chart</h2>
-                  <p className="text-2xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {showMobileChart ? 'Hide revenue & expense trend' : 'Tap to view revenue & cost trend'}
                   </p>
                 </div>
@@ -621,7 +621,7 @@ export const HomeWorkflowView: React.FC = () => {
       <Panel
         title="02 · Vendors, Perpetual Inventory & Payables"
         description="Purchase stock → capture supplier bills → disburse cash."
-        icon={<Building2 className="h-4 w-4 text-amber-600 dark:text-amber-400" />}
+        icon={<Building2 className="h-4 w-4 text-amber-700 dark:text-amber-400" />}
         actions={
           <Button size="sm" variant="secondary" icon={<Building2 className="h-3.5 w-3.5" />} onClick={() => setCurrentView('vendors')}>
             Vendor Center
@@ -671,7 +671,7 @@ export const HomeWorkflowView: React.FC = () => {
       <Panel
         title="03 · Employees & US Payroll Engine"
         description="Capture hours → run payroll → stay ahead of filings."
-        icon={<Banknote className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+        icon={<Banknote className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />}
         actions={
           <Button size="sm" variant="secondary" icon={<Banknote className="h-3.5 w-3.5" />} onClick={() => setCurrentView('payroll')}>
             Payroll Center
@@ -755,15 +755,15 @@ export const HomeWorkflowView: React.FC = () => {
       {/* Shortcut legend */}
       <div className="surface flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <span className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick keys</span>
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Quick keys</span>
           {QUICK_KEYS.map(k => (
-            <span key={k.label} className="inline-flex items-center gap-1.5 text-2xs text-slate-600 dark:text-slate-300">
+            <span key={k.label} className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
               {k.label}
               <kbd className="menu-kbd">{k.key}</kbd>
             </span>
           ))}
         </div>
-        <div className="flex items-center gap-1.5 text-2xs font-mono text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
           <span>Server-backed ledger</span>
           <span aria-hidden="true">·</span>
           <span>{companyProfile.accountingMethod === 'accrual' ? 'Accrual basis' : 'Cash basis'}</span>

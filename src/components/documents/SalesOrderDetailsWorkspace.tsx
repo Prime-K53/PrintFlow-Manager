@@ -363,7 +363,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Sales Orders
@@ -430,7 +430,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Sales Order
               </span>
               <StatusBadge tone={docStatusTone(so.status)}>
@@ -443,7 +443,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
                 Invoicing: {humanizeStatus(so.invoicingStatus)}
               </StatusBadge>
             </div>
-            <h1 className="font-mono text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="font-mono text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
               {so.salesOrderNumber}
             </h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
@@ -485,7 +485,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
               )}
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="text-right text-xs text-slate-500 dark:text-slate-400">
             <div>Created by {so.createdBy || 'System'}</div>
             <div>{fmtDateTime(so.createdAt)}</div>
             {so.updatedAt && <div>Updated {fmtDateTime(so.updatedAt)}</div>}
@@ -543,7 +543,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
           role="region"
           aria-label="Customer advance payments summary"
         >
-          <div className="flex min-w-0 items-start gap-2.5">
+          <div className="flex min-w-0 items-start gap-2">
             <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300">
               <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -556,7 +556,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-emerald-800 dark:text-emerald-200/90">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-emerald-800 dark:text-emerald-200/90">
                 <span>
                   Received: <strong className="font-mono tabular-nums">{fmtMoney(advanceReceivedNum)}</strong>
                 </span>
@@ -592,7 +592,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
       {/* Customer & Financial Summary Grid */}
       <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-3">
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <Building2 className="h-3.5 w-3.5" />
             Customer Account
           </div>
@@ -663,7 +663,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
         </div>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <ClipboardList className="h-3.5 w-3.5" />
             Order Specifications
           </div>
@@ -685,7 +685,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
         </div>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <FileText className="h-3.5 w-3.5" />
             Financial Summary
           </div>
@@ -709,7 +709,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
               strong
             />
           </dl>
-          <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
+          <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-xs text-slate-500 dark:bg-white/[0.03] dark:text-slate-400">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
             <span>
               Sales orders represent commercial commitments, not posted receivables. Revenue and AR
@@ -808,7 +808,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
                                 l.description
                               )}
                             </div>
-                            <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-slate-500 dark:text-slate-400">
+                            <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500 dark:text-slate-400">
                               {l.itemType && <span>{humanizeStatus(l.itemType)}</span>}
                               {l.paperSpec && (
                                 <span>
@@ -825,7 +825,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
                               )}
                             </div>
                           </td>
-                          <td className="whitespace-nowrap text-[11px] text-slate-600 dark:text-slate-300">
+                          <td className="whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">
                             {humanizeStatus(l.fulfillmentType)}
                           </td>
                           <td className="whitespace-nowrap text-right font-mono tabular-nums">
@@ -872,7 +872,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
             <div className="space-y-5">
               {/* Work Orders */}
               <div>
-                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   <Factory className="h-3.5 w-3.5" />
                   Production Work Orders ({workOrders.length})
                 </h3>
@@ -932,7 +932,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
 
               {/* Stock Reservations */}
               <div>
-                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   <Package className="h-3.5 w-3.5" />
                   Stock Reservations ({reservations.length})
                 </h3>
@@ -987,7 +987,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
 
               {/* Delivery Notes */}
               <div>
-                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   <Truck className="h-3.5 w-3.5" />
                   Delivery Notes ({deliveryNotes.length})
                 </h3>
@@ -1079,7 +1079,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
                                     });
                                     setCurrentView('invoices');
                                   }}
-                                  className="font-mono font-bold text-blue-700 hover:underline dark:text-blue-400"
+                                  className="font-mono font-semibold text-blue-700 hover:underline dark:text-blue-400"
                                 >
                                   {inv.invoiceNumber}
                                 </button>
@@ -1268,7 +1268,7 @@ export const SalesOrderDetailsWorkspace: React.FC<SalesOrderDetailsWorkspaceProp
 
           {activeTab === 'activity' && (
             <div>
-              <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <History className="h-3.5 w-3.5" />
                 Sales Order Activity Timeline
               </div>

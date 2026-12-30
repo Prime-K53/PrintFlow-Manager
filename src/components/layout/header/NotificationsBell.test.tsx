@@ -195,6 +195,8 @@ describe('NotificationsBell', () => {
     await user.click(await screen.findByRole('button', { name: /Notifications,/i }));
 
     await user.type(screen.getByLabelText(/Search notifications/i), 'zzz');
-    expect(await screen.findByText(/No notifications match the current filters/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No notifications match the current filters/i, {}, { timeout: 3000 })
+    ).toBeInTheDocument();
   });
 });

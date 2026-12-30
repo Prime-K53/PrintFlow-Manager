@@ -8515,7 +8515,7 @@ export const PrimeDocument = ({
     // with each other and each row's sequence number.
     const COL = { seq: 26, scheduled: 70, status: 74, value: 84 };
     const thStyle = {
-      fontSize: 7.5 * fontScale,
+      fontSize: 8 * fontScale,
       fontWeight: "bold" as const,
       letterSpacing: 1,
       textTransform: "uppercase" as const,
@@ -8600,7 +8600,7 @@ export const PrimeDocument = ({
         >
           <Text
             style={{
-              fontSize: 7.5 * fontScale,
+              fontSize: 8 * fontScale,
               fontWeight: "bold",
               letterSpacing: 0.3,
               textTransform: "uppercase",
@@ -9083,7 +9083,7 @@ export const PrimeDocument = ({
                     {outOfPeriodSequences.has(Number(row.sequence)) ? (
                       <Text
                         style={{
-                          fontSize: 7.5 * fontScale,
+                          fontSize: 8 * fontScale,
                           color: inkTone("#b91c1c"),
                         }}
                       >
@@ -9422,7 +9422,7 @@ export const PrimeDocument = ({
           <View wrap={false} style={{ marginTop: 5 }}>
             <Text
               style={{
-                fontSize: 7.5 * fontScale,
+                fontSize: 8 * fontScale,
                 color: inkTone("#64748b"),
                 lineHeight: 1.35,
               }}
@@ -13721,7 +13721,7 @@ export const PrimeDocument = ({
                 <View>
                   <Text
                     style={{
-                      fontSize: 7,
+                      fontSize: 8,
                       color: monoText(mode, "#64748b"),
                       textTransform: "uppercase",
                       letterSpacing: 2,
@@ -13743,7 +13743,7 @@ export const PrimeDocument = ({
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <Text
-                    style={{ fontSize: 7, color: monoText(mode, "#64748b") }}
+                    style={{ fontSize: 8, color: monoText(mode, "#64748b") }}
                   >
                     Currency: {currency}
                   </Text>
@@ -13792,7 +13792,7 @@ export const PrimeDocument = ({
                   <Text
                     style={{
                       flex: 1,
-                      fontSize: 7,
+                      fontSize: 8,
                       fontWeight: "bold",
                       color: monoText(mode, "#475569"),
                       textTransform: "uppercase",
@@ -13807,7 +13807,7 @@ export const PrimeDocument = ({
                     <Text
                       style={{
                         width: 70,
-                        fontSize: 7,
+                        fontSize: 8,
                         fontWeight: "bold",
                         color: monoText(mode, "#475569"),
                         textTransform: "uppercase",
@@ -13821,7 +13821,7 @@ export const PrimeDocument = ({
                   <Text
                     style={{
                       width: 80,
-                      fontSize: 7,
+                      fontSize: 8,
                       fontWeight: "bold",
                       color: monoText(mode, "#475569"),
                       textTransform: "uppercase",
@@ -13876,7 +13876,7 @@ export const PrimeDocument = ({
                       {!!row.subText && (
                         <Text
                           style={{
-                            fontSize: 7,
+                            fontSize: 8,
                             color: monoText(mode, "#94a3b8"),
                             marginTop: 1,
                           }}
@@ -13947,7 +13947,7 @@ export const PrimeDocument = ({
                     <Text
                       style={{
                         color: monoText(mode, "#94a3b8"),
-                        fontSize: 7,
+                        fontSize: 8,
                         textTransform: "uppercase",
                         letterSpacing: 1.5,
                         fontWeight: "bold",
@@ -14017,7 +14017,7 @@ export const PrimeDocument = ({
               >
                 <View>
                   <Text
-                    style={{ fontSize: 7, color: monoText(mode, "#94a3b8") }}
+                    style={{ fontSize: 8, color: monoText(mode, "#94a3b8") }}
                   >
                     Generated:{" "}
                     {new Date().toLocaleString("en-US", {
@@ -14027,7 +14027,7 @@ export const PrimeDocument = ({
                   </Text>
                   <Text
                     style={{
-                      fontSize: 7,
+                      fontSize: 8,
                       color: monoText(mode, "#94a3b8"),
                       marginTop: 1,
                     }}
@@ -14037,13 +14037,13 @@ export const PrimeDocument = ({
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <Text
-                    style={{ fontSize: 7, color: monoText(mode, "#94a3b8") }}
+                    style={{ fontSize: 8, color: monoText(mode, "#94a3b8") }}
                   >
                     {data.reportName}
                   </Text>
                   <Text
                     style={{
-                      fontSize: 7,
+                      fontSize: 8,
                       color: monoText(mode, "#94a3b8"),
                       marginTop: 1,
                       fontStyle: "italic",
@@ -14354,7 +14354,7 @@ export const PrimeDocument = ({
                   return (
                     <Text
                       style={{
-                        fontSize: 7,
+                        fontSize: 8,
                         color: monoText(mode, "#666"),
                         marginTop: 5,
                       }}
@@ -14428,7 +14428,7 @@ export const PrimeDocument = ({
                     "____________________",
                 )}
               </Text>
-              <Text style={{ fontSize: 7, color: monoText(mode, "#666") }}>
+              <Text style={{ fontSize: 8, color: monoText(mode, "#666") }}>
                 Stamp & Signature
               </Text>
             </View>

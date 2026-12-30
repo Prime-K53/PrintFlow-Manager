@@ -12,7 +12,7 @@ export const SummaryGrid: React.FC<{
   className?: string;
 }> = ({ children, columns = 4, className = '' }) => (
   <div
-    className={`grid grid-cols-2 gap-2.5 min-[600px]:gap-3.5 ${
+    className={`grid grid-cols-2 gap-2 min-[600px]:gap-4 ${
       columns === 3 ? 'min-[900px]:grid-cols-3' : 'min-[900px]:grid-cols-4'
     } ${className}`.trim()}
   >
@@ -70,7 +70,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             disabled={option.disabled}
             onClick={() => onChange(option.value)}
-            className={`inline-flex min-h-[28px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+            className={`inline-flex min-h-[28px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
               active
                 ? activeClasses
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -79,8 +79,8 @@ export function SegmentedControl<T extends string>({
             <span>{option.label}</span>
             {option.count !== undefined && (
               <span
-                className={`rounded px-1 py-px font-mono text-[10px] tabular-nums ${
-                  active ? countActiveClasses : 'text-slate-400 dark:text-slate-500'
+                className={`rounded px-1 py-px font-mono text-xs tabular-nums ${
+                  active ? countActiveClasses : 'text-slate-500 dark:text-slate-500'
                 }`}
               >
                 {option.count}
@@ -120,9 +120,9 @@ export const PeriodPicker: React.FC<{
     const selectedValue = activeFinancialYear ? String(activeFinancialYear.id) : 'all';
     return (
       <label
-        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-2xs text-slate-600 dark:text-slate-300 ${className}`.trim()}
+        className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300 ${className}`.trim()}
       >
-        <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+        <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
         <span className="sr-only">Financial year period</span>
         <select
           aria-label="Financial year period"
@@ -148,9 +148,9 @@ export const PeriodPicker: React.FC<{
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-2xs text-slate-500 dark:text-slate-400 ${className}`.trim()}
+      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400 ${className}`.trim()}
     >
-      <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+      <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
       <span>
         Period:{' '}
         <strong className="font-mono font-semibold text-slate-700 dark:text-slate-200">
@@ -198,7 +198,7 @@ export const FilterToolbar: React.FC<{
     {onSearchChange !== undefined && (
       <div className="relative w-64 min-w-44 shrink-0">
         <Search
-          className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400"
+          className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500"
           strokeWidth={1.75}
           aria-hidden="true"
         />
@@ -218,7 +218,7 @@ export const FilterToolbar: React.FC<{
       </div>
     )}
     {(actions || period) && (
-      <div className="ml-auto flex shrink-0 items-center gap-2.5">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         {actions}
         {period}
       </div>
@@ -264,7 +264,7 @@ export const SidePanel: React.FC<{
         type="button"
         aria-label="Close panel"
         onClick={onClose}
-        className="absolute inset-0 bg-slate-950/40 backdrop-blur-[1px]"
+        className="absolute inset-0 bg-[var(--color-backdrop)] backdrop-blur-[1px]"
       />
       <aside
         className={`relative z-10 flex h-full w-full ${widthClassName} flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-pop`}
@@ -328,7 +328,7 @@ export const DetailPageLayout: React.FC<{
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 -ml-1.5 text-xs font-medium text-[var(--text-3)] transition-colors hover:bg-[var(--surface-inset)] hover:text-[var(--text)]"
+        className="inline-flex items-center gap-2 rounded-md px-1.5 py-1 -ml-1.5 text-xs font-medium text-[var(--text-3)] transition-colors hover:bg-[var(--surface-inset)] hover:text-[var(--text)]"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{backLabel}</span>
@@ -337,7 +337,7 @@ export const DetailPageLayout: React.FC<{
     <div className="page-head">
       <div className="page-head-main min-w-0">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="page-title truncate">{title}</h1>
             {status}
           </div>

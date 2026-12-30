@@ -43,7 +43,7 @@ export const FinancialDataNotice: React.FC<FinancialDataNoticeProps> = ({
         role="status"
         className={`flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-300 ${className}`}
       >
-        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-400" />
+        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-500" />
         <span>Loading {label}…</span>
       </div>
     );

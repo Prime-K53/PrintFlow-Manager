@@ -266,7 +266,7 @@ export const StatutoryConfigView: React.FC = () => {
       <Panel
         title="Statutory rates"
         description="Pension (employee/employer) and other statutory rates, effective-dated and applied to gross or basic pay."
-        icon={<Percent className="h-4 w-4 text-emerald-600" />}
+        icon={<Percent className="h-4 w-4 text-emerald-700" />}
       >
         <div className="grid gap-3 min-[600px]:grid-cols-2 min-[900px]:grid-cols-4">
           <label className="block text-xs">

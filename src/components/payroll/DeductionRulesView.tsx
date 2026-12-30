@@ -226,21 +226,21 @@ export const DeductionRulesView: React.FC<{ embedded?: boolean }> = ({ embedded 
               return (
                 <li
                   key={r.id}
-                  className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-3.5"
+                  className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 ring-inset dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
                       <Icon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-slate-900 dark:text-white">
                           {r.name}
                         </span>
                         <StatusBadge tone="info">{r.deductionType}</StatusBadge>
                         <StatusBadge tone="neutral">{r.calculationMethod}</StatusBadge>
                       </div>
-                      <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                         Applies to {r.applicableTo}
                         {r.formula ? ` · ${r.formula}` : ''}
                       </div>
@@ -250,7 +250,7 @@ export const DeductionRulesView: React.FC<{ embedded?: boolean }> = ({ embedded 
                     type="button"
                     onClick={() => remove(r)}
                     title="Delete rule"
-                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                    className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

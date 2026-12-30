@@ -361,7 +361,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
           <DataTableShell>
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold text-slate-500">
                   <th className="py-2 pr-3">Segment</th>
                   <th className="py-2 pr-3">Code</th>
                   <th className="py-2 pr-3 text-right">Default Disc.</th>
@@ -375,7 +375,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                 {segments.map(seg => (
                   <tr key={seg.id}>
                     <td className="py-2 pr-3 font-medium text-slate-900 dark:text-white">{seg.name}</td>
-                    <td className="py-2 pr-3 font-mono text-[11px] text-slate-500">{seg.code}</td>
+                    <td className="py-2 pr-3 font-mono text-xs text-slate-500">{seg.code}</td>
                     <td className="py-2 pr-3 text-right font-mono">{seg.defaultDiscountPct}%</td>
                     <td className="py-2 pr-3">{seg.defaultTerms}</td>
                     <td className="py-2 pr-3 text-right font-mono">{seg.customerCount ?? 0}</td>
@@ -461,7 +461,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
           <DataTableShell>
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold text-slate-500">
                   <th className="py-2 pr-3">Price List</th>
                   <th className="py-2 pr-3">Segment</th>
                   <th className="py-2 pr-3">Effective Window</th>
@@ -474,11 +474,11 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                 {priceLists.map(pl => (
                   <tr key={pl.id}>
                     <td className="py-2 pr-3">
-                      <div className="font-medium text-slate-900 dark:text-white">{pl.name} {pl.isDefault && <span className="text-[10px] text-teal-700">(Default)</span>}</div>
-                      <div className="font-mono text-[10px] text-slate-400">{pl.code}</div>
+                      <div className="font-medium text-slate-900 dark:text-white">{pl.name} {pl.isDefault && <span className="text-xs text-teal-700">(Default)</span>}</div>
+                      <div className="font-mono text-xs text-slate-500">{pl.code}</div>
                     </td>
                     <td className="py-2 pr-3">{pl.segmentName || '—'}</td>
-                    <td className="py-2 pr-3 font-mono text-[11px] text-slate-500">{pl.effectiveFrom || pl.effectiveTo ? `${pl.effectiveFrom || '…'} → ${pl.effectiveTo || '∞'}` : 'Always active'}</td>
+                    <td className="py-2 pr-3 font-mono text-xs text-slate-500">{pl.effectiveFrom || pl.effectiveTo ? `${pl.effectiveFrom || '…'} → ${pl.effectiveTo || '∞'}` : 'Always active'}</td>
                     <td className="py-2 pr-3 text-right font-mono">{pl.ruleCount ?? 0}</td>
                     <td className="py-2 pr-3">
                       <StatusBadge tone={pl.status === 'active' ? 'success' : pl.status === 'archived' ? 'warning' : 'neutral'}>
@@ -573,7 +573,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
               <DataTableShell className="mt-3">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase text-slate-500">
+                    <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold uppercase text-slate-500">
                       <th className="py-1.5 pr-3">Item</th>
                       <th className="py-1.5 pr-3 text-right">Standard</th>
                       <th className="py-1.5 pr-3 text-right">Left Price (Margin)</th>
@@ -616,7 +616,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
           <DataTableShell>
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold text-slate-500">
                   <th className="py-2 pr-3">Name</th>
                   <th className="py-2 pr-3">Class</th>
                   <th className="py-2 pr-3">Type</th>
@@ -653,7 +653,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                     <td className="py-2 pr-3 text-slate-500">
                       {[r.customerName, r.priceListName, r.itemName || 'All items'].filter(Boolean).join(' · ')}
                     </td>
-                    <td className="py-2 pr-3 font-mono text-[11px]">{r.minQty}{r.maxQty ? `–${r.maxQty}` : '+'}</td>
+                    <td className="py-2 pr-3 font-mono text-xs">{r.minQty}{r.maxQty ? `–${r.maxQty}` : '+'}</td>
                     <td className="py-2 pr-3 text-right font-mono font-medium">
                       {r.priceMode === 'fixed_price'
                         ? `${currency} ${r.ruleValue.toLocaleString()}`
@@ -667,7 +667,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                         ? `-${r.ruleValue}%`
                         : `+${r.ruleValue}%`}
                     </td>
-                    <td className="py-2 pr-3 font-mono text-[10px] text-slate-500">{r.effectiveFrom || r.effectiveTo ? `${r.effectiveFrom || '…'} → ${r.effectiveTo || '∞'}` : 'Open'}</td>
+                    <td className="py-2 pr-3 font-mono text-xs text-slate-500">{r.effectiveFrom || r.effectiveTo ? `${r.effectiveFrom || '…'} → ${r.effectiveTo || '∞'}` : 'Open'}</td>
                     <td className="py-2 pr-3">
                       <StatusBadge tone={r.approvalStatus === 'pending_approval' ? 'warning' : r.isActive && r.status === 'active' ? 'success' : 'neutral'}>
                         {r.approvalStatus === 'pending_approval' ? 'Pending' : r.status}
@@ -815,7 +815,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
               <DataTableShell>
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase text-slate-500">
+                    <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold uppercase text-slate-500">
                       <th className="py-2 pr-3">Item / Rule</th>
                       <th className="py-2 pr-3 text-right">Current</th>
                       <th className="py-2 pr-3 text-right">Proposed</th>
@@ -936,10 +936,10 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                 {([['Current Resolved Price', simResult.current], ['Proposed Simulated Price', simResult.proposed]] as const).map(([title, res]) => (
                   <div key={title} className="rounded-lg border border-slate-200 p-4 dark:border-white/[0.08]">
                     <div className="text-xs font-semibold text-slate-500">{title}</div>
-                    <div className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-white">
+                    <div className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-white">
                       {currency} {res.resolvedPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </div>
-                    <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                    <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
                       <div>Standard Price: <span className="font-mono">{currency} {res.listPrice.toLocaleString()}</span></div>
                       <div>Adjusted Base: <span className="font-mono">{currency} {(res.adjustedBasePrice ?? res.listPrice).toLocaleString()}</span></div>
                       <div>Adjustments: <span className="font-mono">{(res.adjustmentAmount ?? 0) >= 0 ? '+' : ''}{currency} {(res.adjustmentAmount ?? 0).toLocaleString()}</span></div>
@@ -949,20 +949,20 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                       <div>Gross Margin: <strong>{res.grossMarginPct.toFixed(2)}%</strong></div>
                       <div>Markup: <span className="font-mono">{res.markupPct.toFixed(2)}%</span></div>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <StatusBadge tone="neutral">Tier {res.precedenceLevel}: {res.appliedRuleName || res.appliedSource}</StatusBadge>
                       {res.approvalRequired && <StatusBadge tone="warning">Approval Required</StatusBadge>}
                       {res.floorApplied && <StatusBadge tone="warning">Floor Applied</StatusBadge>}
                       {res.belowCost && <StatusBadge tone="danger">Below Cost</StatusBadge>}
                     </div>
-                    <p className="mt-2 text-[11px] text-slate-500">{res.explanation.winningReason}</p>
+                    <p className="mt-2 text-xs text-slate-500">{res.explanation.winningReason}</p>
                     {res.stackingSteps.length > 0 && (
-                      <ul className="mt-2 list-disc pl-4 text-[10px] text-slate-500 space-y-0.5">
+                      <ul className="mt-2 list-disc pl-4 text-xs text-slate-500 space-y-0.5">
                         {res.stackingSteps.map((step, idx) => <li key={idx}>{step}</li>)}
                       </ul>
                     )}
                     {res.approvalReasons.length > 0 && (
-                      <div className="mt-2 rounded bg-amber-50 p-2 text-[10px] text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                      <div className="mt-2 rounded bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
                         Approval triggers: {res.approvalReasons.join('; ')}
                       </div>
                     )}
@@ -1014,8 +1014,8 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                   ['Upcoming Promotions', impResult.summary.upcomingPromotions],
                 ].map(([label, val]) => (
                   <div key={String(label)} className="rounded-lg border border-slate-200 p-3 dark:border-white/[0.08]">
-                    <div className="text-[11px] text-slate-500">{label}</div>
-                    <div className="mt-0.5 font-mono text-xl font-bold text-slate-900 dark:text-white">{val}</div>
+                    <div className="text-xs text-slate-500">{label}</div>
+                    <div className="mt-0.5 font-mono text-xl font-semibold text-slate-900 dark:text-white">{val}</div>
                   </div>
                 ))}
               </div>
@@ -1069,17 +1069,17 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                   ['Price Adjustments (+/-)', `+${anaResult.adjustmentsSummary.increasesCount} / -${anaResult.adjustmentsSummary.decreasesCount}`],
                 ].map(([label, val]) => (
                   <div key={String(label)} className="rounded-lg border border-slate-200 p-3 dark:border-white/[0.08]">
-                    <div className="text-[11px] text-slate-500">{label}</div>
-                    <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 dark:text-white">{val}</div>
+                    <div className="text-xs text-slate-500">{label}</div>
+                    <div className="mt-0.5 font-mono text-lg font-semibold text-slate-900 dark:text-white">{val}</div>
                   </div>
                 ))}
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <DataTableShell>
-                  <div className="px-3 pt-2 text-[11px] font-semibold uppercase text-slate-500">By Pricing Source</div>
+                  <div className="px-3 pt-2 text-xs font-semibold uppercase text-slate-500">By Pricing Source</div>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase text-slate-500">
+                      <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold uppercase text-slate-500">
                         <th className="py-2 pr-3">Source</th>
                         <th className="py-2 pr-3 text-right">Lines</th>
                         <th className="py-2 pr-3 text-right">Discounts</th>
@@ -1103,10 +1103,10 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
                   </table>
                 </DataTableShell>
                 <DataTableShell>
-                  <div className="px-3 pt-2 text-[11px] font-semibold uppercase text-slate-500">By Segment</div>
+                  <div className="px-3 pt-2 text-xs font-semibold uppercase text-slate-500">By Segment</div>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase text-slate-500">
+                      <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold uppercase text-slate-500">
                         <th className="py-2 pr-3">Segment</th>
                         <th className="py-2 pr-3 text-right">Lines</th>
                         <th className="py-2 pr-3 text-right">Discounts</th>
@@ -1146,7 +1146,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
             <DataTableShell>
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold uppercase text-slate-500">
                     <th className="py-2 pr-3">Rule / Exception</th>
                     <th className="py-2 pr-3">Requested By</th>
                     <th className="py-2 pr-3">Reason</th>
@@ -1206,7 +1206,7 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
         <DataTableShell>
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-white/[0.08] text-[10px] font-semibold uppercase text-slate-500">
+              <tr className="border-b border-slate-200 dark:border-white/[0.08] text-xs font-semibold uppercase text-slate-500">
                 <th className="py-2 pr-3">Timestamp</th>
                 <th className="py-2 pr-3">Event</th>
                 <th className="py-2 pr-3 text-right">Prev → New</th>
@@ -1218,12 +1218,12 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
               {auditLogs.map(log => (
                 <tr key={log.id}>
-                  <td className="py-2 pr-3 font-mono text-[10px] text-slate-500">{log.createdAt.slice(0, 16).replace('T', ' ')}</td>
+                  <td className="py-2 pr-3 font-mono text-xs text-slate-500">{log.createdAt.slice(0, 16).replace('T', ' ')}</td>
                   <td className="py-2 pr-3 font-medium">{log.eventType}</td>
-                  <td className="py-2 pr-3 text-right font-mono text-[11px]">
+                  <td className="py-2 pr-3 text-right font-mono text-xs">
                     {log.previousPrice != null ? `${currency} ${log.previousPrice.toLocaleString()}` : '—'} → {log.newPrice != null ? `${currency} ${log.newPrice.toLocaleString()}` : '—'}
                   </td>
-                  <td className="py-2 pr-3 text-right font-mono text-[11px]">
+                  <td className="py-2 pr-3 text-right font-mono text-xs">
                     {log.marginAfterPct != null ? `${log.marginAfterPct.toFixed(1)}%` : '—'}
                   </td>
                   <td className="py-2 pr-3">{log.initiatedByName || '—'}{log.approvedByName ? ` / ${log.approvedByName}` : ''}</td>

@@ -125,9 +125,9 @@ export const BatchPaymentRunModal: React.FC<Props> = ({ isOpen, onClose, onSucce
 
           <div className="surface overflow-hidden">
             {isMobileLayout ? (
-              <div className="space-y-2 p-2.5">
+              <div className="space-y-2 p-3">
                 {payableBills.length > 0 && (
-                  <label className="flex items-center gap-2 px-1 py-1 text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                  <label className="flex items-center gap-2 px-1 py-1 text-xs font-medium text-slate-600 dark:text-slate-300">
                     <input
                       type="checkbox"
                       aria-label="Select all payable bills"
@@ -223,11 +223,11 @@ export const BatchPaymentRunModal: React.FC<Props> = ({ isOpen, onClose, onSucce
               Selected <span className="font-semibold text-slate-900 dark:text-white">{selectedBills.length}</span>
               {' · '}Gross total <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(total, currency)}</span>
             </div>
-            <div className="text-2xs">
+            <div className="text-xs">
               Preview is gross. Withholding, early-payment discounts and bank-balance checks are not applied here.
             </div>
             {vendorGroups.length > 0 && (
-              <div className="text-2xs">
+              <div className="text-xs">
                 Vendors: {vendorGroups.map((g: any) => `${g.vendorName} (${g.count}, ${formatCurrency(g.total, currency)})`).join(' · ')}
               </div>
             )}

@@ -62,40 +62,40 @@ export const ReferralProgramPanels: React.FC<SettingsPanelProps> = ({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.02]">
               <div className="flex items-center justify-between">
-                <span className="text-2xs font-semibold uppercase tracking-wide text-slate-500">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   New-Customer Referee Discount
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-2xs text-amber-700 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-amber-700 dark:text-amber-300">
                   <Lock className="h-3 w-3" /> Locked
                 </span>
               </div>
-              <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+              <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-white">
                 5.00%
               </div>
-              <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Automatically discounted on eligible qualifying first orders for referred customers.
               </p>
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.02]">
               <div className="flex items-center justify-between">
-                <span className="text-2xs font-semibold uppercase tracking-wide text-slate-500">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Referrer Wallet Reward
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-2xs text-amber-700 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-amber-700 dark:text-amber-300">
                   <Lock className="h-3 w-3" /> Locked
                 </span>
               </div>
-              <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+              <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                 5.00%
               </div>
-              <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Credited to the referrer&apos;s customer wallet upon qualifying settlement.
               </p>
             </div>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <ToggleRow
               label="Spend-Only Wallet Balance"
               description="Wallet credits may only be redeemed against printing and stationery purchases."
@@ -235,7 +235,7 @@ export const ReferralProgramPanels: React.FC<SettingsPanelProps> = ({
           </FieldRow>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <ToggleRow
             label="Require First Order Only for New-Customer Discount"
             description="Limits the 5% referee discount to first-time customer accounts."
@@ -253,7 +253,7 @@ export const ReferralProgramPanels: React.FC<SettingsPanelProps> = ({
         </div>
 
         <div className="pt-2 space-y-2">
-          <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Eligible Item Categories
           </div>
           <div className="flex flex-wrap gap-2">

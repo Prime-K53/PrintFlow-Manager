@@ -59,16 +59,16 @@ const TABS: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
 ];
 
 const MOVEMENT_TONES: Record<string, string> = {
-  purchase: 'text-emerald-600 dark:text-emerald-400',
+  purchase: 'text-emerald-700 dark:text-emerald-400',
   sale: 'text-sky-600 dark:text-sky-400',
   production_consume: 'text-indigo-600 dark:text-indigo-400',
-  adjustment: 'text-amber-600 dark:text-amber-400',
-  return_in: 'text-emerald-600 dark:text-emerald-400',
+  adjustment: 'text-amber-700 dark:text-amber-400',
+  return_in: 'text-emerald-700 dark:text-emerald-400',
   return_out: 'text-rose-600 dark:text-rose-400',
   void: 'text-slate-500 dark:text-slate-400',
   transfer: 'text-violet-600 dark:text-violet-400',
   damage: 'text-rose-600 dark:text-rose-400',
-  count_adjust: 'text-amber-600 dark:text-amber-400',
+  count_adjust: 'text-amber-700 dark:text-amber-400',
 };
 
 const MOVEMENT_LABELS: Record<string, string> = {
@@ -113,7 +113,7 @@ const ErrorBox = ({ message }: { message: string }) => (
 );
 
 const EmptyTab = ({ label }: { label: string }) => (
-  <p className="py-10 text-center text-body text-slate-400">{label}</p>
+  <p className="py-10 text-center text-body text-slate-500">{label}</p>
 );
 
 export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
@@ -276,18 +276,18 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                 {item.name || name || 'Inventory item'}
               </h2>
                 {item.item_type && (
-                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-2xs font-bold capitalize text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold capitalize text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                     {String(item.item_type).replace(/_/g, ' ')}
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 truncate font-mono text-2xs text-slate-500 dark:text-slate-400">
+              <p className="mt-0.5 truncate font-mono text-xs text-slate-500 dark:text-slate-400">
                 SKU {item.sku || sku || '—'}
                 {item.quantity_on_hand != null ? ` · On hand: ${Number(item.quantity_on_hand).toLocaleString()} ${item.unit || ''}` : ''}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setSendOpen(true)}
@@ -344,7 +344,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
               type="button"
               onClick={() => setTab(t.id)}
               aria-current={tab === t.id}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-2xs font-semibold transition ${
+              className={`flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                 tab === t.id
                   ? 'bg-brand-600 text-white shadow-sm'
                   : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200'
@@ -366,32 +366,32 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                 <>
                   <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-4">
                     <div className="surface p-3">
-                      <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">On hand</div>
-                      <div className="mt-1 font-mono text-base font-bold text-slate-900 dark:text-white">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500">On hand</div>
+                      <div className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
                         {num(item.on_hand)}
                       </div>
-                      <div className="text-2xs text-slate-400">{item.usage_unit || 'units'}</div>
+                      <div className="text-xs text-slate-500">{item.usage_unit || 'units'}</div>
                     </div>
                     <div className="surface p-3">
-                      <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Avg cost</div>
-                      <div className="mt-1 font-mono text-base font-bold text-slate-900 dark:text-white">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Avg cost</div>
+                      <div className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
                         {fmt(item.avg_cost)}
                       </div>
-                      <div className="text-2xs text-slate-400">{symbol} / {item.usage_unit || 'unit'}</div>
+                      <div className="text-xs text-slate-500">{symbol} / {item.usage_unit || 'unit'}</div>
                     </div>
                     <div className="surface p-3">
-                      <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Valuation</div>
-                      <div className="mt-1 font-mono text-base font-bold text-slate-900 dark:text-white">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Valuation</div>
+                      <div className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
                         {fmt(item.valuation)}
                       </div>
-                      <div className="text-2xs text-slate-400">on hand × avg cost</div>
+                      <div className="text-xs text-slate-500">on hand × avg cost</div>
                     </div>
                     <div className="surface p-3">
-                      <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Reorder at</div>
-                      <div className="mt-1 font-mono text-base font-bold text-slate-900 dark:text-white">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Reorder at</div>
+                      <div className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
                         {num(item.reorder_point)}
                       </div>
-                      <div className="text-2xs text-slate-400">
+                      <div className="text-xs text-slate-500">
                         {num(item.on_hand) <= num(item.reorder_point) ? 'At/below level' : 'Healthy'}
                       </div>
                     </div>
@@ -399,7 +399,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
 
                   {isValued && (
                     <div className="surface space-y-2 p-4 text-body">
-                      <h3 className="text-2xs font-bold uppercase tracking-[0.09em] text-slate-500">Cost basis</h3>
+                      <h3 className="text-xs font-bold uppercase tracking-[0.09em] text-slate-500">Cost basis</h3>
                       <dl className="space-y-1.5">
                         {(item.item_type === 'raw_material' ||
                           (item.item_type === 'stationery' && Number(item.conversion_factor ?? 1) > 1)) &&
@@ -447,7 +447,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
 
                   {detail.variants?.length > 0 && (
                     <div className="surface overflow-hidden">
-                      <div className="border-b border-slate-200/70 px-4 py-2 text-2xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
+                      <div className="border-b border-slate-200/70 px-4 py-2 text-xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
                         Variants ({detail.variants.length})
                       </div>
                       {isMobileLayout ? (
@@ -483,7 +483,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                                   <tr key={v.id}>
                                     <td>
                                       <div className="font-medium text-slate-800 dark:text-slate-200">{v.variant_name}</div>
-                                      <div className="font-mono text-2xs text-slate-400">
+                                      <div className="font-mono text-xs text-slate-500">
                                         {v.sku}
                                         {vBomCount > 0 ? ` · BOM (${vBomCount})` : ''}
                                       </div>
@@ -502,7 +502,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
 
                   {detail.bom?.length > 0 && (
                     <div className="surface overflow-hidden">
-                      <div className="border-b border-slate-200/70 px-4 py-2 text-2xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
+                      <div className="border-b border-slate-200/70 px-4 py-2 text-xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
                         BOM components ({detail.bom.length})
                       </div>
                       {isMobileLayout ? (
@@ -537,7 +537,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                                 <tr key={b.id}>
                                   <td>
                                     <div className="font-medium text-slate-800 dark:text-slate-200">{b.raw_material_name}</div>
-                                    <div className="font-mono text-2xs text-slate-400">{b.raw_material_sku}</div>
+                                    <div className="font-mono text-xs text-slate-500">{b.raw_material_sku}</div>
                                   </td>
                                   <td className="text-right font-mono">
                                     {num(b.quantity_per_unit)} {b.usage_unit || b.raw_material_usage_unit || 'Unit'}
@@ -557,17 +557,17 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
 
                   {detail.lastMovement && (
                     <div className="surface space-y-1 p-4 text-body">
-                      <h3 className="text-2xs font-bold uppercase tracking-[0.09em] text-slate-500">Last movement</h3>
+                      <h3 className="text-xs font-bold uppercase tracking-[0.09em] text-slate-500">Last movement</h3>
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`rounded px-1.5 py-0.5 text-2xs font-bold uppercase ${
+                          className={`rounded px-1.5 py-0.5 text-xs font-bold uppercase ${
                             MOVEMENT_TONES[detail.lastMovement.movement_type] ?? 'text-slate-500'
                           }`}
                         >
                           {MOVEMENT_LABELS[detail.lastMovement.movement_type] ?? detail.lastMovement.movement_type}
                         </span>
                         <span className="font-mono font-semibold">{signedQty(detail.lastMovement.quantity_delta)}</span>
-                        <span className="text-slate-400">
+                        <span className="text-slate-500">
                           {String(detail.lastMovement.movement_at).slice(0, 19).replace('T', ' ')}
                         </span>
                       </div>
@@ -584,20 +584,20 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-3">
                     <div className="surface p-3">
-                      <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Receipts</div>
-                      <div className="mt-1 font-mono text-body font-bold text-emerald-600 dark:text-emerald-400">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Receipts</div>
+                      <div className="mt-1 font-mono text-body font-semibold text-emerald-700 dark:text-emerald-400">
                         {num(ledger.summary.totalReceipts)}
                       </div>
                     </div>
                     <div className="surface p-3">
-                      <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Issues</div>
-                      <div className="mt-1 font-mono text-body font-bold text-rose-600 dark:text-rose-400">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Issues</div>
+                      <div className="mt-1 font-mono text-body font-semibold text-rose-600 dark:text-rose-400">
                         {num(ledger.summary.totalIssues)}
                       </div>
                     </div>
                     <div className="surface p-3">
-                      <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Net</div>
-                      <div className="mt-1 font-mono text-body font-bold text-slate-800 dark:text-slate-200">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Net</div>
+                      <div className="mt-1 font-mono text-body font-semibold text-slate-800 dark:text-slate-200">
                         {num(ledger.summary.netMovement)}
                       </div>
                     </div>
@@ -643,7 +643,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                                 >
                                   {MOVEMENT_LABELS[row.movement_type] ?? row.movement_type}
                                 </td>
-                                <td className="text-right font-mono text-emerald-600 dark:text-emerald-400">
+                                <td className="text-right font-mono text-emerald-700 dark:text-emerald-400">
                                   {row.direction === 'in' ? num(row.quantity_delta) : ''}
                                 </td>
                                 <td className="text-right font-mono text-rose-600 dark:text-rose-400">
@@ -659,7 +659,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                       </div>
                     </div>
                   )}
-                  <p className="text-2xs text-slate-400">
+                  <p className="text-xs text-slate-500">
                     Balances are the ones stored on each movement row, not recomputed in the browser.
                   </p>
                 </div>
@@ -674,7 +674,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                   <EmptyTab label="No movements recorded." />
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-2xs text-slate-400">
+                    <p className="text-xs text-slate-500">
                       Showing {movements.movements.length} of {movements.total} movements, newest first.
                     </p>
                     {movements.movements.map((m: any) => (
@@ -682,17 +682,17 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded px-1.5 py-0.5 text-2xs font-bold uppercase ${
+                              className={`rounded px-1.5 py-0.5 text-xs font-bold uppercase ${
                                 MOVEMENT_TONES[m.movement_type] ?? 'text-slate-500'
                               }`}
                             >
                               {MOVEMENT_LABELS[m.movement_type] ?? m.movement_type}
                             </span>
-                            <span className="font-mono text-2xs text-slate-400">
+                            <span className="font-mono text-xs text-slate-500">
                               {String(m.movement_at).slice(0, 19).replace('T', ' ')}
                             </span>
                           </div>
-                          <div className="mt-1 truncate text-2xs text-slate-400">
+                          <div className="mt-1 truncate text-xs text-slate-500">
                             {m.source_type ?? '—'}
                             {m.source_id ? ` #${m.source_id}` : ''}
                             {m.location ? ` · ${m.location}` : ''}
@@ -700,15 +700,15 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                         </div>
                         <div className="shrink-0 text-right">
                           <div
-                            className={`font-mono text-body font-bold ${
+                            className={`font-mono text-body font-semibold ${
                               num(m.quantity_delta) >= 0
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : 'text-rose-600 dark:text-rose-400'
                             }`}
                           >
                             {signedQty(m.quantity_delta)}
                           </div>
-                          <div className="font-mono text-2xs text-slate-400">bal {num(m.balance_qty)}</div>
+                          <div className="font-mono text-xs text-slate-500">bal {num(m.balance_qty)}</div>
                         </div>
                       </div>
                     ))}
@@ -727,7 +727,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                   <div className="space-y-3">
                     <div className="surface flex items-center justify-between p-4 text-body">
                       <span className="font-semibold text-slate-600 dark:text-slate-300">Rolled-up unit cost</span>
-                      <span className="font-mono text-base font-bold text-slate-900 dark:text-white">
+                      <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">
                         {fmt(bom.computedUnitCost)}
                       </span>
                     </div>
@@ -764,7 +764,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                                 <tr key={c.id}>
                                   <td>
                                     <div className="font-medium text-slate-800 dark:text-slate-200">{c.raw_material_name}</div>
-                                    <div className="font-mono text-2xs text-slate-400">{c.raw_material_sku}</div>
+                                    <div className="font-mono text-xs text-slate-500">{c.raw_material_sku}</div>
                                   </td>
                                   <td className="text-right font-mono">
                                     {num(c.quantity_per_unit)} {c.usage_unit || c.raw_material_usage_unit || 'Unit'}
@@ -797,25 +797,25 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-4">
                       <div className="surface p-3">
-                        <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Issued</div>
-                        <div className="mt-1 font-mono text-body font-bold">{num(consumption.summary.totalIssued)}</div>
+                        <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Issued</div>
+                        <div className="mt-1 font-mono text-body font-semibold">{num(consumption.summary.totalIssued)}</div>
                       </div>
                       <div className="surface p-3">
-                        <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Good</div>
-                        <div className="mt-1 font-mono text-body font-bold text-emerald-600 dark:text-emerald-400">
+                        <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Good</div>
+                        <div className="mt-1 font-mono text-body font-semibold text-emerald-700 dark:text-emerald-400">
                           {num(consumption.summary.totalGood)}
                         </div>
                       </div>
                       <div className="surface p-3">
-                        <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Waste</div>
-                        <div className="mt-1 font-mono text-body font-bold text-rose-600 dark:text-rose-400">
+                        <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Waste</div>
+                        <div className="mt-1 font-mono text-body font-semibold text-rose-600 dark:text-rose-400">
                           {num(consumption.summary.totalWaste)}
                         </div>
-                        <div className="text-2xs text-slate-400">{consumption.summary.wastePct}</div>
+                        <div className="text-xs text-slate-500">{consumption.summary.wastePct}</div>
                       </div>
                       <div className="surface p-3">
-                        <div className="text-2xs font-bold uppercase tracking-wide text-slate-500">Jobs</div>
-                        <div className="mt-1 font-mono text-body font-bold">{consumption.summary.jobCount}</div>
+                        <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Jobs</div>
+                        <div className="mt-1 font-mono text-body font-semibold">{consumption.summary.jobCount}</div>
                       </div>
                     </div>
                     {isMobileLayout ? (
@@ -853,7 +853,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                                 <tr key={j.id}>
                                   <td>
                                     <div className="font-medium text-slate-800 dark:text-slate-200">{j.job_number}</div>
-                                    <div className="text-2xs capitalize text-slate-400">
+                                    <div className="text-xs capitalize text-slate-500">
                                       {String(j.job_status ?? '').replace('_', ' ')}
                                     </div>
                                   </td>
@@ -881,7 +881,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
               {loading && !transactions ? <Spinner /> : transactions ? (
                 <div className="space-y-4">
                   <div className="surface overflow-hidden">
-                    <div className="border-b border-slate-200/70 px-4 py-2 text-2xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
+                    <div className="border-b border-slate-200/70 px-4 py-2 text-xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
                       Journal entries
                     </div>
                     {transactions.transactions.length === 0 ? (
@@ -926,7 +926,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                   </div>
 
                   <div className="surface overflow-hidden">
-                    <div className="border-b border-slate-200/70 px-4 py-2 text-2xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
+                    <div className="border-b border-slate-200/70 px-4 py-2 text-xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
                       Damage register
                     </div>
                     {transactions.damages.length === 0 ? (
@@ -967,7 +967,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                                   {fmt(d.value)}
                                 </td>
                                 <td className="text-slate-700 dark:text-slate-300">
-                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-2xs font-semibold dark:bg-white/10">
+                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold dark:bg-white/10">
                                     {d.reason_code}
                                   </span>
                                   {d.reason ? <span className="ml-1.5 text-slate-500">{d.reason}</span> : null}
@@ -992,7 +992,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                 ) : (
                   <div className="space-y-3">
                     <div className="surface overflow-hidden">
-                      <div className="border-b border-slate-200/70 px-4 py-2 text-2xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
+                      <div className="border-b border-slate-200/70 px-4 py-2 text-xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
                         By vendor
                       </div>
                       {isMobileLayout ? (
@@ -1041,7 +1041,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                     </div>
 
                     <div className="surface overflow-hidden">
-                      <div className="border-b border-slate-200/70 px-4 py-2 text-2xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
+                      <div className="border-b border-slate-200/70 px-4 py-2 text-xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:border-white/[0.06]">
                         Purchases ({suppliers.purchases.length})
                       </div>
                       {suppliers.purchases.length === 0 ? (
@@ -1079,7 +1079,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
                                 <tr key={p.bill_id}>
                                   <td>
                                     <div className="font-mono font-semibold">{p.bill_number}</div>
-                                    <div className="text-2xs text-slate-400">
+                                    <div className="text-xs text-slate-500">
                                       {String(p.bill_date).slice(0, 10)}
                                     </div>
                                   </td>
@@ -1103,7 +1103,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
 
         {/* Footer */}
         <footer className="modal-foot justify-between">
-          <p className="flex items-center gap-1.5 text-2xs text-slate-400">
+          <p className="flex items-center gap-2 text-xs text-slate-500">
             <BarChart3 className="h-3 w-3" />
             Values from the server ledger
           </p>
@@ -1115,7 +1115,7 @@ export const InventoryItemDrawer: React.FC<InventoryItemDrawerProps> = ({
               load(true);
               onChanged?.();
             }}
-            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-body"
+            className="btn-secondary inline-flex items-center gap-2 px-3 py-1.5 text-body"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh

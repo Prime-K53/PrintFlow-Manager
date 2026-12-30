@@ -185,7 +185,7 @@ export const ProductionWastagePanel: React.FC<ProductionWastagePanelProps> = ({
               {data!.wastageByReason.map(w => (
                 <div key={w.reason} className="flex items-center justify-between rounded bg-slate-50 px-3 py-2 dark:bg-white/[0.04]">
                   <span>
-                    {w.reason} <span className="text-slate-400">({w.jobCount} jobs)</span>
+                    {w.reason} <span className="text-slate-500">({w.jobCount} jobs)</span>
                   </span>
                   <span className="font-mono font-semibold">{formatCurrency(w.wasteCost, currency)}</span>
                 </div>
@@ -201,7 +201,7 @@ export const ProductionWastagePanel: React.FC<ProductionWastagePanelProps> = ({
               {data!.wastageByBranch.map(w => (
                 <div key={w.branchName} className="flex items-center justify-between rounded bg-slate-50 px-3 py-2 dark:bg-white/[0.04]">
                   <span>
-                    {w.branchName} <span className="text-slate-400">({w.jobCount} jobs)</span>
+                    {w.branchName} <span className="text-slate-500">({w.jobCount} jobs)</span>
                   </span>
                   <span className="font-mono font-semibold">{formatCurrency(w.wasteCost, currency)}</span>
                 </div>
@@ -235,7 +235,7 @@ export const ProductionWastagePanel: React.FC<ProductionWastagePanelProps> = ({
                       <a href={j.drilldownRoute} className="font-mono text-xs font-semibold hover:underline">
                         {j.jobNumber}
                       </a>
-                      <div className="max-w-[200px] truncate text-[11px] text-slate-500">{j.title}</div>
+                      <div className="max-w-[200px] truncate text-xs text-slate-500">{j.title}</div>
                     </td>
                     <td><StatusBadge tone="neutral">{j.status}</StatusBadge></td>
                     <td>

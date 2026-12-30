@@ -32,7 +32,7 @@ function ScopeTag({ label, tone = 'slate' }: { label: string; tone?: 'slate' | '
       ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60'
       : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
   return (
-    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${cls}`}>
+    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold ${cls}`}>
       {label}
     </span>
   );
@@ -62,17 +62,17 @@ function MetricCard({
       ? 'border-l-4 border-l-emerald-500'
       : '';
   return (
-    <div className={`rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 ${border}`}>
+    <div className={`rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 ${border}`}>
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
           {label}
         </span>
         {tag && <ScopeTag label={tag} tone={tagTone} />}
       </div>
-      <div className="mt-1.5 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-white">
+      <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
         {value}
       </div>
-      {sub && <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{sub}</div>}
+      {sub && <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sub}</div>}
     </div>
   );
 }
@@ -128,9 +128,9 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="surface p-3.5 flex flex-wrap items-end gap-3">
+      <div className="surface p-4 flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+          <label className="block text-xs font-medium text-slate-500 mb-1">
             Period From
           </label>
           <input
@@ -142,7 +142,7 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
           />
         </div>
         <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+          <label className="block text-xs font-medium text-slate-500 mb-1">
             Period To
           </label>
           <input
@@ -154,7 +154,7 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
           />
         </div>
         <div>
-          <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+          <label className="block text-xs font-medium text-slate-500 mb-1">
             Alert Location
           </label>
           <select
@@ -176,7 +176,7 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
           Refresh Summary
         </Button>
         {data && (
-          <div className="ml-auto text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="ml-auto text-xs text-slate-500 dark:text-slate-400">
             As of <span className="font-mono font-semibold">{data.asOfDate}</span> · Period{' '}
             <span className="font-mono">{data.startDate}</span> →{' '}
             <span className="font-mono">{data.endDate}</span>
@@ -193,8 +193,8 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
           {/* Reconciliation Status Banner */}
           {data.inventory.reconciled ? (
             <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <div>
                   <div className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
                     Inventory Subledger Reconciled to GL 1200
@@ -209,7 +209,7 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
             </div>
           ) : (
             <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/80 dark:bg-rose-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2">
                 <AlertTriangle className="h-5 w-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                 <div>
                   <div className="text-sm font-bold text-rose-900 dark:text-rose-200">
@@ -228,7 +228,7 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
           )}
 
           {/* Legend distinguishing Actual / Pending / Reconciliation / Data Scope */}
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 px-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400 px-1">
             <Info className="h-3.5 w-3.5 shrink-0" />
             <span>Badge key:</span>
             <ScopeTag label="Actual (Posted GL)" tone="emerald" />
@@ -374,7 +374,7 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
           <section className="surface p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Factory className="h-4 w-4 text-amber-600" />
+                <Factory className="h-4 w-4 text-amber-700" />
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Production, Work in Progress, Spoilage &amp; Reprints
                 </h3>
@@ -434,7 +434,7 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
           <section className="surface p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Truck className="h-4 w-4 text-emerald-600" />
+                <Truck className="h-4 w-4 text-emerald-700" />
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Delivery Status &amp; Open Disputes
                 </h3>
@@ -483,8 +483,8 @@ export const OperationalControlSummaryPanel: React.FC<OperationalControlSummaryP
           </section>
 
           {/* Data Scope & Limitations Footer */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
-            <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 text-xs text-slate-600 dark:text-slate-400 space-y-1">
+            <div className="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
               <ClipboardList className="h-3.5 w-3.5" />
               Reporting Scope &amp; Data Completeness Notes
             </div>

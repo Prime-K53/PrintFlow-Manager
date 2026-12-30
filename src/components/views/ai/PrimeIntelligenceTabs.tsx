@@ -135,14 +135,14 @@ export const AnalyseTab: React.FC<{
             </Button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {quickQueries.map((q) => (
               <button
                 key={q}
                 type="button"
                 disabled={loading}
                 onClick={() => run(q)}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-left text-2xs font-medium text-slate-700 hover:border-brand-300 hover:bg-brand-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
+                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-left text-xs font-medium text-slate-700 hover:border-brand-300 hover:bg-brand-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
               >
                 {q}
               </button>
@@ -150,7 +150,7 @@ export const AnalyseTab: React.FC<{
           </div>
 
           {loading && streamLog.length > 0 && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-2xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
               {streamLog.slice(-4).map((line, i) => (
                 <div key={i}>{line}</div>
               ))}
@@ -190,7 +190,7 @@ export const AnalyseTab: React.FC<{
             description={`Specialists coordinated: ${(result.specialistIds || []).join(', ') || 'none'}${result.evidenceHash ? ` · Evidence digest: ${result.evidenceHash}` : ''}`}
             icon={<BarChart3 className="h-4 w-4 text-brand-600" />}
             actions={
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 {result.modelTier && (
                   <StatusBadge tone="info">{result.modelTier}</StatusBadge>
                 )}
@@ -217,11 +217,11 @@ export const AnalyseTab: React.FC<{
 
               {result.conflicts?.length > 0 && (
                 <div className="space-y-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700/60 dark:bg-amber-950/30">
-                  <div className="text-2xs font-semibold text-amber-800 dark:text-amber-200">
+                  <div className="text-xs font-semibold text-amber-800 dark:text-amber-200">
                     Cross-specialist tensions &amp; resolution
                   </div>
                   {result.conflicts.map((c: any) => (
-                    <div key={c.id} className="text-2xs text-amber-900 dark:text-amber-100">
+                    <div key={c.id} className="text-xs text-amber-900 dark:text-amber-100">
                       <span className="font-semibold">{c.topic}:</span> {c.tension}{' '}
                       <span className="italic">Resolution: {c.resolution}</span>
                     </div>
@@ -232,33 +232,33 @@ export const AnalyseTab: React.FC<{
               {(result.verifiedFacts?.length > 0 || result.hypotheses?.length > 0 || result.recommendations?.length > 0) && (
                 <div className="grid gap-3 md:grid-cols-2">
                   {result.verifiedFacts?.length > 0 && (
-                    <div className="rounded-lg border border-slate-200 p-2.5 dark:border-white/10">
-                      <div className="mb-1 text-2xs font-semibold text-slate-800 dark:text-slate-200">Verified Facts</div>
-                      <ul className="list-disc space-y-0.5 pl-4 text-2xs text-slate-600 dark:text-slate-300">
+                    <div className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
+                      <div className="mb-1 text-xs font-semibold text-slate-800 dark:text-slate-200">Verified Facts</div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-xs text-slate-600 dark:text-slate-300">
                         {result.verifiedFacts.map((f: string, idx: number) => <li key={idx}>{f}</li>)}
                       </ul>
                     </div>
                   )}
                   {result.recommendations?.length > 0 && (
-                    <div className="rounded-lg border border-slate-200 p-2.5 dark:border-white/10">
-                      <div className="mb-1 text-2xs font-semibold text-slate-800 dark:text-slate-200">Recommendations</div>
-                      <ul className="list-disc space-y-0.5 pl-4 text-2xs text-slate-600 dark:text-slate-300">
+                    <div className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
+                      <div className="mb-1 text-xs font-semibold text-slate-800 dark:text-slate-200">Recommendations</div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-xs text-slate-600 dark:text-slate-300">
                         {result.recommendations.map((r: string, idx: number) => <li key={idx}>{r}</li>)}
                       </ul>
                     </div>
                   )}
                   {result.hypotheses?.length > 0 && (
-                    <div className="rounded-lg border border-slate-200 p-2.5 dark:border-white/10">
-                      <div className="mb-1 text-2xs font-semibold text-slate-800 dark:text-slate-200">Hypotheses to Verify</div>
-                      <ul className="list-disc space-y-0.5 pl-4 text-2xs text-slate-600 dark:text-slate-300">
+                    <div className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
+                      <div className="mb-1 text-xs font-semibold text-slate-800 dark:text-slate-200">Hypotheses to Verify</div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-xs text-slate-600 dark:text-slate-300">
                         {result.hypotheses.map((h: string, idx: number) => <li key={idx}>{h}</li>)}
                       </ul>
                     </div>
                   )}
                   {result.evidenceLimitations?.length > 0 && (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 dark:border-amber-700/40 dark:bg-amber-950/20">
-                      <div className="mb-1 text-2xs font-semibold text-amber-800 dark:text-amber-200">Evidence Limitations</div>
-                      <ul className="list-disc space-y-0.5 pl-4 text-2xs text-amber-900 dark:text-amber-100">
+                    <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-700/40 dark:bg-amber-950/20">
+                      <div className="mb-1 text-xs font-semibold text-amber-800 dark:text-amber-200">Evidence Limitations</div>
+                      <ul className="list-disc space-y-0.5 pl-4 text-xs text-amber-900 dark:text-amber-100">
                         {result.evidenceLimitations.map((l: string, idx: number) => <li key={idx}>{l}</li>)}
                       </ul>
                     </div>
@@ -269,25 +269,25 @@ export const AnalyseTab: React.FC<{
               {result.specialistFindings?.length > 0 && (
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {result.specialistFindings.map((sf: any) => (
-                    <div key={sf.specialistId} className="rounded-lg border border-slate-200 p-2.5 dark:border-white/10">
+                    <div key={sf.specialistId} className="rounded-lg border border-slate-200 p-3 dark:border-white/10">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-2xs font-semibold text-slate-900 dark:text-white">{sf.specialistName}</span>
+                        <span className="text-xs font-semibold text-slate-900 dark:text-white">{sf.specialistName}</span>
                         <StatusBadge tone={sf.confidence === 'high' ? 'success' : sf.confidence === 'medium' ? 'warning' : 'danger'}>
                           {sf.confidence}
                         </StatusBadge>
                       </div>
-                      <p className="mt-1 text-2xs text-slate-600 dark:text-slate-300">{sf.summary}</p>
+                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{sf.summary}</p>
                     </div>
                   ))}
                 </div>
               )}
 
               {result.trace?.length > 0 && (
-                <details className="rounded-lg border border-slate-200 p-2 text-2xs dark:border-white/10">
+                <details className="rounded-lg border border-slate-200 p-2 text-xs dark:border-white/10">
                   <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-200">
                     Execution trace ({result.trace.length} steps)
                   </summary>
-                  <div className="mt-1.5 space-y-0.5 font-mono text-2xs text-slate-500">
+                  <div className="mt-1.5 space-y-0.5 font-mono text-xs text-slate-500">
                     {result.trace.map((step: any, i: number) => (
                       <div key={i}>
                         P{step.phase} · {step.toolId} · {step.status} · {step.durationMs}ms
@@ -318,15 +318,15 @@ export const AnalyseTab: React.FC<{
               )}
 
               {result.citations?.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 border-t border-slate-200 pt-3 dark:border-white/10">
-                  <span className="self-center text-2xs font-medium text-slate-500">Sources:</span>
+                <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3 dark:border-white/10">
+                  <span className="self-center text-xs font-medium text-slate-500">Sources:</span>
                   {result.citations.map((c: any, idx: number) =>
                     c.routeViewId && onNavigate ? (
                       <button
                         key={`${c.kind}-${c.id}-${idx}`}
                         type="button"
                         onClick={() => onNavigate(c.routeViewId)}
-                        className="inline-flex items-center gap-1 rounded border border-brand-200 bg-brand-50 px-2 py-0.5 text-2xs text-brand-800 hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-200"
+                        className="inline-flex items-center gap-1 rounded border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs text-brand-800 hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-200"
                       >
                         {c.label}
                         <ExternalLink className="h-2.5 w-2.5" />
@@ -334,7 +334,7 @@ export const AnalyseTab: React.FC<{
                     ) : (
                       <span
                         key={`${c.kind}-${c.id}-${idx}`}
-                        className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-2xs text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                        className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
                       >
                         {c.label}
                       </span>
@@ -396,11 +396,11 @@ export const AnalyseTab: React.FC<{
                     {sp.available ? 'Ready' : 'Restricted'}
                   </StatusBadge>
                 </div>
-                <div className="text-2xs font-medium text-brand-700 dark:text-brand-300">{sp.domain}</div>
-                <p className="text-2xs text-slate-500 dark:text-slate-400">{sp.description}</p>
+                <div className="text-xs font-medium text-brand-700 dark:text-brand-300">{sp.domain}</div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{sp.description}</p>
               </div>
               {sp.available && sp.samplePrompts?.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <div className="mt-2.5 flex flex-wrap gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -570,8 +570,8 @@ export const ExecuteTab: React.FC<{ onNotice: NoticeFn; pendingWorkflowType?: st
                   <span className="text-xs font-semibold text-slate-900 dark:text-white">{w.title}</span>
                   <StatusBadge tone="info">{w.defaultAuthority}</StatusBadge>
                 </div>
-                <p className="text-2xs text-slate-500">{w.description}</p>
-                <div className="text-2xs text-slate-400">{w.steps?.length || 0} controlled steps</div>
+                <p className="text-xs text-slate-500">{w.description}</p>
+                <div className="text-xs text-slate-500">{w.steps?.length || 0} controlled steps</div>
               </div>
               <div className="mt-3">
                 <Button variant="primary" size="sm" disabled={busy} onClick={() => start(w.type)} icon={<Play className="h-3.5 w-3.5" />}>
@@ -616,7 +616,7 @@ export const ExecuteTab: React.FC<{ onNotice: NoticeFn; pendingWorkflowType?: st
                     <div className="text-xs font-semibold text-slate-900 dark:text-white">
                       {s.stepOrder}. {s.title}
                     </div>
-                    <div className="text-2xs text-slate-500">
+                    <div className="text-xs text-slate-500">
                       {s.agentName} · authority: {s.authorityLevel}
                       {s.requiresApproval ? ' · approval checkpoint' : ''}
                       {s.durationMs != null ? ` · ${s.durationMs}ms` : ''}
@@ -764,7 +764,7 @@ export const ForecastTab: React.FC<{ onNotice: NoticeFn }> = ({ onNotice }) => {
               </div>
             ))}
             {data.data?.forecastPeriod && (
-              <div className="flex flex-wrap items-center gap-2 text-2xs text-slate-600 dark:text-slate-300">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                 <span>
                   Forecast window: {data.data.forecastPeriod.startDate} to {data.data.forecastPeriod.endDate} ({data.data.forecastPeriod.horizonDays}d)
                 </span>
@@ -784,8 +784,8 @@ export const ForecastTab: React.FC<{ onNotice: NoticeFn }> = ({ onNotice }) => {
               </div>
             )}
             {(data.data?.assumptions?.length > 0 || data.data?.limitations?.length > 0) && (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-2xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
-                <div className="mb-1 flex items-center gap-1.5 font-semibold">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                <div className="mb-1 flex items-center gap-2 font-semibold">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                   Model Assumptions &amp; Limitations
                 </div>
@@ -901,7 +901,7 @@ export const AutomateTab: React.FC<{ onNotice: NoticeFn }> = ({ onNotice }) => {
       >
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[240px] flex-1">
-            <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300">Automation</label>
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Automation</label>
             <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
@@ -913,7 +913,7 @@ export const AutomateTab: React.FC<{ onNotice: NoticeFn }> = ({ onNotice }) => {
             </select>
           </div>
           <div className="w-36">
-            <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300">Frequency</label>
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Frequency</label>
             <select
               value={frequency}
               onChange={(e) => setFrequency(e.target.value)}
@@ -929,7 +929,7 @@ export const AutomateTab: React.FC<{ onNotice: NoticeFn }> = ({ onNotice }) => {
           </div>
           {frequency === 'event' && (
             <div className="w-44">
-              <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300">Trigger event</label>
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Trigger event</label>
               <select
                 value={triggerEvent}
                 onChange={(e) => setTriggerEvent(e.target.value)}
@@ -942,7 +942,7 @@ export const AutomateTab: React.FC<{ onNotice: NoticeFn }> = ({ onNotice }) => {
             </div>
           )}
           <div className="w-28">
-            <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300">Dedup (min)</label>
+            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Dedup (min)</label>
             <input
               type="number"
               min={0}
@@ -977,13 +977,13 @@ export const AutomateTab: React.FC<{ onNotice: NoticeFn }> = ({ onNotice }) => {
                       <StatusBadge tone="danger">failures: {a.failureCount}</StatusBadge>
                     )}
                   </div>
-                  <div className="text-2xs text-slate-500">
+                  <div className="text-xs text-slate-500">
                     {a.description}
                     {a.dedupWindowMinutes != null ? ` · Dedup: ${a.dedupWindowMinutes}m` : ''}
                     {a.nextRunAt ? ` · Next run: ${new Date(a.nextRunAt).toLocaleString()}` : ''}
                   </div>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   <Button variant="secondary" size="sm" disabled={busy} onClick={() => runNow(a)} icon={<Play className="h-3.5 w-3.5" />}>Run now</Button>
                   <Button variant="secondary" size="sm" disabled={busy} onClick={() => togglePause(a)} icon={a.pausedAt ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}>
                     {a.pausedAt ? 'Resume' : 'Pause'}

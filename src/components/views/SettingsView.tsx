@@ -392,7 +392,7 @@ export const SettingsView: React.FC = () => {
               {!mobileShowDetail ? (
                 <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
                   <div className="relative">
-                    <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" />
+                    <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-500" />
                     <input
                       type="text"
                       value={searchQuery}
@@ -406,7 +406,7 @@ export const SettingsView: React.FC = () => {
                         type="button"
                         onClick={() => setSearchQuery('')}
                         aria-label="Clear search"
-                        className="absolute top-3 right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        className="absolute top-3 right-2.5 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -419,7 +419,7 @@ export const SettingsView: React.FC = () => {
                       const shortTitle = SHORT_CATEGORY_LABELS[cat.id];
                       return (
                         <div key={cat.id} className="space-y-1">
-                          <div className="flex items-center gap-1.5 px-2 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center gap-2 px-2 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                             <CatIcon className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
                             <span>{shortTitle}</span>
                           </div>
@@ -432,7 +432,7 @@ export const SettingsView: React.FC = () => {
                                 className="flex w-full min-h-11 items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/[0.04]"
                               >
                                 <span className="truncate">{dest.title}</span>
-                                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                                <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
                               </button>
                             ))}
                           </div>
@@ -480,7 +480,7 @@ export const SettingsView: React.FC = () => {
               {/* Single searchable settings menu with short category names */}
               <aside className="sticky top-4 max-h-[calc(100vh-8rem)] space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" />
+                  <Search className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-500" />
                   <input
                     type="text"
                     value={searchQuery}
@@ -494,7 +494,7 @@ export const SettingsView: React.FC = () => {
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear search"
-                      className="absolute top-3 right-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      className="absolute top-3 right-2.5 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -611,7 +611,7 @@ export const SettingsView: React.FC = () => {
                     type="button"
                     disabled={activeSaveController.saving}
                     onClick={() => activeSaveController.onReset()}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/25 px-3 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-white/25 px-3 text-sm font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-50"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Discard
@@ -621,7 +621,7 @@ export const SettingsView: React.FC = () => {
                   type="button"
                   disabled={!activeSaveController || activeSaveController.saving}
                   onClick={() => activeSaveController?.onSave()}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-300 disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-300 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {activeSaveController?.saving ? 'Saving…' : 'Save changes'}

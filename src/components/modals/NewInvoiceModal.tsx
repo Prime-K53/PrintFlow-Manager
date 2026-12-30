@@ -208,7 +208,7 @@ const SearchDropdown: React.FC<{
       {open && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl dark:border-white/10 dark:bg-slate-900">
           {filtered.length === 0 && (
-            <div className="px-3.5 py-2.5 text-sm text-slate-400">No matches</div>
+            <div className="px-3.5 py-2.5 text-sm text-slate-500">No matches</div>
           )}
           {filtered.map((it, i) => {
             const hasVariants = (it.variants?.length ?? 0) > 0;
@@ -234,7 +234,7 @@ const SearchDropdown: React.FC<{
                   </span>
                   <span className="mt-0.5 inline-flex items-center gap-1 text-xs tabular-nums text-slate-500 dark:text-slate-400">
                     <span>{hasVariants ? `From ${formatMoney(fromPrice)}` : formatMoney(it.price)}</span>
-                    {hasVariants && <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />}
+                    {hasVariants && <ChevronDown className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />}
                   </span>
                 </span>
               </button>
@@ -1529,7 +1529,7 @@ export const NewInvoiceModal: React.FC<{
               <div className="surface border-l-[3px] border-l-brand-600 p-3 text-caption">
                 <div className="font-semibold text-slate-900 dark:text-white">{selectedCustomer.companyName}</div>
                 {selectedBranch && (
-                  <div className="mt-0.5 text-2xs font-medium text-brand-700 dark:text-brand-300">
+                  <div className="mt-0.5 text-xs font-medium text-brand-700 dark:text-brand-300">
                     Branch: {selectedBranch.branchName}
                   </div>
                 )}
@@ -1538,12 +1538,12 @@ export const NewInvoiceModal: React.FC<{
                 )}
                 <div className="mt-2.5 flex items-center justify-between border-t border-dashed border-slate-200 pt-2 text-slate-500 dark:border-white/[0.08] dark:text-slate-400">
                   <span>Current balance</span>
-                  <span className="font-mono font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                     {fmt(selectedCustomer.balance || 0)}
                   </span>
                 </div>
                 {creditProfile && creditProfile.creditLimit != null && (
-                  <div className="mt-1.5 space-y-1 text-2xs text-slate-500 dark:text-slate-400">
+                  <div className="mt-1.5 space-y-1 text-xs text-slate-500 dark:text-slate-400">
                     <div className="flex justify-between">
                       <span>Credit limit</span>
                       <span className="font-mono tabular-nums text-slate-700 dark:text-slate-200">
@@ -1565,7 +1565,7 @@ export const NewInvoiceModal: React.FC<{
                   </div>
                 )}
                 {creditLoading && (
-                  <div className="mt-1.5 text-2xs text-slate-500 dark:text-slate-400">Checking credit…</div>
+                  <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Checking credit…</div>
                 )}
               </div>
             )}
@@ -1603,7 +1603,7 @@ export const NewInvoiceModal: React.FC<{
               />
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Auto-generated number:{' '}
-                <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                   {invoiceNumber || 'Fetching…'}
                 </span>
               </p>
@@ -1621,7 +1621,7 @@ export const NewInvoiceModal: React.FC<{
                 required
               />
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="inv-terms">
                   Terms
@@ -1649,17 +1649,17 @@ export const NewInvoiceModal: React.FC<{
             </div>
             {isForeign && (
               <div>
-                <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-currency">
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-currency">
                   Currency
                 </label>
                 <div className="app-input flex items-center justify-between font-mono">
                   <span>{currency}</span>
-                  <span className={`text-2xs ${currencyReady ? 'text-slate-500 dark:text-slate-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                  <span className={`text-xs ${currencyReady ? 'text-slate-500 dark:text-slate-400' : 'text-rose-600 dark:text-rose-400'}`}>
                     {currencyReady ? `1 ${currency} = ${fxRate} ${baseCurrency}` : 'No rate'}
                   </span>
                 </div>
                 {!currencyReady && (
-                  <p className="mt-1 text-2xs text-rose-600 dark:text-rose-400">
+                  <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                     No exchange rate for {currency}. Add one in FX settings before saving.
                   </p>
                 )}
@@ -1667,7 +1667,7 @@ export const NewInvoiceModal: React.FC<{
             )}
             {!isEstimate && !isQuoteMode && (
               <div>
-                <label className="mb-1 block text-2xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-payment-method">
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300" htmlFor="inv-payment-method">
                   Payment Method {isReceiptDefault && <span className="text-rose-600 dark:text-rose-400">*</span>}
                 </label>
                 <FinancialAccountSelector
@@ -1689,7 +1689,7 @@ export const NewInvoiceModal: React.FC<{
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
               <span>Notes</span>
               <span className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
             </div>
@@ -1711,15 +1711,15 @@ export const NewInvoiceModal: React.FC<{
               aria-label="Referrer discount offer"
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50/80 px-3.5 py-2.5 text-caption dark:border-emerald-500/30 dark:bg-emerald-500/10"
             >
-              <div className="flex min-w-0 items-start gap-2.5">
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+              <div className="flex min-w-0 items-start gap-2">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white">
                   <Gift className="h-3.5 w-3.5" />
                 </span>
                 <div className="min-w-0">
                   <div className="font-semibold text-emerald-950 dark:text-emerald-200">
                     Referrer discount available ({referralEligibility.refereeDiscountPercent}%)
                   </div>
-                  <p className="text-2xs text-emerald-800 dark:text-emerald-300">
+                  <p className="text-xs text-emerald-800 dark:text-emerald-300">
                     {referralEligibility.referrerName
                       ? `${selectedCustomer?.companyName || 'This new customer'} was referred by ${referralEligibility.referrerName}. `
                       : `${selectedCustomer?.companyName || 'This new customer'} qualifies for a first-invoice referral discount. `}
@@ -1770,13 +1770,13 @@ export const NewInvoiceModal: React.FC<{
                   setDiscountValue('');
                   setReferralPromptDismissed(true);
                 }}
-                className="text-2xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                className="text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
               >
                 Remove
               </button>
             </div>
           )}
-          <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-brand-600 dark:text-brand-400">
             <span>Line items</span>
             <span className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
           </div>
@@ -1816,14 +1816,14 @@ export const NewInvoiceModal: React.FC<{
                   {aiBusy ? 'Working…' : 'AI draft'}
                 </Button>
               </div>
-              {aiError && <div className="mt-2 text-2xs text-rose-600 dark:text-rose-400">{aiError}</div>}
+              {aiError && <div className="mt-2 text-xs text-rose-600 dark:text-rose-400">{aiError}</div>}
               {aiAction && (
                 <div className="mt-2.5 space-y-1.5">
-                  <div className="text-2xs font-semibold text-brand-700 dark:text-brand-300">
+                  <div className="text-xs font-semibold text-brand-700 dark:text-brand-300">
                     Review the AI draft, then apply it to the form:
                   </div>
                   {aiPreview.map((l, i) => (
-                    <div key={i} className="flex justify-between text-2xs text-slate-600 dark:text-slate-300">
+                    <div key={i} className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
                       <span className="truncate">{l.description}</span>
                       <span className="font-mono tabular-nums">{l.quantity} × {fmt(l.rate)}</span>
                     </div>
@@ -1839,7 +1839,7 @@ export const NewInvoiceModal: React.FC<{
                     </Button>
                   ) : (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="text-2xs text-slate-600 dark:text-slate-300">Existing lines present —</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-300">Existing lines present —</span>
                       <Button variant="danger" size="sm" onClick={() => applyAiDraft('replace')}>Replace</Button>
                       <Button variant="primary" size="sm" onClick={() => applyAiDraft('append')}>Append</Button>
                       <Button variant="secondary" size="sm" onClick={() => setAiApplyConfirm(false)}>Cancel</Button>
@@ -1855,7 +1855,7 @@ export const NewInvoiceModal: React.FC<{
             <SearchDropdown label="Services" placeholder="Search services…" items={serviceCatalog} onPick={handlePickItem} formatMoney={fmt} />
           </div>
 
-          <div className="flex items-center gap-2.5 text-caption text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 text-caption text-slate-500 dark:text-slate-400">
             <span>Units left: <span className="font-mono font-medium text-slate-700 dark:text-slate-200">{unitsLeft == null ? '—' : unitsLeft}</span></span>
             <span className="text-slate-300 dark:text-slate-700">|</span>
             <span className="text-brand-600 dark:text-brand-400">Alt+F2 · Item History</span>
@@ -1868,14 +1868,14 @@ export const NewInvoiceModal: React.FC<{
                   return (
                     <div key={line.id} className="space-y-2.5 p-3">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-2xs font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-300">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-slate-300">
                           #{idx + 1}
                         </span>
                         <button
                           type="button"
                           onClick={() => removeLine(line.id)}
                           aria-label={`Remove line ${idx + 1}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -1890,7 +1890,7 @@ export const NewInvoiceModal: React.FC<{
                       />
                       <div className="grid grid-cols-3 gap-2 items-end">
                         <div>
-                          <label className="mb-1 block text-2xs font-medium text-slate-500 dark:text-slate-400">Qty</label>
+                          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Qty</label>
                           <input
                             type="text"
                             inputMode="numeric"
@@ -1911,7 +1911,7 @@ export const NewInvoiceModal: React.FC<{
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-2xs font-medium text-slate-500 dark:text-slate-400">Price</label>
+                          <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Price</label>
                           <input
                             type="text"
                             inputMode="decimal"
@@ -1931,15 +1931,15 @@ export const NewInvoiceModal: React.FC<{
                             className="app-input app-input-mono text-right"
                           />
                           {!line.priceOverride && line.appliedRuleName && (
-                            <div className="mt-0.5 text-right text-[10px] text-emerald-700 dark:text-emerald-400 truncate" title={line.appliedRuleName}>
+                            <div className="mt-0.5 text-right text-xs text-emerald-700 dark:text-emerald-400 truncate" title={line.appliedRuleName}>
                               {line.appliedRuleName}
                               {line.appliedDiscountPct ? ` (-${line.appliedDiscountPct}%)` : ''}
                             </div>
                           )}
                         </div>
                         <div className="text-right pb-2">
-                          <div className="text-2xs text-slate-500 dark:text-slate-400">Amount</div>
-                          <div className="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-white">
+                          <div className="text-xs text-slate-500 dark:text-slate-400">Amount</div>
+                          <div className="font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
                             {fmt(line.quantity * line.rate)}
                           </div>
                         </div>
@@ -2016,7 +2016,7 @@ export const NewInvoiceModal: React.FC<{
                         className="min-h-10 h-10 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-sm tabular-nums text-slate-900 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
                       />
                       {!line.priceOverride && line.appliedRuleName && (
-                        <div className="text-right text-[11px] text-emerald-700 dark:text-emerald-400 truncate" title={line.appliedRuleName}>
+                        <div className="text-right text-xs text-emerald-700 dark:text-emerald-400 truncate" title={line.appliedRuleName}>
                           {line.appliedRuleName}
                           {line.appliedDiscountPct ? ` (-${line.appliedDiscountPct}%)` : ''}
                         </div>
@@ -2030,7 +2030,7 @@ export const NewInvoiceModal: React.FC<{
                         type="button"
                         onClick={() => removeLine(line.id)}
                         aria-label={`Remove line ${idx + 1}`}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -2055,7 +2055,7 @@ export const NewInvoiceModal: React.FC<{
                     },
                   ])
                 }
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-white/[0.06]"
+                className="inline-flex min-h-9 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-white/[0.06]"
               >
                 <Plus className="h-4 w-4" />
                 Add line
@@ -2067,14 +2067,14 @@ export const NewInvoiceModal: React.FC<{
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-brand-50 px-2.5 py-1 font-mono text-2xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+              <span className="rounded-md bg-brand-50 px-2.5 py-1 font-mono text-xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
                 {validLineCount} item{validLineCount === 1 ? '' : 's'}
               </span>
-              <span className="rounded-md bg-brand-50 px-2.5 py-1 font-mono text-2xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+              <span className="rounded-md bg-brand-50 px-2.5 py-1 font-mono text-xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
                 {totalQty} qty
               </span>
             </div>
-            <div className="text-2xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
               SUBTOTAL <span className="ml-2 font-mono text-[16px] font-semibold tabular-nums text-slate-900 dark:text-white">{fmt(subtotal)}</span>
             </div>
           </div>
@@ -2092,7 +2092,7 @@ export const NewInvoiceModal: React.FC<{
               </label>
               {otherChargesEnabled && (
                 <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2">
                     <label htmlFor="inv-other" className="w-16 text-caption text-slate-500 dark:text-slate-400">Amount</label>
                     <input
                       id="inv-other"
@@ -2103,12 +2103,12 @@ export const NewInvoiceModal: React.FC<{
                       placeholder="0.00"
                       className="app-input !w-28 text-right font-mono tabular-nums"
                     />
-                    <span className="text-2xs text-slate-500 dark:text-slate-400">Base extra charge (delivery, handling, etc.)</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">Base extra charge (delivery, handling, etc.)</span>
                   </div>
 
                   {/* Itemized charges & adjustments */}
                   <div className="space-y-1.5 border-t border-slate-200/80 pt-2.5 dark:border-white/[0.06]">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Itemized Charges &amp; Adjustments
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -2120,7 +2120,7 @@ export const NewInvoiceModal: React.FC<{
                             setAdjLabel(preset);
                             setAdjKind('charge');
                           }}
-                          className="rounded border border-slate-200 bg-white px-2 py-0.5 text-2xs text-slate-600 hover:border-brand-400 hover:text-brand-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                          className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-600 hover:border-brand-400 hover:text-brand-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
                         >
                           + {preset}
                         </button>
@@ -2171,11 +2171,11 @@ export const NewInvoiceModal: React.FC<{
                         {adjustments.map(item => (
                           <div
                             key={item.id}
-                            className="flex items-center justify-between gap-2 rounded bg-white px-2.5 py-1 text-2xs ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-white/10"
+                            className="flex items-center justify-between gap-2 rounded bg-white px-2.5 py-1 text-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-white/10"
                           >
                             <span className="text-slate-700 dark:text-slate-200">
                               {item.label}{' '}
-                              <span className="text-slate-400">
+                              <span className="text-slate-500">
                                 ({item.kind === 'adjustment_credit' ? 'Credit' : item.kind === 'adjustment_add' ? 'Surcharge' : 'Charge'})
                               </span>
                             </span>
@@ -2187,7 +2187,7 @@ export const NewInvoiceModal: React.FC<{
                                 type="button"
                                 aria-label={`Remove ${item.label}`}
                                 onClick={() => setAdjustments(prev => prev.filter(x => x.id !== item.id))}
-                                className="text-slate-400 hover:text-rose-600"
+                                className="text-slate-500 hover:text-rose-600"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -2200,7 +2200,7 @@ export const NewInvoiceModal: React.FC<{
 
                   {/* Coupon / Promotion Code */}
                   <div className="space-y-1.5 border-t border-slate-200/80 pt-2.5 dark:border-white/[0.06]">
-                    <div className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                       <Tag className="h-3 w-3" />
                       Coupon / Promotion Code
                     </div>
@@ -2233,7 +2233,7 @@ export const NewInvoiceModal: React.FC<{
                             key={p.id}
                             type="button"
                             onClick={() => applyCouponByCode(p.code)}
-                            className="rounded border border-brand-200 bg-brand-50/70 px-2 py-0.5 text-2xs font-medium text-brand-700 hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300"
+                            className="rounded border border-brand-200 bg-brand-50/70 px-2 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300"
                           >
                             {p.code} · {p.discountType === 'percent' ? `${p.discountValue}% off` : `${fmt(p.discountValue)} off`}
                           </button>
@@ -2241,10 +2241,10 @@ export const NewInvoiceModal: React.FC<{
                       </div>
                     )}
                     {couponError && (
-                      <p className="text-2xs font-medium text-rose-600 dark:text-rose-400">{couponError}</p>
+                      <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{couponError}</p>
                     )}
                     {appliedCoupon && (
-                      <div className="flex items-center justify-between gap-2 rounded bg-emerald-50 px-2.5 py-1 text-2xs text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:ring-emerald-800/40">
+                      <div className="flex items-center justify-between gap-2 rounded bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:ring-emerald-800/40">
                         <span>
                           Applied <strong>{appliedCoupon.code}</strong> ({appliedCoupon.name}): −{fmt(appliedCoupon.discountAmount)}
                         </span>
@@ -2268,7 +2268,7 @@ export const NewInvoiceModal: React.FC<{
                           setDiscountValue(String(referralEligibility.refereeDiscountPercent));
                           setApplyReferralDiscount(true);
                         }}
-                        className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
                       >
                         <Gift className="h-3 w-3" />
                         Apply customer referral discount ({referralEligibility.refereeDiscountPercent}%)
@@ -2277,7 +2277,7 @@ export const NewInvoiceModal: React.FC<{
                   </div>
                 </div>
               )}
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="w-16 text-caption text-slate-500 dark:text-slate-400">Discount</span>
                 <div className="seg" role="group" aria-label="Discount type">
                   {(['K', '%'] as const).map(m => (
@@ -2319,17 +2319,17 @@ export const NewInvoiceModal: React.FC<{
                   className="app-input !w-28 text-right font-mono tabular-nums"
                 />
                 {discountAmount > 0 && (
-                  <span className="font-mono text-2xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     -{fmt(discountAmount)}
                   </span>
                 )}
               </div>
               {discountExceedsSubtotal && (
-                <p className="text-2xs font-medium text-rose-600 dark:text-rose-400">
+                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
                   Discount cannot exceed subtotal ({fmt(subtotal)}).
                 </p>
               )}
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <label htmlFor="inv-tax" className="w-16 text-caption text-slate-500 dark:text-slate-400">Tax %</label>
                 <input
                   id="inv-tax"
@@ -2342,7 +2342,7 @@ export const NewInvoiceModal: React.FC<{
                   readOnly
                   className="app-input !w-28 text-right font-mono tabular-nums"
                 />
-                <span className="text-2xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   {isExempt ? 'Tax exempt' : 'Company tax policy'}
                 </span>
               </div>
@@ -2353,7 +2353,7 @@ export const NewInvoiceModal: React.FC<{
                   This invoice exceeds the customer&apos;s available credit
                   {creditProfile?.availableCredit != null ? ` of ${fmt(creditProfile.availableCredit)}` : ''}. An override reason is required and the server will verify permission.
                   <div className="mt-2">
-                    <label htmlFor="inv-override" className="mb-1 block text-2xs font-medium">Override reason</label>
+                    <label htmlFor="inv-override" className="mb-1 block text-xs font-medium">Override reason</label>
                     <textarea
                       id="inv-override"
                       value={overrideReason}
@@ -2387,7 +2387,7 @@ export const NewInvoiceModal: React.FC<{
                       className={`font-mono font-semibold tabular-nums ${
                         costKnown
                           ? (grossProfit ?? 0) >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-emerald-700 dark:text-emerald-400'
                             : 'text-rose-600 dark:text-rose-400'
                           : 'text-slate-500'
                       }`}
@@ -2396,14 +2396,14 @@ export const NewInvoiceModal: React.FC<{
                     </span>
                   </div>
                   {!costKnown && (
-                    <p className="text-2xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Cost unavailable for one or more lines; profit is shown once authoritative costing is known.
                     </p>
                   )}
                 </>
               )}
               {isForeign && (
-                <p className="text-2xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Server computes cost and margin for {currency} invoices.
                 </p>
               )}
@@ -2466,7 +2466,7 @@ export const NewInvoiceModal: React.FC<{
                   data-testid="quote-modal-transport-reserve-estimate"
                   className="mt-2 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-2.5 py-2 dark:border-indigo-500/25 dark:bg-indigo-500/10"
                 >
-                  <div className="flex items-center justify-between gap-2 text-2xs font-semibold text-indigo-900 dark:text-indigo-200">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
                     <span>Logistics ({reserveConfig.reservePercentage}%)</span>
                     <span className="font-mono tabular-nums">
                       {formatCurrency(estimatedTransportReserve, baseCurrency || currency)}
@@ -2474,7 +2474,7 @@ export const NewInvoiceModal: React.FC<{
                   </div>
                 </div>
               )}
-              <p className="flex items-start gap-1.5 pt-1 text-2xs text-slate-500 dark:text-slate-400">
+              <p className="flex items-start gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
                 <FileText className="mt-0.5 h-3 w-3 shrink-0" />
                 {isQuoteMode
                   ? 'Saved as a draft Quotation. No ledger or inventory posting occurs until accepted and invoiced.'
@@ -2582,12 +2582,12 @@ export const NewInvoiceModal: React.FC<{
                 <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
                   {v.variantName}
                 </span>
-                <span className="block truncate font-mono text-2xs text-slate-500 dark:text-slate-400">
+                <span className="block truncate font-mono text-xs text-slate-500 dark:text-slate-400">
                   {v.sku}
                   {v.onHand ? ` · ${v.onHand} in stock` : ''}
                 </span>
               </span>
-              <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-brand-700 dark:text-brand-300">
+              <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-brand-700 dark:text-brand-300">
                 {fmt(v.salesPrice > 0 ? v.salesPrice : variantPickerItem.price)}
               </span>
             </button>

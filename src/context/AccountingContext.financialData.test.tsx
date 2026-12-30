@@ -173,6 +173,7 @@ const stubAllEmpty = () => {
 };
 
 beforeEach(() => {
+  window.location.hash = '#/workspace/invoices';
   stubAllEmpty();
 });
 

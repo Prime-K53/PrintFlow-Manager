@@ -74,7 +74,7 @@ export const AmountControl: React.FC<AmountControlProps> = ({
   currencySymbol,
 }) => (
   <div className="relative">
-    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-body font-semibold text-slate-400">
+    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-body font-semibold text-slate-500">
       {currencySymbol}
     </span>
     <input
@@ -306,7 +306,7 @@ export const WriteCheckModal: React.FC = () => {
               <div className="space-y-2.5 pt-1">
                 <div className="flex items-center justify-between">
                   <span className="modal-section-title !mb-0">Expense Split</span>
-                  <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                     {lines.length} line{lines.length === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -344,7 +344,7 @@ export const WriteCheckModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => removeLine(line.id)}
-                          className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 disabled:opacity-40 dark:hover:bg-rose-950/40 shrink-0"
+                          className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-500 disabled:opacity-50 dark:hover:bg-rose-950/40 shrink-0"
                           aria-label="Remove line"
                           disabled={lines.length <= 1}
                         >
@@ -357,7 +357,7 @@ export const WriteCheckModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setLines(prev => [...prev, makeLine()])}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                      className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add Line
@@ -372,15 +372,15 @@ export const WriteCheckModal: React.FC = () => {
               <div className="modal-section-title">Check Preview</div>
 
               <div className="rounded-lg border border-slate-200/80 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-white/[0.03]">
-                <div className="flex items-center justify-between text-2xs font-mono text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
                   <span>{checkNumber || 'NO. —'}</span>
                   <span>{date}</span>
                 </div>
-                <div className="mt-2 text-2xs uppercase tracking-wider text-slate-400">Pay to the order of</div>
+                <div className="mt-2 text-xs text-slate-500">Pay to the order of</div>
                 <div className="truncate text-body font-semibold text-slate-900 dark:text-white">
                   {payee.trim() || '—'}
                 </div>
-                <div className="mt-2 rounded bg-white px-2.5 py-1.5 text-2xs italic text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
+                <div className="mt-2 rounded bg-white px-2.5 py-1.5 text-xs italic text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
                   {numberToWords(amount, currencyWord)}
                 </div>
               </div>
@@ -394,12 +394,12 @@ export const WriteCheckModal: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Split total</span>
-                  <span className={`font-mono font-semibold tabular-nums ${splitBalanced ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  <span className={`font-mono font-semibold tabular-nums ${splitBalanced ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                     {formatCurrency(linesTotal, currency)}
                   </span>
                 </div>
                 {!splitBalanced && amount > 0 && (
-                  <div className="flex items-center justify-between text-2xs text-amber-700 dark:text-amber-300">
+                  <div className="flex items-center justify-between text-xs text-amber-700 dark:text-amber-300">
                     <span>Remaining to allocate</span>
                     <span className="font-mono font-semibold tabular-nums">{formatCurrency(splitDiff, currency)}</span>
                   </div>
@@ -417,7 +417,7 @@ export const WriteCheckModal: React.FC = () => {
                   <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Balance After
                   </span>
-                  <span className={`font-mono text-base font-bold tabular-nums ${balanceAfter < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                  <span className={`font-mono text-base font-semibold tabular-nums ${balanceAfter < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                     {formatCurrency(balanceAfter, currency)}
                   </span>
                 </div>
@@ -434,7 +434,7 @@ export const WriteCheckModal: React.FC = () => {
               ? `Split differs by ${formatCurrency(Math.abs(splitDiff), currency)}`
               : 'Enter payee, amount, and expense split'}
           </span>
-          <div className="flex w-full min-[600px]:w-auto items-center gap-2.5">
+          <div className="flex w-full min-[600px]:w-auto items-center gap-2">
             <button type="button" onClick={close} className="btn btn-secondary modal-btn-secondary flex-1 min-[600px]:flex-initial">
               Cancel
             </button>

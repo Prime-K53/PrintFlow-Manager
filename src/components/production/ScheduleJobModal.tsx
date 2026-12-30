@@ -271,25 +271,25 @@ export const ScheduleJobModal: React.FC<ScheduleJobModalProps> = ({
           {selectedForecast && (
             <div className="surface grid grid-cols-2 gap-3 p-3 text-xs min-[600px]:grid-cols-4">
               <div>
-                <div className="text-2xs font-bold uppercase tracking-wide text-slate-400">Workload</div>
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Workload</div>
                 <div className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                   {selectedForecast.impressions.toLocaleString()} imp.
                 </div>
               </div>
               <div>
-                <div className="text-2xs font-bold uppercase tracking-wide text-slate-400">Est. Total Time</div>
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Est. Total Time</div>
                 <div className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                   {formatMinutesAsHours(selectedForecast.estimatedTotalMinutes)}
                 </div>
               </div>
               <div>
-                <div className="text-2xs font-bold uppercase tracking-wide text-slate-400">Print Side</div>
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Print Side</div>
                 <div className="mt-0.5 font-semibold capitalize text-slate-900 dark:text-white">
                   {selectedForecast.printSide || 'simplex'}
                 </div>
               </div>
               <div>
-                <div className="text-2xs font-bold uppercase tracking-wide text-slate-400">Projected ETA</div>
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Projected ETA</div>
                 <div className="mt-0.5 font-mono text-xs tabular-nums text-slate-800 dark:text-slate-200">
                   {formatUtcDateTime(selectedForecast.estimatedCompletionAt)}
                 </div>
@@ -384,7 +384,7 @@ export const ScheduleJobModal: React.FC<ScheduleJobModalProps> = ({
                 type="checkbox"
                 checked={allowConflicts}
                 onChange={e => setAllowConflicts(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-amber-600"
+                className="h-4 w-4 rounded border-slate-300 text-amber-700"
               />
               <span>Allow placement even if conflict is detected</span>
             </label>

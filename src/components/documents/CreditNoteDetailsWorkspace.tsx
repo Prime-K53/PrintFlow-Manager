@@ -133,12 +133,12 @@ export const CreditNoteDetailsWorkspace: React.FC<CreditNoteDetailsWorkspaceProp
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Credit Notes
         </button>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {permissions.canApply && onApplyCredit && (
             <Button size="sm" variant="primary" onClick={() => onApplyCredit(creditNote.id)}>
               <CheckCircle2 className="h-3.5 w-3.5" />
@@ -168,13 +168,13 @@ export const CreditNoteDetailsWorkspace: React.FC<CreditNoteDetailsWorkspaceProp
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Customer Credit Note</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Customer Credit Note</span>
               <StatusBadge tone={docStatusTone(creditNote.status)}>{humanizeStatus(creditNote.status)}</StatusBadge>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                 <Lock className="h-3 w-3" /> Posted &amp; Immutable
               </span>
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">{creditNote.creditNumber}</h1>
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">{creditNote.creditNumber}</h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               <button
                 type="button"
@@ -203,13 +203,13 @@ export const CreditNoteDetailsWorkspace: React.FC<CreditNoteDetailsWorkspaceProp
               <span>Credit Date: {fmtDate(creditNote.creditDate)}</span>
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="text-right text-xs text-slate-500 dark:text-slate-400">
             <div>Issued by {creditNote.createdBy || '—'}</div>
             <div>{fmtDateTime(creditNote.createdAt)}</div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <WorkspaceKpiTile label="Credit Total" value={fmtMoney(totals.total)} sub={`Tax ${fmtMoney(totals.taxAmount)}`} />
           <WorkspaceKpiTile label="Subtotal" value={fmtMoney(totals.subtotal)} />
           <WorkspaceKpiTile label="Applied to Invoices" value={fmtMoney(totals.appliedTotal)} tone="success" />
@@ -252,7 +252,7 @@ export const CreditNoteDetailsWorkspace: React.FC<CreditNoteDetailsWorkspaceProp
                                     openInventoryRecord({ recordId: l.itemId, recordNumber: l.itemSku });
                                     setCurrentView('inventory');
                                   }}
-                                  className="font-mono text-[11px] text-blue-700 hover:underline dark:text-blue-400"
+                                  className="font-mono text-xs text-blue-700 hover:underline dark:text-blue-400"
                                 >
                                   {l.itemSku}
                                 </button>
@@ -321,7 +321,7 @@ export const CreditNoteDetailsWorkspace: React.FC<CreditNoteDetailsWorkspaceProp
                                   {a.status === 'reversed' ? `Reversed${a.reversedAt ? ` · ${fmtDate(a.reversedAt)}` : ''}` : 'Applied'}
                                 </StatusBadge>
                                 {a.status === 'reversed' && a.reversalReason && (
-                                  <div className="mt-0.5 text-2xs text-slate-500">{a.reversalReason}</div>
+                                  <div className="mt-0.5 text-xs text-slate-500">{a.reversalReason}</div>
                                 )}
                               </td>
                               <td className="text-right font-mono tabular-nums">{fmtMoney(a.invoiceTotal)}</td>
@@ -339,7 +339,7 @@ export const CreditNoteDetailsWorkspace: React.FC<CreditNoteDetailsWorkspaceProp
                                       Reverse application
                                     </Button>
                                   ) : (
-                                    <span className="text-2xs text-slate-400">—</span>
+                                    <span className="text-xs text-slate-500">—</span>
                                   )}
                                 </td>
                               )}
@@ -420,8 +420,8 @@ export const CreditNoteDetailsWorkspace: React.FC<CreditNoteDetailsWorkspaceProp
               <WorkspaceSpecRow label="Remaining" value={fmtMoney(totals.remainingCredit)} mono strong />
             </dl>
             {creditNote.memo && (
-              <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
-                <div className="mb-0.5 text-[11px] font-semibold text-slate-500">Reason / Memo</div>
+              <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
+                <div className="mb-0.5 text-xs font-semibold text-slate-500">Reason / Memo</div>
                 {creditNote.memo}
               </div>
             )}

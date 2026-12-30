@@ -146,7 +146,7 @@ export function LineEditor({ lines, onChange, onAdd, onRemove, catalogItems = []
                 <input type="number" min="0" step="0.0001" value={l.rate} onChange={e => onChange(i, { rate: e.target.value })} placeholder="Rate" aria-label={`Rate for revision line ${i + 1}`} className="min-[600px]:col-span-1 app-input" />
                 <input type="number" min="0" max="100" step="0.01" value={l.depositPercent || '0'} onChange={e => onChange(i, { depositPercent: e.target.value })} placeholder="Dep %" aria-label={`Deposit percent for revision line ${i + 1}`} className="min-[600px]:col-span-2 app-input" />
               </div>
-              <button type="button" onClick={() => onRemove(i)} aria-label={`Remove revision line ${i + 1}`} className="min-[600px]:col-span-1 inline-flex h-9 min-[600px]:h-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
+              <button type="button" onClick={() => onRemove(i)} aria-label={`Remove revision line ${i + 1}`} className="min-[600px]:col-span-1 inline-flex h-9 min-[600px]:h-7 items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -171,7 +171,7 @@ export function LineEditor({ lines, onChange, onAdd, onRemove, catalogItems = []
                       bomComponentCount: vBom,
                     });
                   }}
-                  className="app-input max-w-xs text-2xs"
+                  className="app-input max-w-xs text-xs"
                 >
                   {variants.map((v: any) => (
                     <option key={v.id} value={String(v.id)}>
@@ -181,7 +181,7 @@ export function LineEditor({ lines, onChange, onAdd, onRemove, catalogItems = []
                 </select>
               </div>
             )}
-            <div className="flex flex-wrap gap-1 text-2xs">
+            <div className="flex flex-wrap gap-1 text-xs">
               <span className={`rounded px-1.5 py-0.5 font-semibold ${fulfillmentType === 'stock' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300'}`}>{fulfillmentType === 'stock' ? 'Stock' : 'Custom Print'}</span>
               {fulfillmentType === 'stock' ? (
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">No BOM required (Stock)</span>
@@ -197,7 +197,7 @@ export function LineEditor({ lines, onChange, onAdd, onRemove, catalogItems = []
               {Number(l.depositPercent || 0) > 0 && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">Deposit {l.depositPercent}%</span>}
               {l.taxable === false && <span className="rounded bg-slate-200 px-1.5 py-0.5 font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">Tax-exempt line</span>}
             </div>
-            <details className="text-2xs">
+            <details className="text-xs">
               <summary className="cursor-pointer font-semibold text-slate-500">Print specs / milestone</summary>
               <div className="mt-2 grid grid-cols-1 min-[600px]:grid-cols-2 gap-2">
                 <input value={l.printSpec?.paper || ''} onChange={e => setSpec(i, { paper: e.target.value })} placeholder="Paper/substrate" className="app-input" />
@@ -222,7 +222,7 @@ export function LineEditor({ lines, onChange, onAdd, onRemove, catalogItems = []
           </div>
         );
       })}
-      <button type="button" onClick={onAdd} className="text-2xs font-semibold text-blue-600">+ Add line</button>
+      <button type="button" onClick={onAdd} className="text-xs font-semibold text-blue-600">+ Add line</button>
     </div>
   );
 }

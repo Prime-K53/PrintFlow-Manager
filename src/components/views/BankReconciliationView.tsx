@@ -216,7 +216,7 @@ export const BankReconciliationView: React.FC = () => {
         icon={<Scale className="w-5 h-5" strokeWidth={1.75} />}
         actions={
           <div className="flex flex-wrap items-center gap-2 w-full min-[600px]:w-auto">
-            <label htmlFor="recon-acct-select" className="text-xs font-semibold text-slate-600 dark:text-slate-300">Account:</label>
+            <label htmlFor="recon-acct-select" className="text-xs font-medium text-slate-600 dark:text-slate-300">Account:</label>
             <FinancialAccountSelector
               id="recon-acct-select"
               value={selectedAccountId}
@@ -247,7 +247,7 @@ export const BankReconciliationView: React.FC = () => {
       <div className="surface p-4 min-[600px]:p-5 grid grid-cols-1 min-[600px]:grid-cols-2 min-[900px]:grid-cols-4 gap-4 items-end text-xs">
         <div>
           <label className="app-label">Beginning Balance (Last Closed)</label>
-          <div className="mt-1 px-3 py-2 rounded-lg bg-slate-100 dark:bg-white/[0.06] font-mono font-bold text-sm tabular-nums text-slate-900 dark:text-white">
+          <div className="mt-1 px-3 py-2 rounded-lg bg-slate-100 dark:bg-white/[0.06] font-mono font-semibold text-sm tabular-nums text-slate-900 dark:text-white">
             {formatCurrency(preview?.beginningBalance ?? 0, currency)}
           </div>
         </div>
@@ -295,16 +295,16 @@ export const BankReconciliationView: React.FC = () => {
           {/* Payments */}
           <div className="surface overflow-hidden">
             <div className="surface-header bg-slate-50/70 dark:bg-white/[0.03] text-xs">
-              <span className="font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
                 Checks &amp; Payments ({payments.filter(p => p.selected).length}/{payments.length})
               </span>
-              <span className="font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400">
+              <span className="font-mono font-semibold tabular-nums text-rose-600 dark:text-rose-400">
                 -{formatCurrency(preview?.clearedPayments ?? 0, currency)}
               </span>
             </div>
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-200 dark:divide-white/[0.06] text-xs font-mono">
               {payments.length === 0 ? (
-                <div className="p-6 text-center font-sans text-slate-400">No unreconciled payments up to {statementDate}.</div>
+                <div className="p-6 text-center font-sans text-slate-500">No unreconciled payments up to {statementDate}.</div>
               ) : (
                 payments.map(p => (
                   <div
@@ -313,10 +313,10 @@ export const BankReconciliationView: React.FC = () => {
                     className={`p-3 flex items-center justify-between cursor-pointer transition-colors ${p.selected ? 'bg-brand-50/50 dark:bg-brand-500/10' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'}`}
                   >
                     <div className="flex items-center gap-3">
-                      {p.selected ? <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Square className="w-4 h-4 text-slate-300 dark:text-slate-600" />}
+                      {p.selected ? <CheckSquare className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> : <Square className="w-4 h-4 text-slate-300 dark:text-slate-600" />}
                       <div>
                         <div className="font-sans font-semibold text-slate-900 dark:text-white">{p.payee}</div>
-                        <div className="text-2xs text-slate-500 dark:text-slate-400">{p.date} · {p.refNumber || p.type}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">{p.date} · {p.refNumber || p.type}</div>
                       </div>
                     </div>
                     <div className="font-bold tabular-nums">{formatCurrency(Math.abs(p.amount), currency)}</div>
@@ -329,16 +329,16 @@ export const BankReconciliationView: React.FC = () => {
           {/* Deposits */}
           <div className="surface overflow-hidden">
             <div className="surface-header bg-slate-50/70 dark:bg-white/[0.03] text-xs">
-              <span className="font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
                 Deposits &amp; Credits ({deposits.filter(d => d.selected).length}/{deposits.length})
               </span>
-              <span className="font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <span className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                 +{formatCurrency(preview?.clearedDeposits ?? 0, currency)}
               </span>
             </div>
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-200 dark:divide-white/[0.06] text-xs font-mono">
               {deposits.length === 0 ? (
-                <div className="p-6 text-center font-sans text-slate-400">No unreconciled deposits up to {statementDate}.</div>
+                <div className="p-6 text-center font-sans text-slate-500">No unreconciled deposits up to {statementDate}.</div>
               ) : (
                 deposits.map(d => (
                   <div
@@ -347,13 +347,13 @@ export const BankReconciliationView: React.FC = () => {
                     className={`p-3 flex items-center justify-between cursor-pointer transition-colors ${d.selected ? 'bg-brand-50/50 dark:bg-brand-500/10' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'}`}
                   >
                     <div className="flex items-center gap-3">
-                      {d.selected ? <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Square className="w-4 h-4 text-slate-300 dark:text-slate-600" />}
+                      {d.selected ? <CheckSquare className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> : <Square className="w-4 h-4 text-slate-300 dark:text-slate-600" />}
                       <div>
                         <div className="font-sans font-semibold text-slate-900 dark:text-white">{d.payee}</div>
-                        <div className="text-2xs text-slate-500 dark:text-slate-400">{d.date} · {d.refNumber || d.type}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">{d.date} · {d.refNumber || d.type}</div>
                       </div>
                     </div>
-                    <div className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">+{formatCurrency(d.amount, currency)}</div>
+                    <div className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">+{formatCurrency(d.amount, currency)}</div>
                   </div>
                 ))
               )}
@@ -371,17 +371,17 @@ export const BankReconciliationView: React.FC = () => {
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {preview?.differenceExactZero ? (
               <>
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                 <span className="font-sans font-bold text-base text-emerald-900 dark:text-emerald-100">
                   Balanced to Zero ({formatCurrency(0, currency)}) — Ready to Lock
                 </span>
               </>
             ) : (
               <>
-                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400" />
                 <span className="font-sans font-bold text-base text-amber-900 dark:text-amber-100">
                   Difference Remaining: {formatCurrency(preview?.difference ?? 0, currency)}
                 </span>
@@ -390,12 +390,12 @@ export const BankReconciliationView: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-4 min-[600px]:gap-6 text-xs w-full min-[900px]:w-auto justify-between min-[900px]:justify-end">
             <div>
-              <div className="text-slate-500 dark:text-slate-400 text-2xs uppercase">Cleared Ending Balance</div>
+              <div className="text-slate-500 dark:text-slate-400 text-xs uppercase">Cleared Ending Balance</div>
               <div className="font-bold text-sm tabular-nums text-slate-900 dark:text-white">{formatCurrency(preview?.clearedEndingBalance ?? 0, currency)}</div>
             </div>
             <div>
-              <div className="text-slate-500 dark:text-slate-400 text-2xs uppercase">Difference</div>
-              <div className={`text-lg font-bold tabular-nums ${preview?.differenceExactZero ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+              <div className="text-slate-500 dark:text-slate-400 text-xs uppercase">Difference</div>
+              <div className={`text-lg font-bold tabular-nums ${preview?.differenceExactZero ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                 {formatCurrency(preview?.difference ?? 0, currency)}
               </div>
             </div>
@@ -453,7 +453,7 @@ export const BankReconciliationView: React.FC = () => {
         {isCompactCardLayout ? (
           <div className="p-3 space-y-2.5">
             {reconRules.length === 0 ? (
-              <div className="px-4 py-4 text-center text-xs text-slate-400">No recon rules.</div>
+              <div className="px-4 py-4 text-center text-xs text-slate-500">No recon rules.</div>
             ) : (
               reconRules.map((r: any) => (
                 <MobileRecordCard
@@ -476,7 +476,7 @@ export const BankReconciliationView: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="data-table data-table-compact">
               <thead><tr><th>Name</th><th>Field</th><th>Pattern</th><th>Active</th></tr></thead>
-              <tbody>{reconRules.length === 0 ? <tr><td colSpan={4} className="px-4 py-4 text-center text-slate-400">No recon rules.</td></tr> : reconRules.map((r: any) => (
+              <tbody>{reconRules.length === 0 ? <tr><td colSpan={4} className="px-4 py-4 text-center text-slate-500">No recon rules.</td></tr> : reconRules.map((r: any) => (
                 <tr key={r.id}><td>{r.rule_name || r.ruleName}</td><td>{r.match_field || r.matchField}</td><td className="font-mono">{r.match_pattern || r.matchPattern}</td><td>{String(r.is_active ?? r.isActive)}</td></tr>
               ))}</tbody>
             </table>
@@ -489,7 +489,7 @@ export const BankReconciliationView: React.FC = () => {
         <div className="surface-header font-semibold text-xs text-slate-900 dark:text-white">Reconciliation History &amp; Audit Locks</div>
         {isCompactCardLayout ? (
           history.length === 0 ? (
-            <div className="px-4 py-6 text-center text-xs text-slate-400">
+            <div className="px-4 py-6 text-center text-xs text-slate-500">
               No reconciliations recorded yet for this account.
             </div>
           ) : (
@@ -546,7 +546,7 @@ export const BankReconciliationView: React.FC = () => {
               </thead>
               <tbody>
                 {history.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-6 text-center font-sans text-slate-400">No reconciliations recorded yet for this account.</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-6 text-center font-sans text-slate-500">No reconciliations recorded yet for this account.</td></tr>
                 ) : (
                   history.map(h => (
                     <tr key={h.id}>

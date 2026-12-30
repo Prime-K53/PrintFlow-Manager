@@ -22,8 +22,17 @@ import {
   getPlatformNotificationSummary,
   getSmtpProviderStatus,
   listPlatformNotifications,
+  listTenantInAppNotifications,
+  markAllTenantInAppNotificationsRead,
+  markTenantInAppNotificationRead,
   retryPlatformNotification,
+  sendPlatformTestEmail,
 } from '../services/subscriptionNotificationService.ts';
+import {
+  listRenewalFlags,
+  resolveRenewalFlag,
+  runScheduledRenewalInvoicingAll,
+} from '../services/subscriptionRenewalService.ts';
 import {
   type BillingCycle,
   type SubscriptionStatus,
@@ -79,6 +88,23 @@ import {
   renderSubscriptionInvoicePdfBuffer,
   type SubscriptionInvoicePdfRow,
 } from '../services/subscriptionInvoicePdfService.ts';
+import { renderSubscriptionReceiptPdfBuffer } from '../services/subscriptionReceiptPdfService.ts';
+import {
+  applyTenantCreditToInvoice,
+  decidePaymentRefund,
+  decidePaymentReversal,
+  getPaymentNetPaidCents,
+  getReceiptPdfRow,
+  listReceiptsForCompany,
+  listRefunds,
+  listReversals,
+  listTenantCredits,
+  recordManualRefundPayout,
+  recordOverpaymentWithCredit,
+  recordUnderpaymentReceipt,
+  requestPaymentRefund,
+  requestPaymentReversal,
+} from '../services/subscriptionSettlementService.ts';
 import {
   getPlatformSellerProfileSummary,
   upsertPlatformSellerProfile,
@@ -100,11 +126,26 @@ import {
   evaluateStorageReadiness,
   inspectEvidenceStorageConsistency,
   loadCompanyFileResult,
+  runStorageRoundTripProbe,
   StorageVaultError,
   storeCompanyFile,
   validateEvidenceUploadPayload,
   verifyBufferSha256,
 } from '../services/fileVault.ts';
+import {
+  PRICE_INCREASE_MIN_NOTICE_DAYS,
+  cancelScheduledPriceVersion,
+  listPriceVersions,
+  listTenantGrandfathering,
+  recordPriceVersion,
+  resolveEffectivePrice,
+  revokeTenantGrandfathering,
+  syncEffectivePriceVersions,
+  upsertTenantGrandfathering,
+  type PriceBillingCycle,
+  type PriceGrandfatherRule,
+  type PriceItemType,
+} from '../services/subscriptionPricingService.ts';
 
 function handleErr(res: Response, err: unknown): Response {
   if (err instanceof AccountingError) {
@@ -261,8 +302,27 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
   // ─── Public Plan Catalogue ─────────────────────────────────────────────────
   router.get('/subscriptions/plans', async (_req: Request, res: Response) => {
     try {
-      const plans = await db.withSystemDb(tx => listPlans(tx, { publicOnly: true }));
-      return res.json({ currency: 'MWK', currencySymbol: 'K', plans });
+      const plans = await db.withSystemDb(async tx => {
+        await syncEffectivePriceVersions(tx);
+        const rawPlans = await listPlans(tx, { publicOnly: true });
+        return Promise.all(
+          rawPlans.map(async plan => {
+            const [monthly, annual] = await Promise.all([
+              resolveEffectivePrice(tx, { itemType: 'plan', itemKey: plan.slug, billingCycle: 'monthly' }),
+              resolveEffectivePrice(tx, { itemType: 'plan', itemKey: plan.slug, billingCycle: 'annual' }),
+            ]);
+            return {
+              ...plan,
+              monthlyPrice: monthly.unitPrice,
+              annualPrice: annual.unitPrice,
+              currency: monthly.currency || plan.currency,
+              scheduledMonthlyChange: monthly.scheduledNext,
+              scheduledAnnualChange: annual.scheduledNext,
+            };
+          })
+        );
+      });
+      return res.json({ currency: 'MWK', currencySymbol: 'K', priceVersioningMode: 'versioned', plans });
     } catch (err) {
       return handleErr(res, err);
     }
@@ -277,7 +337,8 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
       try {
         const auth = req.auth!;
         const payload = await db.withSystemDb(async tx => {
-          const [ent, sub, usage, owner, billing, platform, publicPlans] = await Promise.all([
+          await syncEffectivePriceVersions(tx);
+          const [ent, sub, usage, owner, billing, platform, rawPublicPlans] = await Promise.all([
             resolveCompanyEntitlements(tx, auth.companyId),
             getCompanySubscription(tx, auth.companyId),
             loadCompanyUsage(tx, auth.companyId),
@@ -286,6 +347,36 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             isPlatformAdmin(tx, auth.userId),
             listPlans(tx, { publicOnly: true }),
           ]);
+          const publicPlans = await Promise.all(
+            rawPublicPlans.map(async plan => {
+              const [monthly, annual] = await Promise.all([
+                resolveEffectivePrice(tx, {
+                  companyId: auth.companyId,
+                  itemType: 'plan',
+                  itemKey: plan.slug,
+                  billingCycle: 'monthly',
+                }),
+                resolveEffectivePrice(tx, {
+                  companyId: auth.companyId,
+                  itemType: 'plan',
+                  itemKey: plan.slug,
+                  billingCycle: 'annual',
+                }),
+              ]);
+              return {
+                ...plan,
+                monthlyPrice: monthly.unitPrice,
+                annualPrice: annual.unitPrice,
+                currency: monthly.currency || plan.currency,
+                monthlyPriceSource: monthly.source,
+                annualPriceSource: annual.source,
+                monthlyGrandfatherUntil: monthly.grandfatherUntil,
+                annualGrandfatherUntil: annual.grandfatherUntil,
+                scheduledMonthlyChange: monthly.scheduledNext,
+                scheduledAnnualChange: annual.scheduledNext,
+              };
+            })
+          );
           const currentPlan = sub ? await getPlanById(tx, sub.planId) : null;
           const effectiveStatus = (ent.status === 'test_demo' ? 'active' : ent.status) as
             | SubscriptionStatus
@@ -410,13 +501,36 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             requireNonZeroPrice: true,
             now,
           });
-          const curAmount = sub.billingCycle === 'annual' ? curPlan.annualPrice : curPlan.monthlyPrice;
-          const targetAmount = billingCycle === 'annual' ? targetPlan.annualPrice : targetPlan.monthlyPrice;
+          await syncEffectivePriceVersions(tx, now);
+          const curCycle = sub.billingCycle === 'annual' ? 'annual' : 'monthly';
+          const tgtCycle = billingCycle === 'annual' ? 'annual' : 'monthly';
+          const [resolvedCur, resolvedTarget] = await Promise.all([
+            resolveEffectivePrice(tx, {
+              companyId: auth.companyId,
+              itemType: 'plan',
+              itemKey: curPlan.slug,
+              billingCycle: curCycle,
+              asOf: now,
+              isRenewal: false,
+            }),
+            resolveEffectivePrice(tx, {
+              companyId: auth.companyId,
+              itemType: 'plan',
+              itemKey: targetPlan.slug,
+              billingCycle: tgtCycle,
+              asOf: now,
+              isRenewal: false,
+            }),
+          ]);
+          const curAmount = resolvedCur.unitPrice;
+          const targetAmount = resolvedTarget.unitPrice;
           if (effective.status !== 'active' || !sub.currentPeriodStart || !sub.currentPeriodEnd) {
             return {
-              currency: 'MWK',
+              currency: resolvedTarget.currency || 'MWK',
               targetPlanSlug: targetPlan.slug,
               billingCycle,
+              priceVersionId: resolvedTarget.priceVersionId,
+              priceSource: resolvedTarget.source,
               totalDays: 0,
               remainingDays: 0,
               unusedCredit: '0.00',
@@ -431,7 +545,14 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             currentPeriodEnd: new Date(sub.currentPeriodEnd),
             now,
           });
-          return { currency: 'MWK', targetPlanSlug: targetPlan.slug, billingCycle, ...proration };
+          return {
+            currency: resolvedTarget.currency || 'MWK',
+            targetPlanSlug: targetPlan.slug,
+            billingCycle,
+            priceVersionId: resolvedTarget.priceVersionId,
+            priceSource: resolvedTarget.source,
+            ...proration,
+          };
         });
         return res.json(quote);
       } catch (err) {
@@ -774,11 +895,24 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
                     p.paid_on, p.evidence_stored_file_id, p.status, p.submitted_by,
                     p.submitted_at, p.verified_at, p.rejection_reason, p.notes,
                     i.invoice_number, i.invoice_type, i.total_amount AS invoice_total,
-                    sp.slug AS plan_slug, sp.display_name AS plan_display_name
+                    sp.slug AS plan_slug, sp.display_name AS plan_display_name,
+                    rcp.id AS receipt_id, rcp.receipt_number,
+                    COALESCE((
+                      SELECT SUM(rv.reversed_amount)
+                        FROM subscription_payment_reversals rv
+                       WHERE rv.payment_submission_id = p.id AND rv.status = 'approved'
+                    ), 0)::NUMERIC(14,2) AS reversed_amount,
+                    COALESCE((
+                      SELECT SUM(rf.amount)
+                        FROM subscription_refunds rf
+                       WHERE rf.payment_submission_id = p.id AND rf.status = 'paid'
+                    ), 0)::NUMERIC(14,2) AS refunded_amount
                FROM subscription_payment_submissions p
                JOIN subscription_invoices i
                  ON i.company_id = p.company_id AND i.id = p.invoice_id
                LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+               LEFT JOIN subscription_payment_receipts rcp
+                 ON rcp.company_id = p.company_id AND rcp.payment_submission_id = p.id
               WHERE p.company_id = $1
               ORDER BY p.submitted_at DESC, p.id DESC`,
             [auth.companyId]
@@ -786,6 +920,133 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           return r.rows;
         });
         return res.json({ payments });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Tenant-scoped numbered payment receipts, credits, reversals, and refunds (read-only)
+  router.get(
+    '/subscriptions/receipts',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const receipts = await db.withCompanyDb(auth.companyId, tx =>
+          listReceiptsForCompany(tx, auth.companyId)
+        );
+        return res.json({ receipts });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/receipts/:receiptId/pdf',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const receiptId = parsePositiveIntParam(req.params.receiptId, 'receiptId');
+        const row = await db.withCompanyDb(auth.companyId, tx =>
+          getReceiptPdfRow(tx, { receiptId, companyId: auth.companyId })
+        );
+        if (!row) {
+          throw new AccountingError(404, 'Payment receipt not found.', 'RECEIPT_NOT_FOUND');
+        }
+        const { buffer, fileName } = await renderSubscriptionReceiptPdfBuffer(row);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.send(buffer);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/payments/:submissionId/receipt/pdf',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const submissionId = parsePositiveIntParam(req.params.submissionId, 'submissionId');
+        const row = await db.withCompanyDb(auth.companyId, tx =>
+          getReceiptPdfRow(tx, { paymentSubmissionId: submissionId, companyId: auth.companyId })
+        );
+        if (!row) {
+          throw new AccountingError(404, 'Payment receipt not found for this submission.', 'RECEIPT_NOT_FOUND');
+        }
+        const { buffer, fileName } = await renderSubscriptionReceiptPdfBuffer(row);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.send(buffer);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/credits',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const data = await db.withCompanyDb(auth.companyId, tx =>
+          listTenantCredits(tx, auth.companyId)
+        );
+        return res.json(data);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/reversals',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const reversals = await db.withCompanyDb(auth.companyId, tx =>
+          listReversals(tx, { companyId: auth.companyId })
+        );
+        return res.json({ reversals });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/refunds',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const refunds = await db.withCompanyDb(auth.companyId, tx =>
+          listRefunds(tx, { companyId: auth.companyId })
+        );
+        return res.json({ refunds });
       } catch (err) {
         return handleErr(res, err);
       }
@@ -1272,6 +1533,81 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
     }
   );
 
+  // ─── Tenant In-App Billing Notifications (restricted to billing users) ─────
+  router.get(
+    '/subscriptions/notifications',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const { limit, offset } = parsePagination(req.query, 30, 100);
+        const unreadOnly =
+          String(req.query?.unreadOnly || '').trim() === '1' ||
+          String(req.query?.unreadOnly || '').trim().toLowerCase() === 'true';
+        const data = await db.withCompanyDb(auth.companyId, tx =>
+          listTenantInAppNotifications(tx, {
+            companyId: auth.companyId,
+            userId: auth.userId,
+            unreadOnly,
+            limit,
+            offset,
+          })
+        );
+        return res.json(data);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/notifications/:notificationId/read',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const notificationId = parsePositiveIntParam(req.params.notificationId, 'notificationId');
+        const data = await db.withCompanyDb(auth.companyId, tx =>
+          markTenantInAppNotificationRead(tx, {
+            companyId: auth.companyId,
+            userId: auth.userId,
+            notificationId,
+          })
+        );
+        return res.json(data);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/notifications/read-all',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const data = await db.withCompanyDb(auth.companyId, tx =>
+          markAllTenantInAppNotificationsRead(tx, {
+            companyId: auth.companyId,
+            userId: auth.userId,
+          })
+        );
+        return res.json(data);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
   // ─── Platform Super Administrator Routes (/api/platform/*) ─────────────────
   router.use('/platform', requireAuth, csrfProtection, requirePlatformAdmin);
 
@@ -1328,7 +1664,13 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
   router.post('/platform/storage-readiness/probe', async (req: Request, res: Response) => {
     try {
       const auth = req.auth!;
-      const readiness = await evaluateStorageReadiness(db.config, { probeLive: true });
+      const doRoundTrip = req.body?.roundTrip === true;
+      const roundTrip = doRoundTrip
+        ? await runStorageRoundTripProbe(db.config)
+        : undefined;
+      const readiness = await evaluateStorageReadiness(db.config, {
+        probeLive: !doRoundTrip,
+      });
       await db.withSystemDb(tx =>
         writeSubscriptionAuditEvent(tx, {
           companyId: null,
@@ -1344,10 +1686,17 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             durable: readiness.durable,
             privateAccessConfirmed: readiness.privateAccessConfirmed,
             operationalVerified: readiness.operationalVerified,
+            ...(roundTrip
+              ? {
+                  roundTripOk: roundTrip.ok,
+                  roundTripErrorCode: roundTrip.errorCode,
+                  roundTripSteps: roundTrip.steps,
+                }
+              : {}),
           },
         })
       );
-      return res.json({ readiness });
+      return res.json(roundTrip ? { readiness, roundTrip } : { readiness });
     } catch (err) {
       return handleErr(res, err);
     }
@@ -1980,11 +2329,24 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
                   p.evidence_stored_file_id, p.status, p.submitted_by, p.submitted_at,
                   p.verified_by, p.verified_at, p.rejection_reason, p.notes,
                   c.name AS company_name, i.invoice_number, i.invoice_type,
-                  i.total_amount AS invoice_total, sp.slug AS plan_slug
+                  i.total_amount AS invoice_total, sp.slug AS plan_slug,
+                  rcp.id AS receipt_id, rcp.receipt_number,
+                  COALESCE((
+                    SELECT SUM(rv.reversed_amount)
+                      FROM subscription_payment_reversals rv
+                     WHERE rv.payment_submission_id = p.id AND rv.status = 'approved'
+                  ), 0)::NUMERIC(14,2) AS reversed_amount,
+                  COALESCE((
+                    SELECT SUM(rf.amount)
+                      FROM subscription_refunds rf
+                     WHERE rf.payment_submission_id = p.id AND rf.status = 'paid'
+                  ), 0)::NUMERIC(14,2) AS refunded_amount
              FROM subscription_payment_submissions p
              JOIN companies c ON c.id = p.company_id
              JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
              LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
+             LEFT JOIN subscription_payment_receipts rcp
+               ON rcp.company_id = p.company_id AND rcp.payment_submission_id = p.id
             ${whereSql}
             ORDER BY p.submitted_at ${sortDir}, p.id ${sortDir}
             LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
@@ -2044,12 +2406,25 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
                   i.invoice_type, i.total_amount AS invoice_total, sp.slug AS plan_slug,
                   p.payment_method, p.normalized_reference, p.amount_paid, p.currency,
                   p.status, p.submitted_at, p.verified_by, u.username AS verified_by_username,
-                  p.verified_at, p.rejection_reason
+                  p.verified_at, p.rejection_reason,
+                  rcp.id AS receipt_id, rcp.receipt_number,
+                  COALESCE((
+                    SELECT SUM(rv.reversed_amount)
+                      FROM subscription_payment_reversals rv
+                     WHERE rv.payment_submission_id = p.id AND rv.status = 'approved'
+                  ), 0)::NUMERIC(14,2) AS reversed_amount,
+                  COALESCE((
+                    SELECT SUM(rf.amount)
+                      FROM subscription_refunds rf
+                     WHERE rf.payment_submission_id = p.id AND rf.status = 'paid'
+                  ), 0)::NUMERIC(14,2) AS refunded_amount
              FROM subscription_payment_submissions p
              JOIN companies c ON c.id = p.company_id
              JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
              LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
              LEFT JOIN users u ON u.id = p.verified_by
+             LEFT JOIN subscription_payment_receipts rcp
+               ON rcp.company_id = p.company_id AND rcp.payment_submission_id = p.id
             ${whereSql}
             ORDER BY p.verified_at DESC NULLS LAST, p.id DESC
             LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
@@ -2276,13 +2651,16 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
                   i.invoice_number, i.invoice_type, i.billing_cycle, i.subtotal, i.proration_credit,
                   i.total_amount AS invoice_total, i.status AS invoice_status,
                   sp.slug AS plan_slug, sp.display_name AS plan_display_name,
-                  s.status AS subscription_status
+                  s.status AS subscription_status,
+                  rcp.id AS receipt_id, rcp.receipt_number
              FROM subscription_payment_submissions p
              JOIN companies c ON c.id = p.company_id
              JOIN subscription_invoices i ON i.company_id = p.company_id AND i.id = p.invoice_id
              JOIN subscriptions s ON s.company_id = p.company_id AND s.id = p.subscription_id
              LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
              LEFT JOIN users u ON u.id = p.verified_by
+             LEFT JOIN subscription_payment_receipts rcp
+               ON rcp.company_id = p.company_id AND rcp.payment_submission_id = p.id
             WHERE p.id = $1
             LIMIT 1`,
           [submissionId]
@@ -2290,15 +2668,49 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
         if (r.rows.length === 0) {
           throw new AccountingError(404, 'Payment submission not found', 'PAYMENT_SUBMISSION_NOT_FOUND');
         }
-        const auditRes = await tx.query<any>(
-          `SELECT id, actor_user_id, actor_username, actor_scope, event_type,
-                  previous_state, new_state, reason, created_at
-             FROM subscription_audit_events
-            WHERE entity_type = 'subscription_payment_submissions' AND entity_id = $1
-            ORDER BY id DESC`,
-          [submissionId]
-        );
-        return { payment: r.rows[0], auditEvents: auditRes.rows };
+        const [auditRes, netPaid, reversalsRes, refundsRes] = await Promise.all([
+          tx.query<any>(
+            `SELECT id, actor_user_id, actor_username, actor_scope, event_type,
+                    previous_state, new_state, reason, created_at
+               FROM subscription_audit_events
+              WHERE entity_type = 'subscription_payment_submissions' AND entity_id = $1
+              ORDER BY id DESC`,
+            [submissionId]
+          ),
+          getPaymentNetPaidCents(tx, submissionId),
+          tx.query<any>(
+            `SELECT rv.*, req_u.username AS requested_by_username, app_u.username AS approved_by_username
+               FROM subscription_payment_reversals rv
+               LEFT JOIN users req_u ON req_u.id = rv.requested_by
+               LEFT JOIN users app_u ON app_u.id = rv.approved_by
+              WHERE rv.payment_submission_id = $1
+              ORDER BY rv.requested_at DESC, rv.id DESC`,
+            [submissionId]
+          ),
+          tx.query<any>(
+            `SELECT rf.*, req_u.username AS requested_by_username, app_u.username AS approved_by_username, paid_u.username AS paid_by_username
+               FROM subscription_refunds rf
+               LEFT JOIN users req_u ON req_u.id = rf.requested_by
+               LEFT JOIN users app_u ON app_u.id = rf.approved_by
+               LEFT JOIN users paid_u ON paid_u.id = rf.paid_by
+              WHERE rf.payment_submission_id = $1
+              ORDER BY rf.requested_at DESC, rf.id DESC`,
+            [submissionId]
+          ),
+        ]);
+        return {
+          payment: {
+            ...r.rows[0],
+            reversed_amount: formatMoneyCents(netPaid.reversedCents),
+            refunded_amount: formatMoneyCents(netPaid.refundedPaidCents),
+            refund_reserved_amount: formatMoneyCents(netPaid.refundReservedCents),
+            net_paid: formatMoneyCents(netPaid.netPaidCents),
+            available_to_refund: formatMoneyCents(netPaid.availableToRefundCents),
+          },
+          auditEvents: auditRes.rows,
+          reversals: reversalsRes.rows,
+          refunds: refundsRes.rows,
+        };
       });
       return res.json(data);
     } catch (err) {
@@ -2469,14 +2881,35 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
       const publicFilter =
         req.query?.isPublic === 'true' ? true : req.query?.isPublic === 'false' ? false : null;
       const plans = await db.withSystemDb(async tx => {
-        const all = await listPlans(tx, { activeOnly: false });
-        const countMap = await countActiveSubscribersByPlan(tx);
+        await syncEffectivePriceVersions(tx);
+        const [all, countMap, allVersions] = await Promise.all([
+          listPlans(tx, { activeOnly: false }),
+          countActiveSubscribersByPlan(tx),
+          listPriceVersions(tx, { itemType: 'plan', limit: 200 }),
+        ]);
+        const scheduledByKey = new Map<string, typeof allVersions>();
+        for (const v of allVersions) {
+          if (v.status === 'scheduled') {
+            const k = v.itemKey.toLowerCase();
+            if (!scheduledByKey.has(k)) scheduledByKey.set(k, []);
+            scheduledByKey.get(k)!.push(v);
+          }
+        }
         return all
           .filter(p => (activeFilter === null ? true : p.isActive === activeFilter))
           .filter(p => (publicFilter === null ? true : p.isPublic === publicFilter))
-          .map(p => ({ ...p, activeSubscriberCount: countMap.get(p.id) ?? 0 }));
+          .map(p => ({
+            ...p,
+            activeSubscriberCount: countMap.get(p.id) ?? 0,
+            scheduledPriceChanges: scheduledByKey.get(p.slug.toLowerCase()) ?? [],
+          }));
       });
-      return res.json({ plans, versioningMode: 'live_reference' });
+      return res.json({
+        plans,
+        versioningMode: 'live_reference',
+        priceVersioningMode: 'versioned',
+        minPriceIncreaseNoticeDays: PRICE_INCREASE_MIN_NOTICE_DAYS,
+      });
     } catch (err) {
       return handleErr(res, err);
     }
@@ -2486,9 +2919,10 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
     try {
       const planId = parsePositiveIntParam(req.params.planId, 'planId');
       const data = await db.withSystemDb(async tx => {
+        await syncEffectivePriceVersions(tx);
         const plan = await getPlanById(tx, planId);
         if (!plan) throw new AccountingError(404, 'Plan not found', 'PLAN_NOT_FOUND');
-        const [activeSubscriberCount, auditRes] = await Promise.all([
+        const [activeSubscriberCount, auditRes, priceVersions, grandfathering] = await Promise.all([
           countActiveSubscribersForPlan(tx, planId),
           tx.query<any>(
             `SELECT id, actor_user_id, actor_username, event_type, previous_state, new_state, reason, created_at
@@ -2498,11 +2932,17 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
               LIMIT 50`,
             [planId]
           ),
+          listPriceVersions(tx, { itemType: 'plan', itemKey: plan.slug, limit: 100 }),
+          listTenantGrandfathering(tx, { itemKey: plan.slug, activeOnly: false }),
         ]);
         return {
           plan,
           activeSubscriberCount,
           versioningMode: 'live_reference',
+          priceVersioningMode: 'versioned',
+          minPriceIncreaseNoticeDays: PRICE_INCREASE_MIN_NOTICE_DAYS,
+          priceVersions,
+          grandfathering,
           auditEvents: auditRes.rows,
         };
       });
@@ -2562,10 +3002,201 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           features: req.body?.features,
           applyToExistingSubscribers: req.body?.applyToExistingSubscribers === true,
           reason: req.body?.reason,
+          effectiveFrom: req.body?.effectiveFrom ?? null,
+          notifyTenants: req.body?.notifyTenants === true,
+          defaultGrandfatherRule: req.body?.defaultGrandfatherRule as PriceGrandfatherRule | undefined,
           actor: { userId: auth.userId, username: auth.username },
         })
       );
       return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // ─── Versioned Pricing & Grandfathering Routes ─────────────────────────────
+  router.get(
+    '/subscriptions/price-grandfathering',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const records = await db.withCompanyDb(auth.companyId, tx =>
+          listTenantGrandfathering(tx, {
+            companyId: auth.companyId,
+            activeOnly: true,
+            includeVersionMetadata: false,
+          })
+        );
+        return res.json({ grandfathering: records });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get('/platform/price-versions', async (req: Request, res: Response) => {
+    try {
+      const itemType = req.query?.itemType ? (String(req.query.itemType) as PriceItemType) : undefined;
+      const itemKey = req.query?.itemKey ? String(req.query.itemKey) : undefined;
+      const billingCycle = req.query?.billingCycle
+        ? (String(req.query.billingCycle) as PriceBillingCycle)
+        : undefined;
+      const versions = await db.withSystemDb(async tx => {
+        await syncEffectivePriceVersions(tx);
+        return listPriceVersions(tx, { itemType, itemKey, billingCycle, limit: 200 });
+      });
+      return res.json({
+        versions,
+        minPriceIncreaseNoticeDays: PRICE_INCREASE_MIN_NOTICE_DAYS,
+      });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/price-versions', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const itemType = String(req.body?.itemType || 'plan') as PriceItemType;
+      if (!['plan', 'addon', 'seat'].includes(itemType)) {
+        throw new AccountingError(400, 'itemType must be plan, addon, or seat.', 'INVALID_ITEM_TYPE');
+      }
+      const billingCycle = String(req.body?.billingCycle || 'monthly') as PriceBillingCycle;
+      if (!['monthly', 'annual', 'one_time'].includes(billingCycle)) {
+        throw new AccountingError(400, 'billingCycle must be monthly, annual, or one_time.', 'INVALID_BILLING_CYCLE');
+      }
+      const result = await db.withSystemDb(async tx => {
+        await syncEffectivePriceVersions(tx);
+        let planId: number | null = null;
+        let planDisplayName: string | undefined;
+        const itemKey = String(req.body?.itemKey || '').trim().toLowerCase();
+        if (itemType === 'plan') {
+          const plan = await getPlanBySlug(tx, itemKey);
+          if (!plan) throw new AccountingError(404, 'Plan not found.', 'PLAN_NOT_FOUND');
+          planId = plan.id;
+          planDisplayName = plan.displayName;
+        }
+        const rec = await recordPriceVersion(tx, {
+          itemType,
+          itemKey,
+          planId,
+          planDisplayName,
+          billingCycle,
+          unitPrice: req.body?.unitPrice,
+          currency: String(req.body?.currency || 'MWK'),
+          effectiveFrom: req.body?.effectiveFrom ?? null,
+          notifyTenants: req.body?.notifyTenants === true,
+          defaultGrandfatherRule: req.body?.defaultGrandfatherRule as PriceGrandfatherRule | undefined,
+          reason: req.body?.reason ?? null,
+          actor: { userId: auth.userId, username: auth.username },
+        });
+        if (rec.appliedImmediately) {
+          await syncEffectivePriceVersions(tx);
+        }
+        return rec;
+      });
+      return res.status(201).json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/price-versions/:versionId/cancel', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const versionId = parsePositiveIntParam(req.params.versionId, 'versionId');
+      const version = await db.withSystemDb(tx =>
+        cancelScheduledPriceVersion(tx, {
+          versionId,
+          reason: String(req.body?.reason || ''),
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json({ version });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/price-resolve', async (req: Request, res: Response) => {
+    try {
+      const companyId = req.query?.companyId ? Number(req.query.companyId) : null;
+      const itemType = String(req.query?.itemType || 'plan') as PriceItemType;
+      const itemKey = String(req.query?.itemKey || '');
+      const billingCycle = String(req.query?.billingCycle || 'monthly') as PriceBillingCycle;
+      const asOf = req.query?.asOf ? new Date(String(req.query.asOf)) : new Date();
+      if (Number.isNaN(asOf.getTime())) {
+        throw new AccountingError(400, 'Invalid asOf date.', 'INVALID_AS_OF_DATE');
+      }
+      const isRenewal = req.query?.isRenewal === 'true';
+      const resolved = await db.withSystemDb(async tx => {
+        await syncEffectivePriceVersions(tx, asOf);
+        return resolveEffectivePrice(tx, { companyId, itemType, itemKey, billingCycle, asOf, isRenewal });
+      });
+      return res.json({ resolved });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/price-grandfathering', async (req: Request, res: Response) => {
+    try {
+      const companyId = req.query?.companyId ? Number(req.query.companyId) : undefined;
+      const itemKey = req.query?.itemKey ? String(req.query.itemKey) : undefined;
+      const activeOnly = req.query?.activeOnly !== 'false';
+      const records = await db.withSystemDb(tx =>
+        listTenantGrandfathering(tx, { companyId, itemKey, activeOnly })
+      );
+      return res.json({ grandfathering: records });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/price-grandfathering', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = parsePositiveIntParam(String(req.body?.companyId || ''), 'companyId');
+      const lockedPriceVersionId = parsePositiveIntParam(
+        String(req.body?.lockedPriceVersionId || ''),
+        'lockedPriceVersionId'
+      );
+      const record = await db.withSystemDb(tx =>
+        upsertTenantGrandfathering(tx, {
+          companyId,
+          itemType: (String(req.body?.itemType || 'plan') as PriceItemType),
+          itemKey: String(req.body?.itemKey || ''),
+          billingCycle: (String(req.body?.billingCycle || 'monthly') as PriceBillingCycle),
+          lockedPriceVersionId,
+          grandfatherUntil:
+            req.body?.grandfatherUntil === '' || req.body?.grandfatherUntil === undefined
+              ? null
+              : req.body.grandfatherUntil,
+          reason: String(req.body?.reason || ''),
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.status(201).json({ grandfathering: record });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/price-grandfathering/:grandfatheringId/revoke', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const grandfatheringId = parsePositiveIntParam(req.params.grandfatheringId, 'grandfatheringId');
+      const record = await db.withSystemDb(tx =>
+        revokeTenantGrandfathering(tx, {
+          grandfatheringId,
+          reason: String(req.body?.reason || ''),
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json({ grandfathering: record });
     } catch (err) {
       return handleErr(res, err);
     }
@@ -2860,6 +3491,357 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
       });
       const summary = await db.withSystemDb(tx => getPlatformNotificationSummary(tx));
       return res.json({ result, summary, provider: getSmtpProviderStatus() });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/notifications/test-email', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const result = await sendPlatformTestEmail({
+        to: req.body?.to,
+        requestedBy: auth.username || `user:${auth.userId}`,
+      });
+      await db.withSystemDb(tx =>
+        writeSubscriptionAuditEvent(tx, {
+          companyId: null,
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          actorScope: 'platform_admin',
+          eventType: result.ok ? 'SMTP_TEST_EMAIL_SENT' : 'SMTP_TEST_EMAIL_FAILED',
+          entityType: 'smtp_readiness',
+          entityId: null,
+          newState: {
+            status: result.status,
+            to: result.to,
+            providerConfigured: result.provider.configured,
+            error: result.error,
+          },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // ─── Platform Scheduled Renewals & Review Flags (Diamond / Custom / Unpriced) ─
+  router.get('/platform/renewal-flags', async (req: Request, res: Response) => {
+    try {
+      const rawStatus = req.query?.status ? String(req.query.status).trim() : '';
+      const companyId = req.query?.companyId
+        ? parsePositiveIntParam(String(req.query.companyId), 'companyId')
+        : null;
+      const flags = await db.withSystemDb(tx =>
+        listRenewalFlags(tx, {
+          status: rawStatus || null,
+          companyId,
+        })
+      );
+      return res.json({ flags });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/renewal-flags/:flagId/resolve', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const flagId = parsePositiveIntParam(req.params.flagId, 'flagId');
+      const rawStatus = String(req.body?.status || 'resolved').trim().toLowerCase();
+      if (rawStatus !== 'resolved' && rawStatus !== 'dismissed') {
+        throw new AccountingError(400, "status must be 'resolved' or 'dismissed'.", 'INVALID_STATUS');
+      }
+      const resolutionNotes = String(req.body?.resolutionNotes || '');
+      const flag = await db.withSystemDb(tx =>
+        resolveRenewalFlag(tx, {
+          flagId,
+          status: rawStatus,
+          resolutionNotes,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json({ flag });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/renewals/run', async (req: Request, res: Response) => {
+    try {
+      const companyId = req.body?.companyId
+        ? parsePositiveIntParam(String(req.body.companyId), 'companyId')
+        : null;
+      const rawLead = req.body?.leadDays;
+      const leadDays =
+        rawLead !== undefined && rawLead !== null && rawLead !== ''
+          ? Math.max(1, Math.min(60, Math.floor(Number(rawLead))))
+          : undefined;
+      const result = await runScheduledRenewalInvoicingAll(db, {
+        companyId,
+        ...(Number.isFinite(leadDays) ? { leadDays } : {}),
+      });
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // ── Platform Admin: Numbered Receipts, Reversals, Refunds, Over/Underpayments & Credits ──
+  router.get('/platform/receipts/:receiptId/pdf', async (req: Request, res: Response) => {
+    try {
+      const receiptId = parsePositiveIntParam(req.params.receiptId, 'receiptId');
+      const row = await db.withSystemDb(tx => getReceiptPdfRow(tx, { receiptId }));
+      if (!row) {
+        throw new AccountingError(404, 'Payment receipt not found.', 'RECEIPT_NOT_FOUND');
+      }
+      const { buffer, fileName } = await renderSubscriptionReceiptPdfBuffer(row);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.send(buffer);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/payments/:submissionId/receipt/pdf', async (req: Request, res: Response) => {
+    try {
+      const submissionId = parsePositiveIntParam(req.params.submissionId, 'submissionId');
+      const row = await db.withSystemDb(tx =>
+        getReceiptPdfRow(tx, { paymentSubmissionId: submissionId })
+      );
+      if (!row) {
+        throw new AccountingError(404, 'Payment receipt not found for this submission.', 'RECEIPT_NOT_FOUND');
+      }
+      const { buffer, fileName } = await renderSubscriptionReceiptPdfBuffer(row);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.send(buffer);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/reversals', async (req: Request, res: Response) => {
+    try {
+      const companyId = req.query?.companyId ? parsePositiveIntParam(String(req.query.companyId), 'companyId') : null;
+      const status = req.query?.status ? String(req.query.status).trim() : null;
+      const reversals = await db.withSystemDb(tx => listReversals(tx, { companyId, status }));
+      return res.json({ reversals });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/payments/:submissionId/reversals', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const paymentSubmissionId = parsePositiveIntParam(req.params.submissionId, 'submissionId');
+      const result = await db.withSystemDb(tx =>
+        requestPaymentReversal(tx, {
+          paymentSubmissionId,
+          reasonCode: req.body?.reasonCode,
+          reason: String(req.body?.reason || ''),
+          idempotencyKey: readIdempotencyKey(req),
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.status(result.idempotentReplay ? 200 : 201).json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/reversals/:reversalId/decide', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const reversalId = parsePositiveIntParam(req.params.reversalId, 'reversalId');
+      const decision = String(req.body?.decision || '').trim().toLowerCase();
+      if (decision !== 'approve' && decision !== 'reject') {
+        return res.status(400).json({ error: "decision must be 'approve' or 'reject'." });
+      }
+      const result = await db.withSystemDb(tx =>
+        decidePaymentReversal(tx, {
+          reversalId,
+          decision,
+          decisionNotes: req.body?.decisionNotes ?? req.body?.reason ?? null,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/refunds', async (req: Request, res: Response) => {
+    try {
+      const companyId = req.query?.companyId ? parsePositiveIntParam(String(req.query.companyId), 'companyId') : null;
+      const status = req.query?.status ? String(req.query.status).trim() : null;
+      const refunds = await db.withSystemDb(tx => listRefunds(tx, { companyId, status }));
+      return res.json({ refunds });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/refunds', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const refundSource = String(req.body?.refundSource || 'payment').trim() as 'payment' | 'tenant_credit';
+      const result = await db.withSystemDb(tx =>
+        requestPaymentRefund(tx, {
+          refundSource,
+          companyId: req.body?.companyId ? Number(req.body.companyId) : undefined,
+          paymentSubmissionId: req.body?.paymentSubmissionId ? Number(req.body.paymentSubmissionId) : null,
+          amount: req.body?.amount,
+          reason: String(req.body?.reason || ''),
+          idempotencyKey: readIdempotencyKey(req),
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.status(result.idempotentReplay ? 200 : 201).json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/refunds/:refundId/decide', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const refundId = parsePositiveIntParam(req.params.refundId, 'refundId');
+      const decision = String(req.body?.decision || '').trim().toLowerCase();
+      if (decision !== 'approve' && decision !== 'reject') {
+        return res.status(400).json({ error: "decision must be 'approve' or 'reject'." });
+      }
+      const result = await db.withSystemDb(tx =>
+        decidePaymentRefund(tx, {
+          refundId,
+          decision,
+          decisionNotes: req.body?.decisionNotes ?? req.body?.reason ?? null,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/refunds/:refundId/payout', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const refundId = parsePositiveIntParam(req.params.refundId, 'refundId');
+      const result = await db.withSystemDb(tx =>
+        recordManualRefundPayout(tx, {
+          refundId,
+          payoutMethod: req.body?.payoutMethod,
+          payoutReference: String(req.body?.payoutReference || ''),
+          payoutNotes: req.body?.payoutNotes ?? null,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/companies/:companyId/credits', async (req: Request, res: Response) => {
+    try {
+      const companyId = parsePositiveIntParam(req.params.companyId, 'companyId');
+      const data = await db.withSystemDb(tx => listTenantCredits(tx, companyId));
+      return res.json(data);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/invoices/:invoiceId/overpayment', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const invoiceId = parsePositiveIntParam(req.params.invoiceId, 'invoiceId');
+      const result = await db.withSystemDb(async tx => {
+        const inv = await tx.query<{ company_id: number }>(
+          `SELECT company_id FROM subscription_invoices WHERE id = $1 LIMIT 1`,
+          [invoiceId]
+        );
+        if (inv.rows.length === 0) {
+          throw new AccountingError(404, 'Subscription invoice not found.', 'INVOICE_NOT_FOUND');
+        }
+        return recordOverpaymentWithCredit(tx, {
+          companyId: Number(inv.rows[0].company_id),
+          invoiceId,
+          amountReceived: req.body?.amountReceived,
+          paymentMethod: String(req.body?.paymentMethod || 'bank_transfer'),
+          paymentReference: String(req.body?.paymentReference || ''),
+          notes: req.body?.notes ?? null,
+          idempotencyKey: readIdempotencyKey(req),
+          actor: { userId: auth.userId, username: auth.username },
+        });
+      });
+      return res.status(result.idempotentReplay ? 200 : 201).json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/invoices/:invoiceId/underpayment', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const invoiceId = parsePositiveIntParam(req.params.invoiceId, 'invoiceId');
+      const result = await db.withSystemDb(async tx => {
+        const inv = await tx.query<{ company_id: number }>(
+          `SELECT company_id FROM subscription_invoices WHERE id = $1 LIMIT 1`,
+          [invoiceId]
+        );
+        if (inv.rows.length === 0) {
+          throw new AccountingError(404, 'Subscription invoice not found.', 'INVOICE_NOT_FOUND');
+        }
+        return recordUnderpaymentReceipt(tx, {
+          companyId: Number(inv.rows[0].company_id),
+          invoiceId,
+          amountReceived: req.body?.amountReceived,
+          paymentMethod: String(req.body?.paymentMethod || 'bank_transfer'),
+          paymentReference: String(req.body?.paymentReference || ''),
+          notes: req.body?.notes ?? null,
+          idempotencyKey: readIdempotencyKey(req),
+          actor: { userId: auth.userId, username: auth.username },
+        });
+      });
+      return res.status(result.idempotentReplay ? 200 : 201).json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/invoices/:invoiceId/apply-credit', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const invoiceId = parsePositiveIntParam(req.params.invoiceId, 'invoiceId');
+      const result = await db.withSystemDb(async tx => {
+        const inv = await tx.query<{ company_id: number }>(
+          `SELECT company_id FROM subscription_invoices WHERE id = $1 LIMIT 1`,
+          [invoiceId]
+        );
+        if (inv.rows.length === 0) {
+          throw new AccountingError(404, 'Subscription invoice not found.', 'INVOICE_NOT_FOUND');
+        }
+        return applyTenantCreditToInvoice(tx, {
+          companyId: Number(inv.rows[0].company_id),
+          invoiceId,
+          amount: req.body?.amount,
+          notes: req.body?.notes ?? null,
+          idempotencyKey: readIdempotencyKey(req),
+          actor: { userId: auth.userId, username: auth.username },
+        });
+      });
+      return res.status(result.idempotentReplay ? 200 : 201).json(result);
     } catch (err) {
       return handleErr(res, err);
     }

@@ -330,7 +330,7 @@ export const PayrollControlsView: React.FC = () => {
         <Panel
           title="Employee loans"
           description="Each run applies the next instalment and reduces the outstanding balance."
-          icon={<ReceiptText className="h-4 w-4 text-amber-600" />}
+          icon={<ReceiptText className="h-4 w-4 text-amber-700" />}
         >
           <div className="grid gap-3 min-[600px]:grid-cols-3">
             <label className="block text-xs">

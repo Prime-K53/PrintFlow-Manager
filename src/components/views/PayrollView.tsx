@@ -204,7 +204,7 @@ export const PayrollView: React.FC = () => {
     const defs: AdvancedActionDefinition<any>[] = [];
     if (emp.payType === 'hourly') {
       defs.push({ id: 'reset-80', label: 'Reset to 80h Regular', icon: <RotateCcw className="w-3.5 h-3.5 text-blue-600" />, group: 'process', groupLabel: 'Hours', requiredPermission: 'payroll:write', execute: async () => { setHoursState(prev => ({ ...prev, [emp.id]: { regular: 80, overtime: 0 } })); triggerShortcutNotice(`Reset hours to 80h for ${emp.firstName}`); } });
-      defs.push({ id: 'add-ot', label: 'Add +4h Overtime', icon: <Clock className="w-3.5 h-3.5 text-amber-600" />, group: 'process', groupLabel: 'Hours', requiredPermission: 'payroll:write', execute: async () => setHoursState(prev => ({ ...prev, [emp.id]: { ...prev[emp.id], overtime: (prev[emp.id]?.overtime || 0) + 4 } })) });
+      defs.push({ id: 'add-ot', label: 'Add +4h Overtime', icon: <Clock className="w-3.5 h-3.5 text-amber-700" />, group: 'process', groupLabel: 'Hours', requiredPermission: 'payroll:write', execute: async () => setHoursState(prev => ({ ...prev, [emp.id]: { ...prev[emp.id], overtime: (prev[emp.id]?.overtime || 0) + 4 } })) });
     }
     const ctx = buildPayrollActionContext(emp, null);
     const resolved = resolveActions(defs, ctx);
@@ -234,7 +234,7 @@ export const PayrollView: React.FC = () => {
         execute: async () => setSelectedStubRun({ run, item }),
       };
     });
-    defs.push({ id: 'tax-forms', label: 'Open Tax Forms (941 / W-2)', icon: <FileCheck2 className="w-3.5 h-3.5 text-emerald-600" />, group: 'process', groupLabel: 'Tax', requiredPermission: 'payroll:read', execute: async () => setCurrentView('tax-forms') });
+    defs.push({ id: 'tax-forms', label: 'Open Tax Forms & Summaries', icon: <FileCheck2 className="w-3.5 h-3.5 text-emerald-700" />, group: 'process', groupLabel: 'Tax', requiredPermission: 'payroll:read', execute: async () => setCurrentView('tax-forms') });
     defs.push({ id: 'copy-run', label: 'Copy Run #', icon: <Copy className="w-3.5 h-3.5" />, group: 'admin', groupLabel: 'Other', requiredPermission: 'payroll:read', execute: async () => { await navigator.clipboard?.writeText(run.runNumber); triggerShortcutNotice(`Copied ${run.runNumber}`); } });
     const ctx = buildPayrollActionContext(run, null);
     const resolved = resolveActions(defs, ctx);
@@ -253,8 +253,8 @@ export const PayrollView: React.FC = () => {
 
   const renderEmpActions = (emp: any) => {
     const defs: AdvancedActionDefinition<any>[] = [
-      { id: 'run-payroll', label: 'Run Payroll Wizard', icon: <Play className="w-3.5 h-3.5 text-emerald-600" />, group: 'process', groupLabel: 'Actions', requiredPermission: 'payroll:write', execute: async () => setActiveTab('wizard') },
-      { id: 'tax-forms', label: 'View Form W-2', icon: <FileCheck2 className="w-3.5 h-3.5 text-blue-600" />, group: 'view', groupLabel: 'Tax', requiredPermission: 'payroll:read', execute: async () => setCurrentView('tax-forms') },
+      { id: 'run-payroll', label: 'Run Payroll Wizard', icon: <Play className="w-3.5 h-3.5 text-emerald-700" />, group: 'process', groupLabel: 'Actions', requiredPermission: 'payroll:write', execute: async () => setActiveTab('wizard') },
+      { id: 'tax-forms', label: 'View Tax Forms & Summaries', icon: <FileCheck2 className="w-3.5 h-3.5 text-blue-600" />, group: 'view', groupLabel: 'Tax', requiredPermission: 'payroll:read', execute: async () => setCurrentView('tax-forms') },
       { id: 'copy-ach', label: 'Copy Routing / Acct Info', icon: <Copy className="w-3.5 h-3.5" />, group: 'admin', groupLabel: 'Other', requiredPermission: 'payroll:read', execute: async () => { await navigator.clipboard?.writeText(`${emp.directDepositRouting} / ${emp.directDepositAccountMasked}`); triggerShortcutNotice(`Copied ACH info for ${emp.firstName}`); } },
     ];
     const ctx = buildPayrollActionContext(emp, null);
@@ -340,7 +340,7 @@ export const PayrollView: React.FC = () => {
               setSetupOpen(false);
               setActiveTab('runs');
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300"
+            className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to payroll
@@ -351,7 +351,7 @@ export const PayrollView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('runs')}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300"
+            className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to run history
@@ -388,8 +388,8 @@ export const PayrollView: React.FC = () => {
               </p>
             </div>
             <div className="min-[600px]:text-right">
-              <span className="text-2xs uppercase font-semibold tracking-wider text-slate-500 dark:text-slate-400">Payment Method Balance:</span>
-              <div className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Payment Method Balance:</span>
+              <div className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                 {bankAccountId
                   ? `${formatCurrency(
                       financialAccounts.find(a => a.id === bankAccountId)?.balance ??
@@ -485,10 +485,10 @@ export const PayrollView: React.FC = () => {
                               onChange={e =>
                                 handleHoursChange(emp.id, 'regular', parseFloat(e.target.value) || 0)
                               }
-                              className="w-20 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded px-2 py-1 text-center font-mono font-bold text-slate-900 dark:text-slate-100"
+                              className="w-20 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded px-2 py-1 text-center font-mono font-semibold text-slate-900 dark:text-slate-100"
                             />
                           ) : (
-                            <span className="font-mono text-slate-400">80.0</span>
+                            <span className="font-mono text-slate-500">80.0</span>
                           ),
                       },
                       {
@@ -504,10 +504,10 @@ export const PayrollView: React.FC = () => {
                               onChange={e =>
                                 handleHoursChange(emp.id, 'overtime', parseFloat(e.target.value) || 0)
                               }
-                              className="w-20 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded px-2 py-1 text-center font-mono font-bold text-slate-900 dark:text-slate-100"
+                              className="w-20 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded px-2 py-1 text-center font-mono font-semibold text-slate-900 dark:text-slate-100"
                             />
                           ) : (
-                            <span className="font-mono text-slate-400">0.0</span>
+                            <span className="font-mono text-slate-500">0.0</span>
                           ),
                       },
                       { label: 'Gross Pay', value: formatCurrency(item.grossPay, currency), mono: true },
@@ -554,9 +554,9 @@ export const PayrollView: React.FC = () => {
                           <div className="font-bold text-slate-900 dark:text-white">
                             {emp.firstName} {emp.lastName}
                           </div>
-                          <div className="text-2xs text-slate-500 font-sans">{emp.title}</div>
+                          <div className="text-xs text-slate-500 font-sans">{emp.title}</div>
                         </td>
-                        <td className="font-sans capitalize text-slate-500 text-2xs">
+                        <td className="font-sans capitalize text-slate-500 text-xs">
                           {emp.payType === 'hourly' ? `${formatCurrency(emp.payRate, currency)}/hr` : 'Salary'}
                         </td>
                         <td className="text-center">
@@ -572,7 +572,7 @@ export const PayrollView: React.FC = () => {
                               className="w-16 bg-slate-50 dark:bg-slate-800 border rounded px-1.5 py-1 text-center font-bold text-slate-900 dark:text-slate-100"
                             />
                           ) : (
-                            <span className="text-slate-400">80.0</span>
+                            <span className="text-slate-500">80.0</span>
                           )}
                         </td>
                         <td className="text-center">
@@ -588,7 +588,7 @@ export const PayrollView: React.FC = () => {
                               className="w-16 bg-slate-50 dark:bg-slate-800 border rounded px-1.5 py-1 text-center font-bold text-slate-900 dark:text-slate-100"
                             />
                           ) : (
-                            <span className="text-slate-400">0.0</span>
+                            <span className="text-slate-500">0.0</span>
                           )}
                         </td>
                         <td className="text-right font-bold text-slate-900 dark:text-white tabular-nums">
@@ -603,7 +603,7 @@ export const PayrollView: React.FC = () => {
                         <td className="text-right text-slate-600 dark:text-slate-400 tabular-nums">
                           -{formatCurrency(item.sit, currency)}
                         </td>
-                        <td className="text-right font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        <td className="text-right font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           {formatCurrency(item.netPay, currency)}
                         </td>
                         <td className="text-right font-sans">
@@ -638,7 +638,7 @@ export const PayrollView: React.FC = () => {
 
             <div>
               <span className="text-slate-500">Employee Deductions (Cr. Liab):</span>
-              <div className="text-base font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+              <div className="text-base font-bold text-amber-700 dark:text-amber-400 tabular-nums">
                 {formatCurrency(totalEmployeeTaxes, currency)}
               </div>
             </div>
@@ -651,10 +651,10 @@ export const PayrollView: React.FC = () => {
             </div>
 
             <div className="border-t pt-3 min-[900px]:border-t-0 min-[900px]:pt-0 min-[900px]:border-l border-slate-300 dark:border-slate-700 min-[900px]:pl-6">
-              <span className="text-slate-500 uppercase font-bold text-2xs">
+              <span className="text-slate-500 uppercase font-bold text-xs">
                 Net Direct Deposit (Cr. Bank):
               </span>
-              <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                 {formatCurrency(totalNet, currency)}
               </div>
             </div>
@@ -767,7 +767,7 @@ export const PayrollView: React.FC = () => {
                       <td className="text-right text-slate-500 tabular-nums">
                         {formatCurrency(run.totalEmployeeTaxes, currency)}
                       </td>
-                      <td className="text-right font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <td className="text-right font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                         {formatCurrency(run.totalNet, currency)}
                       </td>
                       <td className="text-center font-sans">
@@ -846,7 +846,7 @@ export const PayrollView: React.FC = () => {
                         <div className="font-semibold text-slate-800 dark:text-slate-200">
                           {emp.title}
                         </div>
-                        <div className="text-2xs text-slate-400">{emp.department}</div>
+                        <div className="text-xs text-slate-500">{emp.department}</div>
                       </td>
                       <td className="text-slate-500">{emp.ssnMasked}</td>
                       <td className="font-bold text-slate-900 dark:text-white tabular-nums">
@@ -911,46 +911,46 @@ export const PayrollView: React.FC = () => {
                   {/* Company & Stub Header */}
                   <div className="flex flex-wrap justify-between items-start gap-3 border-b pb-4">
                     <div>
-                      <h2 className="text-base font-black text-slate-900 uppercase">
+                      <h2 className="text-base font-bold text-slate-900 uppercase">
                         {companyProfile.name}
                       </h2>
-                      <div className="text-slate-600 text-2xs">
+                      <div className="text-slate-600 text-xs">
                         {companyProfile.address} · {companyProfile.cityStateZip}
                         <br />
                         EIN: {companyProfile.ein}
                       </div>
                     </div>
                     <div className="min-[600px]:text-right font-mono">
-                      <div className="text-base font-black text-emerald-700">PAY STUB</div>
+                      <div className="text-base font-bold text-emerald-700">PAY STUB</div>
                       <div className="text-xs font-bold text-slate-700">{run.runNumber}</div>
-                      <div className="text-2xs text-slate-500">Pay Date: {run.payDate}</div>
+                      <div className="text-xs text-slate-500">Pay Date: {run.payDate}</div>
                     </div>
                   </div>
 
                   {/* Employee Details Box */}
                   <div className="p-4 rounded-lg bg-slate-50 border grid grid-cols-1 min-[600px]:grid-cols-2 gap-4 text-xs">
                     <div>
-                      <div className="text-2xs uppercase font-bold text-slate-500">Employee</div>
+                      <div className="text-xs uppercase font-bold text-slate-500">Employee</div>
                       <div className="font-bold text-sm text-slate-900">
                         {emp?.firstName} {emp?.lastName}
                       </div>
                       <div className="text-slate-600">{emp?.title}</div>
-                      <div className="text-slate-500 font-mono text-2xs mt-1">
+                      <div className="text-slate-500 font-mono text-xs mt-1">
                         SSN: {emp?.ssnMasked} · Dep: {emp?.department}
                       </div>
                     </div>
 
                     <div className="font-mono min-[600px]:text-right space-y-1">
                       <div>
-                        <span className="text-slate-500 text-2xs">Pay Period: </span>
+                        <span className="text-slate-500 text-xs">Pay Period: </span>
                         <span className="font-semibold">{run.payPeriodStart} - {run.payPeriodEnd}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 text-2xs">Filing Status: </span>
+                        <span className="text-slate-500 text-xs">Filing Status: </span>
                         <span className="font-semibold capitalize">{emp?.filingStatus}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 text-2xs">Disbursement: </span>
+                        <span className="text-slate-500 text-xs">Disbursement: </span>
                         <span className="font-semibold">Direct Deposit ACH ({emp?.directDepositAccountMasked})</span>
                       </div>
                     </div>
@@ -958,12 +958,12 @@ export const PayrollView: React.FC = () => {
 
                   {/* Earnings Breakdown */}
                   <div>
-                    <h3 className="font-bold text-xs uppercase tracking-wider mb-2 text-slate-700">
+                    <h3 className="font-bold text-xs mb-2 text-slate-700">
                       Gross Earnings
                     </h3>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border border-slate-200">
-                        <thead className="bg-slate-100 font-bold text-2xs uppercase">
+                        <thead className="bg-slate-100 font-bold text-xs uppercase">
                           <tr>
                             <th className="p-2 border-r">EARNINGS TYPE</th>
                             <th className="p-2 w-20 text-center border-r">HOURS</th>
@@ -997,13 +997,13 @@ export const PayrollView: React.FC = () => {
 
                   {/* Deductions Breakdown */}
                   <div>
-                    <h3 className="font-bold text-xs uppercase tracking-wider mb-2 text-slate-700">
+                    <h3 className="font-bold text-xs mb-2 text-slate-700">
                       Statutory Taxes & Deductions
                     </h3>
                     <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
                       {/* Employee Deductions */}
                       <table className="w-full text-left border border-slate-200 font-mono text-xs">
-                        <thead className="bg-slate-100 font-bold text-2xs font-sans uppercase">
+                        <thead className="bg-slate-100 font-bold text-xs font-sans uppercase">
                           <tr>
                             <th className="p-2 border-r">STATUTORY DEDUCTIONS</th>
                             <th className="p-2 text-right">AMOUNT</th>
@@ -1027,7 +1027,7 @@ export const PayrollView: React.FC = () => {
 
                       {/* Employer Contributions */}
                       <table className="w-full text-left border border-slate-200 font-mono text-xs">
-                        <thead className="bg-slate-100 font-bold text-2xs font-sans uppercase">
+                        <thead className="bg-slate-100 font-bold text-xs font-sans uppercase">
                           <tr>
                             <th className="p-2 border-r">EMPLOYER CONTRIBUTIONS (INFORMATIONAL)</th>
                             <th className="p-2 text-right">AMOUNT</th>
@@ -1057,7 +1057,7 @@ export const PayrollView: React.FC = () => {
                         Deposited to {emp?.directDepositRouting} · {emp?.directDepositAccountMasked}
                       </div>
                     </div>
-                    <div className="text-2xl font-black text-emerald-700">
+                    <div className="text-2xl font-bold text-emerald-700">
                       {formatCurrency(item.netPay, currency)}
                     </div>
                   </div>

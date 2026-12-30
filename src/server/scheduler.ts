@@ -22,6 +22,7 @@ import {
   claimAndProcessNotificationBatch,
   enqueueDueSubscriptionReminders,
 } from './services/subscriptionNotificationService.ts';
+import { runScheduledRenewalInvoicingForCompany } from './services/subscriptionRenewalService.ts';
 import {
   expireStaleDeviceHandoffs,
   processDueCommunicationsForCompany,
@@ -444,6 +445,7 @@ export async function runTenantTick(
     // Essential platform check: synchronise derived expiry/grace status (never blocks backups/recovery).
     const ent = await db.withSystemDb(async (tx: any) => {
       await syncSubscriptionLifecycleStatus(tx, companyId, now);
+      await runScheduledRenewalInvoicingForCompany(tx, companyId, { now });
       await enqueueDueSubscriptionReminders(tx, companyId, now);
       return resolveCompanyEntitlements(tx, companyId, now);
     });

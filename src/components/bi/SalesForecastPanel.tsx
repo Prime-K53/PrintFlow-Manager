@@ -48,7 +48,7 @@ export const SalesForecastPanel: React.FC<SalesForecastPanelProps> = ({ branchId
           ? data.forecast.methodologySummary
           : 'Deterministic monthly sales projection clearly separating historical actuals from forecast estimates.'
       }
-      icon={<TrendingUp className="h-4 w-4 text-[#0f4c4a]" />}
+      icon={<TrendingUp className="h-4 w-4 text-brand-600" />}
       actions={
         <div className="flex items-center gap-2">
           <select
@@ -84,31 +84,31 @@ export const SalesForecastPanel: React.FC<SalesForecastPanelProps> = ({ branchId
         <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]">
             <span className="text-slate-500">Quote → Order Conversion</span>
-            <p className="font-mono text-sm font-bold">{data.funnel.quoteToOrderRatePct}%</p>
-            <span className="text-[10px] text-slate-400">
+            <p className="font-mono text-sm font-semibold">{data.funnel.quoteToOrderRatePct}%</p>
+            <span className="text-xs text-slate-500">
               {data.funnel.quotesConverted}/{data.funnel.quotesTotal} quotes converted
             </span>
           </div>
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]">
             <span className="text-slate-500">Order → Fulfilled / Invoiced</span>
-            <p className="font-mono text-sm font-bold">{data.funnel.orderToInvoiceRatePct}%</p>
-            <span className="text-[10px] text-slate-400">
+            <p className="font-mono text-sm font-semibold">{data.funnel.orderToInvoiceRatePct}%</p>
+            <span className="text-xs text-slate-500">
               {data.funnel.salesOrdersFulfilled}/{data.funnel.salesOrdersTotal} orders fulfilled
             </span>
           </div>
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]">
             <span className="text-slate-500">Historical Coverage</span>
-            <p className="font-mono text-sm font-bold">{data.forecast.historicalPeriods} months</p>
-            <span className="text-[10px] text-slate-400">
+            <p className="font-mono text-sm font-semibold">{data.forecast.historicalPeriods} months</p>
+            <span className="text-xs text-slate-500">
               Method: {data.forecast.method.replace(/_/g, ' ')}
             </span>
           </div>
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]">
             <span className="text-slate-500">Seasonality Detected</span>
-            <p className="font-mono text-sm font-bold">
+            <p className="font-mono text-sm font-semibold">
               {data.forecast.hasSeasonalPattern ? 'Yes (12+ mo)' : 'Insufficient history'}
             </p>
-            <span className="text-[10px] text-slate-400">Explicitly estimated</span>
+            <span className="text-xs text-slate-500">Explicitly estimated</span>
           </div>
         </div>
       )}
@@ -129,14 +129,14 @@ export const SalesForecastPanel: React.FC<SalesForecastPanelProps> = ({ branchId
                 </div>
                 <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.06]">
                   <div
-                    className={`h-full rounded-full ${isFc ? 'bg-[#d99a1c]' : 'bg-[#0f4c4a]'}`}
+                    className={`h-full rounded-full ${isFc ? 'bg-[#d99a1c]' : 'bg-brand-600'}`}
                     style={{ width: `${Math.max(2, (pt.value / maxVal) * 100)}%` }}
                   />
                 </div>
                 <span className="w-28 shrink-0 text-right font-mono font-semibold tabular-nums">
                   {formatCurrency(pt.value, currency)}
                 </span>
-                <span className="hidden w-40 shrink-0 text-right font-mono text-[10px] text-slate-400 md:inline">
+                <span className="hidden w-40 shrink-0 text-right font-mono text-xs text-slate-500 md:inline">
                   {pt.lowerBound !== null && pt.upperBound !== null
                     ? `${formatCurrency(pt.lowerBound, currency)} – ${formatCurrency(pt.upperBound, currency)}`
                     : '—'}

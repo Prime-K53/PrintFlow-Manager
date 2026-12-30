@@ -12,23 +12,76 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Detect package manager and lockfile
+        id: pm
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            echo "pm=pnpm" >> "$GITHUB_OUTPUT"
+            echo "lockfile=pnpm-lock.yaml" >> "$GITHUB_OUTPUT"
+          elif [ -f package-lock.json ]; then
+            echo "pm=npm" >> "$GITHUB_OUTPUT"
+            echo "lockfile=package-lock.json" >> "$GITHUB_OUTPUT"
+          elif [ -f bun.lock ]; then
+            echo "pm=bun" >> "$GITHUB_OUTPUT"
+            echo "lockfile=bun.lock" >> "$GITHUB_OUTPUT"
+          elif [ -f bun.lockb ]; then
+            echo "pm=bun" >> "$GITHUB_OUTPUT"
+            echo "lockfile=bun.lockb" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::No supported lockfile found (expected pnpm-lock.yaml, package-lock.json, bun.lock, or bun.lockb). Refusing non-reproducible install."
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@v4
+        if: steps.pm.outputs.pm == 'pnpm'
         with:
           version: 12
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.pm.outputs.pm == 'bun'
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install dependencies (frozen lockfile)
+        run: |
+          case "${{ steps.pm.outputs.pm }}" in
+            pnpm)
+              pnpm install --frozen-lockfile
+              ;;
+            npm)
+              npm ci
+              ;;
+            bun)
+              bun install --frozen-lockfile
+              ;;
+            *)
+              echo "::error::Unsupported package manager: ${{ steps.pm.outputs.pm }}"
+              exit 1
+              ;;
+          esac
 
       - name: Typecheck
-        run: pnpm run lint
+        run: |
+          if [ "${{ steps.pm.outputs.pm }}" = "pnpm" ]; then
+            pnpm run lint
+          else
+            npm run lint
+          fi
 
       - name: Build
-        run: pnpm run build
+        run: |
+          if [ "${{ steps.pm.outputs.pm }}" = "pnpm" ]; then
+            pnpm run build
+          else
+            npm run build
+          fi
 
       - name: Test
-        run: pnpm test
+        run: |
+          if [ "${{ steps.pm.outputs.pm }}" = "pnpm" ]; then
+            pnpm test
+          else
+            npm test
+          fi

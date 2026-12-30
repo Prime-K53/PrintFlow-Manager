@@ -181,7 +181,7 @@ export interface TenantInvoiceRow {
   subtotal: string;
   proration_credit: string;
   total_amount: string;
-  status: 'open' | 'pending_verification' | 'paid' | 'rejected' | 'void' | 'cancelled' | string;
+  status: 'open' | 'partially_paid' | 'pending_verification' | 'paid' | 'reversed' | 'rejected' | 'void' | 'cancelled' | string;
   period_start: string | null;
   period_end: string | null;
   due_at: string | null;
@@ -217,7 +217,89 @@ export interface TenantPaymentRow {
   invoice_total?: string | null;
   plan_slug?: string | null;
   plan_display_name?: string | null;
+  receipt_id?: number | null;
+  receipt_number?: string | null;
+  reversed_amount?: string | null;
+  refunded_amount?: string | null;
   idempotentReplay?: boolean;
+}
+
+export interface TenantReceiptRow {
+  id: number;
+  company_id: number;
+  subscription_id: number | null;
+  invoice_id: number;
+  payment_submission_id: number | null;
+  receipt_number: string;
+  receipt_type: 'payment' | 'partial_payment' | 'credit_application' | string;
+  amount_received: string;
+  currency: string;
+  payment_method: string | null;
+  payment_reference: string | null;
+  invoice_number: string | null;
+  description: string | null;
+  issued_at: string;
+  reversed_amount?: string;
+  refunded_amount?: string;
+  is_reversed?: boolean;
+}
+
+export interface TenantCreditEntryRow {
+  id: number;
+  company_id: number;
+  entry_type: 'overpayment_credit' | 'underpayment_receipt' | 'credit_applied' | 'credit_refunded' | 'credit_reversed' | string;
+  amount_delta: string;
+  currency: string;
+  source_invoice_id: number | null;
+  source_invoice_number?: string | null;
+  applied_invoice_id: number | null;
+  applied_invoice_number?: string | null;
+  refund_id: number | null;
+  payment_method: string | null;
+  payment_reference: string | null;
+  notes: string | null;
+  created_by_username?: string | null;
+  created_at: string;
+}
+
+export interface TenantReversalRow {
+  id: number;
+  company_id: number;
+  invoice_id: number;
+  invoice_number?: string | null;
+  payment_submission_id: number;
+  payment_reference?: string | null;
+  receipt_number?: string | null;
+  reversal_reason_code: string;
+  reason: string;
+  reversed_amount: string;
+  currency: string;
+  status: 'pending_approval' | 'approved' | 'rejected' | string;
+  reversal_mode?: string | null;
+  requested_at: string;
+  approved_at: string | null;
+  decision_notes: string | null;
+}
+
+export interface TenantRefundRow {
+  id: number;
+  company_id: number;
+  invoice_id: number | null;
+  invoice_number?: string | null;
+  payment_submission_id: number | null;
+  payment_reference?: string | null;
+  refund_source: 'payment' | 'tenant_credit' | string;
+  amount: string;
+  currency: string;
+  reason: string;
+  status: 'requested' | 'approved' | 'rejected' | 'paid' | string;
+  payout_method: 'bank_transfer' | 'mobile_money' | string | null;
+  payout_reference: string | null;
+  payout_notes: string | null;
+  requested_at: string;
+  approved_at: string | null;
+  paid_at: string | null;
+  decision_notes: string | null;
 }
 
 export interface TenantBillingAdminRow {
@@ -363,6 +445,40 @@ export const tenantSubscriptionsApi = {
     return requestJson<{ payments: TenantPaymentRow[] }>('/api/subscriptions/payments');
   },
 
+  listReceipts() {
+    return requestJson<{ receipts: TenantReceiptRow[] }>('/api/subscriptions/receipts');
+  },
+
+  async downloadReceiptPdf(receiptId: number, receiptNumber?: string) {
+    const safeName = String(receiptNumber || `receipt-${receiptId}`).replace(/[^A-Za-z0-9._-]/g, '_');
+    const blob = await requestBlob(
+      `/api/subscriptions/receipts/${encodeURIComponent(String(receiptId))}/pdf`
+    );
+    downloadBlob(blob, `payment-receipt-${safeName}.pdf`);
+  },
+
+  async downloadPaymentReceiptPdf(submissionId: number, receiptNumber?: string) {
+    const safeName = String(receiptNumber || `payment-${submissionId}`).replace(/[^A-Za-z0-9._-]/g, '_');
+    const blob = await requestBlob(
+      `/api/subscriptions/payments/${encodeURIComponent(String(submissionId))}/receipt/pdf`
+    );
+    downloadBlob(blob, `payment-receipt-${safeName}.pdf`);
+  },
+
+  listCredits() {
+    return requestJson<{ balance: string; currency: string; entries: TenantCreditEntryRow[] }>(
+      '/api/subscriptions/credits'
+    );
+  },
+
+  listReversals() {
+    return requestJson<{ reversals: TenantReversalRow[] }>('/api/subscriptions/reversals');
+  },
+
+  listRefunds() {
+    return requestJson<{ refunds: TenantRefundRow[] }>('/api/subscriptions/refunds');
+  },
+
   getPaymentEvidenceUrl(submissionId: number) {
     return `/api/subscriptions/payments/${encodeURIComponent(String(submissionId))}/evidence`;
   },
@@ -430,4 +546,50 @@ export const tenantSubscriptionsApi = {
       `/api/subscriptions/audit${buildQuery({ limit })}`
     );
   },
+
+  listBillingNotifications(params: { unreadOnly?: boolean; limit?: number; offset?: number } = {}) {
+    return requestJson<{
+      notifications: BillingNotificationItem[];
+      unreadCount: number;
+      total: number;
+    }>(
+      `/api/subscriptions/notifications${buildQuery({
+        unreadOnly: params.unreadOnly ? 1 : undefined,
+        limit: params.limit,
+        offset: params.offset,
+      })}`
+    );
+  },
+
+  markBillingNotificationRead(notificationId: number) {
+    return requestJson<{ marked: boolean; unreadCount: number }>(
+      `/api/subscriptions/notifications/${encodeURIComponent(String(notificationId))}/read`,
+      { method: 'POST' }
+    );
+  },
+
+  markAllBillingNotificationsRead() {
+    return requestJson<{ markedCount: number }>('/api/subscriptions/notifications/read-all', {
+      method: 'POST',
+    });
+  },
 };
+
+export interface BillingNotificationItem {
+  id: number;
+  companyId: number;
+  subscriptionId: number | null;
+  invoiceId: number | null;
+  paymentSubmissionId: number | null;
+  eventType: string;
+  category: 'invoice' | 'renewal' | 'payment' | 'lifecycle' | 'refund' | 'reversal';
+  severity: 'info' | 'success' | 'warning' | 'danger';
+  title: string;
+  body: string;
+  entityType: string | null;
+  entityId: number | null;
+  linkPath: string;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}

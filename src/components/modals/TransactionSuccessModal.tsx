@@ -89,7 +89,7 @@ export const TransactionSuccessModal: React.FC<{
             className="max-h-[90vh] w-full max-w-[392px] overflow-y-auto rounded-2xl border border-hairline bg-paper px-7 pb-6 pt-8 text-center shadow-2xl"
           >
             {/* Success Emblem — matches PosPaymentSuccessModal */}
-            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-600 text-white ring-[10px] ring-emerald-50 dark:bg-emerald-500 dark:ring-emerald-500/15">
+            <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-brand-600 text-white ring-[10px] ring-emerald-50 dark:bg-emerald-500 dark:ring-emerald-500/15">
               <Check className="h-10 w-10 stroke-[3]" aria-hidden="true" />
             </div>
 
@@ -101,7 +101,7 @@ export const TransactionSuccessModal: React.FC<{
             </h2>
 
             {payload.amountLabel && (
-              <div className="mt-1.5 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <div className="mt-1.5 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
                 {payload.amountLabel}
               </div>
             )}
@@ -117,7 +117,7 @@ export const TransactionSuccessModal: React.FC<{
               {payload.documentNumber && (
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-ink-3">Reference</span>
-                  <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-ink-heading">
+                  <span className="inline-flex items-center gap-2 font-semibold tabular-nums text-ink-heading">
                     <span>{payload.documentNumber}</span>
                     <button
                       type="button"
@@ -126,7 +126,7 @@ export const TransactionSuccessModal: React.FC<{
                       aria-label={copied ? 'Copied reference' : 'Copy reference number'}
                       className={`inline-flex h-5 w-5 items-center justify-center rounded transition-colors ${
                         copied
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-emerald-700 dark:text-emerald-400'
                           : 'text-ink-4 hover:bg-paper-subtle hover:text-ink-heading'
                       }`}
                     >
@@ -182,7 +182,7 @@ export const TransactionSuccessModal: React.FC<{
             <button
               type="button"
               onClick={onClose}
-              className="mt-6 flex h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              className="mt-6 flex h-11 w-full items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
             >
               Done
             </button>
@@ -200,7 +200,7 @@ export const TransactionSuccessModal: React.FC<{
                     }}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold text-ink-heading transition hover:bg-paper-subtle hover:text-emerald-700 dark:hover:text-emerald-400"
                   >
-                    <Eye className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <Eye className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                     {payload.previewLabel || 'Preview'}
                   </button>
                 )}
@@ -214,7 +214,7 @@ export const TransactionSuccessModal: React.FC<{
                     }}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold text-ink-heading transition hover:bg-paper-subtle hover:text-emerald-700 dark:hover:text-emerald-400"
                   >
-                    <FileText className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                     {payload.viewDetailsLabel || 'Open Details'}
                   </button>
                 )}
@@ -224,7 +224,7 @@ export const TransactionSuccessModal: React.FC<{
                     onClick={() => setSendOpen(true)}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold text-ink-heading transition hover:bg-paper-subtle hover:text-emerald-700 dark:hover:text-emerald-400"
                   >
-                    <Send className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <Send className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                     Send
                   </button>
                 )}

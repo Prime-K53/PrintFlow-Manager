@@ -176,19 +176,19 @@ export const PlatformAuditSection: React.FC<PlatformAuditSectionProps> = ({
               <tbody>
                 {events.map(ev => (
                   <tr key={ev.id}>
-                    <td className="whitespace-nowrap font-mono text-2xs tabular-nums">
+                    <td className="whitespace-nowrap font-mono text-xs tabular-nums">
                       {formatDateTime(ev.created_at)}
                     </td>
                     <td>
-                      <div className="font-mono text-2xs font-medium text-slate-900 dark:text-slate-100">
+                      <div className="font-mono text-xs font-medium text-slate-900 dark:text-slate-100">
                         {ev.event_type}
                       </div>
-                      <div className="text-2xs text-slate-500">
+                      <div className="text-xs text-slate-500">
                         {ev.entity_type}
                         {ev.entity_id ? ` #${ev.entity_id}` : ''}
                       </div>
                     </td>
-                    <td className="font-mono text-2xs tabular-nums">
+                    <td className="font-mono text-xs tabular-nums">
                       {ev.company_id ? (
                         <button
                           type="button"
@@ -201,7 +201,7 @@ export const PlatformAuditSection: React.FC<PlatformAuditSectionProps> = ({
                         '—'
                       )}
                     </td>
-                    <td className="text-2xs">
+                    <td className="text-xs">
                       <div>{ev.actor_username || 'system'}</div>
                       <div className="text-slate-500">{ev.actor_scope}</div>
                     </td>

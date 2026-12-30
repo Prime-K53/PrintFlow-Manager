@@ -129,7 +129,7 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
           >
             {row.name}
           </button>
-          <div className="text-2xs text-slate-500 dark:text-slate-400">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {row.slug} · #{row.id}
             {row.account_classification === 'test_demo' ? ' · Test / Demo' : ''}
           </div>
@@ -146,7 +146,7 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
             {row.plan_display_name || (row.account_classification === 'test_demo' ? 'Test / Demo' : 'None')}
           </div>
           {row.billing_cycle && (
-            <div className="text-2xs capitalize text-slate-500 dark:text-slate-400">
+            <div className="text-xs capitalize text-slate-500 dark:text-slate-400">
               {row.billing_cycle}
             </div>
           )}
@@ -170,12 +170,12 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
               {meta.label}
             </StatusBadge>
             {overrideEffective && (
-              <div className="text-2xs font-medium text-amber-700 dark:text-amber-400">
+              <div className="text-xs font-medium text-amber-700 dark:text-amber-400">
                 Override active
               </div>
             )}
             {row.cancel_at_period_end && displayStatus !== 'cancelled' && (
-              <div className="text-2xs text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 Cancels at period end
               </div>
             )}
@@ -189,7 +189,7 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
       priority: 'secondary',
       sortKey: 'createdAt',
       renderCell: row => (
-        <span className="whitespace-nowrap font-mono text-2xs tabular-nums text-slate-700 dark:text-slate-300">
+        <span className="whitespace-nowrap font-mono text-xs tabular-nums text-slate-700 dark:text-slate-300">
           {formatShortDate(row.created_at)}
         </span>
       ),
@@ -205,7 +205,7 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
             ? row.trial_ends_at
             : row.current_period_end ?? row.trial_ends_at;
         return (
-          <span className="whitespace-nowrap font-mono text-2xs tabular-nums text-slate-700 dark:text-slate-300">
+          <span className="whitespace-nowrap font-mono text-xs tabular-nums text-slate-700 dark:text-slate-300">
             {formatShortDate(endDate)}
           </span>
         );
@@ -240,7 +240,7 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
               : null;
         return (
           <div
-            className="flex flex-wrap items-center justify-end gap-1.5"
+            className="flex flex-wrap items-center justify-end gap-2"
             onClick={e => e.stopPropagation()}
           >
             <Button
@@ -270,7 +270,7 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
       <form onSubmit={handleSearchSubmit} className="flex w-full max-w-sm items-center gap-2">
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
             aria-hidden="true"
           />
           <Input
@@ -454,7 +454,7 @@ export const PlatformTenantsSection: React.FC<PlatformTenantsSectionProps> = ({
         }
       />
 
-      <p className="text-2xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         Note: The list endpoint exposes company creation date and last access source; open <strong>Details</strong> to inspect exact subscription start date, invoice status, and payment history.
       </p>
     </div>

@@ -413,7 +413,7 @@ export const VerificationFooterBox = ({
           >
             <Text
               style={{
-                fontSize: 6.8,
+                fontSize: 8,
                 color: monoText(mode, '#64748b'),
                 textAlign: 'center',
                 lineHeight: 1.25,
@@ -423,7 +423,7 @@ export const VerificationFooterBox = ({
             </Text>
             <Text
               style={{
-                fontSize: 6.8,
+                fontSize: 8,
                 color: monoText(mode, '#64748b'),
                 textAlign: 'center',
                 lineHeight: 1.25,

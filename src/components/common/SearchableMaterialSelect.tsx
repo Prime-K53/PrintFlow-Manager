@@ -142,11 +142,11 @@ export const SearchableMaterialSelect: React.FC<SearchableMaterialSelectProps> =
               )}
             </>
           ) : (
-            <span className="text-slate-400 dark:text-slate-500">{placeholder}</span>
+            <span className="text-slate-500 dark:text-slate-500">{placeholder}</span>
           )}
         </div>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -158,7 +158,7 @@ export const SearchableMaterialSelect: React.FC<SearchableMaterialSelectProps> =
           className="absolute left-0 right-0 z-40 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900"
         >
           <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50/80 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
-            <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
             <input
               ref={searchInputRef}
               type="text"
@@ -173,7 +173,7 @@ export const SearchableMaterialSelect: React.FC<SearchableMaterialSelectProps> =
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear material search"
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="text-slate-500 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
               </button>

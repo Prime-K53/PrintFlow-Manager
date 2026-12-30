@@ -134,11 +134,11 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
                 {isMobileLayout ? (
                   <div className="divide-y divide-slate-200 dark:divide-white/10">
                     {summary.classes.map((cls: any) => (
-                      <div key={cls.batchId} className="space-y-2 p-3.5">
+                      <div key={cls.batchId} className="space-y-2 p-4">
                         <div className="flex items-center justify-between gap-2">
                           <div>
                             <div className="font-semibold text-slate-800 dark:text-slate-100">{cls.className}</div>
-                            <div className="text-2xs text-slate-500 dark:text-slate-400">
+                            <div className="text-xs text-slate-500 dark:text-slate-400">
                               {cls.learnersCount} learners
                             </div>
                           </div>
@@ -150,7 +150,7 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
                           {cls.subjects.map((s: any) => (
                             <div
                               key={s.paperId}
-                              className="flex items-center justify-between gap-2 rounded-lg bg-slate-50/70 px-2.5 py-1.5 text-2xs dark:bg-white/[0.03]"
+                              className="flex items-center justify-between gap-2 rounded-lg bg-slate-50/70 px-2.5 py-1.5 text-xs dark:bg-white/[0.03]"
                             >
                               <div className="min-w-0">
                                 <div className="truncate font-medium text-slate-700 dark:text-slate-200">{s.subjectName}</div>
@@ -197,7 +197,7 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
                                 <td className="text-right font-mono text-slate-600 dark:text-slate-300">
                                   {formatCurrency(s.materialCost, currency)}
                                 </td>
-                                <td className="text-2xs text-slate-500 dark:text-slate-400">{s.status}</td>
+                                <td className="text-xs text-slate-500 dark:text-slate-400">{s.status}</td>
                               </tr>
                             ))}
                           </React.Fragment>
@@ -210,7 +210,7 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
 
               {!summary.invoiced ? (
                 <div className="surface space-y-3 p-4">
-                  <div className="flex items-center gap-2 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                     <Truck className="h-3.5 w-3.5" /> Physical Delivery Attestation
                   </div>
                   <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2">
@@ -235,7 +235,7 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
                       />
                     </div>
                   </div>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-caption text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                  <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-caption text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
                     <input
                       type="checkbox"
                       checked={attested}
@@ -268,33 +268,33 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
               <div className="space-y-2 text-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Production job</span>
-                  <span className="truncate font-mono text-2xs font-semibold text-slate-900 dark:text-white">
+                  <span className="truncate font-mono text-xs font-semibold text-slate-900 dark:text-white">
                     {summary.parentJobNumber || 'Pending'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Invoice</span>
-                  <span className="truncate font-mono text-2xs font-semibold text-slate-900 dark:text-white">
+                  <span className="truncate font-mono text-xs font-semibold text-slate-900 dark:text-white">
                     {summary.invoiceNumber || 'Not posted'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Scope</span>
-                  <span className="font-mono text-2xs text-slate-700 dark:text-slate-200">
+                  <span className="font-mono text-xs text-slate-700 dark:text-slate-200">
                     {summary.classCount} cls · {summary.subjectCount} ppr
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Learners</span>
-                  <span className="font-mono text-2xs font-semibold text-slate-800 dark:text-slate-100">
+                  <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-100">
                     {summary.learnerCount}
                   </span>
                 </div>
               </div>
 
               <div className="space-y-1.5 border-t border-dashed border-slate-200 pt-3 dark:border-white/10">
-                <div className="text-2xs font-semibold uppercase tracking-wider text-slate-400">Checkpoints</div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="text-xs font-semibold text-slate-500">Checkpoints</div>
+                <div className="flex flex-wrap gap-2">
                   <Chip ok={summary.productionCompleted} label="Production" />
                   <Chip ok={summary.qcApproved} label="QC approved" />
                   <Chip ok={summary.delivered} label="Delivered" />
@@ -307,14 +307,14 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
                   <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Total WIP Cost
                   </span>
-                  <span className="font-mono text-lg font-bold tabular-nums text-brand-700 dark:text-brand-400">
+                  <span className="font-mono text-lg font-semibold tabular-nums text-brand-700 dark:text-brand-400">
                     {formatCurrency(summary.totalCost, currency)}
                   </span>
                 </div>
               </div>
 
               {!summary.invoiced && !attested && (
-                <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-2.5 text-2xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
                   <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>Tick delivery attestation before posting the consolidated invoice.</span>
                 </div>
@@ -332,7 +332,7 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
             ? STEP_LABEL[step] || 'Processing…'
             : 'Delivery attestation required before invoicing'}
         </span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => !busy && onClose()}
@@ -371,7 +371,7 @@ export const ExamGroupWorkflowModal: React.FC<{ groupId: number; onClose: () => 
 
 const Chip: React.FC<{ ok: boolean; label: string }> = ({ ok, label }) => (
   <span
-    className={`rounded-md border px-2 py-0.5 text-2xs font-semibold ${
+    className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
       ok
         ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
         : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400'

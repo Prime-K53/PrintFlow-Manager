@@ -276,7 +276,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
             aria-label="Period start date"
             className="app-input h-8 w-36 text-xs"
           />
-          <span className="text-slate-400">to</span>
+          <span className="text-slate-500">to</span>
           <input
             type="date"
             value={dateTo}
@@ -291,7 +291,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-slate-500">
+          <span className="text-xs text-slate-500">
             Calculated {data.calculatedAt.slice(0, 16).replace('T', ' ')} UTC
           </span>
           <Button type="button" variant="secondary" size="sm" onClick={() => void load()} disabled={loading}>
@@ -319,13 +319,13 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
       {showFollowUp && canWriteComms && (
         <form
           onSubmit={handleSubmitFollowUp}
-          className="space-y-3 rounded-xl border border-[#0f4c4a]/30 bg-teal-50/40 p-4 dark:border-teal-800 dark:bg-teal-950/20"
+          className="space-y-3 rounded-xl border border-brand-600/30 bg-teal-50/40 p-4 dark:border-teal-800 dark:bg-teal-950/20"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#0f4c4a] dark:text-teal-300">
+            <span className="inline-flex items-center gap-2 font-bold text-brand-600 dark:text-teal-300">
               <BellPlus className="h-4 w-4" /> Create Follow-up Reminder &amp; Optional Draft Message
             </span>
-            <span className="text-[11px] text-slate-500">Messages are saved as drafts for human review (never auto-sent).</span>
+            <span className="text-xs text-slate-500">Messages are saved as drafts for human review (never auto-sent).</span>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <label className="block sm:col-span-2">
@@ -411,20 +411,20 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
       <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-3 dark:border-slate-800">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Deterministic Customer Health Score
             </div>
             <div className="mt-1 flex items-baseline gap-3">
-              <span className="font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+              <span className="font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-white">
                 {health.score !== null ? `${health.score} / 100` : 'Insufficient Data'}
               </span>
               <StatusBadge tone={BAND_TONE[health.band]}>{health.band.replace('_', ' ')}</StatusBadge>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-xs text-slate-500">
                 Data completeness: <strong className="font-mono">{health.dataCompletenessPct}%</strong> ({health.confidence} confidence)
               </span>
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500">
+          <div className="text-right text-xs text-slate-500">
             <div>Scored weight: {health.scorableWeight} / {health.totalWeight}</div>
             <div>Unavailable domains are excluded (never penalized).</div>
           </div>
@@ -433,17 +433,17 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
           {health.factors.map(f => (
             <div
               key={f.key}
-              className="rounded-lg border border-slate-200/80 bg-slate-50/60 p-2.5 dark:border-slate-700 dark:bg-slate-800/40"
+              className="rounded-lg border border-slate-200/80 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40"
             >
               <div className="flex items-center justify-between gap-1">
                 <span className="font-semibold text-slate-800 dark:text-slate-100">{f.label}</span>
-                <span className="font-mono text-[11px] font-bold tabular-nums">
+                <span className="font-mono text-xs font-semibold tabular-nums">
                   {f.available && f.score !== null ? `${f.score}` : 'N/A'}
                 </span>
               </div>
-              <div className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">{f.evidence}</div>
+              <div className="mt-1 text-xs text-slate-600 dark:text-slate-300">{f.evidence}</div>
               <div
-                className={`mt-1 text-[10px] font-semibold ${
+                className={`mt-1 text-xs font-semibold ${
                   f.impact === 'positive'
                     ? 'text-emerald-700 dark:text-emerald-400'
                     : f.impact === 'negative'
@@ -462,44 +462,44 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
       <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
           <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-            <BarChart3 className="h-4 w-4 text-[#0f4c4a]" />
+            <BarChart3 className="h-4 w-4 text-brand-600" />
             Customer Profitability Analysis
           </div>
           <StatusBadge tone={costMeta.tone}>{costMeta.label}</StatusBadge>
         </div>
-        <div className="mt-1 text-[11px] text-slate-500">{profitability.basisLabel}</div>
+        <div className="mt-1 text-xs text-slate-500">{profitability.basisLabel}</div>
 
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-200/80 p-2.5 dark:border-slate-700">
-            <div className="text-[10px] uppercase text-slate-500">Net Revenue (ex-tax)</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums">{formatCurrency(profitability.netRevenue, currency)}</div>
-            <div className="text-[10px] text-slate-400">Credits: -{formatCurrency(profitability.creditNoteAdjustments, currency)}</div>
+          <div className="rounded-lg border border-slate-200/80 p-3 dark:border-slate-700">
+            <div className="text-xs uppercase text-slate-500">Net Revenue (ex-tax)</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">{formatCurrency(profitability.netRevenue, currency)}</div>
+            <div className="text-xs text-slate-500">Credits: -{formatCurrency(profitability.creditNoteAdjustments, currency)}</div>
           </div>
-          <div className="rounded-lg border border-slate-200/80 p-2.5 dark:border-slate-700">
-            <div className="text-[10px] uppercase text-slate-500">Attributed Cost</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums">
+          <div className="rounded-lg border border-slate-200/80 p-3 dark:border-slate-700">
+            <div className="text-xs uppercase text-slate-500">Attributed Cost</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
               {profitability.totalAttributedCost !== null ? formatCurrency(profitability.totalAttributedCost, currency) : '—'}
             </div>
-            <div className="text-[10px] text-slate-400">Coverage: {profitability.costCoveragePct}% of revenue</div>
+            <div className="text-xs text-slate-500">Coverage: {profitability.costCoveragePct}% of revenue</div>
           </div>
-          <div className="rounded-lg border border-slate-200/80 p-2.5 dark:border-slate-700">
-            <div className="text-[10px] uppercase text-slate-500">Gross Profit</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[#0f4c4a] dark:text-teal-300">
+          <div className="rounded-lg border border-slate-200/80 p-3 dark:border-slate-700">
+            <div className="text-xs uppercase text-slate-500">Gross Profit</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-brand-600 dark:text-teal-300">
               {profitability.grossProfit !== null ? formatCurrency(profitability.grossProfit, currency) : 'Withheld'}
             </div>
-            <div className="text-[10px] text-slate-400">
+            <div className="text-xs text-slate-500">
               Margin: {profitability.grossMarginPct !== null ? `${profitability.grossMarginPct}%` : 'N/A'}
             </div>
           </div>
-          <div className="rounded-lg border border-slate-200/80 p-2.5 dark:border-slate-700">
-            <div className="text-[10px] uppercase text-slate-500">Payment Exposure</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums">{formatCurrency(profitability.paymentExposure, currency)}</div>
-            <div className="text-[10px] text-slate-400">AR Open: {formatCurrency(profitability.outstandingReceivables, currency)}</div>
+          <div className="rounded-lg border border-slate-200/80 p-3 dark:border-slate-700">
+            <div className="text-xs uppercase text-slate-500">Payment Exposure</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">{formatCurrency(profitability.paymentExposure, currency)}</div>
+            <div className="text-xs text-slate-500">AR Open: {formatCurrency(profitability.outstandingReceivables, currency)}</div>
           </div>
         </div>
 
         {profitability.costAccessGranted && profitability.totalAttributedCost !== null && (
-          <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+          <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-600 dark:text-slate-300">
             {profitability.directMaterialCost !== null && <span>Direct/Material: <strong className="font-mono">{formatCurrency(profitability.directMaterialCost, currency)}</strong></span>}
             {profitability.productionLabourCost !== null && <span>Labour: <strong className="font-mono">{formatCurrency(profitability.productionLabourCost, currency)}</strong></span>}
             {profitability.productionMachineCost !== null && <span>Machine: <strong className="font-mono">{formatCurrency(profitability.productionMachineCost, currency)}</strong></span>}
@@ -509,7 +509,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
         )}
 
         {profitability.limitations.length > 0 && (
-          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-[11px] text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
             <strong>Data &amp; Cost Basis Disclosures:</strong>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">
               {profitability.limitations.map((lim, i) => <li key={i}>{lim}</li>)}
@@ -519,7 +519,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
 
         {profitability.monthlyTrend.length > 0 && (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-[11px]">
+            <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-700">
                 <tr>
                   <th className="py-1.5 pr-3">Month</th>
@@ -552,24 +552,24 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
         {/* Commercial */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
           <div className="mb-2 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-            <TrendingUp className="h-4 w-4 text-[#0f4c4a]" /> Commercial Profile
+            <TrendingUp className="h-4 w-4 text-brand-600" /> Commercial Profile
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
-            <div><dt className="text-slate-500">Lifetime Net Revenue</dt><dd className="font-mono font-bold">{formatCurrency(commercial.netLifetimeRevenue, currency)}</dd></div>
-            <div><dt className="text-slate-500">Invoiced Orders (Period)</dt><dd className="font-mono font-bold">{commercial.totalInvoices} ({formatCurrency(commercial.invoicedRevenue, currency)})</dd></div>
-            <div><dt className="text-slate-500">Quotations / Conversion</dt><dd className="font-mono font-bold">{commercial.totalQuotes} ({commercial.quoteConversionRatePct !== null ? `${commercial.quoteConversionRatePct}%` : 'N/A'})</dd></div>
-            <div><dt className="text-slate-500">Sales Orders</dt><dd className="font-mono font-bold">{commercial.totalSalesOrders} ({formatCurrency(commercial.salesOrdersValue, currency)})</dd></div>
-            <div><dt className="text-slate-500">Avg Order Value</dt><dd className="font-mono font-bold">{commercial.averageOrderValue !== null ? formatCurrency(commercial.averageOrderValue, currency) : '—'}</dd></div>
-            <div><dt className="text-slate-500">Last Transaction</dt><dd className="font-mono font-bold">{commercial.lastTransactionDate ? `${commercial.lastTransactionDate} (${commercial.daysSinceLastTransaction}d ago)` : 'None'}</dd></div>
-            <div><dt className="text-slate-500">Frequency / Avg Cycle</dt><dd className="font-mono font-bold">{commercial.purchaseFrequencyPerMonth ?? '—'}/mo · {commercial.averagePurchaseIntervalDays ?? '—'}d</dd></div>
-            <div><dt className="text-slate-500">90d Sales Trend</dt><dd className="font-mono font-bold">{commercial.salesTrendPct !== null ? `${commercial.salesTrendPct > 0 ? '+' : ''}${commercial.salesTrendPct}%` : 'No baseline'}</dd></div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            <div><dt className="text-slate-500">Lifetime Net Revenue</dt><dd className="font-mono font-medium">{formatCurrency(commercial.netLifetimeRevenue, currency)}</dd></div>
+            <div><dt className="text-slate-500">Invoiced Orders (Period)</dt><dd className="font-mono font-medium">{commercial.totalInvoices} ({formatCurrency(commercial.invoicedRevenue, currency)})</dd></div>
+            <div><dt className="text-slate-500">Quotations / Conversion</dt><dd className="font-mono font-medium">{commercial.totalQuotes} ({commercial.quoteConversionRatePct !== null ? `${commercial.quoteConversionRatePct}%` : 'N/A'})</dd></div>
+            <div><dt className="text-slate-500">Sales Orders</dt><dd className="font-mono font-medium">{commercial.totalSalesOrders} ({formatCurrency(commercial.salesOrdersValue, currency)})</dd></div>
+            <div><dt className="text-slate-500">Avg Order Value</dt><dd className="font-mono font-medium">{commercial.averageOrderValue !== null ? formatCurrency(commercial.averageOrderValue, currency) : '—'}</dd></div>
+            <div><dt className="text-slate-500">Last Transaction</dt><dd className="font-mono font-medium">{commercial.lastTransactionDate ? `${commercial.lastTransactionDate} (${commercial.daysSinceLastTransaction}d ago)` : 'None'}</dd></div>
+            <div><dt className="text-slate-500">Frequency / Avg Cycle</dt><dd className="font-mono font-medium">{commercial.purchaseFrequencyPerMonth ?? '—'}/mo · {commercial.averagePurchaseIntervalDays ?? '—'}d</dd></div>
+            <div><dt className="text-slate-500">90d Sales Trend</dt><dd className="font-mono font-medium">{commercial.salesTrendPct !== null ? `${commercial.salesTrendPct > 0 ? '+' : ''}${commercial.salesTrendPct}%` : 'No baseline'}</dd></div>
           </dl>
           {commercial.topProducts.length > 0 && (
             <div className="mt-3 border-t border-slate-100 pt-2 dark:border-slate-800">
-              <div className="mb-1 text-[10px] font-semibold uppercase text-slate-500">Top Purchased Products / Services</div>
+              <div className="mb-1 text-xs font-semibold uppercase text-slate-500">Top Purchased Products / Services</div>
               <div className="space-y-1">
                 {commercial.topProducts.slice(0, 4).map(prod => (
-                  <div key={prod.key} className="flex justify-between gap-2 text-[11px]">
+                  <div key={prod.key} className="flex justify-between gap-2 text-xs">
                     <span className="truncate text-slate-700 dark:text-slate-200">{prod.label} ({prod.orderCount}×)</span>
                     <span className="shrink-0 font-mono tabular-nums">{formatCurrency(prod.totalRevenue, currency)}</span>
                   </div>
@@ -583,23 +583,23 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-              <CreditCard className="h-4 w-4 text-[#0f4c4a]" /> Financial Profile
+              <CreditCard className="h-4 w-4 text-brand-600" /> Financial Profile
             </span>
             <StatusBadge tone={financial.paymentReliability === 'excellent' || financial.paymentReliability === 'good' ? 'success' : financial.paymentReliability === 'poor' ? 'danger' : 'neutral'}>
               {financial.paymentReliability.replace('_', ' ')}
             </StatusBadge>
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
-            <div><dt className="text-slate-500">Outstanding Receivables</dt><dd className="font-mono font-bold">{formatCurrency(financial.outstandingReceivables, currency)}</dd></div>
-            <div><dt className="text-slate-500">Overdue Balance</dt><dd className={`font-mono font-bold ${financial.overdueBalance > 0 ? 'text-rose-600' : ''}`}>{formatCurrency(financial.overdueBalance, currency)} ({financial.overdueInvoicesCount})</dd></div>
-            <div><dt className="text-slate-500">Credit Exposure / Limit</dt><dd className="font-mono font-bold">{formatCurrency(financial.creditExposure, currency)} / {formatCurrency(financial.creditLimit, currency)}</dd></div>
-            <div><dt className="text-slate-500">Credit Utilization</dt><dd className="font-mono font-bold">{financial.creditUtilizationPct !== null ? `${financial.creditUtilizationPct}%` : 'No limit'}</dd></div>
-            <div><dt className="text-slate-500">Unapplied Advances</dt><dd className="font-mono font-bold">{formatCurrency(financial.unappliedAdvancesAmount, currency)} ({financial.advancesCount})</dd></div>
-            <div><dt className="text-slate-500">Avg Payment Delay</dt><dd className="font-mono font-bold">{financial.averagePaymentDelayDays !== null ? `${financial.averagePaymentDelayDays}d` : 'Insufficient data'}</dd></div>
-            <div><dt className="text-slate-500">Payments Recorded</dt><dd className="font-mono font-bold">{financial.totalPaymentsCount} ({formatCurrency(financial.totalPaidAmount, currency)})</dd></div>
-            <div><dt className="text-slate-500">Credit Notes</dt><dd className="font-mono font-bold">{financial.creditMemosCount} ({formatCurrency(financial.creditMemosValue, currency)})</dd></div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            <div><dt className="text-slate-500">Outstanding Receivables</dt><dd className="font-mono font-medium">{formatCurrency(financial.outstandingReceivables, currency)}</dd></div>
+            <div><dt className="text-slate-500">Overdue Balance</dt><dd className={`font-mono font-medium ${financial.overdueBalance > 0 ? 'text-rose-600' : ''}`}>{formatCurrency(financial.overdueBalance, currency)} ({financial.overdueInvoicesCount})</dd></div>
+            <div><dt className="text-slate-500">Credit Exposure / Limit</dt><dd className="font-mono font-medium">{formatCurrency(financial.creditExposure, currency)} / {formatCurrency(financial.creditLimit, currency)}</dd></div>
+            <div><dt className="text-slate-500">Credit Utilization</dt><dd className="font-mono font-medium">{financial.creditUtilizationPct !== null ? `${financial.creditUtilizationPct}%` : 'No limit'}</dd></div>
+            <div><dt className="text-slate-500">Unapplied Advances</dt><dd className="font-mono font-medium">{formatCurrency(financial.unappliedAdvancesAmount, currency)} ({financial.advancesCount})</dd></div>
+            <div><dt className="text-slate-500">Avg Payment Delay</dt><dd className="font-mono font-medium">{financial.averagePaymentDelayDays !== null ? `${financial.averagePaymentDelayDays}d` : 'Insufficient data'}</dd></div>
+            <div><dt className="text-slate-500">Payments Recorded</dt><dd className="font-mono font-medium">{financial.totalPaymentsCount} ({formatCurrency(financial.totalPaidAmount, currency)})</dd></div>
+            <div><dt className="text-slate-500">Credit Notes</dt><dd className="font-mono font-medium">{financial.creditMemosCount} ({formatCurrency(financial.creditMemosValue, currency)})</dd></div>
           </dl>
-          <div className="mt-3 border-t border-slate-100 pt-2 text-[10px] text-slate-500 dark:border-slate-800">
+          <div className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-slate-800">
             Aging — Current: <span className="font-mono">{formatCurrency(financial.agingBuckets.current, currency)}</span> ·
             1–30d: <span className="font-mono">{formatCurrency(financial.agingBuckets.d1_30, currency)}</span> ·
             31–60d: <span className="font-mono">{formatCurrency(financial.agingBuckets.d31_60, currency)}</span> ·
@@ -611,32 +611,32 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
         {/* Operational */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
           <div className="mb-2 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-            <Factory className="h-4 w-4 text-[#0f4c4a]" /> Operational &amp; Production Profile
+            <Factory className="h-4 w-4 text-brand-600" /> Operational &amp; Production Profile
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
-            <div><dt className="text-slate-500">Production Jobs</dt><dd className="font-mono font-bold">{operational.totalProductionJobs} ({operational.completedJobs} done, {operational.activeJobs} active)</dd></div>
-            <div><dt className="text-slate-500">Reprint Jobs (Issues)</dt><dd className="font-mono font-bold">{operational.reprintJobsCount}</dd></div>
-            <div><dt className="text-slate-500">Deliveries</dt><dd className="font-mono font-bold">{operational.deliveredCount}/{operational.totalDeliveries} delivered</dd></div>
-            <div><dt className="text-slate-500">Delivery Disputes</dt><dd className="font-mono font-bold">{operational.openDisputesCount} open / {operational.disputesCount} total</dd></div>
-            <div><dt className="text-slate-500">Avg Dispatch → Delivery</dt><dd className="font-mono font-bold">{operational.avgDispatchToDeliveryDays !== null ? `${operational.avgDispatchToDeliveryDays}d` : 'N/A'}</dd></div>
-            <div><dt className="text-slate-500">Late Delivery Disputes</dt><dd className="font-mono font-bold">{operational.lateDeliveriesCount}</dd></div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            <div><dt className="text-slate-500">Production Jobs</dt><dd className="font-mono font-medium">{operational.totalProductionJobs} ({operational.completedJobs} done, {operational.activeJobs} active)</dd></div>
+            <div><dt className="text-slate-500">Reprint Jobs (Issues)</dt><dd className="font-mono font-medium">{operational.reprintJobsCount}</dd></div>
+            <div><dt className="text-slate-500">Deliveries</dt><dd className="font-mono font-medium">{operational.deliveredCount}/{operational.totalDeliveries} delivered</dd></div>
+            <div><dt className="text-slate-500">Delivery Disputes</dt><dd className="font-mono font-medium">{operational.openDisputesCount} open / {operational.disputesCount} total</dd></div>
+            <div><dt className="text-slate-500">Avg Dispatch → Delivery</dt><dd className="font-mono font-medium">{operational.avgDispatchToDeliveryDays !== null ? `${operational.avgDispatchToDeliveryDays}d` : 'N/A'}</dd></div>
+            <div><dt className="text-slate-500">Late Delivery Disputes</dt><dd className="font-mono font-medium">{operational.lateDeliveriesCount}</dd></div>
           </dl>
           {operational.frequentPrintProducts.length > 0 && (
-            <div className="mt-3 border-t border-slate-100 pt-2 text-[11px] dark:border-slate-800">
-              <div className="mb-1 text-[10px] font-semibold uppercase text-slate-500">Frequent Print Products</div>
+            <div className="mt-3 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+              <div className="mb-1 text-xs font-semibold uppercase text-slate-500">Frequent Print Products</div>
               <div className="space-y-1">
                 {operational.frequentPrintProducts.slice(0, 4).map((fp, i) => (
                   <div key={i} className="flex justify-between gap-2">
                     <span className="truncate text-slate-700 dark:text-slate-200">{fp.title} ({fp.count}×)</span>
-                    <span className="shrink-0 text-[10px] text-slate-400">Last {fp.lastJobDate}</span>
+                    <span className="shrink-0 text-xs text-slate-500">Last {fp.lastJobDate}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
           {operational.productionRequirementsNotes.length > 0 && (
-            <div className="mt-3 border-t border-slate-100 pt-2 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-300">
-              <div className="mb-1 text-[10px] font-semibold uppercase text-slate-500">Recorded Requirements / Notes</div>
+            <div className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
+              <div className="mb-1 text-xs font-semibold uppercase text-slate-500">Recorded Requirements / Notes</div>
               <ul className="list-disc space-y-0.5 pl-4">
                 {operational.productionRequirementsNotes.map((n, i) => <li key={i}>{n}</li>)}
               </ul>
@@ -648,27 +648,27 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-              <MessageSquare className="h-4 w-4 text-[#0f4c4a]" /> Engagement Profile
+              <MessageSquare className="h-4 w-4 text-brand-600" /> Engagement Profile
             </span>
             {onOpenTimeline && (
               <button
                 type="button"
                 onClick={onOpenTimeline}
-                className="text-[11px] font-semibold text-[#0f4c4a] hover:underline dark:text-teal-300"
+                className="text-xs font-semibold text-brand-600 hover:underline dark:text-teal-300"
               >
                 Open Unified Timeline
               </button>
             )}
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
-            <div><dt className="text-slate-500">Preferred Channel</dt><dd className="font-semibold capitalize">{engagement.preferredChannel || 'Not set'}</dd></div>
-            <div><dt className="text-slate-500">Consent Status</dt><dd className="font-semibold">{engagement.doNotContact ? 'Do Not Contact' : engagement.marketingConsentActive ? 'Marketing Opt-in' : 'Transactional Only'}</dd></div>
-            <div><dt className="text-slate-500">Outbound Sent</dt><dd className="font-mono font-bold">{engagement.totalOutboundMessages} ({engagement.deliveryOutcomes.delivered + engagement.deliveryOutcomes.read} delivered/read)</dd></div>
-            <div><dt className="text-slate-500">Failed Outbound</dt><dd className="font-mono font-bold">{engagement.deliveryOutcomes.failed}</dd></div>
-            <div><dt className="text-slate-500">Inbound Replies</dt><dd className="font-mono font-bold">{engagement.inboundRepliesCount} ({engagement.unresolvedInboundCount} unresolved)</dd></div>
-            <div><dt className="text-slate-500">Reminders / Follow-ups</dt><dd className="font-mono font-bold">{engagement.openRemindersCount} open ({engagement.overdueRemindersCount} overdue)</dd></div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            <div><dt className="text-slate-500">Preferred Channel</dt><dd className="font-medium capitalize">{engagement.preferredChannel || 'Not set'}</dd></div>
+            <div><dt className="text-slate-500">Consent Status</dt><dd className="font-medium">{engagement.doNotContact ? 'Do Not Contact' : engagement.marketingConsentActive ? 'Marketing Opt-in' : 'Transactional Only'}</dd></div>
+            <div><dt className="text-slate-500">Outbound Sent</dt><dd className="font-mono font-medium">{engagement.totalOutboundMessages} ({engagement.deliveryOutcomes.delivered + engagement.deliveryOutcomes.read} delivered/read)</dd></div>
+            <div><dt className="text-slate-500">Failed Outbound</dt><dd className="font-mono font-medium">{engagement.deliveryOutcomes.failed}</dd></div>
+            <div><dt className="text-slate-500">Inbound Replies</dt><dd className="font-mono font-medium">{engagement.inboundRepliesCount} ({engagement.unresolvedInboundCount} unresolved)</dd></div>
+            <div><dt className="text-slate-500">Reminders / Follow-ups</dt><dd className="font-mono font-medium">{engagement.openRemindersCount} open ({engagement.overdueRemindersCount} overdue)</dd></div>
           </dl>
-          <div className="mt-2 text-[10px] text-slate-400">{engagement.timelineViewNote}</div>
+          <div className="mt-2 text-xs text-slate-500">{engagement.timelineViewNote}</div>
         </div>
       </div>
 
@@ -680,13 +680,13 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
             <ShieldAlert className="h-4 w-4 text-rose-600" /> Risk Radar ({risks.length})
           </div>
           {risks.length === 0 ? (
-            <p className="text-[11px] text-slate-500">No commercial, financial, or service risk flags active.</p>
+            <p className="text-xs text-slate-500">No commercial, financial, or service risk flags active.</p>
           ) : (
             <div className="space-y-2">
               {risks.map(r => (
-                <div key={r.id} className={`rounded-lg border p-2.5 text-[11px] ${DOMAIN_STYLE[r.domain] || ''}`}>
+                <div key={r.id} className={`rounded-lg border p-3 text-xs ${DOMAIN_STYLE[r.domain] || ''}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold uppercase tracking-wide text-[10px]">{r.domain} • {r.severity}</span>
+                    <span className="font-bold uppercase tracking-wide text-xs">{r.domain} • {r.severity}</span>
                   </div>
                   <div className="mt-0.5 font-semibold">{r.title}</div>
                   <div className="mt-0.5 opacity-90">{r.evidence}</div>
@@ -718,21 +718,21 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
         {/* Opportunity Radar */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
           <div className="mb-2 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-            <Activity className="h-4 w-4 text-[#0f4c4a]" /> Opportunity Radar ({opportunities.length})
+            <Activity className="h-4 w-4 text-brand-600" /> Opportunity Radar ({opportunities.length})
           </div>
           {opportunities.length === 0 ? (
-            <p className="text-[11px] text-slate-500">No evidence-backed opportunities currently detected.</p>
+            <p className="text-xs text-slate-500">No evidence-backed opportunities currently detected.</p>
           ) : (
             <div className="space-y-2">
               {opportunities.map(o => (
-                <div key={o.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 text-[11px] dark:border-slate-700 dark:bg-slate-800/40">
+                <div key={o.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/40">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-slate-900 dark:text-white">{o.title}</span>
                     <StatusBadge tone={o.priority === 'high' ? 'warning' : 'info'}>{o.priority}</StatusBadge>
                   </div>
                   {o.estimatedValue !== null && (
-                    <div className="mt-0.5 font-mono text-[#0f4c4a] dark:text-teal-300">
-                      {formatCurrency(o.estimatedValue, currency)} <span className="font-sans text-[10px] text-slate-400">({o.estimatedValueBasis})</span>
+                    <div className="mt-0.5 font-mono text-brand-600 dark:text-teal-300">
+                      {formatCurrency(o.estimatedValue, currency)} <span className="font-sans text-xs text-slate-500">({o.estimatedValueBasis})</span>
                     </div>
                   )}
                   <div className="mt-0.5 text-slate-600 dark:text-slate-300">{o.evidence}</div>
@@ -746,7 +746,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
                           priority: o.priority === 'high' ? 'high' : 'normal',
                         })
                       }
-                      className="mt-1.5 font-semibold text-[#0f4c4a] hover:underline dark:text-teal-300"
+                      className="mt-1.5 font-semibold text-brand-600 hover:underline dark:text-teal-300"
                     >
                       + Create Follow-up
                     </button>
@@ -763,11 +763,11 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
             <Repeat className="h-4 w-4 text-sky-600" /> Reorder Radar ({reorders.length})
           </div>
           {reorders.length === 0 ? (
-            <p className="text-[11px] text-slate-500">Requires ≥ 2 historical orders of the same product to detect cycle patterns.</p>
+            <p className="text-xs text-slate-500">Requires ≥ 2 historical orders of the same product to detect cycle patterns.</p>
           ) : (
             <div className="space-y-2">
               {reorders.map(r => (
-                <div key={r.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 text-[11px] dark:border-slate-700 dark:bg-slate-800/40">
+                <div key={r.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/40">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-semibold text-slate-900 dark:text-white">{r.productLabel}</span>
                     <StatusBadge tone={r.windowStatus === 'overdue_cycle' ? 'warning' : r.windowStatus === 'due_soon' ? 'info' : 'neutral'}>
@@ -777,7 +777,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
                   <div className="mt-0.5 text-slate-600 dark:text-slate-300">
                     Window: {r.expectedReorderWindow.from} → {r.expectedReorderWindow.to} · {r.confidence} confidence
                   </div>
-                  <div className="mt-0.5 text-[10px] text-slate-500">{r.evidence}</div>
+                  <div className="mt-0.5 text-xs text-slate-500">{r.evidence}</div>
                   {canWriteComms && (
                     <button
                       type="button"
@@ -788,7 +788,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
                           { priority: r.windowStatus === 'overdue_cycle' ? 'high' : 'normal' }
                         )
                       }
-                      className="mt-1.5 font-semibold text-[#0f4c4a] hover:underline dark:text-teal-300"
+                      className="mt-1.5 font-semibold text-brand-600 hover:underline dark:text-teal-300"
                     >
                       + Create Follow-up
                     </button>
@@ -802,12 +802,12 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
 
       {/* Prime Intelligence Customer Assistant */}
       {canUseAi && (
-        <div className="rounded-xl border border-[#0f4c4a]/25 bg-white p-4 dark:border-teal-900 dark:bg-slate-900">
+        <div className="rounded-xl border border-brand-600/25 bg-white p-4 dark:border-teal-900 dark:bg-slate-900">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#0f4c4a] dark:text-teal-300">
+            <span className="inline-flex items-center gap-2 font-bold text-brand-600 dark:text-teal-300">
               <Sparkles className="h-4 w-4" /> Prime Intelligence — Customer Analyst
             </span>
-            <span className="text-[10px] text-slate-500">Grounded strictly in authoritative ERP records</span>
+            <span className="text-xs text-slate-500">Grounded strictly in authoritative ERP records</span>
           </div>
           <form onSubmit={handleAskAi} className="flex flex-wrap gap-2">
             <input
@@ -823,7 +823,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
           </form>
           {aiResult && (
             <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/40">
-              <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <StatusBadge tone={aiResult.aiSource === 'llm' ? 'info' : 'neutral'}>
                   {aiResult.aiSource === 'llm' ? 'LLM (Grounded)' : 'Deterministic Fallback'}
                 </StatusBadge>
@@ -843,12 +843,12 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
                 {aiResult.answer}
               </pre>
               {aiResult.limitations && aiResult.limitations.length > 0 && (
-                <div className="rounded border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[10px] text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                <div className="rounded border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
                   <strong>Limitations disclosed:</strong> {aiResult.limitations.join(' ')}
                 </div>
               )}
               {aiResult.evidence.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1 text-[10px] text-slate-500">
+                <div className="flex flex-wrap gap-2 pt-1 text-xs text-slate-500">
                   {aiResult.evidence.map((ev, i) => (
                     <span key={i} className="rounded border border-slate-200 bg-white px-2 py-0.5 dark:border-slate-700 dark:bg-slate-900">
                       <strong>{ev.reference}:</strong> {ev.detail}
@@ -868,7 +868,7 @@ export const Customer360IntelligenceTab: React.FC<Props> = ({
             Saved Intelligence Snapshots ({snapshots.length})
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[11px]">
+            <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-700">
                 <tr>
                   <th className="py-1.5 pr-3">Calculated</th>

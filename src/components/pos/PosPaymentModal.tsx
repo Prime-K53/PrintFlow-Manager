@@ -302,7 +302,7 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
             onClick={onClose}
             disabled={submitting}
             aria-label="Close payment modal"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-paper-subtle text-ink-3 transition hover:bg-paper-inset hover:text-ink-heading disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-paper-subtle text-ink-3 transition hover:bg-paper-inset hover:text-ink-heading disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -330,7 +330,7 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
                     </div>
                   </div>
                 </div>
-                <div className="shrink-0 text-right text-[11px] tabular-nums text-ink-3">
+                <div className="shrink-0 text-right text-xs tabular-nums text-ink-3">
                   <div>{dateLabel}</div>
                   <div>{timeLabel}</div>
                 </div>
@@ -412,7 +412,7 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
                 aria-expanded={showExtras}
                 className="flex w-full items-center justify-between text-xs font-semibold text-ink-2 hover:text-ink-heading"
               >
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <Tag className="h-3.5 w-3.5 text-gold-600 dark:text-gold-300" />
                   Promo, referral, tax &amp; note
                 </span>
@@ -426,7 +426,7 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
               {showExtras && (
                 <div className="mt-3 space-y-2.5 border-t border-hairline pt-3">
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-2">
                       <input
                         type="text"
                         list="pos-pay-promo-list"
@@ -474,12 +474,12 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
                   </div>
 
                   {promoApplied && (
-                    <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                    <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
                       Promo {promoApplied.code} applied (−{formatCurrency(totals.promoDiscount, currency)})
                     </div>
                   )}
                   {referralApplied && (
-                    <div className="text-[11px] font-medium text-brand-700 dark:text-brand-300">
+                    <div className="text-xs font-medium text-brand-700 dark:text-brand-300">
                       Referral {referralApplied.code} ({referralApplied.referrerName})
                       {totals.referralDiscount > 0
                         ? ` · −${formatCurrency(totals.referralDiscount, currency)}`
@@ -501,7 +501,7 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
                         </label>
                       )}
                       {onTaxRateChange && (
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex items-center gap-2 text-xs">
                           <span className="text-ink-3">Tax %</span>
                           <input
                             type="number"
@@ -587,7 +587,7 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
               {tenderMode === 'cash' && (
                 <>
                   <div className="flex flex-col items-center justify-center py-2">
-                    <div className="flex items-baseline justify-center gap-1.5 border-b-2 border-transparent pb-0.5 transition focus-within:border-brand-500">
+                    <div className="flex items-baseline justify-center gap-2 border-b-2 border-transparent pb-0.5 transition focus-within:border-brand-500">
                       <span className="text-2xl font-medium text-ink-4">{currency}</span>
                       <input
                         type="text"
@@ -731,7 +731,7 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
                       <div
                         key={row.key}
                         onClick={() => setActiveSplitIdx(idx)}
-                        className={`grid grid-cols-[minmax(0,1fr)_96px_auto] items-center gap-1.5 rounded-xl border p-1.5 transition ${
+                        className={`grid grid-cols-[minmax(0,1fr)_96px_auto] items-center gap-2 rounded-xl border p-1.5 transition ${
                           activeSplitIdx === idx
                             ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-500/10'
                             : 'border-hairline bg-paper'
@@ -860,7 +860,7 @@ export const PosPaymentModal: React.FC<PosPaymentModalProps> = ({
 
               {/* 3×4 Numeric Keypad (Cash & Split modes) */}
               {(tenderMode === 'cash' || tenderMode === 'split') && (
-                <div className="grid grid-cols-3 gap-1.5 pt-1" role="group" aria-label="Numeric keypad">
+                <div className="grid grid-cols-3 gap-2 pt-1" role="group" aria-label="Numeric keypad">
                   {KEYPAD_KEYS.map(key => (
                     <button
                       key={key}

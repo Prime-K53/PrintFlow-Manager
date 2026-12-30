@@ -105,20 +105,20 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
       <a
         key={k.key}
         href={k.drilldownRoute}
-        className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-3.5 transition-colors hover:border-[#0f4c4a]/50 hover:bg-[#faf8f4] dark:border-white/[0.08] dark:bg-slate-900/70 dark:hover:border-teal-500/40"
+        className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 transition-colors hover:border-brand-600/50 hover:bg-[#faf8f4] dark:border-white/[0.08] dark:bg-slate-900/70 dark:hover:border-teal-500/40"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {k.label}
             </p>
-            <p className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-white">
+            <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-white">
               {formatKpiVal(k, currency)}
             </p>
           </div>
-          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-colors group-hover:text-[#0f4c4a] dark:group-hover:text-teal-400" />
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-colors group-hover:text-brand-600 dark:group-hover:text-teal-400" />
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-slate-100 pt-2 text-[11px] dark:border-white/[0.06]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs dark:border-white/[0.06]">
           <StatusBadge tone={PROVENANCE_TONE[k.provenance]}>{k.provenance}</StatusBadge>
           {!isPointInTime && k.changePct !== null ? (
             <span
@@ -131,7 +131,7 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
               {k.changePct}% vs prior
             </span>
           ) : (
-            <span className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+            <span className="truncate text-xs text-slate-500 dark:text-slate-400">
               {k.hint || k.sourceLabel}
             </span>
           )}
@@ -142,13 +142,13 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0f4c4a]/20 bg-[#f6f9f8] px-4 py-3 text-xs dark:border-teal-500/20 dark:bg-teal-950/30">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-600/20 bg-[#f6f9f8] px-4 py-3 text-xs dark:border-teal-500/20 dark:bg-teal-950/30">
         <div className="space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0f4c4a] dark:text-teal-300">
+          <div className="flex flex-wrap items-center gap-2 font-semibold text-brand-600 dark:text-teal-300">
             {summary.glReconciliationOk ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-700" />
             ) : (
-              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <AlertTriangle className="h-4 w-4 text-amber-700" />
             )}
             <span>
               {summary.period.label} ({summary.period.startDate} to {summary.period.endDate})
@@ -157,7 +157,7 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
               vs {summary.period.prevLabel} · {summary.scope.basis.toUpperCase()} basis
             </span>
           </div>
-          <p className="text-[11px] text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             {summary.scope.note}
             {!summary.glReconciliationOk && (
               <span className="ml-2 font-medium text-amber-700 dark:text-amber-400">
@@ -176,52 +176,52 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
       <Panel
         title="Accounting vs Cash Position"
         description="Revenue, profit, receivables, customer advances, and inventory are kept strictly separate from available cash."
-        icon={<Landmark className="h-4 w-4 text-[#0f4c4a]" />}
+        icon={<Landmark className="h-4 w-4 text-brand-600" />}
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="rounded-lg border border-slate-200/70 bg-[#faf8f4] p-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
-            <div className="text-[10px] font-semibold uppercase text-slate-500">Accrual Revenue</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[#0f4c4a] dark:text-teal-300">
+            <div className="text-xs font-semibold uppercase text-slate-500">Accrual Revenue</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-brand-600 dark:text-teal-300">
               {formatCurrency(d.accrualRevenueNumber, currency)}
             </div>
-            <div className="text-[10px] text-slate-500">Earned in period</div>
+            <div className="text-xs text-slate-500">Earned in period</div>
           </div>
           <div className="rounded-lg border border-slate-200/70 bg-[#faf8f4] p-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
-            <div className="text-[10px] font-semibold uppercase text-slate-500">Cash Received</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+            <div className="text-xs font-semibold uppercase text-slate-500">Cash Received</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
               {formatCurrency(d.cashReceivedInPeriodNumber, currency)}
             </div>
-            <div className="text-[10px] text-slate-500">Posted customer payments</div>
+            <div className="text-xs text-slate-500">Posted customer payments</div>
           </div>
           <div className="rounded-lg border border-slate-200/70 bg-[#faf8f4] p-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
-            <div className="text-[10px] font-semibold uppercase text-slate-500">Receivables vs Cash</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-amber-700 dark:text-amber-400">
+            <div className="text-xs font-semibold uppercase text-slate-500">Receivables vs Cash</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-amber-700 dark:text-amber-400">
               {formatCurrency(d.receivablesBalanceNumber, currency)}
             </div>
-            <div className="text-[10px] text-slate-500">
+            <div className="text-xs text-slate-500">
               Cash on hand/bank: {formatCurrency(d.availableCashAndBankNumber, currency)}
             </div>
           </div>
           <div className="rounded-lg border border-slate-200/70 bg-[#faf8f4] p-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
-            <div className="text-[10px] font-semibold uppercase text-slate-500">Customer Advances</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100">
+            <div className="text-xs font-semibold uppercase text-slate-500">Customer Advances</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">
               {formatCurrency(d.customerAdvancesLiabilityNumber, currency)}
             </div>
-            <div className="text-[10px] text-slate-500">Unearned liability (2320)</div>
+            <div className="text-xs text-slate-500">Unearned liability (2320)</div>
           </div>
           <div className="rounded-lg border border-slate-200/70 bg-[#faf8f4] p-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
-            <div className="text-[10px] font-semibold uppercase text-slate-500">FIFO Inventory Value</div>
-            <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100">
+            <div className="text-xs font-semibold uppercase text-slate-500">FIFO Inventory Value</div>
+            <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">
               {formatCurrency(d.fifoInventoryValueNumber, currency)}
             </div>
-            <div className="text-[10px] text-slate-500">Asset value (not cash)</div>
+            <div className="text-xs text-slate-500">Asset value (not cash)</div>
           </div>
         </div>
       </Panel>
 
       <div className="space-y-2.5">
         <div className="flex items-center gap-2">
-          <Wallet className="h-4 w-4 text-[#0f4c4a]" />
+          <Wallet className="h-4 w-4 text-brand-600" />
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
             Financial Position KPIs
           </h3>
@@ -240,19 +240,19 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 mb-3">
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]">
             <span className="text-slate-500">Cash on Hand</span>
-            <p className="font-mono text-sm font-bold tabular-nums">
+            <p className="font-mono text-sm font-semibold tabular-nums">
               {formatCurrency(summary.liquidBalances.cashNumber, currency)}
             </p>
           </div>
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]">
             <span className="text-slate-500">Bank Accounts</span>
-            <p className="font-mono text-sm font-bold tabular-nums">
+            <p className="font-mono text-sm font-semibold tabular-nums">
               {formatCurrency(summary.liquidBalances.bankNumber, currency)}
             </p>
           </div>
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]">
             <span className="text-slate-500">Mobile Money</span>
-            <p className="font-mono text-sm font-bold tabular-nums">
+            <p className="font-mono text-sm font-semibold tabular-nums">
               {formatCurrency(summary.liquidBalances.mobileMoneyNumber, currency)}
             </p>
           </div>
@@ -289,7 +289,7 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
 
       <div className="space-y-2.5">
         <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-[#0f4c4a]" />
+          <Layers className="h-4 w-4 text-brand-600" />
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
             Operational Position KPIs
           </h3>

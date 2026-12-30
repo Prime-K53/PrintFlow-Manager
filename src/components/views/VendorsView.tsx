@@ -830,7 +830,7 @@ export const VendorsView: React.FC = () => {
     {
       id: 'vendor.bill.statement',
       label: 'Supplier Statement',
-      icon: <FileText className="w-3.5 h-3.5 text-amber-600" />,
+      icon: <FileText className="w-3.5 h-3.5 text-amber-700" />,
       group: 'communication',
       groupLabel: 'Supplier',
       requiredPermission: 'vendors:read',
@@ -945,7 +945,7 @@ export const VendorsView: React.FC = () => {
               ]}
             />
             <div className="relative w-full min-[768px]:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
                 value={searchQuery}
@@ -1083,17 +1083,17 @@ export const VendorsView: React.FC = () => {
                               {v.vendorCode}
                             </td>
                             <td className="font-sans">
-                              <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="flex items-center gap-2 min-w-0">
                                 <Avatar name={v.companyName} size={32} shape="square" />
                                 <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white truncate">
+                                  <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white truncate">
                                     <span className="truncate">{v.companyName}</span>
                                     {v.isPreferred && (
                                       <Star className="h-3 w-3 fill-amber-400 text-amber-400 shrink-0" />
                                     )}
                                   </div>
                                   {stats && stats.total > 0 && (
-                                    <div className="text-2xs text-slate-500 dark:text-slate-400">
+                                    <div className="text-xs text-slate-500 dark:text-slate-400">
                                       {stats.total} bill{stats.total === 1 ? '' : 's'}
                                       {stats.overdue > 0 ? ` · ${stats.overdue} overdue` : ''}
                                     </div>
@@ -1109,7 +1109,7 @@ export const VendorsView: React.FC = () => {
                                 {v.email || '—'}
                               </div>
                               {v.phone && (
-                                <div className="text-2xs font-mono text-slate-500 dark:text-slate-400">{v.phone}</div>
+                                <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{v.phone}</div>
                               )}
                             </td>
                             <td className="font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -1119,7 +1119,7 @@ export const VendorsView: React.FC = () => {
                               <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
                             </td>
                             <td
-                              className={`px-4 py-3 numeric-cell font-mono font-bold tabular-nums ${
+                              className={`px-4 py-3 numeric-cell font-mono font-semibold tabular-nums ${
                                 v.balance > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
@@ -1144,7 +1144,7 @@ export const VendorsView: React.FC = () => {
                     Page <strong className="text-slate-900 dark:text-white">{listPage}</strong> of {totalListPages} ·{' '}
                     {filteredVendors.length} suppliers
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
                       size="sm"
@@ -1180,15 +1180,15 @@ export const VendorsView: React.FC = () => {
               style={{ position: 'fixed', top: hoverPos.top, left: hoverPos.left }}
               className="pointer-events-none fixed z-50 w-[348px] max-w-[calc(100vw-20px)] rounded-xl border border-slate-200 bg-white/95 p-4 space-y-3 shadow-xl backdrop-blur-md dark:border-white/15 dark:bg-slate-900/95"
             >
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <Avatar name={hoveredVendor.companyName} size={40} shape="square" />
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900 dark:text-white truncate">
+                    <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white truncate">
                       <span className="truncate">{hoveredVendor.companyName}</span>
                       {hoveredVendor.isPreferred && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400 shrink-0" />}
                     </div>
-                    <div className="text-2xs font-mono text-slate-500 dark:text-slate-400">
+                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
                       {hoveredVendor.vendorCode} · {hoveredVendor.name}
                     </div>
                   </div>
@@ -1198,34 +1198,34 @@ export const VendorsView: React.FC = () => {
                 </StatusBadge>
               </div>
 
-              <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-slate-100 py-2.5 text-2xs dark:border-white/[0.08]">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-slate-100 py-2.5 text-xs dark:border-white/[0.08]">
                 <div>
-                  <div className="text-slate-400 font-semibold">Email</div>
+                  <div className="text-slate-500 font-semibold">Email</div>
                   <div className="font-medium text-slate-800 dark:text-slate-200 truncate">
                     {hoveredVendor.email || 'None on file'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400 font-semibold">Phone</div>
+                  <div className="text-slate-500 font-semibold">Phone</div>
                   <div className="font-mono font-medium text-slate-800 dark:text-slate-200 truncate">
                     {hoveredVendor.phone || 'None on file'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400 font-semibold">Tax ID / TPIN</div>
+                  <div className="text-slate-500 font-semibold">Tax ID / TPIN</div>
                   <div className="font-mono font-medium text-slate-800 dark:text-slate-200 truncate">
                     {hoveredVendor.taxId || 'None on file'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400 font-semibold">Category &amp; Terms</div>
+                  <div className="text-slate-500 font-semibold">Category &amp; Terms</div>
                   <div className="font-medium capitalize text-slate-800 dark:text-slate-200">
                     {hoveredVendor.vendorCategory} · {hoveredVendor.terms}
                   </div>
                 </div>
                 {hoveredVendor.bankAccountNumber && (
                   <div className="col-span-2">
-                    <div className="text-slate-400 font-semibold">Bank Account</div>
+                    <div className="text-slate-500 font-semibold">Bank Account</div>
                     <div className="font-mono text-slate-700 dark:text-slate-300 truncate">
                       {hoveredVendor.bankName || 'Bank'} · {hoveredVendor.bankAccountNumber}
                     </div>
@@ -1233,14 +1233,14 @@ export const VendorsView: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-2xs">
+              <div className="flex items-center justify-between text-xs">
                 <div className="text-slate-500 dark:text-slate-400">
-                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                     {hoveredStats?.total ?? 0}
                   </span>{' '}
                   bills ({hoveredStats?.open ?? 0} open)
                 </div>
-                <div className="font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                <div className="font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                   Bal: {formatCurrency(hoveredVendor.balance, hoveredVendor.currencyCode || currency)}
                 </div>
               </div>
@@ -1281,7 +1281,7 @@ export const VendorsView: React.FC = () => {
               <span>{selectedVendor.companyName}</span>
               {profile?.isPreferred && <Star className="h-4 w-4 fill-amber-400 text-amber-400 shrink-0" />}
             </h1>
-            <nav aria-label="Breadcrumb" className="mt-0.5 flex items-center gap-1.5 text-2xs text-slate-500 dark:text-slate-400">
+            <nav aria-label="Breadcrumb" className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span>Purchasing</span>
               <span aria-hidden="true">›</span>
               <button
@@ -1360,7 +1360,7 @@ export const VendorsView: React.FC = () => {
                 >
                   <span>Actions</span>
                   <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform ${actionsMenuOpen ? 'rotate-180' : ''}`}
+                    className={`h-4 w-4 text-slate-500 transition-transform ${actionsMenuOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
 
@@ -1375,7 +1375,7 @@ export const VendorsView: React.FC = () => {
                         }}
                         className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
                       >
-                        <Pencil className="h-3.5 w-3.5 text-slate-400" />
+                        <Pencil className="h-3.5 w-3.5 text-slate-500" />
                         Edit Supplier Details
                       </button>
                     )}
@@ -1399,7 +1399,7 @@ export const VendorsView: React.FC = () => {
                       }}
                       className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-200 dark:hover:bg-white/[0.06]"
                     >
-                      <FileText className="h-3.5 w-3.5 text-slate-400" />
+                      <FileText className="h-3.5 w-3.5 text-slate-500" />
                       Generate Supplier Statement
                     </button>
                     {canSendStatements && (
@@ -1421,14 +1421,14 @@ export const VendorsView: React.FC = () => {
               </div>
 
               {/* Identity Header */}
-              <div className="flex items-start justify-between gap-2.5 pt-1">
+              <div className="flex items-start justify-between gap-2 pt-1">
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar name={selectedVendor.companyName} size={40} shape="square" />
                   <div className="min-w-0">
                     <div className="font-bold text-sm text-slate-900 dark:text-white truncate">
                       {selectedVendor.companyName}
                     </div>
-                    <div className="text-2xs text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {profile?.vendorCode || selectedVendor.vendorCode} ·{' '}
                       <span className="capitalize">{profile?.vendorCategory || selectedVendor.vendorCategory}</span>
                     </div>
@@ -1439,7 +1439,7 @@ export const VendorsView: React.FC = () => {
 
               {status !== 'active' && (
                 <InlineAlert tone={status === 'on_hold' ? 'warning' : 'error'}>
-                  <span className="text-2xs">
+                  <span className="text-xs">
                     {STATUS_META[status].help} Payments are blocked while this status is in effect.
                   </span>
                 </InlineAlert>
@@ -1561,7 +1561,7 @@ export const VendorsView: React.FC = () => {
               {/* Key-Value Grid */}
               <div className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-slate-200 pt-3.5 text-xs dark:border-white/[0.08]">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-2xs font-medium text-slate-400">
+                  <div className="flex items-center gap-1 text-xs font-medium text-slate-500">
                     <User className="h-3 w-3 shrink-0" /> Contact
                   </div>
                   <div className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200 truncate">
@@ -1569,7 +1569,7 @@ export const VendorsView: React.FC = () => {
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-2xs font-medium text-slate-400">
+                  <div className="flex items-center gap-1 text-xs font-medium text-slate-500">
                     <Mail className="h-3 w-3 shrink-0" /> Email
                   </div>
                   <div className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200 truncate" title={selectedVendor.email}>
@@ -1577,7 +1577,7 @@ export const VendorsView: React.FC = () => {
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-2xs font-medium text-slate-400">
+                  <div className="flex items-center gap-1 text-xs font-medium text-slate-500">
                     <Shield className="h-3 w-3 shrink-0" /> Tax ID / TPIN
                   </div>
                   <div className="mt-0.5 font-mono font-semibold text-slate-800 dark:text-slate-200 truncate">
@@ -1585,7 +1585,7 @@ export const VendorsView: React.FC = () => {
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-2xs font-medium text-slate-400">
+                  <div className="flex items-center gap-1 text-xs font-medium text-slate-500">
                     <Clock className="h-3 w-3 shrink-0" /> Payment Terms
                   </div>
                   <div className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">
@@ -1593,15 +1593,15 @@ export const VendorsView: React.FC = () => {
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-2xs font-medium text-slate-400">
-                    <Hash className="h-3 w-3 shrink-0" /> 1099 Reporting
+                  <div className="flex items-center gap-1 text-xs font-medium text-slate-500">
+                    <Hash className="h-3 w-3 shrink-0" /> Disbursement Reporting
                   </div>
                   <div className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">
-                    {profile?.is1099Eligible ? 'Eligible' : 'Not eligible'}
+                    {profile?.is1099Eligible ? 'Reportable' : 'Standard'}
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-2xs font-medium text-slate-400">
+                  <div className="flex items-center gap-1 text-xs font-medium text-slate-500">
                     <Phone className="h-3 w-3 shrink-0" /> Phone Number
                   </div>
                   <div className="mt-0.5 font-mono font-semibold text-slate-800 dark:text-slate-200 truncate">
@@ -1635,14 +1635,14 @@ export const VendorsView: React.FC = () => {
                       Save
                     </Button>
                   </div>
-                  <p className="text-2xs text-slate-400">{STATUS_META[statusDraft].help}</p>
+                  <p className="text-xs text-slate-500">{STATUS_META[statusDraft].help}</p>
                 </div>
               )}
 
               {/* Address & Bank Details Cards */}
               <div className="space-y-2.5 border-t border-slate-200 pt-3.5 dark:border-white/[0.08]">
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                  <span className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                     <MapPin className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
                     Remit Address &amp; Banking
                   </span>
@@ -1659,17 +1659,17 @@ export const VendorsView: React.FC = () => {
                 </div>
 
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2">
                     <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 border border-slate-200 dark:bg-slate-800 dark:border-white/10 dark:text-slate-300">
                       <MapPin className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0 text-xs">
                       <div className="font-semibold text-slate-900 dark:text-white">Remit-To Address</div>
-                      <p className="mt-0.5 text-2xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                         {profile?.address || selectedVendor.address || 'No address on file'}
                       </p>
                       {selectedVendor.phone && (
-                        <div className="mt-1 font-mono text-2xs text-slate-500 dark:text-slate-400">
+                        <div className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
                           {selectedVendor.phone}
                         </div>
                       )}
@@ -1678,13 +1678,13 @@ export const VendorsView: React.FC = () => {
                 </div>
 
                 <div className="rounded-lg border border-brand-300 bg-brand-50/50 p-3 dark:border-brand-500/35 dark:bg-brand-500/10">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2">
                     <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700 border border-brand-200 dark:bg-slate-800 dark:border-brand-500/30 dark:text-brand-300">
                       <Landmark className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0 text-xs">
                       <div className="font-semibold text-slate-900 dark:text-white">Bank Settlement Details</div>
-                      <p className="mt-0.5 text-2xs leading-relaxed text-slate-600 dark:text-slate-300 font-mono">
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300 font-mono">
                         {profile?.bankAccountNumber
                           ? `${profile.bankName || 'Bank'} · ${profile.bankAccountName || '—'} · ${profile.bankAccountNumber}${
                               profile.bankBranch ? ` (${profile.bankBranch})` : ''
@@ -1699,7 +1699,7 @@ export const VendorsView: React.FC = () => {
               {/* Files Section */}
               <div className="space-y-2.5 border-t border-slate-200 pt-3.5 dark:border-white/[0.08]">
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                  <span className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                     <FolderOpen className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
                     Files
                   </span>
@@ -1716,7 +1716,7 @@ export const VendorsView: React.FC = () => {
                 </div>
 
                 {vendorAttachments.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 p-3 text-center text-2xs text-slate-500 dark:border-white/10 dark:text-slate-400">
+                  <div className="rounded-lg border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
                     No files attached to this supplier yet.
                     {canUpload && (
                       <button
@@ -1738,7 +1738,7 @@ export const VendorsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => void handleOpenAttachment(att.attachmentId)}
-                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                          className="flex min-w-0 flex-1 items-center gap-2 text-left"
                         >
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
                             <FileText className="h-3.5 w-3.5" />
@@ -1747,7 +1747,7 @@ export const VendorsView: React.FC = () => {
                             <span className="block truncate font-semibold text-slate-800 dark:text-slate-200">
                               {att.originalName}
                             </span>
-                            <span className="block text-2xs text-slate-400 font-mono">
+                            <span className="block text-xs text-slate-500 font-mono">
                               {formatFileSize(att.sizeBytes)}
                             </span>
                           </span>
@@ -1757,7 +1757,7 @@ export const VendorsView: React.FC = () => {
                           onClick={() => void documentsApi.downloadAttachment(att.attachmentId, att.originalName)}
                           title="Download file"
                           aria-label={`Download ${att.originalName}`}
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
                         >
                           <Download className="h-3.5 w-3.5" />
                         </button>
@@ -1778,7 +1778,7 @@ export const VendorsView: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="section-title">Bills &amp; AP Exposure</h2>
                 {activeFinancialYear && (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-white/[0.04] px-2 py-0.5 text-2xs text-slate-600 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-white/[0.04] px-2 py-0.5 text-xs text-slate-600 dark:text-slate-300">
                     <span className="font-mono font-semibold">{activeFinancialYear.code}</span>
                     <button
                       type="button"
@@ -1801,16 +1801,16 @@ export const VendorsView: React.FC = () => {
             <div className="flex flex-wrap items-baseline justify-between gap-3 text-xs">
               <div className="text-slate-600 dark:text-slate-300">
                 Total billed value:{' '}
-                <strong className="font-mono text-sm font-bold text-slate-900 dark:text-white tabular-nums">
+                <strong className="font-mono text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
                   {money(billBreakdown.totalValue)}
                 </strong>
-                <span className="ml-2 text-2xs text-slate-500">
+                <span className="ml-2 text-xs text-slate-500">
                   {vendorBills.length} Bill{vendorBills.length === 1 ? '' : 's'}
                 </span>
               </div>
               <div className="text-slate-600 dark:text-slate-300">
                 Net AP exposure:{' '}
-                <strong className="font-mono text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                <strong className="font-mono text-sm font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                   {profile ? money(profile.exposure.netExposure) : money(selectedVendor.balance)}
                 </strong>
               </div>
@@ -1845,24 +1845,24 @@ export const VendorsView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
                 <span className="font-semibold text-slate-800 dark:text-slate-200">Paid</span>
-                <span className="text-2xs text-slate-500">{billBreakdown.paidCount} Bills</span>
-                <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                <span className="text-xs text-slate-500">{billBreakdown.paidCount} Bills</span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                   {money(billBreakdown.paidValue)}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
                 <span className="font-semibold text-slate-800 dark:text-slate-200">Due</span>
-                <span className="text-2xs text-slate-500">{billBreakdown.dueCount} Bills</span>
-                <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                <span className="text-xs text-slate-500">{billBreakdown.dueCount} Bills</span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                   {money(billBreakdown.dueValue)}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shrink-0" aria-hidden="true" />
                 <span className="font-semibold text-slate-800 dark:text-slate-200">Overdue</span>
-                <span className="text-2xs text-slate-500">{billBreakdown.overdueCount} Bills</span>
-                <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                <span className="text-xs text-slate-500">{billBreakdown.overdueCount} Bills</span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                   {money(billBreakdown.overdueValue)}
                 </span>
               </div>
@@ -1871,26 +1871,26 @@ export const VendorsView: React.FC = () => {
             {profile && (
               <div className="grid grid-cols-2 min-[600px]:grid-cols-4 gap-3 border-t border-slate-200 pt-3.5 text-xs dark:border-white/[0.08]">
                 <div>
-                  <div className="text-2xs font-semibold text-slate-400">Open Bill Balance</div>
-                  <div className="mt-0.5 font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                  <div className="text-xs font-semibold text-slate-500">Open Bill Balance</div>
+                  <div className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                     {money(profile.exposure.openBillBalance)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-2xs font-semibold text-slate-400">Unapplied Credits</div>
-                  <div className="mt-0.5 font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  <div className="text-xs font-semibold text-slate-500">Unapplied Credits</div>
+                  <div className="mt-0.5 font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {money(profile.exposure.unappliedVendorCredits)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-2xs font-semibold text-slate-400">Open Purchase Orders</div>
-                  <div className="mt-0.5 font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                  <div className="text-xs font-semibold text-slate-500">Open Purchase Orders</div>
+                  <div className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                     {profile.counts.openPurchaseOrders}
                   </div>
                 </div>
                 <div>
-                  <div className="text-2xs font-semibold text-slate-400">Currency &amp; Terms</div>
-                  <div className="mt-0.5 font-mono font-bold text-slate-900 dark:text-white">
+                  <div className="text-xs font-semibold text-slate-500">Currency &amp; Terms</div>
+                  <div className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white">
                     {vendorCurrency} · {profile.terms || selectedVendor.terms}
                   </div>
                 </div>
@@ -1912,7 +1912,7 @@ export const VendorsView: React.FC = () => {
                 </Button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-2xs text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                 <span>
                   Payment Term:{' '}
                   <strong className="text-slate-800 dark:text-slate-200">
@@ -1955,17 +1955,17 @@ export const VendorsView: React.FC = () => {
                 {!profile?.openingBalanceBillId && canWrite && detailTab === 'bills' && (
                   <form
                     onSubmit={handlePostOpeningBalance}
-                    className="m-4 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-3.5 space-y-2.5 dark:border-white/15 dark:bg-white/[0.02]"
+                    className="m-4 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-4 space-y-2.5 dark:border-white/15 dark:bg-white/[0.02]"
                   >
                     <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-                      <Building2 className="h-4 w-4 text-amber-600" />
+                      <Building2 className="h-4 w-4 text-amber-700" />
                       Bring forward an opening balance
                     </div>
-                    <p className="text-2xs text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Posts an opening supplier bill and Dr Opening Balance Equity / Cr Accounts Payable, keeping the AP
                       subledger and GL reconciled.
                     </p>
-                    <div className="flex flex-wrap items-end gap-2.5">
+                    <div className="flex flex-wrap items-end gap-2">
                       <div className="w-full min-[600px]:w-auto">
                         <label className="app-label">Opening Balance</label>
                         <input
@@ -1995,7 +1995,7 @@ export const VendorsView: React.FC = () => {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/60 dark:bg-white/[0.01]">
                   <div className="relative w-full min-[600px]:w-64">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                     <input
                       type="text"
                       value={billSearch}
@@ -2005,7 +2005,7 @@ export const VendorsView: React.FC = () => {
                     />
                   </div>
                   <div className="flex w-full min-[600px]:w-auto items-center gap-2">
-                    <label className="shrink-0 text-2xs font-semibold text-slate-500">Sort by</label>
+                    <label className="shrink-0 text-xs font-medium text-slate-500">Sort by</label>
                     <select
                       value={billSort}
                       onChange={e => setBillSort(e.target.value as any)}
@@ -2117,13 +2117,13 @@ export const VendorsView: React.FC = () => {
                                     }}
                                   />
                                 </td>
-                                <td className="numeric-cell font-mono font-bold tabular-nums">
+                                <td className="numeric-cell font-mono font-semibold tabular-nums">
                                   {formatCurrency(b.total, vendorCurrency)}
                                 </td>
-                                <td className="numeric-cell font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                <td className="numeric-cell font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
                                   {formatCurrency(b.amountPaid, vendorCurrency)}
                                 </td>
-                                <td className="numeric-cell font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                                <td className="numeric-cell font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                                   {formatCurrency(b.balanceDue, vendorCurrency)}
                                 </td>
                                 <td className="font-mono text-xs text-slate-500 whitespace-nowrap">{b.billDate}</td>
@@ -2146,7 +2146,7 @@ export const VendorsView: React.FC = () => {
                     <span>
                       Page <strong className="text-slate-900 dark:text-white">{billPage}</strong> of {totalBillPages}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <Button
                         variant="secondary"
                         size="sm"
@@ -2178,7 +2178,7 @@ export const VendorsView: React.FC = () => {
                   <AgingCell label="61–90" value={profile ? money(profile.aging.days61To90) : '—'} />
                   <AgingCell label="90+" value={profile ? money(profile.aging.daysOver90) : '—'} danger />
                 </div>
-                <div className="flex flex-wrap gap-4 text-2xs text-slate-500">
+                <div className="flex flex-wrap gap-4 text-xs text-slate-500">
                   <span>
                     Open bill balance:{' '}
                     <span className="font-mono font-semibold">{profile ? money(profile.aging.total) : '—'}</span>
@@ -2280,7 +2280,7 @@ export const VendorsView: React.FC = () => {
                                 <td className="text-slate-500 whitespace-nowrap">{b.dueDate}</td>
                                 <td className="numeric-cell tabular-nums">{b.daysPastDue}</td>
                                 <td className="numeric-cell tabular-nums">{money(b.originalBalance)}</td>
-                                <td className="numeric-cell tabular-nums text-emerald-600 dark:text-emerald-400">
+                                <td className="numeric-cell tabular-nums text-emerald-700 dark:text-emerald-400">
                                   {b.appliedUnapplied > 0 ? `-${money(b.appliedUnapplied)}` : '—'}
                                 </td>
                                 <td className="numeric-cell tabular-nums font-bold text-rose-600 dark:text-rose-400">{money(b.balanceDue)}</td>
@@ -2326,22 +2326,22 @@ export const VendorsView: React.FC = () => {
                       Email statement
                     </Button>
                   )}
-                  <span className="text-2xs text-slate-400">
+                  <span className="text-xs text-slate-500">
                     Defaults to the current month when dates are blank.
                   </span>
                 </div>
 
                 <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 overflow-hidden dark:divide-white/[0.06] dark:border-white/[0.08]">
                   {statements.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-slate-400">No archived supplier statements yet.</div>
+                    <div className="p-6 text-center text-xs text-slate-500">No archived supplier statements yet.</div>
                   ) : (
                     statements.map(s => (
                       <div key={s.statementId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
                         <div>
-                          <div className="font-mono font-bold text-slate-900 dark:text-white">
+                          <div className="font-mono font-semibold text-slate-900 dark:text-white">
                             {s.periodStart} → {s.periodEnd}
                           </div>
-                          <div className="text-2xs text-slate-500">
+                          <div className="text-xs text-slate-500">
                             Opening {money(s.openingBalance)} · Closing {money(s.closingBalance)} ·{' '}
                             {s.emailedAt ? `Emailed ${new Date(s.emailedAt).toLocaleDateString()}` : 'Not emailed'}
                           </div>
@@ -2488,7 +2488,7 @@ export const VendorsView: React.FC = () => {
                             <td className="numeric-cell tabular-nums">
                               {l.charge > 0 ? formatCurrency(l.charge, statementData.currencyCode || currency) : '—'}
                             </td>
-                            <td className="numeric-cell tabular-nums text-emerald-600 dark:text-emerald-400">
+                            <td className="numeric-cell tabular-nums text-emerald-700 dark:text-emerald-400">
                               {l.credit > 0 ? `-${formatCurrency(l.credit, statementData.currencyCode || currency)}` : '—'}
                             </td>
                             <td className="numeric-cell tabular-nums font-bold">
@@ -2543,9 +2543,9 @@ const AgingCell: React.FC<{ label: string; value: string; danger?: boolean }> = 
   danger,
 }) => (
   <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/[0.08] dark:bg-white/[0.03]">
-    <div className="text-2xs font-bold uppercase tracking-wide text-slate-400">{label}</div>
+    <div className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</div>
     <div
-      className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${
+      className={`mt-0.5 font-mono text-xs font-semibold tabular-nums ${
         danger ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100'
       }`}
     >

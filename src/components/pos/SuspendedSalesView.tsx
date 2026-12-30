@@ -122,7 +122,7 @@ export const SuspendedSalesView: React.FC<SuspendedSalesViewProps> = ({ onResume
     <Panel
       title="Suspended sales"
       description="Park an order and pick it up later — even after a refresh. The park token makes recovery deterministic."
-      icon={<Pause className="h-4 w-4 text-amber-600" />}
+      icon={<Pause className="h-4 w-4 text-amber-700" />}
       actions={
         <button
           type="button"
@@ -175,21 +175,21 @@ export const SuspendedSalesView: React.FC<SuspendedSalesViewProps> = ({ onResume
             {suspendedSales.map(sale => (
               <li
                 key={sale.id}
-                className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-3.5"
+                className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/70 ring-inset dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/70 ring-inset dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
                     <ShoppingCart className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-slate-900 dark:text-white">
                       Order #{sale.posOrderId}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1 text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                       <Clock className="h-3 w-3" />
                       {new Date(sale.suspendedAt).toLocaleString()}
                     </div>
-                    <div className="mt-0.5 truncate font-mono text-2xs text-slate-400">
+                    <div className="mt-0.5 truncate font-mono text-xs text-slate-500">
                       token {sale.clientToken ? sale.clientToken.slice(0, 8) : '(legacy)'}
                     </div>
                   </div>

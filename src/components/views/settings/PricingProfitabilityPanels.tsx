@@ -194,7 +194,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
               </select>
             </FieldRow>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <ToggleRow
               label="Allow Line-Item Markup Overrides"
               checked={markupForm.allowLineItemMarkupOverride}
@@ -255,7 +255,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                 />
               </FieldRow>
               <FieldRow label="Markup % / Floor %">
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   <input
                     type="number"
                     className="app-input w-20 font-mono tabular-nums"
@@ -293,7 +293,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                 <tbody>
                   {payload.tables.profitMarkupRules.length === 0 ? (
                     <tr>
-                      <td colSpan={canEdit ? 7 : 6} className="py-4 text-center text-slate-400">
+                      <td colSpan={canEdit ? 7 : 6} className="py-4 text-center text-slate-500">
                         No custom markup overrides added. Global markup applies.
                       </td>
                     </tr>
@@ -301,7 +301,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                     payload.tables.profitMarkupRules.map(r => (
                       <tr key={r.id}>
                         <td className="font-medium">{r.name}</td>
-                        <td className="uppercase text-2xs text-slate-500">
+                        <td className="uppercase text-xs text-slate-500">
                           {r.scope} {r.categoryName ? `· ${r.categoryName}` : ''}
                         </td>
                         <td>{r.calculationMethod.replace('_', ' ')}</td>
@@ -314,7 +314,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                         </td>
                         {canEdit && (
                           <td className="text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-2">
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -392,13 +392,13 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
-          <div className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#146b60] dark:text-emerald-400" />
+          <div className="flex items-start gap-2">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-emerald-400" />
             <div>
               <div className="text-xs font-semibold text-slate-900 dark:text-white">
                 Global Pricing Policies Only
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                 Customer segments, price lists, product/service rates, quantity tiers, promotions, bulk updates, and pricing simulation are managed operationally inside Customers Hub and Customer Detail.
               </p>
             </div>
@@ -693,7 +693,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
           >
             <div className="flex flex-wrap gap-3 pt-1">
               {availableRoles.map(role => (
-                <label key={role} className="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200">
+                <label key={role} className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={selectedRoles.includes(role)}
@@ -826,7 +826,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
             <SectionCard
               title="Sales Reserve Percentage"
               subtitle="Configured uniform percentage reserved internally from every sales invoice subtotal excluding tax."
-              actions={<Percent className="h-4 w-4 text-slate-400" />}
+              actions={<Percent className="h-4 w-4 text-slate-500" />}
             >
               {!canManageReserve && (
                 <div className="mb-4">
@@ -871,7 +871,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                   />
                 </FormField>
 
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-2xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
                   <div>
                     <strong>Active Rate:</strong> {reserveSettingsData.settings.reservePercentage}% (effective{' '}
                     {reserveSettingsData.settings.effectiveDate})
@@ -894,7 +894,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
             <SectionCard
               title="Reserve Rate Change History"
               subtitle="Immutable audit log of all administrator percentage updates."
-              actions={<History className="h-4 w-4 text-slate-400" />}
+              actions={<History className="h-4 w-4 text-slate-500" />}
             >
               {reserveSettingsData.history.length === 0 ? (
                 <EmptyState
@@ -905,7 +905,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                 <DataTableShell>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10">
+                      <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10">
                         <th className="py-2 pr-3">Recorded At</th>
                         <th className="py-2 pr-3">Effective Date</th>
                         <th className="py-2 pr-3 text-right">Previous %</th>
@@ -924,7 +924,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                           <td className="py-2 pr-3 text-right font-mono">
                             {h.previousPercentage != null ? `${h.previousPercentage}%` : '—'}
                           </td>
-                          <td className="py-2 pr-3 text-right font-mono font-bold text-brand-600 dark:text-brand-400">
+                          <td className="py-2 pr-3 text-right font-mono font-semibold text-brand-600 dark:text-brand-400">
                             {h.newPercentage}%
                           </td>
                           <td className="py-2 pr-3">{h.changedByUsername || 'system'}</td>
@@ -964,7 +964,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
         <DataTableShell>
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10">
+              <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10">
                 <th className="py-2 pr-3">Category Name</th>
                 <th className="py-2 pr-3">Description</th>
                 <th className="py-2 pr-3">Status</th>
@@ -975,7 +975,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
               {categories.length === 0 ? (
                 <tr>
-                  <td colSpan={canManageReserve ? 5 : 4} className="py-4 text-center text-slate-400">
+                  <td colSpan={canManageReserve ? 5 : 4} className="py-4 text-center text-slate-500">
                     No transport expense categories configured yet.
                   </td>
                 </tr>
@@ -985,7 +985,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                     <td className="py-2.5 pr-3 font-medium text-slate-900 dark:text-white">
                       {cat.name}{' '}
                       {cat.isDefault && (
-                        <span className="ml-1 text-2xs text-slate-400">(Default)</span>
+                        <span className="ml-1 text-xs text-slate-500">(Default)</span>
                       )}
                     </td>
                     <td className="py-2.5 pr-3 text-slate-600 dark:text-slate-400">{cat.description || '—'}</td>
@@ -997,7 +997,7 @@ export const PricingProfitabilityPanels: React.FC<SettingsPanelProps> = ({
                     <td className="py-2.5 pr-3 text-right font-mono">{cat.usageCount}</td>
                     {canManageReserve && (
                       <td className="py-2.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-2">
                           <Button
                             variant="secondary"
                             size="sm"

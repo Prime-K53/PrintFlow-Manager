@@ -130,7 +130,7 @@ export const MachineEfficiencyPanel: React.FC = () => {
                 return (
                   <div
                     key={m.machineId}
-                    className="rounded-lg border border-slate-200 p-3.5 dark:border-white/[0.08]"
+                    className="rounded-lg border border-slate-200 p-4 dark:border-white/[0.08]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -138,7 +138,7 @@ export const MachineEfficiencyPanel: React.FC = () => {
                           <span className="font-mono text-xs text-slate-500">{m.machineCode}</span>
                           <span className="font-semibold text-slate-900 dark:text-white">{m.name}</span>
                         </div>
-                        <div className="mt-0.5 text-2xs uppercase tracking-wide text-slate-400">
+                        <div className="mt-0.5 text-xs uppercase tracking-wide text-slate-500">
                           {m.machineType.replace(/_/g, ' ')} · {m.speedPpm ? `${m.speedPpm} ppm` : 'Unrated ppm'} ·{' '}
                           {m.jobsProcessed} jobs
                         </div>
@@ -172,7 +172,7 @@ export const MachineEfficiencyPanel: React.FC = () => {
                       <div>
                         <div className="flex justify-between text-xs">
                           <span className="text-slate-500">Composite OEE</span>
-                          <span className="font-mono font-semibold tabular-nums text-emerald-600">
+                          <span className="font-mono font-semibold tabular-nums text-emerald-700">
                             {m.oeePct}%
                           </span>
                         </div>
@@ -182,21 +182,21 @@ export const MachineEfficiencyPanel: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5 text-2xs dark:border-white/[0.06]">
+                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-white/[0.06]">
                       <div>
-                        <div className="text-slate-400">Yield / QC</div>
+                        <div className="text-slate-500">Yield / QC</div>
                         <div className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                           {m.materialYieldPct}%{m.qcPassRatePct ? ` / ${m.qcPassRatePct}%` : ''}
                         </div>
                       </div>
                       <div>
-                        <div className="text-slate-400">Downtime</div>
+                        <div className="text-slate-500">Downtime</div>
                         <div className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                           {m.downtimeHours}h ({m.downtimeEvents})
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-slate-400">Rev / Hr</div>
+                        <div className="text-slate-500">Rev / Hr</div>
                         <div className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                           {formatCurrency(Number(m.revenuePerHour), currency)}
                         </div>

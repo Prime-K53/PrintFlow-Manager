@@ -119,8 +119,8 @@ export const CustomerBranchSelect: React.FC<CustomerBranchSelectProps> = ({
         htmlFor={id}
         className={
           compact
-            ? 'mb-1 flex items-center gap-1 text-2xs font-semibold text-slate-700 dark:text-slate-300'
-            : 'mb-1.5 flex items-center gap-1.5 text-2xs font-medium text-slate-600 dark:text-slate-300'
+            ? 'mb-1 flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300'
+            : 'mb-1.5 flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300'
         }
       >
         <GitBranch className="h-3 w-3 text-brand-600 dark:text-brand-400" />
@@ -149,7 +149,7 @@ export const CustomerBranchSelect: React.FC<CustomerBranchSelectProps> = ({
         ))}
       </select>
       {selected && (selected.branchCode || selected.address || selected.phone) && (
-        <p className="mt-1 truncate text-2xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
           {[
             selected.branchCode ? `Branch Account: ${selected.branchCode}` : null,
             selected.address,

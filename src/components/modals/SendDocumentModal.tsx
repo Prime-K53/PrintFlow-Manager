@@ -741,7 +741,7 @@ export const SendDocumentModal: React.FC<{
                         key={ch}
                         type="button"
                         onClick={() => setChannel(ch)}
-                        className={`rounded-md px-2.5 py-1 text-2xs font-semibold capitalize ${
+                        className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${
                           channel === ch
                             ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
                             : 'text-slate-600 dark:text-slate-400'
@@ -755,7 +755,7 @@ export const SendDocumentModal: React.FC<{
                     type="button"
                     disabled={aiBusy}
                     onClick={() => void handleAiDraft()}
-                    className="btn btn-secondary px-2 py-1 text-2xs"
+                    className="btn btn-secondary px-2 py-1 text-xs"
                   >
                     <Sparkles className="h-3 w-3" /> {aiBusy ? 'Drafting…' : 'AI Draft'}
                   </button>
@@ -845,7 +845,7 @@ export const SendDocumentModal: React.FC<{
                     className="app-input app-input-mono"
                     required
                   />
-                  <div className="mt-1 flex items-center justify-between text-2xs">
+                  <div className="mt-1 flex items-center justify-between text-xs">
                     {phoneValidation.ok ? (
                       <span className="text-emerald-700 dark:text-emerald-300">
                         Normalized international number: <strong className="font-mono">{phoneValidation.e164}</strong>
@@ -860,7 +860,7 @@ export const SendDocumentModal: React.FC<{
               )}
 
               {channel === 'sms' && (smsStats && smsStats.segments > 1 || devicePlatform === 'desktop') && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-2 text-2xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                   {smsStats && smsStats.segments > 1 && (
                     <div>
                       Long SMS warning: {smsStats.chars} chars ≈ <strong>{smsStats.segments} segments</strong> ({smsStats.encoding.toUpperCase()}).
@@ -875,7 +875,7 @@ export const SendDocumentModal: React.FC<{
               )}
 
               {channel === 'email' && (hasDocumentReference || doc.pdfModel || doc.resolvePdfFile) && !useServerProvider && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-2xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                   <span>
                     <strong>Manual attachment required:</strong> mailto: links cannot attach PDFs automatically. Download the PDF and attach it in your email app.
                   </span>
@@ -906,7 +906,7 @@ export const SendDocumentModal: React.FC<{
               </div>
 
               {!isDisallowedCustomerComm && !scheduledFor && !useServerProvider && (
-                <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-2xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
                   <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
                   <span>
                     <strong>Device-assisted delivery:</strong> message content leaves Prime ERP and opens your device&apos;s {channel} app for manual review and sending. No automatic sending or inbound sync is performed.
@@ -915,7 +915,7 @@ export const SendDocumentModal: React.FC<{
               )}
 
               {!isDisallowedCustomerComm && providerAvailableForChannel && (
-                <label className="flex items-center gap-2 text-2xs text-slate-700 dark:text-slate-300">
+                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
                   <input
                     type="checkbox"
                     checked={useServerProvider}
@@ -927,14 +927,14 @@ export const SendDocumentModal: React.FC<{
               )}
 
               {!isDisallowedCustomerComm && (
-                <div className="flex items-center gap-2 text-2xs text-slate-600 dark:text-slate-400">
+                <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                   <CalendarClock className="h-3.5 w-3.5 shrink-0" />
                   <span>Schedule (optional):</span>
                   <input
                     type="datetime-local"
                     value={scheduledFor}
                     onChange={e => setScheduledFor(e.target.value)}
-                    className="app-input w-auto py-1 text-2xs"
+                    className="app-input w-auto py-1 text-xs"
                   />
                 </div>
               )}
@@ -942,9 +942,9 @@ export const SendDocumentModal: React.FC<{
               {deviceHandoff && deviceStatus === 'handed_off' && (
                 <div
                   role="status"
-                  className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-2xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
+                  className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
                 >
-                  <div className="flex items-center gap-1.5 font-semibold">
+                  <div className="flex items-center gap-2 font-semibold">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     Handed off to device {channel} app — review, press Send there, then confirm below.
                   </div>
@@ -1001,7 +1001,7 @@ export const SendDocumentModal: React.FC<{
               )}
 
               {(hasDocumentReference || doc.pdfModel || doc.resolvePdfFile) && channel === 'whatsapp' && (
-                <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-2xs text-slate-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
                   <input
                     type="checkbox"
                     checked={includeDocumentAttachment}
@@ -1023,9 +1023,9 @@ export const SendDocumentModal: React.FC<{
               {deliveryState === 'whatsapp_opened' && (
                 <div
                   role="status"
-                  className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-2xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
+                  className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
                 >
-                  <div className="flex items-center gap-1.5 font-semibold">
+                  <div className="flex items-center gap-2 font-semibold">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     Conversation opened — review and send the message, then confirm below.
                   </div>
@@ -1072,7 +1072,7 @@ export const SendDocumentModal: React.FC<{
               {unavailableNotice && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-2xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+                  className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
                 >
                   <div className="flex items-start gap-2">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -1147,7 +1147,7 @@ export const SendDocumentModal: React.FC<{
               {error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-2xs text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200"
+                  className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200"
                 >
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>{error}</span>
@@ -1155,7 +1155,7 @@ export const SendDocumentModal: React.FC<{
               )}
             </div>
 
-            <div className="modal-paper space-y-2 p-3.5 text-caption lg:sticky lg:top-0 lg:self-start">
+            <div className="modal-paper space-y-2 p-4 text-caption lg:sticky lg:top-0 lg:self-start">
               <div className="modal-section-title">
                 <span>Dispatch preview</span>
               </div>
@@ -1201,7 +1201,7 @@ export const SendDocumentModal: React.FC<{
                   </span>
                 </div>
               )}
-              <div className="flex justify-between gap-2 text-2xs">
+              <div className="flex justify-between gap-2 text-xs">
                 <span className="text-slate-500 dark:text-slate-400">Delivery state</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
                   {deviceStatus !== 'idle'
@@ -1209,7 +1209,7 @@ export const SendDocumentModal: React.FC<{
                     : formatDeliveryStateLabel(deliveryState)}
                 </span>
               </div>
-              <div className="flex justify-between gap-2 text-2xs">
+              <div className="flex justify-between gap-2 text-xs">
                 <span className="text-slate-500 dark:text-slate-400">Characters</span>
                 <span className="font-mono text-slate-700 dark:text-slate-200">
                   {body.length.toLocaleString()}
@@ -1219,7 +1219,7 @@ export const SendDocumentModal: React.FC<{
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="btn btn-secondary mt-2 w-full justify-center text-2xs"
+                className="btn btn-secondary mt-2 w-full justify-center text-xs"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? 'Copied message' : 'Copy message text'}
@@ -1227,13 +1227,13 @@ export const SendDocumentModal: React.FC<{
               <button
                 type="button"
                 onClick={() => void handleCopyRecipient()}
-                className="btn btn-secondary w-full justify-center text-2xs"
+                className="btn btn-secondary w-full justify-center text-xs"
               >
                 {copiedRecipient ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copiedRecipient ? 'Copied recipient' : channel === 'email' ? 'Copy email address' : 'Copy phone number'}
               </button>
 
-              <p className="flex items-start gap-1.5 pt-1 text-2xs text-slate-500 dark:text-slate-400">
+              <p className="flex items-start gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
                 <FileText className="mt-0.5 h-3 w-3 shrink-0" />
                 Delivery states and employee confirmations are logged with full audit history.
               </p>
@@ -1245,7 +1245,7 @@ export const SendDocumentModal: React.FC<{
           <span className="modal-status">
             {phoneValidation.ok ? phoneValidation.e164 : recipient.trim() || 'No recipient phone entered'}
           </span>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleCancelOrClose}

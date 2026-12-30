@@ -101,7 +101,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           PrintFlow <span className="text-[#f0c472]">Manager</span>
         </h1>
 
-        <div className="my-3.5 flex items-center gap-2.5" aria-hidden="true">
+        <div className="my-3.5 flex items-center gap-2" aria-hidden="true">
           <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#f0c472]/70" />
           <span className="h-1.5 w-1.5 rotate-45 bg-[#f0c472]" />
           <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#f0c472]/70" />
@@ -121,7 +121,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           >
             <div className="h-full w-full rounded-full bg-gradient-to-r from-[#2ea493] via-[#5ad0be] to-[#f0c472]" />
           </div>
-          <p className="mt-2.5 text-[11.5px] font-medium tracking-[0.04em] text-[#9ec0ba]">
+          <p className="mt-2.5 text-xs font-medium tracking-[0.04em] text-[#9ec0ba]">
             Preparing your workspace
           </p>
         </div>

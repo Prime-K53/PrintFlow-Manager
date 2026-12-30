@@ -555,7 +555,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
           <div className="surface overflow-hidden">
             <div className="register-toolbar register-toolbar-nowrap justify-between gap-3">
               <div className="relative w-full min-[600px]:w-64 min-w-0">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
                 <input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
@@ -673,11 +673,11 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                         />
                       }
                       actions={
-                        <div className="flex flex-wrap items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
+                        <div className="flex flex-wrap items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => void openOrder(Number(r.id))}
-                            className="rounded border border-slate-200 px-2 py-1 text-2xs font-semibold dark:border-slate-700"
+                            className="rounded border border-slate-200 px-2 py-1 text-xs font-semibold dark:border-slate-700"
                           >
                             View
                           </button>
@@ -685,7 +685,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                             <button
                               type="button"
                               onClick={() => void confirmOrder(Number(r.id))}
-                              className="rounded bg-brand-50 px-2 py-1 text-2xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
+                              className="rounded bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
                             >
                               Confirm
                             </button>
@@ -696,7 +696,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                               <button
                                 type="button"
                                 onClick={() => void createDeliveryNoteFromSO(Number(r.id))}
-                                className="rounded bg-teal-50 px-2 py-1 text-2xs font-semibold text-teal-700 dark:bg-teal-900/20 dark:text-teal-300"
+                                className="rounded bg-teal-50 px-2 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-900/20 dark:text-teal-300"
                               >
                                 Create DN
                               </button>
@@ -707,7 +707,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                               <button
                                 type="button"
                                 onClick={() => void completeFulfilment(Number(r.id))}
-                                className="rounded bg-emerald-50 px-2 py-1 text-2xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                                className="rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                               >
                                 Complete Fulfilment
                               </button>
@@ -723,7 +723,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                                     workspace: null,
                                   })
                                 }
-                                className="rounded bg-emerald-50 px-2 py-1 text-2xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                                className="rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                               >
                                 Convert to Invoice
                               </button>
@@ -773,7 +773,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                           {r.order_date ? String(r.order_date).slice(0, 10) : '—'}
                         </td>
                         <td>
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <StatusBadge
                               tone={
                                 r.status === 'confirmed'
@@ -800,13 +800,13 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                         </td>
                         <td className="whitespace-nowrap text-right">
                           <div
-                            className="inline-flex items-center justify-end gap-1.5"
+                            className="inline-flex items-center justify-end gap-2"
                             onClick={e => e.stopPropagation()}
                           >
                             <button
                               type="button"
                               onClick={() => void openOrder(Number(r.id))}
-                              className="rounded border border-slate-200 px-2 py-1 text-2xs font-semibold dark:border-slate-700"
+                              className="rounded border border-slate-200 px-2 py-1 text-xs font-semibold dark:border-slate-700"
                             >
                               View
                             </button>
@@ -814,7 +814,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                               <button
                                 type="button"
                                 onClick={() => void confirmOrder(Number(r.id))}
-                                className="rounded bg-brand-50 px-2 py-1 text-2xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
+                                className="rounded bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
                               >
                                 Confirm
                               </button>
@@ -825,7 +825,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                                 <button
                                   type="button"
                                   onClick={() => void createDeliveryNoteFromSO(Number(r.id))}
-                                  className="rounded bg-teal-50 px-2 py-1 text-2xs font-semibold text-teal-700 dark:bg-teal-900/20 dark:text-teal-300"
+                                  className="rounded bg-teal-50 px-2 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-900/20 dark:text-teal-300"
                                 >
                                   Create DN
                                 </button>
@@ -836,7 +836,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                                 <button
                                   type="button"
                                   onClick={() => void completeFulfilment(Number(r.id))}
-                                  className="rounded bg-emerald-50 px-2 py-1 text-2xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                                  className="rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                                 >
                                   Complete Fulfilment
                                 </button>
@@ -852,7 +852,7 @@ const openDocumentPreviewFor = useBackendDocumentPreview();
                                       workspace: null,
                                     })
                                   }
-                                  className="rounded bg-emerald-50 px-2 py-1 text-2xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                                  className="rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                                 >
                                   Convert to Invoice
                                 </button>

@@ -245,51 +245,51 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
   };
 
   const renderSummaryCards = (summary: ApiPosReportSalesSummary) => (
-    <div className={`grid gap-2.5 ${compact ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 md:grid-cols-4'}`}>
+    <div className={`grid gap-2 ${compact ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 md:grid-cols-4'}`}>
       <div className="rounded-lg border border-slate-200/80 bg-white p-3 dark:border-white/[0.08] dark:bg-slate-900/60">
-        <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Net Revenue
         </div>
-        <div className="mt-1 font-mono text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+        <div className="mt-1 font-mono text-base font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
           {fmt(summary.netRevenue)}
         </div>
-        <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+        <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           {summary.completedCount} sale{summary.completedCount === 1 ? '' : 's'} · Avg {fmt(summary.averageBasketSize)}
         </div>
       </div>
 
       <div className="rounded-lg border border-slate-200/80 bg-white p-3 dark:border-white/[0.08] dark:bg-slate-900/60">
-        <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Gross Sales
         </div>
-        <div className="mt-1 font-mono text-base font-bold tabular-nums text-slate-900 dark:text-white">
+        <div className="mt-1 font-mono text-base font-semibold tabular-nums text-slate-900 dark:text-white">
           {fmt(summary.grossSales)}
         </div>
-        <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+        <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           Discounts: -{fmt(summary.totalDiscounts)}
         </div>
       </div>
 
       <div className="rounded-lg border border-slate-200/80 bg-white p-3 dark:border-white/[0.08] dark:bg-slate-900/60">
-        <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Tax Collected
         </div>
-        <div className="mt-1 font-mono text-base font-bold tabular-nums text-slate-900 dark:text-white">
+        <div className="mt-1 font-mono text-base font-semibold tabular-nums text-slate-900 dark:text-white">
           {fmt(summary.taxCollected)}
         </div>
-        <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+        <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           Net Sales: {fmt(summary.netSales)}
         </div>
       </div>
 
       <div className="rounded-lg border border-slate-200/80 bg-white p-3 dark:border-white/[0.08] dark:bg-slate-900/60">
-        <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Refunds &amp; Voids
         </div>
-        <div className="mt-1 font-mono text-base font-bold tabular-nums text-rose-600 dark:text-rose-400">
+        <div className="mt-1 font-mono text-base font-semibold tabular-nums text-rose-600 dark:text-rose-400">
           {fmt(summary.refundedTotal)}
         </div>
-        <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+        <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           {summary.refundedCount} refund{summary.refundedCount === 1 ? '' : 's'} · {summary.voidedCount} void ({fmt(summary.voidedTotal)})
         </div>
       </div>
@@ -298,8 +298,8 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
 
   const renderTendersAndDrawer = (tenders: ApiPosReportTenderRow[], drawer: ApiPosReportCashDrawer) => (
     <div className="grid gap-3 min-[860px]:grid-cols-2">
-      <div className="rounded-lg border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-slate-900/60">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div className="rounded-lg border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
+        <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400">
           Tender Breakdown
         </h3>
         {tenders.length === 0 ? (
@@ -315,7 +315,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
                   </span>
                   <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                     {fmt(t.amount)}{' '}
-                    <span className="text-2xs font-normal text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                       {t.sharePct.toFixed(1)}%
                     </span>
                   </span>
@@ -332,9 +332,9 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
         )}
       </div>
 
-      <div className="rounded-lg border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-slate-900/60">
+      <div className="rounded-lg border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400">
             Cash Drawer Reconciliation
           </h3>
           <StatusBadge tone={varianceTone(drawer.varianceStatus)}>
@@ -389,7 +389,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
                     drawer.varianceStatus === 'short'
                       ? 'text-rose-600 dark:text-rose-400'
                       : drawer.varianceStatus === 'over'
-                        ? 'text-amber-600 dark:text-amber-400'
+                        ? 'text-amber-700 dark:text-amber-400'
                         : 'text-emerald-700 dark:text-emerald-300'
                   }`}
                 >
@@ -406,8 +406,8 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
 
   const renderTopItems = (items: Array<{ description: string; quantity: number; revenue: number }>) =>
     items.length > 0 ? (
-      <div className="rounded-lg border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-slate-900/60">
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div className="rounded-lg border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
+        <h3 className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
           Top Selling Items ({items.length})
         </h3>
         <div className="overflow-x-auto">
@@ -441,7 +441,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
       description="X = Current Shift (read-only) · Z = End of Day · Y = Periodic Date Range"
       icon={<BarChart3 className="h-4 w-4" />}
       actions={
-        <div className="flex flex-wrap items-center gap-1.5 print:hidden">
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
           <Button
             size="sm"
             variant="secondary"
@@ -507,7 +507,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
           {/* Filter controls per report type */}
           {activeTab === 'X' && (
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="pos-x-shift" className="text-2xs font-semibold text-slate-500 dark:text-slate-400">
+              <label htmlFor="pos-x-shift" className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Shift
               </label>
               <select
@@ -528,7 +528,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
 
           {activeTab === 'Z' && (
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="pos-z-date" className="text-2xs font-semibold text-slate-500 dark:text-slate-400">
+              <label htmlFor="pos-z-date" className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Date
               </label>
               <input
@@ -568,7 +568,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
                 onChange={(e) => setYStart(e.target.value)}
                 className="app-input !w-auto min-w-[140px] py-1.5 text-xs"
               />
-              <span className="text-xs text-slate-400">to</span>
+              <span className="text-xs text-slate-500">to</span>
               <input
                 type="date"
                 aria-label="Periodic report end date"
@@ -654,7 +654,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono font-bold text-slate-900 dark:text-white">{xReport.reportNumber}</span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-white">{xReport.reportNumber}</span>
                 <StatusBadge tone="info">X Reading · Non-Closing</StatusBadge>
                 {xReport.shift ? (
                   <>
@@ -669,7 +669,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
                   <span className="text-slate-500 dark:text-slate-400">No open shift currently active</span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 text-2xs text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 Generated {formatDateTimeShort(xReport.generatedAt)}
               </div>
@@ -690,8 +690,8 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
                 {renderTendersAndDrawer(xReport.tenders, xReport.cashDrawer)}
 
                 {xReport.movements.length > 0 && (
-                  <div className="rounded-lg border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-slate-900/60">
-                    <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="rounded-lg border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
+                    <h3 className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                       Cash Movements ({xReport.movements.length})
                     </h3>
                     <div className="overflow-x-auto">
@@ -707,7 +707,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
                         <tbody>
                           {xReport.movements.map((m) => (
                             <tr key={m.id}>
-                              <td className="font-mono text-2xs">{formatDateTimeShort(m.createdAt)}</td>
+                              <td className="font-mono text-xs">{formatDateTimeShort(m.createdAt)}</td>
                               <td className="capitalize">{m.movementType.replace(/_/g, ' ')}</td>
                               <td>{m.reason || '—'}</td>
                               <td className="text-right font-mono font-semibold tabular-nums">{fmt(m.amount)}</td>
@@ -730,7 +730,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono font-bold text-slate-900 dark:text-white">{zReport.reportNumber}</span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-white">{zReport.reportNumber}</span>
                 <StatusBadge tone="neutral">Z End of Day</StatusBadge>
                 <span className="font-mono text-slate-600 dark:text-slate-300">{zReport.reportDate}</span>
                 <StatusBadge tone={zReport.isFullyClosed ? 'success' : 'warning'}>
@@ -745,7 +745,7 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
                   )}
                 </StatusBadge>
               </div>
-              <div className="text-2xs text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 {zReport.closedShiftCount} closed · {zReport.openShiftCount} open · Generated {formatDateTimeShort(zReport.generatedAt)}
               </div>
             </div>
@@ -760,8 +760,8 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
             {renderTendersAndDrawer(zReport.tenders, zReport.cashDrawer)}
 
             {/* Shift Breakdown Table */}
-            <div className="rounded-lg border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-slate-900/60">
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="rounded-lg border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
+              <h3 className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                 Shift Reconciliation Breakdown ({zReport.shifts.length})
               </h3>
               {zReport.shifts.length === 0 ? (
@@ -807,8 +807,8 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
             </div>
 
             {zReport.cashiers.length > 0 && (
-              <div className="rounded-lg border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-slate-900/60">
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="rounded-lg border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
+                <h3 className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                   Cashier Summary ({zReport.cashiers.length})
                 </h3>
                 <div className="overflow-x-auto">
@@ -849,13 +849,13 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono font-bold text-slate-900 dark:text-white">{yReport.reportNumber}</span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-white">{yReport.reportNumber}</span>
                 <StatusBadge tone="info">Y Periodic</StatusBadge>
                 <span className="font-mono text-slate-600 dark:text-slate-300">
                   {yReport.startDate} → {yReport.endDate} ({yReport.daysInRange} day{yReport.daysInRange === 1 ? '' : 's'})
                 </span>
               </div>
-              <div className="text-2xs text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 {yReport.shiftCount} shift{yReport.shiftCount === 1 ? '' : 's'} · Generated {formatDateTimeShort(yReport.generatedAt)}
               </div>
             </div>
@@ -864,10 +864,10 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
             {renderTendersAndDrawer(yReport.tenders, yReport.cashDrawer)}
 
             {/* Daily Trend Breakdown */}
-            <div className="rounded-lg border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-slate-900/60">
+            <div className="rounded-lg border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
               <div className="mb-2 flex items-center gap-2">
-                <FileSpreadsheet className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <FileSpreadsheet className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   Daily Sales Breakdown ({yReport.dailyBreakdown.length} active day{yReport.dailyBreakdown.length === 1 ? '' : 's'})
                 </h3>
               </div>
@@ -912,8 +912,8 @@ export const PosReportsPanel: React.FC<PosReportsPanelProps> = ({
             </div>
 
             {yReport.cashiers.length > 0 && (
-              <div className="rounded-lg border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-slate-900/60">
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="rounded-lg border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/60">
+                <h3 className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                   Cashier Performance ({yReport.cashiers.length})
                 </h3>
                 <div className="overflow-x-auto">

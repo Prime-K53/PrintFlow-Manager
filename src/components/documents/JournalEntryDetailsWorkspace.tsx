@@ -130,12 +130,12 @@ export const JournalEntryDetailsWorkspace: React.FC<JournalEntryDetailsWorkspace
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Journal Entries
         </button>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {permissions.canReverse && onReverse && (
             <Button size="sm" variant="danger" onClick={() => onReverse(journal.id)}>
               <RotateCcw className="h-3.5 w-3.5" />
@@ -174,7 +174,7 @@ export const JournalEntryDetailsWorkspace: React.FC<JournalEntryDetailsWorkspace
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <BookOpen className="h-3 w-3" /> General Ledger Journal Entry
               </span>
               <StatusBadge tone={docStatusTone(journal.status)}>{humanizeStatus(journal.status)}</StatusBadge>
@@ -183,12 +183,12 @@ export const JournalEntryDetailsWorkspace: React.FC<JournalEntryDetailsWorkspace
               </StatusBadge>
               {journal.isAdjusting && <StatusBadge tone="info">Adjusting</StatusBadge>}
               {journal.immutable && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                   <Lock className="h-3 w-3" /> Immutable Posted Entry
                 </span>
               )}
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">{journal.entryNumber}</h1>
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">{journal.entryNumber}</h1>
             <div className="text-xs text-slate-700 dark:text-slate-200">{journal.description || '—'}</div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
               <span>Date: {fmtDate(journal.txnDate)}</span>
@@ -202,14 +202,14 @@ export const JournalEntryDetailsWorkspace: React.FC<JournalEntryDetailsWorkspace
               )}
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="text-right text-xs text-slate-500 dark:text-slate-400">
             <div>Created by {journal.createdBy || 'system'}</div>
             {journal.postedBy && <div>Posted by {journal.postedBy}</div>}
             <div>{fmtDateTime(journal.postedAt || journal.createdAt)}</div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <WorkspaceKpiTile label="Total Debits" value={fmtMoney(journal.totalDebit)} />
           <WorkspaceKpiTile label="Total Credits" value={fmtMoney(journal.totalCredit)} />
           <WorkspaceKpiTile
@@ -315,8 +315,8 @@ export const JournalEntryDetailsWorkspace: React.FC<JournalEntryDetailsWorkspace
               <WorkspaceSpecRow label="Lines" value={lines.length} mono />
             </dl>
             {journal.memo && (
-              <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
-                <div className="mb-0.5 text-[11px] font-semibold text-slate-500">Narration / Memo</div>
+              <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
+                <div className="mb-0.5 text-xs font-semibold text-slate-500">Narration / Memo</div>
                 {journal.memo}
               </div>
             )}

@@ -849,7 +849,7 @@ export const ProductionScheduleView: React.FC = () => {
 
           {examParents.length > 0 && (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                 <Printer className="w-3.5 h-3.5" /> Examination Production
               </div>
               {examParents.map(({ parent, children }) => {
@@ -865,16 +865,16 @@ export const ProductionScheduleView: React.FC = () => {
                       className="w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-2xs font-bold text-slate-500">{parent.jobNumber}</span>
-                        <span className="text-2xs text-slate-400">{STATUS_LABEL[parent.status] || parent.status}</span>
+                        <span className="font-mono text-xs font-semibold text-slate-500">{parent.jobNumber}</span>
+                        <span className="text-xs text-slate-500">{STATUS_LABEL[parent.status] || parent.status}</span>
                       </div>
                       <div className="mt-1 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                         {parent.title || '(untitled)'}
                       </div>
-                      <div className="text-2xs text-slate-500 truncate">{parent.customerName || '—'}</div>
-                      <div className="mt-2 flex items-center justify-between text-2xs text-slate-500">
+                      <div className="text-xs text-slate-500 truncate">{parent.customerName || '—'}</div>
+                      <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
                         <span>{children.length} subject item(s)</span>
-                        <span className="font-mono font-bold text-slate-700 dark:text-slate-300">{pct}% complete</span>
+                        <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">{pct}% complete</span>
                       </div>
                       <div className="mt-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                         <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
@@ -883,19 +883,19 @@ export const ProductionScheduleView: React.FC = () => {
                     {open && (
                       <div className="border-t border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
                         {children.length === 0 ? (
-                          <div className="p-3 text-2xs text-slate-400">No subject items linked yet.</div>
+                          <div className="p-3 text-xs text-slate-500">No subject items linked yet.</div>
                         ) : (
                           children.map(c => (
-                            <div key={c.id} className="flex items-center justify-between gap-2 p-2.5 text-2xs">
+                            <div key={c.id} className="flex items-center justify-between gap-2 p-3 text-xs">
                               <div className="min-w-0">
-                                <div className="font-mono text-2xs text-slate-400">{c.jobNumber}</div>
+                                <div className="font-mono text-xs text-slate-500">{c.jobNumber}</div>
                                 <div className="truncate text-slate-700 dark:text-slate-200">{c.title || '(untitled)'}</div>
                               </div>
                               <div className="text-right shrink-0">
                                 <div className="text-slate-500">
                                   {c.copies} copies · {formatCurrency(Number(c.totalCost) || 0, currency)}
                                 </div>
-                                <div className="text-slate-400">{STATUS_LABEL[c.status] || c.status}</div>
+                                <div className="text-slate-500">{STATUS_LABEL[c.status] || c.status}</div>
                               </div>
                             </div>
                           ))
@@ -917,7 +917,7 @@ export const ProductionScheduleView: React.FC = () => {
             />
           ) : isMobileLayout ? (
             <div className="space-y-4">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 <button
                   type="button"
                   onClick={() => setMobileStageFilter('all')}
@@ -954,7 +954,7 @@ export const ProductionScheduleView: React.FC = () => {
                         <h2 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                           {STATUS_LABEL[col.status] || col.status}
                         </h2>
-                        <span className="text-2xs font-bold text-slate-400">{col.jobs.length}</span>
+                        <span className="text-xs font-bold text-slate-500">{col.jobs.length}</span>
                       </div>
                       <div className="space-y-2">
                         {col.jobs.map(job => (
@@ -964,20 +964,20 @@ export const ProductionScheduleView: React.FC = () => {
                             className="w-full text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 hover:border-brand-400 dark:hover:border-brand-500 transition-colors shadow-xs"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-2xs font-bold text-slate-500">{job.jobNumber}</span>
-                              <span className="text-2xs text-slate-400">
+                              <span className="font-mono text-xs font-semibold text-slate-500">{job.jobNumber}</span>
+                              <span className="text-xs text-slate-500">
                                 {job.dueDate ? `Due ${formatUtcDateShort(job.dueDate)}` : String(job.jobDate || '').slice(0, 10)}
                               </span>
                             </div>
                             <div className="mt-1 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                               {job.title || '(untitled)'}
                             </div>
-                            <div className="text-2xs text-slate-500 truncate">{job.customerName || '—'}</div>
-                            <div className="mt-2 flex items-center justify-between text-2xs">
-                              <span className="text-slate-400">
+                            <div className="text-xs text-slate-500 truncate">{job.customerName || '—'}</div>
+                            <div className="mt-2 flex items-center justify-between text-xs">
+                              <span className="text-slate-500">
                                 {job.sheetsUsed || job.copies} shts · {job.pages} pp
                               </span>
-                              <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                              <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
                                 {formatCurrency(Number(job.manualSellingPrice) || 0, currency)}
                               </span>
                             </div>
@@ -996,7 +996,7 @@ export const ProductionScheduleView: React.FC = () => {
                     <h2 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                       {STATUS_LABEL[col.status] || col.status}
                     </h2>
-                    <span className="text-2xs font-bold text-slate-400">{col.jobs.length}</span>
+                    <span className="text-xs font-bold text-slate-500">{col.jobs.length}</span>
                   </div>
                   <div className="space-y-2">
                     {col.jobs.map(job => (
@@ -1006,20 +1006,20 @@ export const ProductionScheduleView: React.FC = () => {
                         className="w-full text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 hover:border-brand-400 dark:hover:border-brand-500 transition-colors shadow-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-2xs font-bold text-slate-500">{job.jobNumber}</span>
-                          <span className="text-2xs text-slate-400">
+                          <span className="font-mono text-xs font-semibold text-slate-500">{job.jobNumber}</span>
+                          <span className="text-xs text-slate-500">
                             {job.dueDate ? `Due ${formatUtcDateShort(job.dueDate)}` : String(job.jobDate || '').slice(0, 10)}
                           </span>
                         </div>
                         <div className="mt-1 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                           {job.title || '(untitled)'}
                         </div>
-                        <div className="text-2xs text-slate-500 truncate">{job.customerName || '—'}</div>
-                        <div className="mt-2 flex items-center justify-between text-2xs">
-                          <span className="text-slate-400">
+                        <div className="text-xs text-slate-500 truncate">{job.customerName || '—'}</div>
+                        <div className="mt-2 flex items-center justify-between text-xs">
+                          <span className="text-slate-500">
                             {job.sheetsUsed || job.copies} shts · {job.pages} pp
                           </span>
-                          <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                          <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
                             {formatCurrency(Number(job.manualSellingPrice) || 0, currency)}
                           </span>
                         </div>
@@ -1130,7 +1130,7 @@ export const ProductionScheduleView: React.FC = () => {
 
                   {profit.actualCosts && (
                     <div>
-                      <div className="mb-1 text-2xs font-bold uppercase tracking-wide text-slate-400">Actual costs</div>
+                      <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Actual costs</div>
                       <div className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-2">
                         {[
                           ['Material', profit.actualCosts.material],
@@ -1154,7 +1154,7 @@ export const ProductionScheduleView: React.FC = () => {
 
                   {profit.approvedBudget && Number(profit.approvedBudget.total) > 0 && (
                     <div>
-                      <div className="mb-1 text-2xs font-bold uppercase tracking-wide text-slate-400">Approved budget</div>
+                      <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Approved budget</div>
                       <div className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-2">
                         {[
                           ['Material', profit.approvedBudget.material],
@@ -1175,7 +1175,7 @@ export const ProductionScheduleView: React.FC = () => {
 
                   {Array.isArray(profit.reprints) && profit.reprints.length > 0 && (
                     <div>
-                      <div className="mb-1 text-2xs font-bold uppercase tracking-wide text-slate-400">Reprints</div>
+                      <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Reprints</div>
                       <div className="space-y-1">
                         {profit.reprints.map((r: any) => (
                           <div key={r.id} className="flex items-center justify-between gap-2 text-xs">
@@ -1203,7 +1203,7 @@ export const ProductionScheduleView: React.FC = () => {
                   <Wrench className="mr-1 inline h-3.5 w-3.5" /> Record Production Operation
                 </span>
               </div>
-              <p className="mb-3 text-2xs text-slate-500 dark:text-slate-400">
+              <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
                 Posts labour/machine cost to WIP and records good vs spoilage sheets for the spoilage report. The job budget must be approved first.
               </p>
               <div className="grid grid-cols-2 gap-2 min-[600px]:grid-cols-3">
@@ -1310,7 +1310,7 @@ export const ProductionScheduleView: React.FC = () => {
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <div className="text-2xs uppercase font-bold text-slate-400">{label}</div>
+      <div className="text-xs uppercase font-bold text-slate-500">{label}</div>
       <div className="text-slate-800 dark:text-slate-200 font-semibold mt-0.5">{value}</div>
     </div>
   );

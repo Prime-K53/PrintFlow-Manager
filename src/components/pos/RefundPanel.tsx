@@ -219,7 +219,7 @@ export const RefundPanel: React.FC = () => {
         </div>
 
         <div>
-          <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <h3 className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
             <Receipt className="h-3.5 w-3.5" />
             Refund history
           </h3>
@@ -259,7 +259,7 @@ export const RefundPanel: React.FC = () => {
                   {refunds.map(r => (
                     <tr key={r.id}>
                       <td className="font-mono">#{r.posOrderId}</td>
-                      <td className="text-right font-mono font-bold tabular-nums">
+                      <td className="text-right font-mono font-semibold tabular-nums">
                         {formatCurrency(Number(r.amount), currency)}
                       </td>
                       <td className="text-xs text-slate-500 dark:text-slate-400">
@@ -281,7 +281,7 @@ export const RefundPanel: React.FC = () => {
           )}
         </div>
 
-        <p className="flex items-start gap-2 text-2xs text-slate-500 dark:text-slate-400">
+        <p className="flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
           Refunds reverse the original journal entry. A refund cannot be recorded twice for the
           same order, and the total refunded can never exceed the order total.

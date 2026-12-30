@@ -164,7 +164,7 @@ export const ManagementExceptionsPanel: React.FC = () => {
           <EmptyState
             title="No exceptions require attention"
             description="All financial, inventory, production, and operational checks are clear for this filter."
-            icon={<CheckCircle2 className="h-6 w-6 text-emerald-600" />}
+            icon={<CheckCircle2 className="h-6 w-6 text-emerald-700" />}
           />
         ) : (
           <div className="space-y-3">
@@ -179,10 +179,10 @@ export const ManagementExceptionsPanel: React.FC = () => {
                       <StatusBadge tone={SEV_TONE[ex.severity]}>{ex.severity}</StatusBadge>
                       <StatusBadge tone="neutral">{ex.category}</StatusBadge>
                       <span className="font-semibold text-slate-900 dark:text-white">{ex.title}</span>
-                      <span className="font-mono text-[11px] text-slate-400">{ex.detectedAt}</span>
+                      <span className="font-mono text-xs text-slate-500">{ex.detectedAt}</span>
                     </div>
                     <p className="text-xs text-slate-700 dark:text-slate-300">{ex.description}</p>
-                    <div className="grid grid-cols-1 gap-1 pt-1 text-[11px] text-slate-500 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-1 pt-1 text-xs text-slate-500 sm:grid-cols-2">
                       <div>
                         <strong className="text-slate-700 dark:text-slate-300">Impact:</strong> {ex.impact}
                       </div>
@@ -191,7 +191,7 @@ export const ManagementExceptionsPanel: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <a href={ex.drilldownRoute} className="btn btn-secondary py-1 text-xs">
                       Open Record
                       <ExternalLink className="h-3 w-3" />

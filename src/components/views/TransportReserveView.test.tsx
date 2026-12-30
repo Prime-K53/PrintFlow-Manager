@@ -239,8 +239,8 @@ describe('TransportReserveView', () => {
     });
 
     // Tab bar clears the header above and KPI row below by the page gap (16px);
-    // ContentReveal wrapper blocks PageShell gap
-    expect(screen.getByRole('tablist')).toHaveClass('mt-4', 'mb-4');
+    // Tabs renders className on its outer wrapper element.
+    expect(screen.getByRole('tablist').parentElement).toHaveClass('mt-4', 'mb-4');
     expect(screen.getByText(/Transport Reserve Shortfall Detected/i)).toBeInTheDocument();
     expect(screen.getByText('TR-EXP-000002')).toBeInTheDocument();
     expect(screen.getByText('TRF-000001')).toBeInTheDocument();

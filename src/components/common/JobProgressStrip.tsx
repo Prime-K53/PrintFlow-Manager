@@ -122,7 +122,7 @@ export const JobProgressStrip: React.FC<JobProgressStripProps> = ({
 }) => {
   return (
     <nav aria-label={ariaLabel} className={`w-full ${className}`}>
-      <ol className={`flex items-center ${compact ? 'gap-1.5' : 'gap-2 sm:gap-3'}`}>
+      <ol className={`flex items-center ${compact ? 'gap-2' : 'gap-2 sm:gap-3'}`}>
         {stages.map((stage, idx) => {
           const isCompleted = stage.state === 'completed';
           const isCurrent = stage.state === 'current';
@@ -145,13 +145,13 @@ export const JobProgressStrip: React.FC<JobProgressStripProps> = ({
                       : isCurrent
                         ? 'border-amber-300 bg-amber-50/85 text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/35 dark:text-amber-100'
                         : isBlocked
-                          ? 'border-slate-200 bg-slate-100/70 text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500'
+                          ? 'border-slate-200 bg-slate-100/70 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500'
                           : 'border-slate-200 bg-white text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400'
                   }`}
                   aria-current={isCurrent ? 'step' : undefined}
                 >
                   <span
-                    className={`flex shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold ${
+                    className={`flex shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold ${
                       compact ? 'h-4 w-4' : 'h-5 w-5'
                     } ${
                       isCompleted
@@ -172,13 +172,13 @@ export const JobProgressStrip: React.FC<JobProgressStripProps> = ({
                   <span className="min-w-0 flex-1">
                     <span
                       className={`block truncate font-semibold leading-tight ${
-                        compact ? 'text-[11px]' : 'text-xs'
+                        compact ? 'text-xs' : 'text-xs'
                       }`}
                     >
                       {stage.label}
                     </span>
                     {!compact && stage.detail && (
-                      <span className="block truncate text-[10px] font-medium opacity-75">
+                      <span className="block truncate text-xs font-medium opacity-75">
                         {stage.detail}
                       </span>
                     )}

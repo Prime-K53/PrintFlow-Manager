@@ -789,11 +789,11 @@ export const PosWorkspace: React.FC = () => {
   const cashierRole = activeCompany?.role ? activeCompany.role.replace(/_/g, ' ') : 'Cashier';
 
   const renderLeftRailContent = () => (
-    <div className="flex h-full flex-col justify-between p-3.5 text-[#eef7f6]">
+    <div className="flex h-full flex-col justify-between p-4 text-[#eef7f6]">
       <div>
         {/* Brand */}
         <div className="mb-5 flex items-center justify-between gap-2 border-b border-white/10 px-1 pb-4">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gold-300/35 bg-brand-950/70 text-gold-300 shadow-xs">
               <ShoppingCart className="h-4.5 w-4.5" />
             </div>
@@ -801,7 +801,7 @@ export const PosWorkspace: React.FC = () => {
               <div className="truncate text-sm font-bold tracking-tight text-white">
                 {companyName.split(' ')[0]} POS
               </div>
-              <div className="truncate text-[11px] font-medium text-brand-200/75">
+              <div className="truncate text-xs font-medium text-brand-200/75">
                 Point of Sale
               </div>
             </div>
@@ -854,7 +854,7 @@ export const PosWorkspace: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsPosModalOpen(false)}
-          className="mt-4 flex w-full items-center gap-2.5 rounded-lg border border-dashed border-white/20 px-3 py-2 text-xs font-semibold whitespace-nowrap text-brand-100/85 transition hover:border-gold-300/50 hover:bg-white/[0.08] hover:text-white"
+          className="mt-4 flex w-full items-center gap-2 rounded-lg border border-dashed border-white/20 px-3 py-2 text-xs font-semibold whitespace-nowrap text-brand-100/85 transition hover:border-gold-300/50 hover:bg-white/[0.08] hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
           Back to ERP
@@ -864,7 +864,7 @@ export const PosWorkspace: React.FC = () => {
       {/* Bottom Shift Card + Profile */}
       <div className="space-y-3 pt-4">
         <div className="rounded-lg border border-white/10 bg-white/[0.06] p-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Sun
               className={`h-4 w-4 shrink-0 ${
                 currentShift ? 'text-emerald-400' : 'text-gold-300/80'
@@ -874,7 +874,7 @@ export const PosWorkspace: React.FC = () => {
               <div className="text-xs font-semibold text-white">
                 {currentShift ? 'Shift Open' : 'Shift Closed'}
               </div>
-              <div className="truncate text-[11px] tabular-nums text-brand-200/75">
+              <div className="truncate text-xs tabular-nums text-brand-200/75">
                 {shiftOpenedTime || 'No active register'}
               </div>
             </div>
@@ -892,7 +892,7 @@ export const PosWorkspace: React.FC = () => {
           <button
             type="button"
             onClick={() => setProfileMenuOpen(v => !v)}
-            className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition hover:bg-white/[0.08]"
+            className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left transition hover:bg-white/[0.08]"
           >
             <Avatar
               name={cashierDisplay}
@@ -905,7 +905,7 @@ export const PosWorkspace: React.FC = () => {
               <div className="truncate text-xs font-semibold text-white">
                 {cashierDisplay}
               </div>
-              <div className="truncate text-[11px] capitalize text-brand-200/75">
+              <div className="truncate text-xs capitalize text-brand-200/75">
                 {cashierRole}
               </div>
             </div>
@@ -994,7 +994,7 @@ export const PosWorkspace: React.FC = () => {
       </div>
 
       {/* Column header */}
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_88px_76px] items-center gap-2 border-b border-hairline px-5 pb-2 text-[11px] font-medium text-ink-3">
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_88px_76px] items-center gap-2 border-b border-hairline px-5 pb-2 text-xs font-medium text-ink-3">
         <span>Item</span>
         <span className="text-center">Qty</span>
         <span className="text-right">Total</span>
@@ -1023,7 +1023,7 @@ export const PosWorkspace: React.FC = () => {
                   <div className="truncate font-semibold text-ink-heading">
                     {line.description}
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[11px] tabular-nums text-ink-3">
+                  <div className="mt-0.5 flex items-center gap-2 text-xs tabular-nums text-ink-3">
                     <span>{formatCurrency(line.unitPrice, currency)}</span>
                     <button
                       type="button"
@@ -1115,7 +1115,7 @@ export const PosWorkspace: React.FC = () => {
                   key={opt.id}
                   type="button"
                   onClick={() => setTenderMode(opt.id)}
-                  className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition ${
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-2 text-xs font-semibold transition ${
                     active
                       ? 'border border-hairline bg-paper text-brand-700 shadow-xs dark:text-brand-300'
                       : 'border border-transparent text-ink-2 hover:text-ink-heading'
@@ -1133,7 +1133,7 @@ export const PosWorkspace: React.FC = () => {
           type="button"
           onClick={() => openPaymentScreen()}
           disabled={cart.length === 0}
-          className="flex h-12 w-full items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
+          className="flex h-12 w-full items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Complete Sale
         </button>
@@ -1180,7 +1180,7 @@ export const PosWorkspace: React.FC = () => {
             onClick={() => setShiftModalOpen(true)}
             className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
               currentShift
-                ? 'text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10'
+                ? 'text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10'
                 : 'text-gold-600 hover:bg-gold-100/70 dark:text-gold-300'
             }`}
           >
@@ -1232,7 +1232,7 @@ export const PosWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileCartOpen(true)}
-              className="btn btn-primary btn-sm gap-1.5"
+              className="btn btn-primary btn-sm gap-2"
             >
               <ShoppingCart className="h-3.5 w-3.5" />
               <span className="tabular-nums">{cartItemCount}</span>
@@ -1335,7 +1335,7 @@ export const PosWorkspace: React.FC = () => {
                     <div className="text-xs font-semibold text-ink-heading">
                       {cashierDisplay}
                     </div>
-                    <div className="text-[11px] capitalize text-ink-3">
+                    <div className="text-xs capitalize text-ink-3">
                       {cashierRole} · {currentShift ? 'Shift open' : 'No active shift'}
                     </div>
                   </button>
@@ -1343,7 +1343,7 @@ export const PosWorkspace: React.FC = () => {
               </div>
 
               {/* Row 1: Category Cards */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(
                   [
                     {
@@ -1395,7 +1395,7 @@ export const PosWorkspace: React.FC = () => {
                       <span className="min-w-0">
                         <span className="block truncate text-xs font-semibold">{tab.label}</span>
                         <span
-                          className={`block truncate text-[11px] tabular-nums ${
+                          className={`block truncate text-xs tabular-nums ${
                             active ? 'text-white/80' : 'text-ink-3'
                           }`}
                         >
@@ -1408,7 +1408,7 @@ export const PosWorkspace: React.FC = () => {
               </div>
 
               {/* Row 2: Real Quick Actions */}
-              <div className="mb-4 mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="mb-4 mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <button
                   type="button"
                   onClick={() => setShowQuickPrint(true)}
@@ -1421,7 +1421,7 @@ export const PosWorkspace: React.FC = () => {
                     <span className="block truncate text-xs font-semibold text-ink-heading">
                       Quick Print
                     </span>
-                    <span className="block truncate text-[11px] text-ink-3">Cost a print job</span>
+                    <span className="block truncate text-xs text-ink-3">Cost a print job</span>
                   </span>
                 </button>
                 <button
@@ -1436,7 +1436,7 @@ export const PosWorkspace: React.FC = () => {
                     <span className="block truncate text-xs font-semibold text-ink-heading">
                       Custom
                     </span>
-                    <span className="block truncate text-[11px] text-ink-3">Add a line</span>
+                    <span className="block truncate text-xs text-ink-3">Add a line</span>
                   </span>
                 </button>
                 <button
@@ -1451,7 +1451,7 @@ export const PosWorkspace: React.FC = () => {
                     <span className="block truncate text-xs font-semibold text-ink-heading">
                       Shift
                     </span>
-                    <span className="block truncate text-[11px] text-ink-3">
+                    <span className="block truncate text-xs text-ink-3">
                       {currentShift ? 'Open register' : 'Start register'}
                     </span>
                   </span>
@@ -1468,7 +1468,7 @@ export const PosWorkspace: React.FC = () => {
                     <span className="block truncate text-xs font-semibold text-ink-heading">
                       Receipts
                     </span>
-                    <span className="block truncate text-[11px] tabular-nums text-ink-3">
+                    <span className="block truncate text-xs tabular-nums text-ink-3">
                       {catalog?.recentOrders.length || 0} orders
                     </span>
                   </span>
@@ -1561,7 +1561,7 @@ export const PosWorkspace: React.FC = () => {
                           type="button"
                           onClick={() => handleProductClick(item)}
                           disabled={outOfStock}
-                          className={`group flex items-center gap-3 rounded-2xl border bg-paper p-3.5 text-left transition hover:border-brand-400 hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-55 ${
+                          className={`group flex items-center gap-3 rounded-2xl border bg-paper p-4 text-left transition hover:border-brand-400 hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-50 ${
                             qtyInCart > 0
                               ? 'border-brand-600 ring-1 ring-brand-500/20'
                               : 'border-hairline'
@@ -1582,7 +1582,7 @@ export const PosWorkspace: React.FC = () => {
                             <div className="truncate text-sm font-semibold text-ink-heading">
                               {item.name}
                             </div>
-                            <div className="mt-0.5 truncate text-[11px] text-ink-3">
+                            <div className="mt-0.5 truncate text-xs text-ink-3">
                               {item.availableQty !== null
                                 ? `${item.sku} · ${outOfStock ? 'Out of stock' : `${item.availableQty} in stock`}`
                                 : item.sku}
@@ -1592,7 +1592,7 @@ export const PosWorkspace: React.FC = () => {
                                 {formatCurrency(item.salesPrice, currency)}
                               </span>
                               {qtyInCart > 0 && (
-                                <span className="text-[11px] font-bold tabular-nums text-brand-700 dark:text-brand-300">
+                                <span className="text-xs font-bold tabular-nums text-brand-700 dark:text-brand-300">
                                   ×{qtyInCart}
                                 </span>
                               )}

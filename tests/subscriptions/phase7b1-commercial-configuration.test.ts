@@ -401,9 +401,11 @@ async function main() {
     console.log('  PASS  7. Public catalogue and issued invoice share authoritative price, currency & number format');
 
     // 8. Subsequent price AND seller profile changes do NOT rewrite historical invoice or PDF
+    const future35Days = new Date(Date.now() + 35 * 24 * 60 * 60 * 1000).toISOString();
     const priceSilverV2 = await admin.patch(`/api/platform/plans/${silverInit.id}`, {
       monthlyPrice: '54321.00',
       annualPrice: '543210.00',
+      effectiveFrom: future35Days,
       reason: 'Price update v2 snapshot isolation check',
     });
     assert.equal(priceSilverV2.status, 200);

@@ -167,7 +167,7 @@ export const FundContractModal: React.FC<{ contract: PrintingContract; onClose: 
           </div>
           <div className="flex justify-between border-t border-hairline pt-1">
             <span className="text-ink-3">Still to allocate</span>
-            <span className="font-mono font-bold text-success">{shortfall.toFixed(2)}</span>
+            <span className="font-mono font-semibold text-success">{shortfall.toFixed(2)}</span>
           </div>
         </div>
 
@@ -200,9 +200,9 @@ export const FundContractModal: React.FC<{ contract: PrintingContract; onClose: 
                 </select>
               </Field>
               {selectedAdvance && (
-                <div className="rounded border border-hairline bg-paper-subtle px-3 py-2 text-2xs text-ink-3">
+                <div className="rounded border border-hairline bg-paper-subtle px-3 py-2 text-xs text-ink-3">
                   Available on <span className="font-mono font-semibold">{selectedAdvance.advanceNumber}</span>:{' '}
-                  <span className="font-mono font-bold text-ink">
+                  <span className="font-mono font-semibold text-ink">
                     {Number(selectedAdvance.refundableBalance).toFixed(2)}
                   </span>{' '}
                   · Reclassifies GL 2320 → GL 2300
@@ -217,7 +217,7 @@ export const FundContractModal: React.FC<{ contract: PrintingContract; onClose: 
                   max={selectedAdvance ? Math.min(shortfall, Number(selectedAdvance.refundableBalance)) : shortfall}
                   value={allocAmount}
                   onChange={(e) => setAllocAmount(e.target.value)}
-                  className={`${inputClsModal} text-right font-mono font-bold`}
+                  className={`${inputClsModal} text-right font-mono font-semibold`}
                 />
               </Field>
             </div>
@@ -571,7 +571,7 @@ export const TopUpContractModal: React.FC<{ contract: PrintingContract; onClose:
             step="0.01"
             value={amount}
             onChange={e => setAmount(e.target.value)}
-            className={`${inputClsModal} text-right font-mono font-bold`}
+            className={`${inputClsModal} text-right font-mono font-semibold`}
           />
         </Field>
         {useAdvancesUi ? (
@@ -706,7 +706,7 @@ export const RenewContractModal: React.FC<{ contract: PrintingContract; onClose:
             step="0.01"
             value={depositAmount}
             onChange={e => setDepositAmount(e.target.value)}
-            className={`${inputClsModal} text-right font-mono font-bold`}
+            className={`${inputClsModal} text-right font-mono font-semibold`}
           />
         </Field>
         <Field label="Payment Method">
@@ -853,10 +853,10 @@ export const AmendmentsModal: React.FC<{
                 className="rounded-lg border border-hairline p-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-2xs text-ink-3">
+                  <span className="font-mono text-xs text-ink-3">
                     #{a.id} · {a.amendmentType || a.type || 'amendment'}
                   </span>
-                  <span className={`text-2xs font-bold ${statusCls[a.status] || 'text-ink-3'}`}>
+                  <span className={`text-xs font-bold ${statusCls[a.status] || 'text-ink-3'}`}>
                     {a.status}
                   </span>
                 </div>
@@ -882,7 +882,7 @@ export const AmendmentsModal: React.FC<{
                   </div>
                 )}
                 {a.status === 'pending' && !canDecide && (
-                  <p className="mt-1 text-2xs text-ink-3">
+                  <p className="mt-1 text-xs text-ink-3">
                     Awaiting approval by an authorised approver.
                   </p>
                 )}
@@ -1418,7 +1418,7 @@ export const SignContractModal: React.FC<{
             </Field>
             {method === 'settings' && nextRole === 'company' && settingsSignature && (
               <div className="rounded-lg border border-hairline-strong bg-paper-subtle p-3">
-                <p className="mb-2 text-2xs font-semibold text-ink-2">
+                <p className="mb-2 text-xs font-semibold text-ink-2">
                   Authorised signature loaded automatically from Settings
                 </p>
                 <div className="flex h-20 items-center justify-center rounded border border-hairline bg-paper p-2">
@@ -1431,7 +1431,7 @@ export const SignContractModal: React.FC<{
               </div>
             )}
             {nextRole === 'company' && !settingsSignature && masterSettings && (
-              <p className="text-2xs text-ink-3">
+              <p className="text-xs text-ink-3">
                 No authorised signature saved in Settings — upload one in Settings → Appearance to prefill company signing automatically.
               </p>
             )}
@@ -1450,7 +1450,7 @@ export const SignContractModal: React.FC<{
                     onPointerLeave={endDraw}
                   />
                   <div className="mt-1 flex items-center justify-between gap-2">
-                    <span className="text-2xs text-ink-3">
+                    <span className="text-xs text-ink-3">
                       {hasDrawn ? 'Signature captured — clear to redraw.' : 'Draw with mouse or touch.'}
                     </span>
                     <button type="button" onClick={clearDraw} disabled={!hasDrawn} className="btn btn-secondary btn-sm">
@@ -1471,7 +1471,7 @@ export const SignContractModal: React.FC<{
                     className={inputClsModal}
                   />
                   {uploadDataUrl && (
-                    <p className="mt-1 text-2xs text-ink-3">
+                    <p className="mt-1 text-xs text-ink-3">
                       {uploadFileName} ready.
                     </p>
                   )}
@@ -1487,7 +1487,7 @@ export const SignContractModal: React.FC<{
                 : 'Both parties have signed. The ceremony is complete.'}
             </p>
             {effectiveStatus === 'draft' && (
-              <p className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-2xs font-medium text-warning">
+              <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs font-medium text-warning">
                 {isFunded
                   ? `Contract is funded and signed, but still in draft${activationBlocker ? ` (${activationBlocker.replace(/_/g, ' ').toLowerCase()})` : ''}. Click Activate Contract below to make it active.`
                   : 'Contract is signed by both parties, but still in draft. Allocate the retainer from the customer wallet to activate it.'}
@@ -1566,8 +1566,8 @@ export const ReconciliationView: React.FC<{ onClose: () => void }> = ({ onClose 
                   key={k.label}
                   className="rounded-lg border border-hairline p-3 text-center"
                 >
-                  <div className="text-2xs font-bold uppercase text-ink-3">{k.label}</div>
-                  <div className="font-mono text-lg font-bold text-ink-heading">
+                  <div className="text-xs font-bold uppercase text-ink-3">{k.label}</div>
+                  <div className="font-mono text-lg font-semibold text-ink-heading">
                     {k.value}
                   </div>
                 </div>

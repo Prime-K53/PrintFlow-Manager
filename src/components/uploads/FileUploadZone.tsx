@@ -200,7 +200,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
         <span className="text-body font-semibold text-slate-700 dark:text-slate-200">
           Drag &amp; drop files, or <span className="text-brand-600 dark:text-brand-400">browse</span>
         </span>
-        <span className="text-2xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           PDF, PNG or JPEG · up to {formatSize(maxSizeBytes)} each
         </span>
         <input
@@ -231,7 +231,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
                 {item.status === 'checking' ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : item.status === 'valid' ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                 ) : (
                   <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                 )}
@@ -245,13 +245,13 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
                     {item.file.name}
                   </span>
                   {item.format && (
-                    <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                    <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-200">
                       {FORMAT_BADGE[item.format]}
                     </span>
                   )}
                 </div>
                 <div
-                  className={`text-2xs ${
+                  className={`text-xs ${
                     item.status === 'invalid'
                       ? 'text-rose-700 dark:text-rose-300'
                       : item.status === 'valid'
@@ -268,7 +268,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
                 type="button"
                 onClick={() => removeItem(item.id)}
                 aria-label={`Remove ${item.file.name}`}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-400 transition-colors hover:bg-black/5 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-500 transition-colors hover:bg-black/5 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -278,7 +278,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
       )}
 
       {hasChecking && (
-        <p className="text-2xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Checking file type and size against the server…
         </p>
       )}

@@ -440,7 +440,7 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
           </div>
         ) : !loading && openBills.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div className="text-body font-semibold text-slate-800 dark:text-slate-100">
@@ -506,7 +506,7 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
                     </button>
                   </div>
                   {amountPaid > 0 && Math.abs(totalAllocated - amountPaid) > 0.009 && (
-                    <p className="mt-1 text-2xs text-amber-700 dark:text-amber-400">
+                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
                       {totalAllocated < amountPaid
                         ? `${formatCurrency(unappliedDiff, displayCurrency)} of entered amount is not allocated to a bill.`
                         : 'Allocated bill total exceeds entered payment amount.'}
@@ -555,7 +555,7 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
                     required
                   />
                   {selectedFinancialAccount?.category === 'bank' && (
-                    <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-2xs text-slate-600 dark:text-slate-300">
+                    <label className="mt-1.5 inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                       <input
                         type="checkbox"
                         checked={payByCheque}
@@ -586,10 +586,10 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
                           : currentMethodMeta.refPlaceholder
                       }
                       disabled={paymentMethod === 'Check' && autoAssignCheck}
-                      className="app-input app-input-mono disabled:opacity-60"
+                      className="app-input app-input-mono disabled:opacity-50"
                     />
                     {paymentMethod === 'Check' && (
-                      <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-2xs text-slate-600 dark:text-slate-300">
+                      <label className="mt-1.5 inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                         <input
                           type="checkbox"
                           checked={autoAssignCheck}
@@ -704,17 +704,17 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
               </div>
 
               {/* Right Allocation & Disbursement Preview Column — mirrors ReceivePaymentModal */}
-              <div className="modal-paper space-y-2.5 p-3.5 text-caption min-[900px]:sticky min-[900px]:top-0 min-[900px]:self-start">
+              <div className="modal-paper space-y-2.5 p-4 text-caption min-[900px]:sticky min-[900px]:top-0 min-[900px]:self-start">
                 <div className="modal-section-title">
                   <span>Allocation &amp; disbursement preview</span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     Open bills ({vendorBills.length})
                   </span>
                   {payableVendorBills.length > 0 && (
-                    <div className="flex gap-2 text-2xs font-semibold">
+                    <div className="flex gap-2 text-xs font-semibold">
                       <button
                         type="button"
                         onClick={selectAll}
@@ -734,11 +734,11 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
                 </div>
 
                 {!selectedVendorId ? (
-                  <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-2xs text-slate-500 dark:border-white/15 dark:text-slate-400">
+                  <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">
                     Select a supplier to see their open bills.
                   </div>
                 ) : vendorBills.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-2xs text-slate-500 dark:border-white/15 dark:text-slate-400">
+                  <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">
                     This supplier has no open bills.
                   </div>
                 ) : (
@@ -770,16 +770,16 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onOpenBill(b)}
-                                  className="truncate font-mono text-2xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                                  className="truncate font-mono text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
                                 >
                                   {b.billNumber}
                                 </button>
                               ) : (
-                                <div className="truncate font-mono text-2xs font-semibold text-slate-900 dark:text-slate-100">
+                                <div className="truncate font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
                                   {b.billNumber}
                                 </div>
                               )}
-                              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                              <div className="text-xs text-slate-500 dark:text-slate-400">
                                 Bal {formatCurrency(bal, displayCurrency)}
                               </div>
                             </div>
@@ -792,16 +792,16 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
                               onChange={e =>
                                 setAllocAmount(String(b.id), parseFloat(e.target.value) || 0)
                               }
-                              className="app-input app-input-mono !w-24 !px-2 text-right !text-2xs disabled:opacity-50"
+                              className="app-input app-input-mono !w-24 !px-2 text-right !text-xs disabled:opacity-50"
                               aria-label={`Amount for bill ${b.billNumber}`}
                             />
                           </div>
-                          <div className="mt-1 flex items-center justify-between text-[10.5px]">
+                          <div className="mt-1 flex items-center justify-between text-xs">
                             <span
                               className={
                                 isHeld
                                   ? 'font-semibold text-amber-700 dark:text-amber-400'
-                                  : 'text-slate-400'
+                                  : 'text-slate-500'
                               }
                             >
                               {isHeld ? 'On payment hold' : `Due ${b.dueDate}`}
@@ -826,7 +826,7 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
                 )}
 
                 <div className="space-y-1.5 border-t border-slate-200 pt-2 dark:border-white/[0.08]">
-                  <div className="flex justify-between gap-2 text-2xs">
+                  <div className="flex justify-between gap-2 text-xs">
                     <span className="text-slate-500 dark:text-slate-400">Payment Method</span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200">
                       {selectedAccountLabel}
@@ -847,20 +847,20 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
                     </span>
                   </div>
                   {whtAmount > 0 && (
-                    <div className="flex justify-between gap-2 text-2xs">
+                    <div className="flex justify-between gap-2 text-xs">
                       <span className="text-slate-500 dark:text-slate-400">Net cash disbursed</span>
                       <span className="font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-100">
                         {formatCurrency(netDisbursed, displayCurrency)}
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between gap-2 text-2xs">
+                  <div className="flex justify-between gap-2 text-xs">
                     <span className="text-slate-500 dark:text-slate-400">Unallocated</span>
                     <span
                       className={`font-mono font-semibold tabular-nums ${
                         unappliedDiff > 0
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-emerald-700 dark:text-emerald-400'
                       }`}
                     >
                       {formatCurrency(unappliedDiff, displayCurrency)}
@@ -886,7 +886,7 @@ export const PayBillsModal: React.FC<PayBillsModalProps> = ({
               ? `${formatCurrency(totalAllocated, displayCurrency)} · ${checkedCount} bill${checkedCount === 1 ? '' : 's'} selected · ${selectedAccountLabel}`
               : 'Select a supplier and at least one open bill'}
           </span>
-          <div className="flex w-full min-[600px]:w-auto items-center gap-2.5">
+          <div className="flex w-full min-[600px]:w-auto items-center gap-2">
             <button
               type="button"
               onClick={close}

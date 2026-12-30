@@ -128,7 +128,7 @@ export const CustomerBranchesTab: React.FC<CustomerBranchesTabProps> = ({ custom
       icon={<MapPin className="h-4 w-4 text-brand-600" />}
       actions={
         <div className="flex items-center gap-2">
-          <label className="flex cursor-pointer items-center gap-1.5 text-2xs font-semibold text-slate-500 dark:text-slate-400">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
             <input
               type="checkbox"
               checked={showInactive}
@@ -162,7 +162,7 @@ export const CustomerBranchesTab: React.FC<CustomerBranchesTabProps> = ({ custom
             {branches.map(branch => (
               <li
                 key={branch.id}
-                className={`surface surface-hover flex flex-wrap items-start justify-between gap-3 p-3.5 ${
+                className={`surface surface-hover flex flex-wrap items-start justify-between gap-3 p-4 ${
                   branch.isActive ? '' : 'opacity-60'
                 }`}
               >
@@ -171,12 +171,12 @@ export const CustomerBranchesTab: React.FC<CustomerBranchesTabProps> = ({ custom
                     <MapPin className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900 dark:text-white">
                         {branch.branchName}
                       </span>
                       {branch.branchCode && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-2xs font-medium text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-medium text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
                           {branch.branchCode}
                         </span>
                       )}
@@ -200,7 +200,7 @@ export const CustomerBranchesTab: React.FC<CustomerBranchesTabProps> = ({ custom
                       </div>
                     )}
                     {(branch.phone || branch.deliveryInstructions) && (
-                      <div className="mt-0.5 flex flex-wrap items-center gap-3 text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
                         {branch.phone && (
                           <span className="font-mono tabular-nums">{branch.phone}</span>
                         )}
@@ -219,7 +219,7 @@ export const CustomerBranchesTab: React.FC<CustomerBranchesTabProps> = ({ custom
                         type="button"
                         onClick={() => openEdit(branch)}
                         title="Edit branch"
-                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-white/[0.06] dark:hover:text-brand-300"
+                        className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-white/[0.06] dark:hover:text-brand-300"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -227,7 +227,7 @@ export const CustomerBranchesTab: React.FC<CustomerBranchesTabProps> = ({ custom
                         type="button"
                         onClick={() => remove(branch)}
                         title="Deactivate branch"
-                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                        className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -237,7 +237,7 @@ export const CustomerBranchesTab: React.FC<CustomerBranchesTabProps> = ({ custom
                       type="button"
                       onClick={() => reactivate(branch)}
                       title="Reactivate branch"
-                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+                      className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
                     >
                       <RotateCcw className="h-4 w-4" />
                     </button>

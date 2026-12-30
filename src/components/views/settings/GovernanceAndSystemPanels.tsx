@@ -433,37 +433,37 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Active Operator
               </div>
               <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {user?.displayName || user?.username || 'Authenticated User'}
               </div>
-              <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Role: {payload.role || activeCompany?.role || 'Member'}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Active Company Members
               </div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {canManageUsers ? members.length : 'Restricted'}
               </div>
-              <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {canManageUsers
                   ? `${invitations.filter(i => i.status === 'pending').length} pending invitation(s)`
                   : 'Requires users:list permission'}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 RBAC Permission Rules
               </div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {matrixRows.length}
               </div>
-              <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Enforced on every Express route
               </div>
             </div>
@@ -512,7 +512,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                   Permission Matrix Preview (Top 12 Capabilities)
                 </span>
-                <Users className="h-4 w-4 text-slate-400" />
+                <Users className="h-4 w-4 text-slate-500" />
               </div>
               <div className="surface overflow-hidden">
                 <div className="overflow-x-auto">
@@ -537,7 +537,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                             roleKey => (
                               <td key={roleKey}>
                                 {row.roles?.[roleKey] ? (
-                                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                                 ) : (
                                   <span className="text-slate-300 dark:text-slate-600">—</span>
                                 )}
@@ -609,12 +609,12 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                       <div className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
                         {policy.action_type}
                       </div>
-                      <div className="text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {policy.require_note ? 'Decision note mandatory' : 'Optional decision note'}
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <label className="flex items-center gap-1.5 text-2xs text-slate-600 dark:text-slate-300">
+                      <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                         <input
                           type="checkbox"
                           checked={draft.isEnabled}
@@ -664,7 +664,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
         >
           {pendingApprovals.length === 0 ? (
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
               <span>No pending approval requests in queue.</span>
             </div>
           ) : (
@@ -695,9 +695,9 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                         </td>
                         <td>{req.requested_by_name || `User #${req.requested_by}`}</td>
                         <td className="text-right">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-2">
                             {isOwnApprovalRequest(req) ? (
-                              <span className="text-2xs text-slate-500 dark:text-slate-400">
+                              <span className="text-xs text-slate-500 dark:text-slate-400">
                                 Requested by you — awaiting another approver
                               </span>
                             ) : (
@@ -766,26 +766,26 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 24h Total Actions
               </div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {auditSummary?.totalActions ?? ledgerLogs.length}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 24h Critical Events
               </div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
+              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-amber-700 dark:text-amber-400">
                 {auditSummary?.criticalActions ?? 0}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 AI Assistant Audit Entries
               </div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {aiLogs.length}
               </div>
             </div>
@@ -1057,14 +1057,14 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-slate-900 dark:text-white">{chk.title}</span>
                     {chk.requiresOwnerSignOff && (
-                      <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
                         · Owner confirmation required
                       </span>
                     )}
                   </div>
                   <p className="text-slate-600 dark:text-slate-300">{chk.message}</p>
                   {chk.remediation && (
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Action: {chk.remediation}
                     </p>
                   )}
@@ -1246,15 +1246,15 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Snapshot Archives
               </div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {backups.length}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Backup Engine Status
               </div>
               <div className="mt-1">
@@ -1283,7 +1283,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Restore Readiness
               </div>
               <div className="mt-1">
@@ -1297,7 +1297,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
           {backupStatus && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Local vs Off-Site
                 </div>
                 <div className="mt-1 text-xs font-medium text-slate-800 dark:text-slate-200">
@@ -1306,7 +1306,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                 </div>
               </div>
               <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Attachment Snapshot
                 </div>
                 <div className="mt-1 font-mono text-xs text-slate-800 dark:text-slate-200">
@@ -1316,7 +1316,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                 </div>
               </div>
               <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Last Verification
                 </div>
                 <div className="mt-1 font-mono text-xs text-slate-800 dark:text-slate-200">
@@ -1326,7 +1326,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                 </div>
               </div>
               <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Automated Schedule
                 </div>
                 <div className="mt-1 text-xs text-slate-800 dark:text-slate-200">
@@ -1337,7 +1337,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
               </div>
               {backupStatus.storageDurability && (
                 <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                  <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Storage Durability
                   </div>
                   <div className="mt-1 text-xs text-slate-800 dark:text-slate-200">
@@ -1351,7 +1351,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
               )}
               {backupStatus.databaseLock && (
                 <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                  <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Instance Lock
                   </div>
                   <div className="mt-1 text-xs text-slate-800 dark:text-slate-200">
@@ -1409,7 +1409,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                       <tr key={fileName}>
                         <td className="font-mono text-slate-800 dark:text-slate-200">{fileName}</td>
                         <td className="text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-2">
                             <Button
                               variant="secondary"
                               size="sm"
@@ -1514,7 +1514,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Audit Hash Chain
                 </div>
                 <div className="mt-1">
@@ -1526,7 +1526,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                 </div>
               </div>
               <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Schema Migrations
                 </div>
                 <div className="mt-1">
@@ -1536,7 +1536,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                 </div>
               </div>
               <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Failed Jobs / Email
                 </div>
                 <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
@@ -1544,7 +1544,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                 </div>
               </div>
               <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-                <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Failed Logins (24h)
                 </div>
                 <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
@@ -1634,7 +1634,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
           <InlineAlert tone="warning">
             Reloading or importing only refreshes from the server or applies display preferences; local JSON never overwrites financial ledger data.
           </InlineAlert>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -1716,34 +1716,34 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Application Build
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {payload.environmentStatus.appVersion || '2026.1'}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Tenant Company ID / Slug
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
                 #{payload.companyId} · {payload.slug}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Base Currency / Locale
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {s.currencies.baseCurrency} ({s.currencies.currencySymbol}) · {s.organization.locale}
               </div>
             </div>
             <div className="rounded-md border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Session Role
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {payload.role}
               </div>
             </div>
@@ -1808,15 +1808,15 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
         title="Authoritative Configuration Integrity Check"
         subtitle="Real-time verification of domain tables, tenant isolation, and locked commercial/AI guardrails."
         actions={
-          <div className="flex items-center gap-2 text-2xs text-slate-500 dark:text-slate-400">
-            <Activity className="h-3.5 w-3.5 text-emerald-600" />
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <Activity className="h-3.5 w-3.5 text-emerald-700" />
             <span>
               {SETTINGS_CATEGORIES.reduce((sum, cat) => sum + cat.destinations.length, 0)} Destinations Indexed
             </span>
           </div>
         }
       >
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {diagnosticChecks.map(item => (
             <div
               key={item.label}
@@ -1826,7 +1826,7 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
                 <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                   {item.label}
                 </div>
-                <div className="text-2xs text-slate-500 dark:text-slate-400">{item.detail}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{item.detail}</div>
               </div>
               {item.ok ? (
                 <StatusBadge tone="success" showIcon>
@@ -1842,25 +1842,25 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
-          <div className="rounded-md border border-slate-200 px-3 py-2 text-2xs dark:border-white/10">
+          <div className="rounded-md border border-slate-200 px-3 py-2 text-xs dark:border-white/10">
             <span className="text-slate-500 dark:text-slate-400">Gemini AI Key: </span>
             <span className="font-semibold text-slate-800 dark:text-slate-100">
               {payload.environmentStatus.geminiConfigured ? 'Configured' : 'Unset'}
             </span>
           </div>
-          <div className="rounded-md border border-slate-200 px-3 py-2 text-2xs dark:border-white/10">
+          <div className="rounded-md border border-slate-200 px-3 py-2 text-xs dark:border-white/10">
             <span className="text-slate-500 dark:text-slate-400">Twilio SMS/WA: </span>
             <span className="font-semibold text-slate-800 dark:text-slate-100">
               {payload.environmentStatus.twilioConfigured ? 'Configured' : 'Unset'}
             </span>
           </div>
-          <div className="rounded-md border border-slate-200 px-3 py-2 text-2xs dark:border-white/10">
+          <div className="rounded-md border border-slate-200 px-3 py-2 text-xs dark:border-white/10">
             <span className="text-slate-500 dark:text-slate-400">SMTP Mailer: </span>
             <span className="font-semibold text-slate-800 dark:text-slate-100">
               {payload.environmentStatus.smtpConfigured ? 'Configured' : 'Unset'}
             </span>
           </div>
-          <div className="rounded-md border border-slate-200 px-3 py-2 text-2xs dark:border-white/10">
+          <div className="rounded-md border border-slate-200 px-3 py-2 text-xs dark:border-white/10">
             <span className="text-slate-500 dark:text-slate-400">SimpleFIN Bank: </span>
             <span className="font-semibold text-slate-800 dark:text-slate-100">
               {payload.environmentStatus.simplefinConfigured ? 'Configured' : 'Unset'}

@@ -1,18 +1,30 @@
 /* ---------------------------------------------------------------------------
-   Design tokens — PrimeERPsystem exact visual system (Prime Teal & Gold,
-   warm linen paper surfaces, Inter + DM Serif Display + JetBrains Mono).
+   Design tokens — Single source of truth for CSS (mirrored by
+   src/design-system/tokens.ts).
+   Prime Forest Teal & Gold, one unified teal-tinted neutral ramp, Inter +
+   JetBrains Mono, 6-step type scale, 4px spacing scale, AA-safe status colors.
    --------------------------------------------------------------------------- */
 @theme {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-display: 'DM Serif Display', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Legacy aliases */
-  --color-slate-750: #293548;
-  --color-slate-850: #161f33;
+  /* Unified neutral ramp mapped onto Tailwind slate utilities so all
+     components share one teal-tinted neutral system across light/dark. */
+  --color-slate-50: #f6f9f8;
+  --color-slate-100: #eef4f2;
+  --color-slate-200: #e3ebe8;
+  --color-slate-300: #cdd9d5;
+  --color-slate-400: #758783;
+  --color-slate-500: #526460;
+  --color-slate-600: #445753;
+  --color-slate-700: #314440;
+  --color-slate-750: #253632;
+  --color-slate-800: #1f302c;
+  --color-slate-850: #162220;
+  --color-slate-900: #172b27;
+  --color-slate-950: #0c1614;
 
-  /* Semantic ink/paper/hairline utilities. Values chain to the semantic vars
-     below (and their .dark overrides), so utilities adapt per theme. */
+  /* Semantic ink/paper/hairline utilities chaining to theme vars below. */
   --color-ink-heading: var(--color-fg-heading);
   --color-ink: var(--color-fg);
   --color-ink-2: var(--color-fg-muted);
@@ -24,7 +36,7 @@
   --color-hairline: var(--color-line);
   --color-hairline-strong: var(--color-line-strong);
 
-  /* Brand: Prime Forest Teal (AA-safe primary fill on #146b60 with #ffffff text) */
+  /* Brand: Prime Forest Teal (AA >= 6.2:1 primary fill on #146b60 with #ffffff) */
   --color-brand-50: #eef7f6;
   --color-brand-100: #d3ece9;
   --color-brand-200: #a6d9d3;
@@ -37,19 +49,27 @@
   --color-brand-900: #082e2a;
   --color-brand-950: #062f2b;
 
-  /* Brand secondary accent: Prime Gold / Amber */
+  /* Brand secondary accent: Prime Gold (single value per theme) */
   --color-gold-100: #fbead0;
   --color-gold-300: #eec27a;
   --color-gold-500: #d99a3f;
-  --color-gold-600: #b97e2b;
+  --color-gold-600: #a16207;
 
-  /* Semantic status colours */
-  --color-success: #16a34a;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
-  --color-info: #146b60;
+  /* Semantic status colours (AA-safe >= 4.5:1 text variants, distinct info) */
+  --color-success: #047857;
+  --color-success-fill: #059669;
+  --color-success-tint: #ecfdf5;
+  --color-warning: #b45309;
+  --color-warning-fill: #d97706;
+  --color-warning-tint: #fffbeb;
+  --color-danger: #be123c;
+  --color-danger-fill: #e11d48;
+  --color-danger-tint: #fff1f2;
+  --color-info: #0369a1;
+  --color-info-fill: #0284c7;
+  --color-info-tint: #f0f9ff;
 
-  /* Ink chrome */
+  /* Ink chrome aliases */
   --color-ink-950: #062f2b;
   --color-ink-900: #082e2a;
   --color-ink-800: #0b3e39;
@@ -59,7 +79,7 @@
   /* Elevation */
   --shadow-card: 0 1px 2px rgb(16 40 37 / 0.04), 0 4px 16px -6px rgb(16 40 37 / 0.08);
   --shadow-card-hover: 0 4px 10px rgb(11 62 57 / 0.08), 0 14px 32px -16px rgb(11 62 57 / 0.22);
-  --shadow-glass: 0 8px 32px rgba(31, 38, 135, 0.06), 0 1px 2px rgba(15, 84, 76, 0.04);
+  --shadow-glass: 0 8px 32px rgba(15, 84, 76, 0.06), 0 1px 2px rgba(15, 84, 76, 0.04);
   --shadow-pop: 0 24px 56px -18px rgba(8, 46, 42, 0.36), 0 8px 20px -8px rgba(8, 46, 42, 0.20);
   --shadow-glow: 0 6px 16px -6px rgba(15, 84, 76, 0.55);
 
@@ -68,40 +88,68 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Semantic surface, line and ink tokens
-   Light matches PrimeERPsystem warm linen/paper; dark preserves teal identity.
+   Semantic surface, line, ink, type-scale & spacing tokens
    --------------------------------------------------------------------------- */
 :root {
+  /* 6-step named type scale */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+
+  /* 4px-based spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Light theme surfaces & neutrals (single canvas value: #f4f8f7) */
   --color-canvas: #f4f8f7;
   --color-surface: #ffffff;
   --color-surface-subtle: #f6f9f8;
   --color-surface-inset: #eef4f2;
-  --color-surface-glass: rgba(255, 255, 255, 0.78);
+  --color-surface-glass: rgba(255, 255, 255, 0.82);
   --color-surface-glass-border: rgba(227, 235, 232, 0.9);
   --color-canvas-ambient:
-    radial-gradient(ellipse 80% 55% at 8% 12%, rgba(8, 122, 91, 0.045), transparent 60%),
-    radial-gradient(ellipse 60% 65% at 92% 85%, rgba(39, 135, 199, 0.03), transparent 60%);
+    radial-gradient(ellipse 80% 55% at 8% 12%, rgba(20, 107, 96, 0.045), transparent 60%),
+    radial-gradient(ellipse 60% 65% at 92% 85%, rgba(2, 132, 199, 0.03), transparent 60%);
   --color-line: #e3ebe8;
   --color-line-strong: #cdd9d5;
   --color-fg: #172b27;
-  --color-fg-heading: #085c44;
-  --color-fg-muted: #516661;
-  --color-fg-subtle: #667974;
-  --color-fg-disabled: #94a3b8;
+  --color-fg-heading: #0b3e39;
+  --color-fg-muted: #445753;
+  --color-fg-subtle: #526460; /* 5.86:1 on canvas, 6.27:1 on white */
+  --color-fg-disabled: #758783; /* icons & disabled controls only */
   --color-brand-primary: #146b60;
   --color-brand-primary-hover: #0f544c;
   --color-brand-tint: #eef7f6;
-  --color-gold: #d99a2b;
-  --color-focus-ring: rgba(20, 107, 96, 0.35);
+  --color-row-hover: #eef7f6; /* single hover colour for all tables & rows */
+  --color-gold: #d99a3f;
+  --color-focus-ring: rgba(20, 107, 96, 0.28);
+  --color-backdrop: rgba(12, 22, 20, 0.48);
 
-  /* Sidebar rail: deep emerald enterprise ERP */
+  /* Semantic status text/bg vars (theme-aware) */
+  --color-success-text: #047857;
+  --color-success-bg: #ecfdf5;
+  --color-warning-text: #b45309;
+  --color-warning-bg: #fffbeb;
+  --color-danger-text: #be123c;
+  --color-danger-bg: #fff1f2;
+  --color-info-text: #0369a1;
+  --color-info-bg: #f0f9ff;
+
+  /* Sidebar rail: deep forest teal */
   --sidebar-bg: linear-gradient(180deg, #063c32 0%, #05352c 68%, #042922 100%);
   --sidebar-surface: rgba(255, 255, 255, 0.08);
-  --sidebar-hover: rgba(255, 255, 255, 0.075);
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
   --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-fg: rgba(232, 245, 240, 0.84);
-  --sidebar-fg-muted: rgba(204, 229, 220, 0.56);
-  --sidebar-icon: rgba(196, 225, 214, 0.68);
+  --sidebar-fg: rgba(232, 245, 240, 0.88);
+  --sidebar-fg-muted: rgba(204, 229, 220, 0.68);
+  --sidebar-icon: rgba(196, 225, 214, 0.72);
   --sidebar-active-bg: linear-gradient(90deg, rgba(64, 140, 115, 0.54), rgba(44, 114, 92, 0.38));
   --sidebar-active-fg: #ffffff;
   --sidebar-active-indicator: #37a983;
@@ -118,8 +166,8 @@
   --statusbar-height: 28px;
   --page-max-width: 1440px;
   --page-pad-x: 24px;
-  --page-pad-y: 20px;
-  --page-gap: 16px;
+  --page-pad-y: 24px;
+  --page-gap: 24px;
   --touch-target-min: 44px;
 }
 
@@ -127,8 +175,9 @@
   :root {
     --topbar-height: 52px;
     --bottom-nav-height: 58px;
-    --page-pad-x: 18px;
+    --page-pad-x: 16px;
     --page-pad-y: 16px;
+    --page-gap: 16px;
   }
 }
 
@@ -141,37 +190,48 @@
 }
 
 .dark {
-  --color-canvas: #0d1117;
-  --color-surface: #161c26;
-  --color-surface-subtle: #11161f;
-  --color-surface-inset: #1f2735;
-  --color-surface-glass: rgba(22, 28, 38, 0.88);
+  --color-canvas: #0d1212;
+  --color-surface: #141c1c;
+  --color-surface-subtle: #101717;
+  --color-surface-inset: #1b2626;
+  --color-surface-glass: rgba(20, 28, 28, 0.88);
   --color-surface-glass-border: rgba(255, 255, 255, 0.12);
   --color-canvas-ambient:
     radial-gradient(ellipse 80% 60% at 10% 15%, rgba(42, 161, 143, 0.08), transparent 60%),
-    radial-gradient(ellipse 60% 70% at 90% 80%, rgba(217, 154, 63, 0.04), transparent 60%);
+    radial-gradient(ellipse 60% 70% at 90% 80%, rgba(240, 179, 92, 0.04), transparent 60%);
   --color-line: rgba(255, 255, 255, 0.12);
   --color-line-strong: rgba(255, 255, 255, 0.22);
-  --color-fg: #e6edf5;
+  --color-fg: #e6efed;
   --color-fg-heading: #f2f7f6;
-  --color-fg-muted: #d0dae7;
-  --color-fg-subtle: #a9b8cc;
-  --color-fg-disabled: #8f9fb5;
+  --color-fg-muted: #c9d9d5;
+  --color-fg-subtle: #9eb3ae;
+  --color-fg-disabled: #7d948f;
   --color-brand-primary: #2aa18f;
   --color-brand-primary-hover: #3fa294;
   --color-brand-tint: rgba(42, 161, 143, 0.16);
+  --color-row-hover: rgba(255, 255, 255, 0.04);
   --color-gold: #f0b35c;
-  --color-focus-ring: rgba(91, 191, 175, 0.45);
+  --color-focus-ring: rgba(63, 162, 148, 0.42);
+  --color-backdrop: rgba(6, 12, 11, 0.68);
+
+  --color-success-text: #6ee7b7;
+  --color-success-bg: rgba(5, 150, 105, 0.16);
+  --color-warning-text: #fcd34d;
+  --color-warning-bg: rgba(217, 119, 6, 0.16);
+  --color-danger-text: #fda4af;
+  --color-danger-bg: rgba(225, 29, 72, 0.16);
+  --color-info-text: #7dd3fc;
+  --color-info-bg: rgba(2, 132, 199, 0.16);
 
   /* Sidebar rail: deep evening forest teal */
   --sidebar-bg: linear-gradient(180deg, #072824, #051c19);
   --sidebar-surface: rgba(255, 255, 255, 0.07);
   --sidebar-hover: rgba(255, 255, 255, 0.06);
   --sidebar-border: rgba(255, 255, 255, 0.07);
-  --sidebar-fg: rgba(255, 255, 255, 0.70);
+  --sidebar-fg: rgba(255, 255, 255, 0.78);
   --sidebar-fg-muted: rgba(255, 255, 255, 0.62);
-  --sidebar-icon: rgba(255, 255, 255, 0.44);
-  --sidebar-active-bg: linear-gradient(90deg, rgba(217, 154, 63, 0.24), rgba(217, 154, 63, 0.06));
+  --sidebar-icon: rgba(255, 255, 255, 0.52);
+  --sidebar-active-bg: linear-gradient(90deg, rgba(240, 179, 92, 0.22), rgba(240, 179, 92, 0.06));
   --sidebar-active-fg: #ffffff;
   --sidebar-active-indicator: #f0b35c;
   --sidebar-badge-bg: rgba(255, 255, 255, 0.12);

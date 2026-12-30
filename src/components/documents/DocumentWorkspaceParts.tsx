@@ -117,7 +117,7 @@ export const WorkspaceLoadingState: React.FC<{
     <button
       type="button"
       onClick={onBack}
-      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+      className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
     >
       <ArrowLeft className="h-3.5 w-3.5" />
       Back to {backLabel}
@@ -139,7 +139,7 @@ export const WorkspaceErrorState: React.FC<{
     <button
       type="button"
       onClick={onBack}
-      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+      className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
     >
       <ArrowLeft className="h-3.5 w-3.5" />
       Back to {backLabel}
@@ -272,24 +272,24 @@ export const WorkspaceRelatedTree: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/70 bg-slate-50/60 px-3 py-2 text-xs dark:border-white/[0.06] dark:bg-white/[0.02]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{node.type}</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{node.type}</span>
             {node.onClick ? (
               <button
                 type="button"
                 onClick={node.onClick}
-                className="inline-flex items-center gap-0.5 font-mono font-bold text-blue-700 hover:underline dark:text-blue-400"
+                className="inline-flex items-center gap-0.5 font-mono font-semibold text-blue-700 hover:underline dark:text-blue-400"
               >
                 {node.number}
                 <ArrowUpRight className="h-3 w-3" />
               </button>
             ) : (
-              <span className="font-mono font-bold text-slate-900 dark:text-white">{node.number}</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">{node.number}</span>
             )}
             {node.status && (
               <StatusBadge tone={docStatusTone(node.status)}>{humanizeStatus(node.status)}</StatusBadge>
             )}
           </div>
-          {node.meta && <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{node.meta}</div>}
+          {node.meta && <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{node.meta}</div>}
         </div>
         {node.amount && (
           <div className="shrink-0 font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
@@ -307,7 +307,7 @@ export const WorkspaceRelatedTree: React.FC<{
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+      <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
         <GitBranch className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
         <span className="font-mono">{rootLabel}</span>
       </div>
@@ -341,13 +341,13 @@ export const WorkspaceJournalCard: React.FC<{
             <button
               type="button"
               onClick={() => onOpenJournal(journal.entryNumber)}
-              className="inline-flex items-center gap-0.5 font-mono font-bold text-blue-700 hover:underline dark:text-blue-400"
+              className="inline-flex items-center gap-0.5 font-mono font-semibold text-blue-700 hover:underline dark:text-blue-400"
             >
               {journal.entryNumber}
               <ArrowUpRight className="h-3 w-3" />
             </button>
           ) : (
-            <span className="font-mono font-bold text-slate-900 dark:text-white">{journal.entryNumber}</span>
+            <span className="font-mono font-semibold text-slate-900 dark:text-white">{journal.entryNumber}</span>
           )}
           <span className="ml-2 text-slate-500">· {fmtDate(journal.txnDate)}</span>
         </div>
@@ -421,7 +421,7 @@ export const WorkspaceAttachmentsCard: React.FC<{
         <div key={att.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
           <div className="min-w-0">
             <div className="truncate font-semibold text-slate-800 dark:text-slate-100">{att.name}</div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               {att.contentType || 'file'} · {fmtBytes(Number(att.sizeBytes || 0))}
               {att.uploadedBy ? ` · Uploaded by ${att.uploadedBy}` : ''}
               {att.createdAt ? ` · ${fmtDate(att.createdAt)}` : ''}
@@ -431,7 +431,7 @@ export const WorkspaceAttachmentsCard: React.FC<{
             href={`/api/uploads/files/${att.fileId}`}
             target="_blank"
             rel="noreferrer"
-            className="shrink-0 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-200"
+            className="shrink-0 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-200"
           >
             Download
           </a>
@@ -464,15 +464,15 @@ export const WorkspaceApprovalsCard: React.FC<{
         >
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
-              <CheckCircle2 className="h-3.5 w-3.5 text-slate-400" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-slate-500" />
               <span>{ev.label}</span>
               <StatusBadge tone={ev.tone}>{ev.label}</StatusBadge>
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-xs text-slate-500">
               {ev.actor ? `By ${ev.actor}` : 'System'}
               {ev.at ? ` · ${fmtDateTime(ev.at)}` : ''}
             </div>
-            {ev.note && <div className="text-[11px] text-slate-600 dark:text-slate-300">{ev.note}</div>}
+            {ev.note && <div className="text-xs text-slate-600 dark:text-slate-300">{ev.note}</div>}
           </div>
         </div>
       ))}
@@ -488,11 +488,11 @@ export const WorkspaceApprovalsCard: React.FC<{
               </span>
               <StatusBadge tone={docStatusTone(a.status)}>{humanizeStatus(a.status)}</StatusBadge>
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-xs text-slate-500">
               Requested by {a.requestedBy || '—'} · {fmtDateTime(a.requestedAt)}
               {a.decidedBy ? ` · Decided by ${a.decidedBy} (${fmtDateTime(a.decidedAt)})` : ''}
             </div>
-            {a.note && <div className="text-[11px] text-slate-600 dark:text-slate-300">{a.note}</div>}
+            {a.note && <div className="text-xs text-slate-600 dark:text-slate-300">{a.note}</div>}
           </div>
           <div className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
             {fmtMoney(a.amount)}

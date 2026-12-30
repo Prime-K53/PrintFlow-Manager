@@ -199,7 +199,7 @@ export const IifImportModal: React.FC<IifImportModalProps> = (props) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-backdrop)] p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
@@ -246,7 +246,7 @@ export const IifImportModal: React.FC<IifImportModalProps> = (props) => {
                 }`}
               >
                 <div className="font-semibold">Chart of accounts</div>
-                <div className="mt-0.5 text-2xs text-slate-600 dark:text-slate-500">!ACCNT headers and standard balances</div>
+                <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-500">!ACCNT headers and standard balances</div>
               </button>
 
               <button
@@ -259,7 +259,7 @@ export const IifImportModal: React.FC<IifImportModalProps> = (props) => {
                 }`}
               >
                 <div className="font-semibold">Customer directory</div>
-                <div className="mt-0.5 text-2xs text-slate-600 dark:text-slate-500">!CUST headers with addresses and terms</div>
+                <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-500">!CUST headers with addresses and terms</div>
               </button>
             </div>
           </div>
@@ -276,13 +276,13 @@ export const IifImportModal: React.FC<IifImportModalProps> = (props) => {
                 setActivePreset('custom');
               }}
               rows={8}
-              className="app-code-input w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-2xs leading-relaxed text-emerald-400 outline-none"
+              className="app-code-input w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-emerald-400 outline-none"
             />
           </div>
 
-          <div className="modal-paper flex flex-wrap items-center justify-between gap-2 p-3 font-mono text-2xs">
-            <span className="flex items-center gap-1.5 font-sans font-semibold text-slate-900 dark:text-white">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <div className="modal-paper flex flex-wrap items-center justify-between gap-2 p-3 font-mono text-xs">
+            <span className="flex items-center gap-2 font-sans font-semibold text-slate-900 dark:text-white">
+              <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
               <span>{parsedRowsCount} valid record{parsedRowsCount === 1 ? '' : 's'} ready to import</span>
             </span>
             <span className="font-semibold text-brand-700 dark:text-brand-600">Standard IIF validated</span>
@@ -290,7 +290,7 @@ export const IifImportModal: React.FC<IifImportModalProps> = (props) => {
 
           {results && (
             <div className="space-y-1.5">
-              <div className="flex flex-wrap gap-2 text-2xs font-semibold">
+              <div className="flex flex-wrap gap-2 text-xs font-semibold">
                 <span className="rounded bg-emerald-100 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                   {results.filter(r => r.status === 'created').length} created
                 </span>
@@ -306,16 +306,16 @@ export const IifImportModal: React.FC<IifImportModalProps> = (props) => {
               </div>
               <div className="max-h-40 divide-y divide-dashed divide-[#dfe7e5] overflow-y-auto rounded-lg border border-slate-200 dark:divide-white/10 dark:border-white/10">
                 {results.map(r => (
-                  <div key={`${r.row}-${r.type}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-2xs">
+                  <div key={`${r.row}-${r.type}`} className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
                     <span className="min-w-0 truncate text-slate-900 dark:text-white">
                       <span className="font-mono text-slate-600 dark:text-slate-500">{r.row}.</span> {r.label}
                     </span>
                     <span
                       className={
                         r.status === 'created'
-                          ? 'shrink-0 font-semibold text-emerald-600 dark:text-emerald-400'
+                          ? 'shrink-0 font-semibold text-emerald-700 dark:text-emerald-400'
                           : r.status === 'pending'
-                          ? 'shrink-0 font-semibold text-amber-600 dark:text-amber-400'
+                          ? 'shrink-0 font-semibold text-amber-700 dark:text-amber-400'
                           : r.status === 'skipped'
                           ? 'shrink-0 font-semibold text-slate-600 dark:text-slate-500'
                           : 'shrink-0 font-semibold text-rose-600 dark:text-rose-400'
@@ -336,7 +336,7 @@ export const IifImportModal: React.FC<IifImportModalProps> = (props) => {
           <span className="modal-status">
             {results ? 'Review the row results before closing' : 'Nothing is imported until you confirm'}
           </span>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button type="button" onClick={onClose} className="btn btn-secondary modal-btn-secondary">
               {results ? 'Close' : 'Cancel'}
             </button>

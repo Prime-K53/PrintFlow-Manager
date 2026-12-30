@@ -444,7 +444,7 @@ export const AllDocumentsView: React.FC = () => {
       defs.push({
         id: 'doc.generate-invoice',
         label: (doc.kind === 'estimate' || doc.kind === 'quote') ? 'Convert Quote to Invoice' : 'Generate Invoice',
-        icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />,
+        icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />,
         group: 'process',
         groupLabel: 'Actions',
         requiredPermission: 'invoices:write',
@@ -523,7 +523,7 @@ export const AllDocumentsView: React.FC = () => {
       defs.push({
         id: 'doc.approve',
         label: 'Approve Document',
-        icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />,
+        icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />,
         group: 'process',
         groupLabel: 'Controls',
         requiredPermission: 'documents:control:write',
@@ -535,7 +535,7 @@ export const AllDocumentsView: React.FC = () => {
       defs.push({
         id: 'doc.set-retention',
         label: 'Set Retention Date',
-        icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />,
+        icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />,
         group: 'process',
         groupLabel: 'Controls',
         requiredPermission: 'documents:control:write',
@@ -648,7 +648,7 @@ export const AllDocumentsView: React.FC = () => {
                 variant="secondary"
                 size="sm"
                 onClick={() => setIsSecureUploadOpen(true)}
-                icon={<ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
+                icon={<ShieldCheck className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />}
               >
                 Secure Upload
               </Button>
@@ -733,7 +733,7 @@ export const AllDocumentsView: React.FC = () => {
             </select>
 
             <div className="relative flex-1 sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
               <input
                 type="text"
                 aria-label="Search uploaded documents"
@@ -792,7 +792,7 @@ export const AllDocumentsView: React.FC = () => {
                     />
                   }
                   actions={
-                    <div className="inline-flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
+                    <div className="inline-flex items-center gap-2" onClick={e => e.stopPropagation()}>
                       <Button
                         variant="secondary"
                         size="sm"
@@ -833,7 +833,7 @@ export const AllDocumentsView: React.FC = () => {
                       onClick={() => setDetailDoc(doc)}
                       className="cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.04]"
                     >
-                      <td className={`${densityPad} font-mono font-bold whitespace-nowrap text-brand-700 dark:text-brand-300`} onClick={(e) => e.stopPropagation()}>
+                      <td className={`${densityPad} font-mono font-semibold whitespace-nowrap text-brand-700 dark:text-brand-300`} onClick={(e) => e.stopPropagation()}>
                         <RecordNumberLink
                           number={doc.documentNumber}
                           showIcon={doc.kind !== 'attachment'}
@@ -860,7 +860,7 @@ export const AllDocumentsView: React.FC = () => {
                           {doc.title}
                         </div>
                         {(doc.linkedInvoiceNumber || doc.notes) && (
-                          <div className="truncate text-2xs text-slate-500 dark:text-slate-400">
+                          <div className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {doc.linkedInvoiceNumber ? (
                               <span>
                                 Linked Invoice:{' '}
@@ -889,7 +889,7 @@ export const AllDocumentsView: React.FC = () => {
                       <td className={`${densityPad} font-mono whitespace-nowrap tabular-nums text-slate-500 dark:text-slate-400`}>
                         {doc.documentDate}
                       </td>
-                      <td className={`${densityPad} numeric-cell font-mono font-bold text-slate-900 dark:text-white`}>
+                      <td className={`${densityPad} numeric-cell font-mono font-semibold text-slate-900 dark:text-white`}>
                         {doc.kind === 'attachment' && doc.fileInfo
                           ? `${(doc.fileInfo.sizeBytes / 1024).toFixed(1)} KB`
                           : formatCurrency(doc.amount || 0, currency)}
@@ -900,7 +900,7 @@ export const AllDocumentsView: React.FC = () => {
                         </StatusBadge>
                       </td>
                       <td className={`${densityPad} text-right whitespace-nowrap`} onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-2">
                           <Button
                             variant="secondary"
                             size="sm"
@@ -926,7 +926,7 @@ export const AllDocumentsView: React.FC = () => {
 
       {/* Upload & Attach Document Modal */}
       {isUploadOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-backdrop)] p-4 backdrop-blur-sm">
           <div role="dialog" aria-modal="true" aria-label="Document preview" className="modal-themed flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-[18px] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(8,40,38,0.28)] dark:border-white/10 dark:bg-slate-900">
             <div className="modal-head flex items-start justify-between gap-3 border-b border-slate-200 px-[22px] py-4 dark:border-white/10">
               <div className="flex min-w-0 items-start gap-3">
@@ -962,7 +962,7 @@ export const AllDocumentsView: React.FC = () => {
                   required
                 />
                 {uploadFileName && (
-                  <div className="mt-1 font-mono text-2xs text-emerald-700 dark:text-emerald-400">
+                  <div className="mt-1 font-mono text-xs text-emerald-700 dark:text-emerald-400">
                     Ready to upload: {uploadFileName} ({uploadContentType})
                   </div>
                 )}
@@ -1011,7 +1011,7 @@ export const AllDocumentsView: React.FC = () => {
 
               <div className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-white/10">
                 <span className="modal-status">Files are immutable once stored</span>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setIsUploadOpen(false)}

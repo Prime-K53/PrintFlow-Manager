@@ -239,7 +239,7 @@ export const StockCountModal: React.FC<StockCountModalProps> = ({
           <FormSection title="Count scope & controls">
             <FormField label="Stock location" required>
               <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-slate-400 shrink-0" />
+                <MapPin className="h-4 w-4 text-slate-500 shrink-0" />
                 <select
                   value={location}
                   onChange={e => {
@@ -269,7 +269,7 @@ export const StockCountModal: React.FC<StockCountModalProps> = ({
             </FormField>
 
             <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 p-3 space-y-1.5">
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-100 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={effectiveBlind}
@@ -277,16 +277,16 @@ export const StockCountModal: React.FC<StockCountModalProps> = ({
                   onChange={e => setBlindCount(e.target.checked)}
                   className="rounded border-slate-300"
                 />
-                <EyeOff className="h-3.5 w-3.5 text-amber-600" />
+                <EyeOff className="h-3.5 w-3.5 text-amber-700" />
                 <span>Blind count mode</span>
               </label>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 {effectiveBlind
                   ? 'System quantities, unit costs, and variance estimates are redacted server-side during counting.'
                   : 'Non-blind count: reviewers can preview system quantities while entering counts.'}
               </p>
               {!canRevealSystem && (
-                <p className="text-[10px] text-amber-700 dark:text-amber-300">
+                <p className="text-xs text-amber-700 dark:text-amber-300">
                   Your role requires blind counting. System balances are visible only to authorised reviewers after submission.
                 </p>
               )}
@@ -353,7 +353,7 @@ export const StockCountModal: React.FC<StockCountModalProps> = ({
                           }
                           disabled={lines.length === 1}
                           aria-label="Remove line"
-                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40 dark:hover:bg-rose-500/10"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-500/10"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -373,19 +373,19 @@ export const StockCountModal: React.FC<StockCountModalProps> = ({
                               aria-label={`Physical counted quantity for ${catItem?.sku || line.itemId}`}
                               className="app-input w-full font-mono"
                             />
-                            <span className="shrink-0 text-[11px] font-medium text-slate-500">
+                            <span className="shrink-0 text-xs font-medium text-slate-500">
                               {catItem?.usageUnit || 'Unit'}
                             </span>
                           </div>
                           {!effectiveBlind && previewItem && varQty !== null && (
-                            <div className="flex items-center justify-between gap-2 text-2xs">
+                            <div className="flex items-center justify-between gap-2 text-xs">
                               <span className="text-slate-500">System {previewItem.onHand}</span>
                               <span
-                                className={`font-mono font-bold ${
+                                className={`font-mono font-semibold ${
                                   varQty === 0
-                                    ? 'text-slate-400'
+                                    ? 'text-slate-500'
                                     : varQty > 0
-                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    ? 'text-emerald-700 dark:text-emerald-400'
                                     : 'text-rose-600 dark:text-rose-400'
                                 }`}
                               >
@@ -406,7 +406,7 @@ export const StockCountModal: React.FC<StockCountModalProps> = ({
               type="button"
               onClick={() => setLines(prev => [...prev, newLine()])}
               disabled={catalog.length === 0}
-              className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-2xs disabled:opacity-50"
+              className="btn-secondary inline-flex items-center gap-2 px-3 py-1.5 text-xs disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               Add item line

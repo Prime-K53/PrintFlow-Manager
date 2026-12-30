@@ -184,7 +184,7 @@ export const SalesTrendsView: React.FC = () => {
               const margin = Number(t.margin) || 0;
               return (
                 <div key={t.period} className="flex items-center gap-3">
-                  <span className="w-28 shrink-0 truncate font-mono text-2xs text-slate-500 dark:text-slate-400">
+                  <span className="w-28 shrink-0 truncate font-mono text-xs text-slate-500 dark:text-slate-400">
                     {t.period}
                   </span>
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.06]">
@@ -197,10 +197,10 @@ export const SalesTrendsView: React.FC = () => {
                   <span className="w-24 shrink-0 text-right font-mono text-caption font-semibold tabular-nums text-slate-800 dark:text-slate-100">
                     {formatCurrency(revenue, currency)}
                   </span>
-                  <span className="hidden w-24 shrink-0 text-right font-mono text-2xs tabular-nums text-emerald-600 sm:inline dark:text-emerald-400">
+                  <span className="hidden w-24 shrink-0 text-right font-mono text-xs tabular-nums text-emerald-700 sm:inline dark:text-emerald-400">
                     {formatCurrency(margin, currency)}
                   </span>
-                  <span className="hidden w-14 shrink-0 text-right font-mono text-2xs tabular-nums text-slate-400 md:inline">
+                  <span className="hidden w-14 shrink-0 text-right font-mono text-xs tabular-nums text-slate-500 md:inline">
                     {t.invoiceCount}
                   </span>
                 </div>
@@ -215,7 +215,7 @@ export const SalesTrendsView: React.FC = () => {
           title="Period detail"
           icon={<Receipt className="h-4 w-4 text-slate-500" />}
           actions={
-            <span className="text-2xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               {trends.length} periods
             </span>
           }
@@ -242,7 +242,7 @@ export const SalesTrendsView: React.FC = () => {
                     <td className="text-right font-mono tabular-nums">
                       {formatCurrency(Number(t.cost), currency)}
                     </td>
-                    <td className="text-right font-mono font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <td className="text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                       {formatCurrency(Number(t.margin), currency)}
                     </td>
                   </tr>

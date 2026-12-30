@@ -71,7 +71,7 @@ export const RecordPreviewPanel: React.FC<RecordPreviewPanelProps> = ({
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900/60">
         <div className="min-w-0 flex-1">
           {eyebrow && (
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {eyebrow}
             </div>
           )}
@@ -91,7 +91,7 @@ export const RecordPreviewPanel: React.FC<RecordPreviewPanelProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close preview"
-          className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
         >
           <X className="h-4 w-4" />
         </button>
@@ -101,14 +101,14 @@ export const RecordPreviewPanel: React.FC<RecordPreviewPanelProps> = ({
       <div className="flex flex-1 flex-col gap-4 p-4">
         {amount && (
           <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {amountLabel || 'Amount'}
             </div>
-            <div className="mt-0.5 font-mono text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums dark:text-white">
+            <div className="mt-0.5 font-mono text-2xl font-semibold tracking-tight text-slate-900 tabular-nums dark:text-white">
               {amount}
             </div>
             {amountSubtext && (
-              <div className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+              <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {amountSubtext}
               </div>
             )}
@@ -117,7 +117,7 @@ export const RecordPreviewPanel: React.FC<RecordPreviewPanelProps> = ({
 
         {progressStages && progressStages.length > 0 && (
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Progress
             </div>
             <JobProgressStrip stages={progressStages} compact />
@@ -128,7 +128,7 @@ export const RecordPreviewPanel: React.FC<RecordPreviewPanelProps> = ({
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-slate-200/80 pt-3 text-xs dark:border-slate-800">
             {fields.map(field => (
               <div key={field.label} className="min-w-0">
-                <dt className="text-[11px] text-slate-500 dark:text-slate-400">
+                <dt className="text-xs text-slate-500 dark:text-slate-400">
                   {field.label}
                 </dt>
                 <dd
@@ -145,7 +145,7 @@ export const RecordPreviewPanel: React.FC<RecordPreviewPanelProps> = ({
 
         {notes && (
           <div className="border-t border-slate-200/80 pt-3 dark:border-slate-800">
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Notes
             </div>
             <p className="mt-1 line-clamp-3 text-xs text-slate-600 dark:text-slate-300">
@@ -159,7 +159,7 @@ export const RecordPreviewPanel: React.FC<RecordPreviewPanelProps> = ({
 
       {/* Footer actions */}
       {(primaryAction || onOpenFull) && (
-        <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
           {primaryAction && (
             <Button
               variant={primaryAction.variant ?? 'primary'}

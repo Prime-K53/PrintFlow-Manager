@@ -1,11 +1,22 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
+import { useAuth } from '../../../context/AuthContext';
 import {
   platformSubscriptionsApi,
   type PlatformInvoiceRow,
   type PlatformPaymentRow,
+  type PlatformRefundRow,
+  type PlatformReversalRow,
   type SubscriptionAuditEventRow,
 } from '../../../services/platformSubscriptionsApi';
+import {
+  InvoiceAdjustmentModal,
+  RecordPayoutModal,
+  RequestRefundModal,
+  RequestReversalModal,
+  SettlementDecisionModal,
+  type SettlementDecisionTarget,
+} from './PlatformSettlementModals';
 import {
   Button,
   EmptyState,
@@ -32,7 +43,7 @@ import {
   moneyEqual,
 } from './subscriptionUiHelpers';
 
-export type PaymentTab = 'pending' | 'history' | 'invoices';
+export type PaymentTab = 'pending' | 'history' | 'invoices' | 'reversals' | 'refunds';
 
 const REJECTION_REASON_PRESETS = [
   'Reference not found on bank/mobile-money statement',
@@ -66,8 +77,10 @@ function invoiceStatusTone(status: string): 'success' | 'warning' | 'danger' | '
       return 'success';
     case 'open':
       return 'info';
+    case 'partially_paid':
     case 'pending_verification':
       return 'warning';
+    case 'reversed':
     case 'rejected':
       return 'danger';
     case 'void':
@@ -77,6 +90,19 @@ function invoiceStatusTone(status: string): 'success' | 'warning' | 'danger' | '
   }
 }
 
+function reversalTone(status: string): 'success' | 'warning' | 'danger' | 'info' | 'neutral' {
+  if (status === 'approved') return 'danger';
+  if (status === 'pending_approval') return 'warning';
+  return 'neutral';
+}
+
+function refundTone(status: string): 'success' | 'warning' | 'danger' | 'info' | 'neutral' {
+  if (status === 'paid') return 'success';
+  if (status === 'approved') return 'info';
+  if (status === 'requested') return 'warning';
+  return 'neutral';
+}
+
 export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = ({
   refreshTick,
   initialSubTab = 'pending',
@@ -84,6 +110,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
   jumpNonce = 0,
   onPaymentDecided,
 }) => {
+  const { user } = useAuth();
   const [subTab, setSubTab] = useState<PaymentTab>(initialSubTab);
 
   // Pending payments state & filters
@@ -122,11 +149,32 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
   const [downloadingInvoicePdfId, setDownloadingInvoicePdfId] = useState<number | null>(null);
   const [invoicePdfError, setInvoicePdfError] = useState<string | null>(null);
 
+  // Reversals & refunds queues
+  const [reversals, setReversals] = useState<PlatformReversalRow[]>([]);
+  const [reversalsStatusFilter, setReversalsStatusFilter] = useState('');
+  const [reversalsLoading, setReversalsLoading] = useState(false);
+  const [reversalsError, setReversalsError] = useState<string | null>(null);
+
+  const [refunds, setRefunds] = useState<PlatformRefundRow[]>([]);
+  const [refundsStatusFilter, setRefundsStatusFilter] = useState('');
+  const [refundsLoading, setRefundsLoading] = useState(false);
+  const [refundsError, setRefundsError] = useState<string | null>(null);
+
+  // Settlement modals
+  const [reversalRequestPayment, setReversalRequestPayment] = useState<PlatformPaymentRow | null>(null);
+  const [refundRequestPayment, setRefundRequestPayment] = useState<PlatformPaymentRow | null>(null);
+  const [payoutTarget, setPayoutTarget] = useState<PlatformRefundRow | null>(null);
+  const [settlementDecision, setSettlementDecision] = useState<SettlementDecisionTarget | null>(null);
+  const [adjustInvoice, setAdjustInvoice] = useState<PlatformInvoiceRow | null>(null);
+  const [downloadingReceiptId, setDownloadingReceiptId] = useState<number | null>(null);
+
   // Payment detail & verification modal
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<{
     payment: PlatformPaymentRow;
     auditEvents: SubscriptionAuditEventRow[];
+    reversals?: PlatformReversalRow[];
+    refunds?: PlatformRefundRow[];
   } | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -227,6 +275,36 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
     }
   }, [invoicePage, invoiceStatusFilter, invoiceTypeFilter, invoiceEligibilityFilter, invoiceSearch]);
 
+  const loadReversals = useCallback(async () => {
+    setReversalsLoading(true);
+    setReversalsError(null);
+    try {
+      const res = await platformSubscriptionsApi.listReversals({
+        status: reversalsStatusFilter || undefined,
+      });
+      setReversals(Array.isArray(res.reversals) ? res.reversals : []);
+    } catch (err) {
+      setReversalsError(extractApiErrorInfo(err).message);
+    } finally {
+      setReversalsLoading(false);
+    }
+  }, [reversalsStatusFilter]);
+
+  const loadRefunds = useCallback(async () => {
+    setRefundsLoading(true);
+    setRefundsError(null);
+    try {
+      const res = await platformSubscriptionsApi.listRefunds({
+        status: refundsStatusFilter || undefined,
+      });
+      setRefunds(Array.isArray(res.refunds) ? res.refunds : []);
+    } catch (err) {
+      setRefundsError(extractApiErrorInfo(err).message);
+    } finally {
+      setRefundsLoading(false);
+    }
+  }, [refundsStatusFilter]);
+
   useEffect(() => {
     void loadPending();
   }, [loadPending, refreshTick]);
@@ -240,6 +318,18 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
   useEffect(() => {
     void loadInvoices();
   }, [loadInvoices, refreshTick]);
+
+  useEffect(() => {
+    if (subTab === 'reversals') {
+      void loadReversals();
+    }
+  }, [subTab, loadReversals, refreshTick]);
+
+  useEffect(() => {
+    if (subTab === 'refunds') {
+      void loadRefunds();
+    }
+  }, [subTab, loadRefunds, refreshTick]);
 
   const openPaymentDetail = async (submissionId: number) => {
     setSelectedId(submissionId);
@@ -283,6 +373,38 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
     } finally {
       setDownloadingInvoicePdfId(null);
     }
+  };
+
+  const handleDownloadReceiptPdf = async (payment: PlatformPaymentRow) => {
+    setDownloadingReceiptId(payment.id);
+    setEvidenceError(null);
+    try {
+      if (payment.receipt_id) {
+        await platformSubscriptionsApi.downloadReceiptPdf(
+          payment.receipt_id,
+          payment.receipt_number || undefined
+        );
+      } else {
+        await platformSubscriptionsApi.downloadPaymentReceiptPdf(
+          payment.id,
+          payment.receipt_number || undefined
+        );
+      }
+    } catch (err) {
+      setEvidenceError(extractApiErrorInfo(err).message);
+    } finally {
+      setDownloadingReceiptId(null);
+    }
+  };
+
+  const handleSettlementSuccess = (message: string) => {
+    onPaymentDecided(message);
+    void loadPending();
+    void loadInvoices();
+    if (subTab === 'history') void loadHistory();
+    if (subTab === 'reversals') void loadReversals();
+    if (subTab === 'refunds') void loadRefunds();
+    if (selectedId) void openPaymentDetail(selectedId);
   };
 
   const openDecision = (mode: 'approve' | 'reject') => {
@@ -410,6 +532,16 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
             { id: 'pending', label: 'Pending verification', badge: pendingTotal || undefined },
             { id: 'history', label: 'Verification history' },
             { id: 'invoices', label: 'Invoices', badge: ineligibleOpenCount > 0 ? ineligibleOpenCount : undefined },
+            {
+              id: 'reversals',
+              label: 'Reversals',
+              badge: reversals.filter(r => r.status === 'pending_approval').length || undefined,
+            },
+            {
+              id: 'refunds',
+              label: 'Refunds',
+              badge: refunds.filter(r => r.status === 'requested' || r.status === 'approved').length || undefined,
+            },
           ]}
         />
         <Button
@@ -418,11 +550,13 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
           onClick={() => {
             if (subTab === 'pending') void loadPending();
             else if (subTab === 'history') void loadHistory();
+            else if (subTab === 'reversals') void loadReversals();
+            else if (subTab === 'refunds') void loadRefunds();
             else void loadInvoices();
           }}
           icon={
             <RefreshCw
-              className={`h-3.5 w-3.5 ${(pendingLoading || historyLoading || invoicesLoading) ? 'animate-spin' : ''}`}
+              className={`h-3.5 w-3.5 ${(pendingLoading || historyLoading || invoicesLoading || reversalsLoading || refundsLoading) ? 'animate-spin' : ''}`}
             />
           }
         >
@@ -530,7 +664,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                             <div className="font-semibold text-slate-900 dark:text-slate-100">
                               {row.company_name || `Tenant #${row.company_id}`}
                             </div>
-                            <div className="font-mono text-2xs text-slate-500">
+                            <div className="font-mono text-xs text-slate-500">
                               {row.invoice_number} · {row.plan_display_name || row.plan_slug || row.invoice_type}
                             </div>
                           </td>
@@ -538,18 +672,18 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                             <div className="font-mono text-xs text-slate-900 dark:text-slate-100">
                               {row.normalized_reference || row.payment_reference || '—'}
                             </div>
-                            <div className="text-2xs capitalize text-slate-500">
+                            <div className="text-xs capitalize text-slate-500">
                               {row.payment_method.replace(/_/g, ' ')}
                             </div>
                           </td>
                           <td className={`numeric-cell font-mono tabular-nums ${mismatch ? 'font-semibold text-rose-700 dark:text-rose-400' : ''}`}>
                             {formatMoneyString(row.amount_paid, row.currency)}
-                            {mismatch && <div className="text-2xs">Amount mismatch</div>}
+                            {mismatch && <div className="text-xs">Amount mismatch</div>}
                           </td>
                           <td className="numeric-cell font-mono tabular-nums">
                             {formatMoneyString(row.invoice_total, row.currency)}
                           </td>
-                          <td className="whitespace-nowrap font-mono text-2xs tabular-nums">
+                          <td className="whitespace-nowrap font-mono text-xs tabular-nums">
                             {formatDateTime(row.submitted_at)}
                           </td>
                           <td className="text-right">
@@ -668,38 +802,81 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                       <th className="text-left">Decision</th>
                       <th className="text-right">Amount</th>
                       <th className="text-left">Verified by</th>
-                      <th className="text-left">Reason / Notes</th>
+                      <th className="text-left">Receipt / Notes</th>
+                      <th className="text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {historyRows.map(row => (
-                      <tr key={row.id}>
-                        <td>
-                          <div className="font-semibold text-slate-900 dark:text-slate-100">
-                            {row.company_name || `Tenant #${row.company_id}`}
-                          </div>
-                          <div className="font-mono text-2xs text-slate-500">{row.invoice_number}</div>
-                        </td>
-                        <td className="font-mono text-xs">{row.normalized_reference || '—'}</td>
-                        <td>
-                          <StatusBadge tone={row.status === 'approved' ? 'success' : 'danger'} showIcon>
-                            {row.status === 'approved' ? 'Approved' : 'Rejected'}
-                          </StatusBadge>
-                        </td>
-                        <td className="numeric-cell font-mono tabular-nums">
-                          {formatMoneyString(row.amount_paid, row.currency)}
-                        </td>
-                        <td className="text-2xs">
-                          <div>{row.verified_by_username || '—'}</div>
-                          <div className="font-mono text-slate-500 tabular-nums">
-                            {formatDateTime(row.verified_at)}
-                          </div>
-                        </td>
-                        <td className="text-xs text-slate-700 dark:text-slate-300">
-                          {row.rejection_reason || '—'}
-                        </td>
-                      </tr>
-                    ))}
+                    {historyRows.map(row => {
+                      const hasReceipt = Boolean(row.receipt_id || row.receipt_number);
+                      const hasReversal = Number(row.reversed_amount || 0) > 0;
+                      const hasRefund = Number(row.refunded_amount || 0) > 0;
+                      return (
+                        <tr key={row.id}>
+                          <td>
+                            <div className="font-semibold text-slate-900 dark:text-slate-100">
+                              {row.company_name || `Tenant #${row.company_id}`}
+                            </div>
+                            <div className="font-mono text-xs text-slate-500">{row.invoice_number}</div>
+                          </td>
+                          <td className="font-mono text-xs">{row.normalized_reference || '—'}</td>
+                          <td>
+                            <StatusBadge tone={row.status === 'approved' ? 'success' : 'danger'} showIcon>
+                              {row.status === 'approved' ? 'Approved' : 'Rejected'}
+                            </StatusBadge>
+                            {hasReversal && (
+                              <div className="mt-0.5 text-xs text-rose-700 dark:text-rose-300">
+                                Reversed: {formatMoneyString(row.reversed_amount!, row.currency)}
+                              </div>
+                            )}
+                            {hasRefund && (
+                              <div className="mt-0.5 text-xs text-amber-700 dark:text-amber-300">
+                                Refunded: {formatMoneyString(row.refunded_amount!, row.currency)}
+                              </div>
+                            )}
+                          </td>
+                          <td className="numeric-cell font-mono tabular-nums">
+                            {formatMoneyString(row.amount_paid, row.currency)}
+                          </td>
+                          <td className="text-xs">
+                            <div>{row.verified_by_username || '—'}</div>
+                            <div className="font-mono text-slate-500 tabular-nums">
+                              {formatDateTime(row.verified_at)}
+                            </div>
+                          </td>
+                          <td className="text-xs text-slate-700 dark:text-slate-300">
+                            {row.receipt_number ? (
+                              <div className="font-mono text-slate-900 dark:text-slate-100">
+                                {row.receipt_number}
+                              </div>
+                            ) : null}
+                            <div>{row.rejection_reason || '—'}</div>
+                          </td>
+                          <td className="text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              {hasReceipt && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  loading={downloadingReceiptId === row.id}
+                                  icon={<Download className="h-3.5 w-3.5" />}
+                                  onClick={() => void handleDownloadReceiptPdf(row)}
+                                >
+                                  Receipt
+                                </Button>
+                              )}
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => void openPaymentDetail(row.id)}
+                              >
+                                Manage
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -752,9 +929,11 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
               <option value="actionable">Actionable (open/pending/rejected)</option>
               <option value="">All statuses</option>
               <option value="open">Open</option>
+              <option value="partially_paid">Partially paid</option>
               <option value="pending_verification">Pending verification</option>
               <option value="rejected">Rejected</option>
               <option value="paid">Paid</option>
+              <option value="reversed">Reversed</option>
               <option value="void">Void</option>
               <option value="cancelled">Cancelled</option>
             </Select>
@@ -851,7 +1030,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                             <div className="font-semibold text-slate-900 dark:text-slate-100">
                               {inv.company_name || `Tenant #${inv.company_id}`}
                             </div>
-                            <div className="font-mono text-2xs text-slate-500">
+                            <div className="font-mono text-xs text-slate-500">
                               {inv.invoice_number}
                               {inv.subscription_status ? ` · Sub: ${inv.subscription_status}` : ''}
                             </div>
@@ -861,7 +1040,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                               {inv.plan_display_name || inv.plan_slug || '—'}
                               {inv.billing_cycle ? ` (${inv.billing_cycle})` : ''}
                             </div>
-                            <div className="text-2xs capitalize text-slate-500">
+                            <div className="text-xs capitalize text-slate-500">
                               {inv.invoice_type.replace(/_/g, ' ')}
                             </div>
                           </td>
@@ -870,7 +1049,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                               {inv.status.replace(/_/g, ' ')}
                             </StatusBadge>
                             {pendingCount > 0 && (
-                              <div className="mt-0.5 text-2xs text-amber-700 dark:text-amber-400">
+                              <div className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">
                                 {pendingCount} pending payment{pendingCount === 1 ? '' : 's'}
                               </div>
                             )}
@@ -881,7 +1060,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                                 <StatusBadge tone="danger" showIcon>
                                   Ineligible
                                 </StatusBadge>
-                                <div className="mt-1 text-2xs text-rose-700 dark:text-rose-300">
+                                <div className="mt-1 text-xs text-rose-700 dark:text-rose-300">
                                   {inv.eligibility?.reason || inv.eligibility?.code || 'Not eligible for activation'}
                                 </div>
                               </div>
@@ -890,14 +1069,14 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                                 Eligible
                               </StatusBadge>
                             ) : (
-                              <span className="text-2xs text-slate-400">—</span>
+                              <span className="text-xs text-slate-500">—</span>
                             )}
                           </td>
                           <td className="numeric-cell font-mono tabular-nums">
                             {formatMoneyString(inv.total_amount, inv.currency)}
                           </td>
                           <td className="text-right">
-                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <div className="flex flex-wrap items-center justify-end gap-2">
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -909,6 +1088,15 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                               >
                                 PDF
                               </Button>
+                              {(inv.status === 'open' || inv.status === 'partially_paid' || inv.status === 'rejected') && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => setAdjustInvoice(inv)}
+                                >
+                                  Adjust / credit
+                                </Button>
+                              )}
                               {(inv.status === 'open' || inv.status === 'rejected') && (
                                 <Button
                                   variant="danger"
@@ -940,6 +1128,257 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                 label="invoices"
               />
             </>
+          )}
+        </Panel>
+      )}
+
+      {subTab === 'reversals' && (
+        <Panel
+          title="Payment reversals"
+          description="Maker-checker queue for reversing approved payments. A second platform admin must approve or reject each request."
+          bodyClassName="p-0"
+        >
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-white/[0.06]">
+            <Select
+              aria-label="Filter reversals by status"
+              value={reversalsStatusFilter}
+              onChange={e => setReversalsStatusFilter(e.target.value)}
+              className="w-auto min-w-[160px]"
+            >
+              <option value="">All statuses</option>
+              <option value="pending_approval">Pending approval</option>
+              <option value="approved">Approved (reversed)</option>
+              <option value="rejected">Rejected</option>
+            </Select>
+          </div>
+          {reversalsLoading && reversals.length === 0 ? (
+            <LoadingState label="Loading payment reversals…" rows={4} immediate />
+          ) : reversalsError && reversals.length === 0 ? (
+            <ErrorState
+              title="Unable to load payment reversals"
+              message={reversalsError}
+              onRetry={() => void loadReversals()}
+            />
+          ) : reversals.length === 0 ? (
+            <EmptyState
+              title="No payment reversal requests"
+              description="Open an approved payment from Verification history to request a reversal."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="data-table data-table-compact w-full">
+                <thead>
+                  <tr>
+                    <th className="text-left">Tenant / Invoice</th>
+                    <th className="text-left">Receipt / Ref</th>
+                    <th className="text-left">Status</th>
+                    <th className="text-right">Amount</th>
+                    <th className="text-left">Reason &amp; Actors</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reversals.map(rv => {
+                    const isSelf = user && Number(rv.requested_by) === Number(user.id);
+                    return (
+                      <tr key={rv.id}>
+                        <td>
+                          <div className="font-semibold text-slate-900 dark:text-slate-100">
+                            {rv.company_name || `Tenant #${rv.company_id}`}
+                          </div>
+                          <div className="font-mono text-xs text-slate-500">
+                            {rv.invoice_number || `Invoice #${rv.invoice_id}`}
+                          </div>
+                        </td>
+                        <td className="font-mono text-xs">
+                          <div>{rv.receipt_number || '—'}</div>
+                          <div className="text-slate-500">{rv.payment_reference || `#${rv.payment_submission_id}`}</div>
+                        </td>
+                        <td>
+                          <StatusBadge tone={reversalTone(rv.status)} showIcon>
+                            {rv.status.replace(/_/g, ' ')}
+                          </StatusBadge>
+                          {rv.reversal_mode && (
+                            <div className="mt-0.5 text-xs text-slate-500">
+                              {rv.reversal_mode.replace(/_/g, ' ')}
+                            </div>
+                          )}
+                        </td>
+                        <td className="numeric-cell font-mono tabular-nums">
+                          {formatMoneyString(rv.reversed_amount, rv.currency)}
+                        </td>
+                        <td className="text-xs">
+                          <div className="font-medium capitalize">{rv.reversal_reason_code.replace(/_/g, ' ')}</div>
+                          <div className="text-slate-600 dark:text-slate-400">{rv.reason}</div>
+                          <div className="mt-0.5 text-slate-500">
+                            Req: {rv.requested_by_username || `#${rv.requested_by}`}
+                            {rv.approved_by_username ? ` · Dec: ${rv.approved_by_username}` : ''}
+                          </div>
+                        </td>
+                        <td className="text-right">
+                          {rv.status === 'pending_approval' ? (
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                disabled={Boolean(isSelf)}
+                                title={isSelf ? 'A different platform admin must decide this request' : undefined}
+                                onClick={() =>
+                                  setSettlementDecision({ kind: 'reversal', decision: 'reject', item: rv })
+                                }
+                              >
+                                Reject
+                              </Button>
+                              <Button
+                                variant="emerald"
+                                size="sm"
+                                disabled={Boolean(isSelf)}
+                                title={isSelf ? 'A different platform admin must approve this request' : undefined}
+                                onClick={() =>
+                                  setSettlementDecision({ kind: 'reversal', decision: 'approve', item: rv })
+                                }
+                              >
+                                Approve
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-500">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {subTab === 'refunds' && (
+        <Panel
+          title="Manual refunds"
+          description="Request, approve (maker-checker), and record manual bank or mobile-money refund payouts."
+          bodyClassName="p-0"
+        >
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-white/[0.06]">
+            <Select
+              aria-label="Filter refunds by status"
+              value={refundsStatusFilter}
+              onChange={e => setRefundsStatusFilter(e.target.value)}
+              className="w-auto min-w-[160px]"
+            >
+              <option value="">All statuses</option>
+              <option value="requested">Requested</option>
+              <option value="approved">Approved (awaiting payout)</option>
+              <option value="paid">Paid</option>
+              <option value="rejected">Rejected</option>
+            </Select>
+          </div>
+          {refundsLoading && refunds.length === 0 ? (
+            <LoadingState label="Loading manual refunds…" rows={4} immediate />
+          ) : refundsError && refunds.length === 0 ? (
+            <ErrorState
+              title="Unable to load manual refunds"
+              message={refundsError}
+              onRetry={() => void loadRefunds()}
+            />
+          ) : refunds.length === 0 ? (
+            <EmptyState
+              title="No refund requests"
+              description="Request refunds from an approved payment or from tenant credit under Invoices → Adjust / credit."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="data-table data-table-compact w-full">
+                <thead>
+                  <tr>
+                    <th className="text-left">Tenant / Source</th>
+                    <th className="text-left">Status</th>
+                    <th className="text-right">Amount</th>
+                    <th className="text-left">Reason &amp; Payout</th>
+                    <th className="text-left">Actors</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {refunds.map(rf => {
+                    const isSelf = user && Number(rf.requested_by) === Number(user.id);
+                    return (
+                      <tr key={rf.id}>
+                        <td>
+                          <div className="font-semibold text-slate-900 dark:text-slate-100">
+                            {rf.company_name || `Tenant #${rf.company_id}`}
+                          </div>
+                          <div className="font-mono text-xs text-slate-500">
+                            {rf.refund_source === 'tenant_credit' ? 'Tenant credit' : rf.invoice_number || `Payment #${rf.payment_submission_id}`}
+                          </div>
+                        </td>
+                        <td>
+                          <StatusBadge tone={refundTone(rf.status)} showIcon>
+                            {rf.status.replace(/_/g, ' ')}
+                          </StatusBadge>
+                        </td>
+                        <td className="numeric-cell font-mono tabular-nums">
+                          {formatMoneyString(rf.amount, rf.currency)}
+                        </td>
+                        <td className="text-xs">
+                          <div>{rf.reason}</div>
+                          {rf.status === 'paid' && rf.payout_reference && (
+                            <div className="mt-0.5 font-mono text-emerald-700 dark:text-emerald-400">
+                              {(rf.payout_method || '').replace(/_/g, ' ')} · {rf.payout_reference}
+                            </div>
+                          )}
+                        </td>
+                        <td className="text-xs text-slate-500">
+                          <div>Req: {rf.requested_by_username || `#${rf.requested_by}`}</div>
+                          {rf.approved_by_username && <div>App: {rf.approved_by_username}</div>}
+                          {rf.paid_by_username && <div>Paid: {rf.paid_by_username}</div>}
+                        </td>
+                        <td className="text-right">
+                          {rf.status === 'requested' ? (
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                disabled={Boolean(isSelf)}
+                                title={isSelf ? 'A different platform admin must decide this request' : undefined}
+                                onClick={() =>
+                                  setSettlementDecision({ kind: 'refund', decision: 'reject', item: rf })
+                                }
+                              >
+                                Reject
+                              </Button>
+                              <Button
+                                variant="emerald"
+                                size="sm"
+                                disabled={Boolean(isSelf)}
+                                title={isSelf ? 'A different platform admin must approve this request' : undefined}
+                                onClick={() =>
+                                  setSettlementDecision({ kind: 'refund', decision: 'approve', item: rf })
+                                }
+                              >
+                                Approve
+                              </Button>
+                            </div>
+                          ) : rf.status === 'approved' ? (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              onClick={() => setPayoutTarget(rf)}
+                            >
+                              Record payout
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-slate-500">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </Panel>
       )}
@@ -983,7 +1422,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
 
               <dl className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-4 text-xs sm:grid-cols-2 lg:grid-cols-3 dark:border-white/10">
                 <div>
-                  <dt className="text-2xs text-slate-500">Status</dt>
+                  <dt className="text-xs text-slate-500">Status</dt>
                   <dd className="mt-1">
                     <StatusBadge
                       tone={
@@ -1000,44 +1439,116 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-2xs text-slate-500">Amount paid</dt>
+                  <dt className="text-xs text-slate-500">Amount paid</dt>
                   <dd className="mt-1 font-mono font-semibold tabular-nums">
                     {formatMoneyString(detail.payment.amount_paid, detail.payment.currency)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-2xs text-slate-500">Invoice total</dt>
+                  <dt className="text-xs text-slate-500">Invoice total</dt>
                   <dd className="mt-1 font-mono font-semibold tabular-nums">
                     {formatMoneyString(detail.payment.invoice_total, detail.payment.currency)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-2xs text-slate-500">Normalized reference</dt>
+                  <dt className="text-xs text-slate-500">Normalized reference</dt>
                   <dd className="mt-1 font-mono">
                     {detail.payment.normalized_reference || detail.payment.payment_reference || '—'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-2xs text-slate-500">Method</dt>
+                  <dt className="text-xs text-slate-500">Method</dt>
                   <dd className="mt-1 capitalize">{detail.payment.payment_method.replace(/_/g, ' ')}</dd>
                 </div>
                 <div>
-                  <dt className="text-2xs text-slate-500">Plan / Subscription status</dt>
+                  <dt className="text-xs text-slate-500">Plan / Subscription status</dt>
                   <dd className="mt-1">
                     {detail.payment.plan_display_name || detail.payment.plan_slug || '—'} · {detail.payment.subscription_status || '—'}
                   </dd>
                 </div>
                 {detail.payment.notes && (
                   <div className="sm:col-span-2 lg:col-span-3">
-                    <dt className="text-2xs text-slate-500">Submission notes</dt>
+                    <dt className="text-xs text-slate-500">Submission notes</dt>
                     <dd className="mt-1 text-slate-700 dark:text-slate-300">{detail.payment.notes}</dd>
                   </div>
                 )}
               </dl>
 
+              {(detail.payment.receipt_id || detail.payment.receipt_number) && (
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs dark:border-white/10">
+                  <span>
+                    Numbered payment receipt:{' '}
+                    <strong className="font-mono">{detail.payment.receipt_number || `#${detail.payment.receipt_id}`}</strong>
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={downloadingReceiptId === detail.payment.id}
+                    onClick={() => void handleDownloadReceiptPdf(detail.payment)}
+                    icon={<Download className="h-3.5 w-3.5" />}
+                  >
+                    Download receipt PDF
+                  </Button>
+                </div>
+              )}
+
+              {detail.payment.status === 'approved' && (
+                <div className="rounded-lg border border-slate-200 p-3.5 text-xs dark:border-white/10">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-semibold text-slate-800 dark:text-slate-200">
+                      Net paid &amp; refundable balance
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={Number(detail.payment.available_to_refund ?? 0) <= 0}
+                        onClick={() => setRefundRequestPayment(detail.payment)}
+                      >
+                        Request refund
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={Number(detail.payment.net_paid ?? 0) <= 0}
+                        onClick={() => setReversalRequestPayment(detail.payment)}
+                      >
+                        Request reversal
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div>
+                      <div className="text-slate-500">Reversed</div>
+                      <div className="font-mono tabular-nums">
+                        {formatMoneyString(detail.payment.reversed_amount || '0.00', detail.payment.currency)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">Refunded (paid)</div>
+                      <div className="font-mono tabular-nums">
+                        {formatMoneyString(detail.payment.refunded_amount || '0.00', detail.payment.currency)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">Net paid</div>
+                      <div className="font-mono font-semibold tabular-nums">
+                        {formatMoneyString(detail.payment.net_paid || detail.payment.amount_paid, detail.payment.currency)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">Available to refund</div>
+                      <div className="font-mono font-semibold tabular-nums text-brand-700 dark:text-brand-400">
+                        {formatMoneyString(detail.payment.available_to_refund || '0.00', detail.payment.currency)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {detail.payment.evidence_stored_file_id && (
                 <div className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs dark:border-white/10">
-                  <span>Payment evidence file attached (integrity-checked on download).</span>
+                  <span>Customer payment proof file attached (integrity-checked on download).</span>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -1045,8 +1556,110 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                     onClick={() => void handleDownloadEvidence()}
                     icon={<Download className="h-3.5 w-3.5" />}
                   >
-                    Download evidence
+                    Download payment proof
                   </Button>
+                </div>
+              )}
+
+              {detail.reversals && detail.reversals.length > 0 && (
+                <div>
+                  <div className="mb-1.5 text-caption font-semibold">Reversal records</div>
+                  <div className="space-y-1.5">
+                    {detail.reversals.map(rv => {
+                      const isSelf = user && Number(rv.requested_by) === Number(user.id);
+                      return (
+                        <div
+                          key={rv.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-white/10"
+                        >
+                          <div>
+                            <StatusBadge tone={reversalTone(rv.status)} showIcon>
+                              {rv.status.replace(/_/g, ' ')}
+                            </StatusBadge>{' '}
+                            <span className="ml-1 font-medium capitalize">{rv.reversal_reason_code.replace(/_/g, ' ')}</span>
+                            <span className="ml-1 text-slate-500">— {rv.reason}</span>
+                          </div>
+                          {rv.status === 'pending_approval' && (
+                            <div className="flex gap-1.5">
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                disabled={Boolean(isSelf)}
+                                onClick={() => setSettlementDecision({ kind: 'reversal', decision: 'reject', item: rv })}
+                              >
+                                Reject
+                              </Button>
+                              <Button
+                                variant="emerald"
+                                size="sm"
+                                disabled={Boolean(isSelf)}
+                                onClick={() => setSettlementDecision({ kind: 'reversal', decision: 'approve', item: rv })}
+                              >
+                                Approve
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {detail.refunds && detail.refunds.length > 0 && (
+                <div>
+                  <div className="mb-1.5 text-caption font-semibold">Refund records</div>
+                  <div className="space-y-1.5">
+                    {detail.refunds.map(rf => {
+                      const isSelf = user && Number(rf.requested_by) === Number(user.id);
+                      return (
+                        <div
+                          key={rf.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-white/10"
+                        >
+                          <div>
+                            <StatusBadge tone={refundTone(rf.status)} showIcon>
+                              {rf.status.replace(/_/g, ' ')}
+                            </StatusBadge>{' '}
+                            <span className="ml-1 font-mono font-semibold">
+                              {formatMoneyString(rf.amount, rf.currency)}
+                            </span>
+                            <span className="ml-1 text-slate-500">— {rf.reason}</span>
+                            {rf.payout_reference && (
+                              <span className="ml-1 font-mono text-emerald-700 dark:text-emerald-400">
+                                ({rf.payout_method} · {rf.payout_reference})
+                              </span>
+                            )}
+                          </div>
+                          {rf.status === 'requested' && (
+                            <div className="flex gap-1.5">
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                disabled={Boolean(isSelf)}
+                                onClick={() => setSettlementDecision({ kind: 'refund', decision: 'reject', item: rf })}
+                              >
+                                Reject
+                              </Button>
+                              <Button
+                                variant="emerald"
+                                size="sm"
+                                disabled={Boolean(isSelf)}
+                                onClick={() => setSettlementDecision({ kind: 'refund', decision: 'approve', item: rf })}
+                              >
+                                Approve
+                              </Button>
+                            </div>
+                          )}
+                          {rf.status === 'approved' && (
+                            <Button variant="primary" size="sm" onClick={() => setPayoutTarget(rf)}>
+                              Record payout
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -1082,11 +1695,11 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                       <tbody>
                         {detail.auditEvents.map(ev => (
                           <tr key={ev.id}>
-                            <td className="whitespace-nowrap font-mono text-2xs tabular-nums">
+                            <td className="whitespace-nowrap font-mono text-xs tabular-nums">
                               {formatDateTime(ev.created_at)}
                             </td>
-                            <td className="font-mono text-2xs">{ev.event_type}</td>
-                            <td className="text-2xs">{ev.actor_username || 'system'}</td>
+                            <td className="font-mono text-xs">{ev.event_type}</td>
+                            <td className="text-xs">{ev.actor_username || 'system'}</td>
                             <td className="text-xs">{ev.reason || '—'}</td>
                           </tr>
                         ))}
@@ -1133,16 +1746,16 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
             {decisionError && <InlineAlert tone="error">{decisionError}</InlineAlert>}
             {decisionMode === 'reject' && (
               <div className="space-y-2">
-                <div className="text-2xs font-medium text-slate-600 dark:text-slate-400">
+                <div className="text-xs font-medium text-slate-600 dark:text-slate-400">
                   Quick-select reason
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {REJECTION_REASON_PRESETS.map(preset => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setRejectionReason(preset)}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-left text-2xs text-slate-700 transition-colors hover:border-brand-400 hover:bg-brand-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-brand-500/50 dark:hover:bg-brand-500/10"
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-left text-xs text-slate-700 transition-colors hover:border-brand-400 hover:bg-brand-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-brand-500/50 dark:hover:bg-brand-500/10"
                     >
                       {preset}
                     </button>
@@ -1159,7 +1772,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                 </FormField>
               </div>
             )}
-            <label className="flex items-start gap-2.5 text-caption text-slate-800 dark:text-slate-200">
+            <label className="flex items-start gap-2 text-caption text-slate-800 dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={decisionConfirmed}
@@ -1227,7 +1840,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
                 placeholder="Explain why this invoice is being voided…"
               />
             </FormField>
-            <label className="flex items-start gap-2.5 text-caption text-slate-800 dark:text-slate-200">
+            <label className="flex items-start gap-2 text-caption text-slate-800 dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={voidConfirmed}
@@ -1250,6 +1863,33 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
           />
         </form>
       </ModalShell>
+
+      <RequestReversalModal
+        payment={reversalRequestPayment}
+        onClose={() => setReversalRequestPayment(null)}
+        onSuccess={handleSettlementSuccess}
+      />
+      <RequestRefundModal
+        payment={refundRequestPayment}
+        onClose={() => setRefundRequestPayment(null)}
+        onSuccess={handleSettlementSuccess}
+      />
+      <RecordPayoutModal
+        refund={payoutTarget}
+        onClose={() => setPayoutTarget(null)}
+        onSuccess={handleSettlementSuccess}
+      />
+      <SettlementDecisionModal
+        target={settlementDecision}
+        currentUserId={user?.id}
+        onClose={() => setSettlementDecision(null)}
+        onSuccess={handleSettlementSuccess}
+      />
+      <InvoiceAdjustmentModal
+        invoice={adjustInvoice}
+        onClose={() => setAdjustInvoice(null)}
+        onSuccess={handleSettlementSuccess}
+      />
     </div>
   );
 };

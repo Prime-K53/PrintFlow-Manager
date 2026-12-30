@@ -1,19 +1,24 @@
-/* Modern refresh. Imported last and unlayered, so it wins at equal specificity.
-   Delete its import in index.css to revert the component styling. */
+/* Modern refresh. Imported last and unlayered, so it wins at equal specificity. */
 :root {
   --radius-control: 10px;
   --radius-card: 14px;
   --shadow-soft: var(--shadow-card);
 }
 
-html { background: var(--color-canvas); }
-html.dark { background: var(--color-canvas); }
+html,
+html.dark {
+  background: var(--color-canvas);
+}
 
 /* Cards */
 .surface { border-radius: var(--radius-card); box-shadow: var(--shadow-soft); }
 .surface-hover:hover { box-shadow: var(--shadow-card-hover); }
 .dark .surface { box-shadow: none; }
-.surface-header { padding: 12px 16px; background: transparent; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.surface-header {
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
 
 /* Buttons */
 .btn { border-radius: var(--radius-control); transition: background-color .15s, border-color .15s, box-shadow .15s, transform .1s; }
@@ -27,32 +32,47 @@ html.dark { background: var(--color-canvas); }
 .app-input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--color-focus-ring); }
 
 /* Page headings — single consistent sans-serif style */
-.page-head { border-bottom: 0; padding-bottom: 2px; align-items: center; gap: 12px; }
+.page-head { border-bottom: 0; padding-bottom: var(--space-1); align-items: center; gap: var(--space-3); }
 .page-head-icon, .dark .page-head-icon { display: none; }
-.page-title { font-family: var(--font-sans); font-weight: 600; font-size: 22px; line-height: 1.25; letter-spacing: -.02em; color: var(--color-fg-heading); }
-.page-subtitle { max-width: 56ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+.page-title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-fg-heading);
+}
+.page-subtitle {
+  max-width: 68ch;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-3);
+  margin-top: var(--space-1);
+}
 
-/* Tables and badges */
-.table-header { letter-spacing: .02em; text-transform: none; font-size: 11.5px; font-weight: 600; }
+/* Tables and badges (single definitions live in primitives.css) */
+.table-header {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
 @keyframes pb-row-fade-in {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .data-table thead th { border-bottom: 1px solid var(--border); }
 .data-table tbody tr {
-  height: 46px;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   transition: background-color .12s;
   animation: pb-row-fade-in .18s cubic-bezier(.16, 1, .3, 1) both;
 }
-.data-table.data-table-compact tbody tr { height: 42px; }
 .data-table tbody tr:last-child { border-bottom: 0; }
-.data-table tbody tr:hover { background: var(--brand-tint); }
-.badge { border-radius: 999px; padding: 3px 9px; font-weight: 600; }
+.data-table tbody tr:hover { background: var(--color-row-hover); }
 
 /* Shell */
 .app-topbar, .dark .app-topbar {
-  background: color-mix(in srgb, var(--color-surface) 86%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
   backdrop-filter: blur(14px);
   border-bottom-color: var(--border);
   box-shadow: none;
@@ -79,10 +99,9 @@ html.dark { background: var(--color-canvas); }
 }
 
 /* Modals */
-.modal-themed { --modal-radius: 18px; box-shadow: var(--shadow-pop); }
-
-@media (max-width: 639px) {
-  .page-subtitle { display: none; }
+.modal-themed { --modal-radius: 16px; box-shadow: var(--shadow-pop); }
+@media (max-width: 767px) {
+  .page-title { font-size: var(--text-xl); }
 }
 @media (pointer: coarse) {
   .btn, .btn-sm { min-height: var(--touch-target-min); }

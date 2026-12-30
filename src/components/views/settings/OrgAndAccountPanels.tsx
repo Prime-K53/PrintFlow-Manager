@@ -222,7 +222,7 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
           title="Regional, Timezone & Date Formatting"
           subtitle="Governs audit timestamps, scheduling windows, and document date presentation."
           actions={
-            <span className="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-2xs font-semibold text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
+            <span className="inline-flex items-center gap-2 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
               <Globe className="h-3 w-3" />
               Preview: {previewDateFormatted}
             </span>
@@ -388,7 +388,7 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setAppForm({ ...appForm, logoBase64: '' })}
-                    className="inline-flex items-center gap-1 text-2xs font-medium text-rose-600 hover:underline dark:text-rose-400"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:underline dark:text-rose-400"
                   >
                     <Trash2 className="h-3 w-3" /> Remove
                   </button>
@@ -402,7 +402,7 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
                     className="max-h-20 max-w-full object-contain"
                   />
                 ) : (
-                  <span className="flex items-center gap-1.5 text-2xs text-slate-400">
+                  <span className="flex items-center gap-2 text-xs text-slate-500">
                     <ImageIcon className="h-4 w-4" /> No logo uploaded
                   </span>
                 )}
@@ -432,7 +432,7 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setAppForm({ ...appForm, signatureBase64: '' })}
-                    className="inline-flex items-center gap-1 text-2xs font-medium text-rose-600 hover:underline dark:text-rose-400"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:underline dark:text-rose-400"
                   >
                     <Trash2 className="h-3 w-3" /> Remove
                   </button>
@@ -446,7 +446,7 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
                     className="max-h-20 max-w-full object-contain"
                   />
                 ) : (
-                  <span className="flex items-center gap-1.5 text-2xs text-slate-400">
+                  <span className="flex items-center gap-2 text-xs text-slate-500">
                     <ImageIcon className="h-4 w-4" /> No signature uploaded
                   </span>
                 )}
@@ -489,7 +489,7 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
         title="Business Operating Hours"
         subtitle="Displayed in customer portals, quote validity notes, and delivery dispatch scheduling."
         actions={
-          <span className="inline-flex items-center gap-1 text-2xs font-mono text-slate-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1 text-xs font-mono text-slate-500 dark:text-slate-400">
             <Clock className="h-3.5 w-3.5" /> Schedule Defaults
           </span>
         }

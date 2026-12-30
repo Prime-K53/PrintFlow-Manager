@@ -96,7 +96,7 @@ export const PosInventoryView: React.FC<PosInventoryViewProps> = ({
           <button
             type="button"
             onClick={() => setShowScanner(v => !v)}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
               showScanner
                 ? 'border-brand-600 bg-brand-50 text-brand-700 dark:border-brand-500/40 dark:bg-brand-500/15 dark:text-brand-300'
                 : 'border-hairline bg-paper text-ink-2 hover:border-brand-300 hover:bg-paper-subtle hover:text-ink-heading'
@@ -192,7 +192,7 @@ export const PosInventoryView: React.FC<PosInventoryViewProps> = ({
                           <div>
                             <div className="font-semibold text-ink-heading">{item.name}</div>
                             {item.variants.length > 0 && (
-                              <div className="text-[11px] text-ink-3">
+                              <div className="text-xs text-ink-3">
                                 {item.variants.length} variants available
                               </div>
                             )}
@@ -232,7 +232,7 @@ export const PosInventoryView: React.FC<PosInventoryViewProps> = ({
                           type="button"
                           onClick={() => onAddToCart(item)}
                           disabled={outOfStock}
-                          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300"
+                          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           Add
@@ -340,7 +340,7 @@ export const PosCustomersView: React.FC<PosCustomersViewProps> = ({
                     )}
                   </div>
                   {cust.isTaxExempt && (
-                    <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                       Tax Exempt
                     </span>
                   )}
@@ -360,7 +360,7 @@ export const PosCustomersView: React.FC<PosCustomersViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectCustomer(cust)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                     isSelected
                       ? 'bg-brand-600 text-white'
                       : 'border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300'
@@ -484,7 +484,7 @@ export const PosOrdersView: React.FC<PosOrdersViewProps> = ({
                   const isVoided = order.status === 'voided';
                   return (
                     <tr key={order.id}>
-                      <td className="font-mono font-bold tabular-nums text-ink-heading">
+                      <td className="font-mono font-semibold tabular-nums text-ink-heading">
                         {order.receiptNumber}
                       </td>
                       <td className="text-xs text-ink-3">
@@ -517,7 +517,7 @@ export const PosOrdersView: React.FC<PosOrdersViewProps> = ({
                         </span>
                       </td>
                       <td>
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => onPrintReceipt(order)}
@@ -606,7 +606,7 @@ export const PosSettingsView: React.FC<PosSettingsViewProps> = ({
         </div>
       </div>
 
-      <div className="mb-5 flex flex-wrap gap-1.5">
+      <div className="mb-5 flex flex-wrap gap-2">
         {tabs.map(t => {
           const Icon = t.icon;
           const active = subTab === t.id;
@@ -730,7 +730,7 @@ export const PosSettingsView: React.FC<PosSettingsViewProps> = ({
                     className="flex items-center justify-between rounded-lg border border-hairline bg-paper-subtle p-3"
                   >
                     <div>
-                      <div className="font-mono text-xs font-bold text-brand-700 dark:text-brand-300">{promo.code}</div>
+                      <div className="font-mono text-xs font-semibold text-brand-700 dark:text-brand-300">{promo.code}</div>
                       <div className="text-sm font-medium text-ink-heading">
                         {promo.name}
                       </div>
@@ -760,7 +760,7 @@ export const PosSettingsView: React.FC<PosSettingsViewProps> = ({
                     className="flex items-center justify-between rounded-lg border border-hairline bg-paper-subtle p-3"
                   >
                     <div>
-                      <div className="font-mono text-xs font-bold text-brand-700 dark:text-brand-300">{ref.code}</div>
+                      <div className="font-mono text-xs font-semibold text-brand-700 dark:text-brand-300">{ref.code}</div>
                       <div className="text-xs text-ink-3">
                         Referrer: {ref.referrerName}
                       </div>

@@ -169,7 +169,7 @@ function InventoryTableInner<TRow extends { id: string | number }>({
       {isMobileLayout && renderMobileCard ? (
         <div className="space-y-3 p-3">
           {rows.length > 0 && (
-            <label className="inline-flex min-h-[36px] items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <label className="inline-flex min-h-[36px] items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
               <input
                 type="checkbox"
                 aria-label="Select all items"
@@ -1019,14 +1019,14 @@ export const InventoryView: React.FC = () => {
       defs.push({ id: 'inv.transfer-stock', label: 'Transfer Stock', icon: <Truck className="w-3.5 h-3.5 text-violet-600" />, group: 'process', groupLabel: 'Stock', requiredPermission: 'inventory:transfer', execute: async () => { setTransferItemId(item.id); setTransferOpen(true); } });
     }
     if (isStocked && canRunStockCount) {
-      defs.push({ id: 'inv.stock-count', label: 'Count Stock', icon: <ClipboardList className="w-3.5 h-3.5 text-amber-600" />, group: 'process', groupLabel: 'Stock', requiredPermission: 'inventory:count', execute: async () => { setCountItemId(item.id); setCountOpen(true); } });
+      defs.push({ id: 'inv.stock-count', label: 'Count Stock', icon: <ClipboardList className="w-3.5 h-3.5 text-amber-700" />, group: 'process', groupLabel: 'Stock', requiredPermission: 'inventory:count', execute: async () => { setCountItemId(item.id); setCountOpen(true); } });
     }
     if (isStocked && canRecordDamage) {
       defs.push({ id: 'inv.record-damage', label: 'Record Damage / Write-Off', icon: <PackageMinus className="w-3.5 h-3.5 text-rose-600" />, group: 'process', groupLabel: 'Stock', requiredPermission: 'inventory:damage', execute: async () => setDamageItem(item) });
       defs.push({
         id: 'inv.scrap-writeoff',
         label: 'Scrap Write-Off (Job/Reason)',
-        icon: <PackageMinus className="w-3.5 h-3.5 text-orange-600" />,
+        icon: <PackageMinus className="w-3.5 h-3.5 text-orange-700" />,
         group: 'process',
         groupLabel: 'Stock',
         requiredPermission: 'inventory:damage',
@@ -1062,7 +1062,7 @@ export const InventoryView: React.FC = () => {
     defs.push({ id: 'inv.view-transactions', label: 'Journal Transactions', icon: <FileText className="w-3.5 h-3.5 text-slate-500" />, group: 'view', groupLabel: 'Detail', requiredPermission: 'inventory:read', execute: async () => openDetail(item.id, item.sku, item.name, 'transactions', setDetailItemId, setDetailItemLabel, setDetailTab) });
     if (canWriteInventory) {
       defs.push({ id: 'inv.edit-item', label: 'Edit Item Details / Rename', icon: <Pencil className="w-3.5 h-3.5 text-blue-600" />, group: 'admin', groupLabel: 'Master data', requiredPermission: 'inventory:write', execute: async () => setEditItem(item) });
-      defs.push({ id: 'inv.duplicate-item', label: 'Duplicate Item (New SKU)', icon: <Copy className="w-3.5 h-3.5 text-emerald-600" />, group: 'admin', groupLabel: 'Master data', requiredPermission: 'inventory:write', execute: async () => handleDuplicate(item) });
+      defs.push({ id: 'inv.duplicate-item', label: 'Duplicate Item (New SKU)', icon: <Copy className="w-3.5 h-3.5 text-emerald-700" />, group: 'admin', groupLabel: 'Master data', requiredPermission: 'inventory:write', execute: async () => handleDuplicate(item) });
     }
     if (item.type === 'raw_material' || item.type === 'stationery') {
       defs.push({ id: 'inv.edit-raw-conversion', label: item.type === 'stationery' ? 'Edit Bulk / Retail Units & Cost' : 'Edit Cost & Unit Conversion', icon: <Calculator className="w-3.5 h-3.5 text-indigo-600" />, group: 'admin', groupLabel: 'Master data', requiredPermission: 'inventory:write', execute: async () => openRawEditor(item) });
@@ -1074,7 +1074,7 @@ export const InventoryView: React.FC = () => {
       defs.push({ id: 'inv.manage-variants', label: `Manage Variants (${item.variants?.length || 0})`, icon: <Tags className="w-3.5 h-3.5 text-purple-600" />, group: 'admin', groupLabel: 'Master data', requiredPermission: 'inventory:write', execute: async () => openVariantsEditor(item) });
     }
     if (isInvoiceable) {
-      defs.push({ id: 'inv.create-invoice', label: 'Create Invoice', icon: <FileText className="w-3.5 h-3.5 text-emerald-600" />, group: 'process', groupLabel: 'Actions', requiredPermission: 'invoices:write', execute: async () => setIsNewInvoiceOpen(true) });
+      defs.push({ id: 'inv.create-invoice', label: 'Create Invoice', icon: <FileText className="w-3.5 h-3.5 text-emerald-700" />, group: 'process', groupLabel: 'Actions', requiredPermission: 'invoices:write', execute: async () => setIsNewInvoiceOpen(true) });
     }
     if (canDeactivateItem) {
       defs.push({ id: 'inv.deactivate-item', label: 'Deactivate Item', icon: <Trash2 className="w-3.5 h-3.5 text-rose-500" />, group: 'danger', groupLabel: 'Sensitive operations', destructive: true, risk: 'destructive', requiredPermission: 'inventory:deactivate', confirmation: { title: `Deactivate ${item.sku}`, message: 'Deactivate this item?', confirmLabel: 'Deactivate', destructive: true }, execute: async () => handleDeactivate(item) });
@@ -1317,7 +1317,7 @@ export const InventoryView: React.FC = () => {
             ]}
           />
           <div className="relative w-full min-[600px]:w-64">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
             <input
               type="text"
               value={searchQuery}
@@ -1414,7 +1414,7 @@ export const InventoryView: React.FC = () => {
                 }}
                 primaryId={item.sku}
                 subtitle={
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <span className="inline-flex min-w-0 items-center gap-2">
                     {showInventoryPictures && (Boolean(item.imageUrl) || showPicturePlaceholder) && (
                       <ItemThumbnail
                         src={item.imageUrl}
@@ -1565,7 +1565,7 @@ export const InventoryView: React.FC = () => {
                   />
                 </td>
                 <td className="font-sans">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2">
                     {showInventoryPictures && (Boolean(item.imageUrl) || showPicturePlaceholder) && (
                       <ItemThumbnail
                         src={item.imageUrl}
@@ -1575,11 +1575,11 @@ export const InventoryView: React.FC = () => {
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <span className="font-semibold text-slate-900 dark:text-white">{item.name}</span>
                         {item.variants && item.variants.length > 0 && (
                           <span
-                            className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300"
+                            className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300"
                             title={`${item.variants.length} variant${item.variants.length === 1 ? '' : 's'}`}
                           >
                             {item.variants.length} variants
@@ -1587,38 +1587,38 @@ export const InventoryView: React.FC = () => {
                         )}
                       </div>
                       {item.type !== 'raw_material' && item.description ? (
-                        <div className="text-2xs text-slate-500">{item.description}</div>
+                        <div className="text-xs text-slate-500">{item.description}</div>
                       ) : null}
                     </div>
                   </div>
                   {(item.type === 'raw_material' || isStationeryMultiUnit) && (
-                    <div className="mt-1 text-2xs font-mono text-blue-700 dark:text-blue-400 font-semibold">
+                    <div className="mt-1 text-xs font-mono text-blue-700 dark:text-blue-400 font-semibold">
                       1 {item.purchaseUnit || (item.type === 'stationery' ? 'Box' : 'Unit')} = {conv.toLocaleString()} {item.usageUnit || (item.type === 'stationery' ? 'Piece' : 'Unit')}s
                     </div>
                   )}
                   {(item.type === 'printed_product' || item.type === 'printing_service') && item.bomLines && item.bomLines.length > 0 && (
-                    <div className="mt-1 text-2xs text-indigo-600 dark:text-indigo-400 font-medium">
+                    <div className="mt-1 text-xs text-indigo-600 dark:text-indigo-400 font-medium">
                       BOM:{' '}
                       {item.bomLines.map(b => { const rm = inventoryItems.find(r => r.id === b.rawMaterialId); return `${b.quantityPerUnit} ${rm?.usageUnit || 'Unit'} ${rm?.sku || b.rawMaterialId}`; }).join(' + ')}
                     </div>
                   )}
                   {item.type === 'printed_product' && variantBomCount > 0 && (!item.bomLines || item.bomLines.length === 0) && (
-                    <div className="mt-1 text-2xs text-indigo-600 dark:text-indigo-400 font-medium">
+                    <div className="mt-1 text-xs text-indigo-600 dark:text-indigo-400 font-medium">
                       Variant BOMs configured across {variantBomCount} edition{variantBomCount === 1 ? '' : 's'}
                     </div>
                   )}
                   {!item.variants?.length && item.type !== 'raw_material' && !isStationeryMultiUnit && (item.type === 'stationery' || item.type === 'printed_product' || item.type === 'printing_service') && (
-                    <div className="mt-1 text-2xs text-slate-400">Standard</div>
+                    <div className="mt-1 text-xs text-slate-500">Standard</div>
                   )}
                 </td>
-                <td className="font-sans text-slate-700 dark:text-slate-300 text-2xs font-medium whitespace-nowrap hidden min-[900px]:table-cell">{ITEM_TYPE_LABELS[item.type]}</td>
+                <td className="font-sans text-slate-700 dark:text-slate-300 text-xs font-medium whitespace-nowrap hidden min-[900px]:table-cell">{ITEM_TYPE_LABELS[item.type]}</td>
                 <td className="text-right tabular-nums text-slate-600 dark:text-slate-400">
                   {item.type === 'raw_material' || isStationeryMultiUnit ? (
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">
                         {formatCurrency(usageCost, currency)} / {item.usageUnit || (item.type === 'stationery' ? 'Piece' : 'Unit')}
                       </div>
-                      <div className="text-2xs text-slate-400">
+                      <div className="text-xs text-slate-500">
                         {formatCurrency(purchaseCost, currency)} / {item.purchaseUnit || (item.type === 'stationery' ? 'Box' : 'Unit')}
                       </div>
                     </div>
@@ -1627,7 +1627,7 @@ export const InventoryView: React.FC = () => {
                       <div className="font-medium text-slate-800 dark:text-slate-200">
                         {formatCurrency(minVariantCost, currency)} – {formatCurrency(maxVariantCost, currency)}
                       </div>
-                      <div className="text-2xs text-slate-400">Across editions</div>
+                      <div className="text-xs text-slate-500">Across editions</div>
                     </div>
                   ) : (
                     <div>{formatCurrency(hasVariantEcon ? minVariantCost : liveUnitCost, currency)}</div>
@@ -1638,7 +1638,7 @@ export const InventoryView: React.FC = () => {
                     hasVariantPriceRange ? (
                       <span className="inline-flex items-center justify-end gap-1">
                         <span>From {formatCurrency(minVariantPrice, currency)}</span>
-                        <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                        <ChevronDown className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                       </span>
                     ) : (
                       formatCurrency(hasVariantEcon ? minVariantPrice : item.salesPrice, currency)
@@ -1649,10 +1649,10 @@ export const InventoryView: React.FC = () => {
                   {isInvoiceable ? (
                     hasVariantProfitRange ? (
                       <div>
-                        <div className={`font-bold ${maxVariantProfit < 0 ? 'text-rose-600 dark:text-rose-400' : minVariantProfit < 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                        <div className={`font-bold ${maxVariantProfit < 0 ? 'text-rose-600 dark:text-rose-400' : minVariantProfit < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                           {formatCurrency(minVariantProfit, currency)} – {formatCurrency(maxVariantProfit, currency)}
                         </div>
-                        <div className="text-2xs text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {hasVariantMarginRange
                             ? `${minVariantMargin.toFixed(2)}% – ${maxVariantMargin.toFixed(2)}%`
                             : `${minVariantMargin.toFixed(2)}%`}
@@ -1660,44 +1660,44 @@ export const InventoryView: React.FC = () => {
                       </div>
                     ) : (
                       <div>
-                        <div className={`font-bold ${unitProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{formatCurrency(unitProfit, currency)}</div>
-                        <div className="text-2xs text-slate-500">{unitMarginPct.toFixed(2)}%</div>
+                        <div className={`font-bold ${unitProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{formatCurrency(unitProfit, currency)}</div>
+                        <div className="text-xs text-slate-500">{unitMarginPct.toFixed(2)}%</div>
                       </div>
                     )
-                  ) : (<span className="text-slate-400">—</span>)}
+                  ) : (<span className="text-slate-500">—</span>)}
                 </td>
                 <td className="text-right font-bold text-slate-900 dark:text-white tabular-nums">
                   {item.type === 'raw_material' || isStationeryMultiUnit ? (
                     <div>
                       <div>{Number(effectiveOnHand || 0).toLocaleString()} {item.usageUnit || (item.type === 'stationery' ? 'Pieces' : 'Units')}</div>
-                      <div className="text-2xs font-normal text-slate-500">
+                      <div className="text-xs font-normal text-slate-500">
                         {Number(onHandPurchaseEquiv.toFixed(4)).toLocaleString()} {item.purchaseUnit || (item.type === 'stationery' ? 'Boxes' : 'Units')}
                       </div>
                     </div>
                   ) : item.type === 'stationery' ? Number(effectiveOnHand || 0).toLocaleString() : 'No Stock'}
                 </td>
-                <td className="text-center font-sans text-2xs hidden min-[900px]:table-cell">
+                <td className="text-center font-sans text-xs hidden min-[900px]:table-cell">
                   {item.type === 'raw_material' ? (
                     <div className="space-y-0.5">
                       <div className={isLow ? 'font-bold text-rose-600 dark:text-rose-400' : 'font-semibold text-emerald-700 dark:text-emerald-400'}>{isLow ? `Reorder (${item.reorderPoint} min)` : 'Stock OK'}</div>
-                      <div className="text-2xs text-slate-400">Internal Only</div>
+                      <div className="text-xs text-slate-500">Internal Only</div>
                     </div>
                   ) : item.type === 'stationery' ? (
                     <div className="space-y-0.5">
                       <div className={isLow ? 'font-bold text-rose-600 dark:text-rose-400' : 'font-semibold text-emerald-700 dark:text-emerald-400'}>{isLow ? `Reorder (${item.reorderPoint} min)` : 'In Stock'}</div>
-                      <div className="text-2xs text-slate-400">{item.variants?.length ? `${item.variants.length} variants` : isStationeryMultiUnit ? `Retail ${item.usageUnit || 'Piece'}` : 'Invoiceable'}</div>
+                      <div className="text-xs text-slate-500">{item.variants?.length ? `${item.variants.length} variants` : isStationeryMultiUnit ? `Retail ${item.usageUnit || 'Piece'}` : 'Invoiceable'}</div>
                     </div>
                   ) : item.type === 'printed_product' ? (
                     <div className="space-y-0.5">
                       <div className="font-semibold text-indigo-600 dark:text-indigo-400">
                         {variantBomCount > 0 ? `${variantBomCount} Variant BOM${variantBomCount === 1 ? '' : 's'}` : `BOM (${(item.bomComponentCount ?? item.bomLines?.length) || 0} inputs)`}
                       </div>
-                      <div className="text-2xs text-slate-400">{item.variants?.length ? `${item.variants.length} variants` : 'Invoiceable'}</div>
+                      <div className="text-xs text-slate-500">{item.variants?.length ? `${item.variants.length} variants` : 'Invoiceable'}</div>
                     </div>
                   ) : (
                     <div className="space-y-0.5">
                       <div className="font-medium text-blue-700 dark:text-blue-400">{(item.bomComponentCount ?? item.bomLines?.length) ? `BOM (${item.bomComponentCount ?? item.bomLines?.length} raw)` : 'Service'}</div>
-                      <div className="text-2xs text-slate-400">Invoiceable</div>
+                      <div className="text-xs text-slate-500">Invoiceable</div>
                     </div>
                   )}
                 </td>
@@ -1727,10 +1727,10 @@ export const InventoryView: React.FC = () => {
                 <div className="font-semibold text-slate-900 dark:text-white">
                   {itemToAdjust.name}
                 </div>
-                <div className="font-mono text-2xs text-slate-600 dark:text-slate-500">
+                <div className="font-mono text-xs text-slate-600 dark:text-slate-500">
                   SKU {itemToAdjust.sku} · {ITEM_TYPE_LABELS[itemToAdjust.type]}
                 </div>
-                <div className="pt-1 text-2xs font-semibold text-slate-600 dark:text-slate-500">
+                <div className="pt-1 text-xs font-semibold text-slate-600 dark:text-slate-500">
                   Current on hand{' '}
                   <span className="font-mono font-semibold text-slate-900 dark:text-white">
                     {itemToAdjust.onHand.toLocaleString()} {itemToAdjust.usageUnit || 'units'}
@@ -1791,7 +1791,7 @@ export const InventoryView: React.FC = () => {
                         className="app-input text-right font-mono font-semibold tabular-nums"
                         required
                       />
-                      <div className="text-2xs text-slate-600 dark:text-slate-500">
+                      <div className="text-xs text-slate-600 dark:text-slate-500">
                         New quantity will be{' '}
                         <span className="font-mono font-semibold text-slate-900 dark:text-white">
                           {nextUsage.toLocaleString()} {itemToAdjust.usageUnit || 'units'}
@@ -1834,7 +1834,7 @@ export const InventoryView: React.FC = () => {
 
               <div className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-white/10">
                 <span className="modal-status">Stock ledger and GL post together</span>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setItemToAdjust(null)}
@@ -1935,7 +1935,7 @@ export const InventoryView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="modal-paper space-y-1 p-3 font-mono text-2xs">
+              <div className="modal-paper space-y-1 p-3 font-mono text-xs">
                 <div>
                   1 {draftPurchaseUnit} = {draftConversionFactor.toLocaleString()} {draftUsageUnit}s
                 </div>
@@ -1943,7 +1943,7 @@ export const InventoryView: React.FC = () => {
                   {rawEditItem.type === 'stationery' ? 'Retail cost' : 'Usage cost'} {currencySymbol}
                   {(draftRawCost / Math.max(0.0001, draftConversionFactor)).toFixed(4)} per {draftUsageUnit}
                 </div>
-                <div className="mt-1 font-sans text-2xs text-slate-600 dark:text-slate-500">
+                <div className="mt-1 font-sans text-xs text-slate-600 dark:text-slate-500">
                   {rawEditItem.type === 'stationery'
                     ? 'Bulk supplier deliveries convert into individual retail units at this derived unit cost.'
                     : 'Saving recalculates every printed product and printing service that uses this material.'}
@@ -1952,7 +1952,7 @@ export const InventoryView: React.FC = () => {
 
               <div className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-white/10">
                 <span className="modal-status">Costs stay tied to this material</span>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setRawEditItem(null)}
@@ -1989,7 +1989,7 @@ export const InventoryView: React.FC = () => {
                 <div className="font-semibold text-slate-900 dark:text-white">
                   {bomEditItem.name}
                 </div>
-                <div className="mt-0.5 text-2xs text-slate-600 dark:text-slate-500">
+                <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-500">
                   Cost is calculated automatically from raw material usage units. Enter the manual selling price below.
                 </div>
               </div>
@@ -1997,7 +1997,7 @@ export const InventoryView: React.FC = () => {
               {bomEditItem.type === 'printed_product' && (bomEditItem.variants?.length ?? 0) > 0 && (
                 <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-2xs font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-xs font-bold text-slate-500">
                       BOM Target
                     </span>
                     {draftBomTarget !== 'base' && (draftBomMap.base?.length ?? 0) > 0 && (
@@ -2010,13 +2010,13 @@ export const InventoryView: React.FC = () => {
                       </button>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => switchBomTarget('base')}
                       className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                         draftBomTarget === 'base'
-                          ? 'bg-indigo-600 text-white'
+                          ? 'bg-brand-600 text-white'
                           : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300'
                       }`}
                     >
@@ -2036,7 +2036,7 @@ export const InventoryView: React.FC = () => {
                           onClick={() => switchBomTarget(vid)}
                           className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                             draftBomTarget === vid
-                              ? 'bg-indigo-600 text-white'
+                              ? 'bg-brand-600 text-white'
                               : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300'
                           }`}
                         >
@@ -2064,7 +2064,7 @@ export const InventoryView: React.FC = () => {
                         { rawMaterialId: rawMaterials[0].id, quantityPerUnit: 1 },
                       ])
                     }
-                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-semibold"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Material</span>
@@ -2113,11 +2113,11 @@ export const InventoryView: React.FC = () => {
                             }
                             className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1.5 text-xs text-right font-mono text-slate-900 dark:text-slate-100 outline-none"
                           />
-                          <span className="text-2xs text-slate-500 shrink-0">{rm?.usageUnit || 'Unit'}s</span>
+                          <span className="text-xs text-slate-500 shrink-0">{rm?.usageUnit || 'Unit'}s</span>
                         </div>
                         <div className="min-[600px]:col-span-2 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           <div>{formatCurrency(usageCost * row.quantityPerUnit, currency)}</div>
-                          <div className="text-[10px] text-slate-400">
+                          <div className="text-xs text-slate-500">
                             @ {formatCurrency(usageCost, currency)}/{rm?.usageUnit || 'Unit'}
                           </div>
                         </div>
@@ -2127,7 +2127,7 @@ export const InventoryView: React.FC = () => {
                             onClick={() =>
                               setDraftBomLines(prev => prev.filter((_, i) => i !== idx))
                             }
-                            className="p-1 text-slate-400 hover:text-rose-500"
+                            className="p-1 text-slate-500 hover:text-rose-500"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2152,15 +2152,15 @@ export const InventoryView: React.FC = () => {
                 return (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
                     <div>
-                      <div className="text-2xs font-bold uppercase text-slate-500">
+                      <div className="text-xs font-bold uppercase text-slate-500">
                         {selectedVariant ? `${selectedVariant.name} BOM Cost` : 'Driven BOM Cost'}
                       </div>
-                      <div className="text-base font-mono font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                      <div className="text-base font-mono font-semibold text-slate-900 dark:text-white mt-0.5 tabular-nums">
                         {formatCurrency(bomCost, currency)}
                       </div>
                     </div>
                     <div>
-                      <label className="text-2xs font-bold uppercase text-slate-500 block">
+                      <label className="text-xs font-medium text-slate-500 block">
                         {selectedVariant
                           ? `${selectedVariant.name} Selling Price (${currencySymbol})`
                           : `Manual Selling Price (${currencySymbol})`}
@@ -2181,21 +2181,21 @@ export const InventoryView: React.FC = () => {
                             setDraftSalesPrice(val);
                           }
                         }}
-                        className="w-full mt-0.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-sm font-mono font-bold text-right outline-none"
+                        className="w-full mt-0.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-sm font-mono font-semibold text-right outline-none"
                       />
                     </div>
                     <div className="text-right">
-                      <div className="text-2xs font-bold uppercase text-slate-500">Real Unit Profit &amp; Margin</div>
+                      <div className="text-xs font-bold uppercase text-slate-500">Real Unit Profit &amp; Margin</div>
                       <div
-                        className={`text-base font-mono font-bold mt-0.5 tabular-nums ${
+                        className={`text-base font-mono font-semibold mt-0.5 tabular-nums ${
                           unitProfit >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-emerald-700 dark:text-emerald-400'
                             : 'text-rose-600 dark:text-rose-400'
                         }`}
                       >
                         {formatCurrency(unitProfit, currency)}
                       </div>
-                      <div className="text-2xs font-mono text-slate-500">{marginPct.toFixed(2)}% GM</div>
+                      <div className="text-xs font-mono text-slate-500">{marginPct.toFixed(2)}% GM</div>
                     </div>
                   </div>
                 );
@@ -2203,7 +2203,7 @@ export const InventoryView: React.FC = () => {
 
               <div className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-white/10">
                 <span className="modal-status">BOM drives the unit cost</span>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setBomEditItem(null)}
@@ -2243,7 +2243,7 @@ export const InventoryView: React.FC = () => {
           />
             <form onSubmit={handleSaveVariants} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 text-body">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-2xs text-slate-500">
+                <div className="text-xs text-slate-500">
                   {variantEditItem.type === 'stationery'
                     ? 'Stationery variants track separate SKUs, purchase costs, manual selling prices, and shelf stock.'
                     : 'Printed Product variants carry zero stock and derive cost from BOM raw materials while selling prices are manually entered.'}
@@ -2270,7 +2270,7 @@ export const InventoryView: React.FC = () => {
                       },
                     ])
                   }
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold whitespace-nowrap shrink-0"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded bg-brand-600 hover:bg-indigo-500 text-white font-semibold whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Variant</span>
@@ -2290,7 +2290,7 @@ export const InventoryView: React.FC = () => {
                     return (
                       <div key={v.id} className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
                         <div className="grid grid-cols-2 gap-2">
-                          <label className="col-span-2 text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                          <label className="col-span-2 text-xs font-medium text-slate-600 dark:text-slate-300">
                             Variant name
                             <input
                               type="text"
@@ -2304,7 +2304,7 @@ export const InventoryView: React.FC = () => {
                               required
                             />
                           </label>
-                          <label className="text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                          <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                             SKU
                             <input
                               type="text"
@@ -2318,7 +2318,7 @@ export const InventoryView: React.FC = () => {
                               required
                             />
                           </label>
-                          <label className="text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                          <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                             Unit cost
                             <input
                               type="number"
@@ -2335,7 +2335,7 @@ export const InventoryView: React.FC = () => {
                               className="app-input mt-1 font-mono text-right"
                             />
                           </label>
-                          <label className="text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                          <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                             Selling price
                             <input
                               type="number"
@@ -2348,11 +2348,11 @@ export const InventoryView: React.FC = () => {
                                   )
                                 )
                               }
-                              className="app-input mt-1 font-mono font-bold text-right"
+                              className="app-input mt-1 font-mono font-semibold text-right"
                             />
                           </label>
                           {variantEditItem.type === 'stationery' ? (
-                            <label className="text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                               On hand
                               <input
                                 type="number"
@@ -2373,9 +2373,9 @@ export const InventoryView: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setExpandedVariantIdx(isExpanded ? null : idx)}
-                                className={`w-full rounded-md px-2 py-2 text-2xs font-semibold transition-colors ${
+                                className={`w-full rounded-md px-2 py-2 text-xs font-semibold transition-colors ${
                                   isExpanded
-                                    ? 'bg-indigo-600 text-white'
+                                    ? 'bg-brand-600 text-white'
                                     : 'border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300'
                                 }`}
                               >
@@ -2385,7 +2385,7 @@ export const InventoryView: React.FC = () => {
                           )}
                         </div>
                         <div className="flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
-                          <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                             Profit {formatCurrency(vProfit, currency)}
                           </span>
                           <button
@@ -2400,9 +2400,9 @@ export const InventoryView: React.FC = () => {
                           </button>
                         </div>
                         {isExpanded && (
-                          <div className="space-y-2 rounded-lg bg-slate-50/90 p-2.5 dark:bg-slate-800/40">
+                          <div className="space-y-2 rounded-lg bg-slate-50/90 p-3 dark:bg-slate-800/40">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-2xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                                 Materials · {formatCurrency(vCost, currency)}
                               </span>
                               <div className="flex items-center gap-2">
@@ -2433,7 +2433,7 @@ export const InventoryView: React.FC = () => {
                                       )
                                     )
                                   }
-                                  className="flex items-center gap-1 rounded bg-indigo-600 px-2 py-0.5 text-[11px] font-semibold text-white"
+                                  className="flex items-center gap-1 rounded bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white"
                                 >
                                   <Plus className="h-3 w-3" /> Add
                                 </button>
@@ -2481,9 +2481,9 @@ export const InventoryView: React.FC = () => {
                                         }
                                         className="app-input text-right font-mono text-xs"
                                       />
-                                      <span className="text-2xs text-slate-500">{rm?.usageUnit || 'Unit'}s</span>
+                                      <span className="text-xs text-slate-500">{rm?.usageUnit || 'Unit'}s</span>
                                     </div>
-                                    <span className="font-mono text-2xs text-slate-700 dark:text-slate-300">{formatCurrency(uCost * bLine.quantityPerUnit, currency)}</span>
+                                    <span className="font-mono text-xs text-slate-700 dark:text-slate-300">{formatCurrency(uCost * bLine.quantityPerUnit, currency)}</span>
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -2493,7 +2493,7 @@ export const InventoryView: React.FC = () => {
                                           )
                                         )
                                       }
-                                      className="p-1 text-slate-400 hover:text-rose-500"
+                                      className="p-1 text-slate-500 hover:text-rose-500"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
@@ -2597,10 +2597,10 @@ export const InventoryView: React.FC = () => {
                                     )
                                   )
                                 }
-                                className="w-20 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono font-bold text-right outline-none"
+                                className="w-20 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono font-semibold text-right outline-none"
                               />
                             </td>
-                            <td className="text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                            <td className="text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400">
                               {formatCurrency(vProfit, currency)}
                             </td>
                             <td className="text-right">
@@ -2624,9 +2624,9 @@ export const InventoryView: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setExpandedVariantIdx(isExpanded ? null : idx)}
-                                  className={`rounded-md px-2 py-1 text-2xs font-semibold transition-colors ${
+                                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
                                     isExpanded
-                                      ? 'bg-indigo-600 text-white'
+                                      ? 'bg-brand-600 text-white'
                                       : 'border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300'
                                   }`}
                                 >
@@ -2653,7 +2653,7 @@ export const InventoryView: React.FC = () => {
                               <td colSpan={7} className="px-3 py-3">
                                 <div className="space-y-2">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="text-2xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                                       Materials for {v.name} · Derived cost {formatCurrency(vCost, currency)}
                                     </span>
                                     <div className="flex items-center gap-2">
@@ -2695,7 +2695,7 @@ export const InventoryView: React.FC = () => {
                                             )
                                           )
                                         }
-                                        className="flex items-center gap-1 rounded bg-indigo-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-indigo-500"
+                                        className="flex items-center gap-1 rounded bg-brand-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-indigo-500"
                                       >
                                         <Plus className="h-3 w-3" />
                                         <span>Add Material</span>
@@ -2704,7 +2704,7 @@ export const InventoryView: React.FC = () => {
                                   </div>
 
                                   {vBomLines.length === 0 ? (
-                                    <div className="text-2xs text-slate-500">
+                                    <div className="text-xs text-slate-500">
                                       No variant-specific materials added yet — falls back to Base BOM unless configured here.
                                     </div>
                                   ) : (
@@ -2764,9 +2764,9 @@ export const InventoryView: React.FC = () => {
                                               }
                                               className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-right font-mono text-xs text-slate-900 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                                             />
-                                            <span className="text-2xs text-slate-500">{rm?.usageUnit || 'Unit'}s</span>
+                                            <span className="text-xs text-slate-500">{rm?.usageUnit || 'Unit'}s</span>
                                           </div>
-                                          <div className="col-span-2 text-right font-mono text-2xs text-slate-700 dark:text-slate-300">
+                                          <div className="col-span-2 text-right font-mono text-xs text-slate-700 dark:text-slate-300">
                                             {formatCurrency(uCost * bLine.quantityPerUnit, currency)}
                                           </div>
                                           <div className="col-span-1 text-right">
@@ -2784,7 +2784,7 @@ export const InventoryView: React.FC = () => {
                                                   )
                                                 )
                                               }
-                                              className="p-1 text-slate-400 hover:text-rose-500"
+                                              className="p-1 text-slate-500 hover:text-rose-500"
                                             >
                                               <Trash2 className="h-3.5 w-3.5" />
                                             </button>
@@ -2807,7 +2807,7 @@ export const InventoryView: React.FC = () => {
 
               <div className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-white/10">
                 <span className="modal-status">{draftVariants.length} variant{draftVariants.length === 1 ? '' : 's'}</span>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setVariantEditItem(null)}

@@ -253,7 +253,7 @@ export const RemindersFollowUpsPanel: React.FC<RemindersFollowUpsPanelProps> = (
     <Panel
       title={title}
       description="Action items separate from message records. Completing a reminder never deletes or alters linked communications."
-      icon={<Bell className="h-4 w-4 text-amber-600" />}
+      icon={<Bell className="h-4 w-4 text-amber-700" />}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -292,7 +292,7 @@ export const RemindersFollowUpsPanel: React.FC<RemindersFollowUpsPanelProps> = (
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {STATUS_FILTERS.map(f => (
               <button
                 key={f.id}
@@ -352,9 +352,9 @@ export const RemindersFollowUpsPanel: React.FC<RemindersFollowUpsPanelProps> = (
                         {rem.title}
                       </div>
                       {rem.description && (
-                        <div className="mt-0.5 text-2xs text-slate-500">{rem.description}</div>
+                        <div className="mt-0.5 text-xs text-slate-500">{rem.description}</div>
                       )}
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-slate-400">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                         {rem.relatedEntityRef && (
                           <span className="font-mono">{rem.relatedEntityRef}</span>
                         )}
@@ -384,7 +384,7 @@ export const RemindersFollowUpsPanel: React.FC<RemindersFollowUpsPanelProps> = (
                         {String(rem.dueDate).slice(0, 10)}
                       </span>
                       {rem.isOverdue && (
-                        <div className="inline-flex items-center gap-1 text-2xs text-rose-600 dark:text-rose-400">
+                        <div className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400">
                           <AlertTriangle className="h-3 w-3" /> Overdue
                         </div>
                       )}
@@ -397,18 +397,18 @@ export const RemindersFollowUpsPanel: React.FC<RemindersFollowUpsPanelProps> = (
                         {rem.status.replace(/_/g, ' ')}
                       </StatusBadge>
                       {rem.resolutionOutcome && (
-                        <div className="mt-0.5 text-2xs text-slate-500">
+                        <div className="mt-0.5 text-xs text-slate-500">
                           Outcome: {rem.resolutionOutcome}
                         </div>
                       )}
                     </td>
                     <td className="whitespace-nowrap text-right">
                       {rem.status !== 'completed' && rem.status !== 'cancelled' ? (
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => void openInitiateSend(rem)}
-                            className="btn btn-secondary px-2 py-1 text-2xs"
+                            className="btn btn-secondary px-2 py-1 text-xs"
                           >
                             <Send className="h-3 w-3" /> Message
                           </button>
@@ -416,7 +416,7 @@ export const RemindersFollowUpsPanel: React.FC<RemindersFollowUpsPanelProps> = (
                             type="button"
                             disabled={busyId === rem.id}
                             onClick={() => void handleSnooze(rem, 3)}
-                            className="btn btn-secondary px-2 py-1 text-2xs"
+                            className="btn btn-secondary px-2 py-1 text-xs"
                           >
                             <Clock className="h-3 w-3" /> +3d
                           </button>
@@ -427,13 +427,13 @@ export const RemindersFollowUpsPanel: React.FC<RemindersFollowUpsPanelProps> = (
                               setCompleteNotes('');
                               setCompleteOutcome('completed');
                             }}
-                            className="btn btn-primary px-2 py-1 text-2xs"
+                            className="btn btn-primary px-2 py-1 text-xs"
                           >
                             <CheckCircle2 className="h-3 w-3" /> Complete
                           </button>
                         </div>
                       ) : (
-                        <span className="text-2xs text-slate-400">
+                        <span className="text-xs text-slate-500">
                           {rem.completedAt ? new Date(rem.completedAt).toLocaleDateString() : 'Closed'}
                         </span>
                       )}
@@ -564,7 +564,7 @@ export const RemindersFollowUpsPanel: React.FC<RemindersFollowUpsPanelProps> = (
                 placeholder="Summarize the outcome..."
               />
             </FormField>
-            <p className="text-2xs text-slate-500">
+            <p className="text-xs text-slate-500">
               Any linked communications remain unchanged in the Communication Engine.
             </p>
           </div>

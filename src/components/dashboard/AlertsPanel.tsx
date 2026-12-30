@@ -88,7 +88,7 @@ export const AlertsPanel: React.FC<AlertsPanelProps> = ({ onNavigate, currency =
 
         {canRead && !error && !alerts && loading && (
           <div className="alerts-empty flex items-center justify-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin text-slate-400" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin text-slate-500" aria-hidden="true" />
             <span>Loading alerts…</span>
           </div>
         )}

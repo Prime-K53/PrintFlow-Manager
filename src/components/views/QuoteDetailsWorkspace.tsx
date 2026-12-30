@@ -674,21 +674,21 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
               <h1 className="text-[17px] font-semibold leading-tight whitespace-nowrap text-slate-900 dark:text-white">
                 {q.quote_number}
               </h1>
-              <span className={`rounded-full px-2 py-0.5 text-2xs font-bold capitalize ${STATUS_TONE[q.status] || ''}`}>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-bold capitalize ${STATUS_TONE[q.status] || ''}`}>
                 {statusLabel(q.status)}
               </span>
               {q.status === 'converted_to_sales_order' && q.sales_order_id != null && (
-                <span className="rounded-full bg-teal-50 px-2 py-0.5 text-2xs font-bold text-teal-700 dark:bg-teal-900/20 dark:text-teal-300">
+                <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-bold text-teal-700 dark:bg-teal-900/20 dark:text-teal-300">
                   SO #{q.sales_order_id}
                 </span>
               )}
               {q.status === 'converted' && q.invoice_number && (
-                <span className="rounded-full bg-violet-50 px-2 py-0.5 text-2xs font-bold text-violet-700 dark:bg-violet-900/20 dark:text-violet-300">
+                <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-900/20 dark:text-violet-300">
                   Invoice {q.invoice_number}
                 </span>
               )}
               {validityExpired && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-2xs font-bold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                   <Clock className="h-3 w-3" /> Validity lapsed
                 </span>
               )}
@@ -704,7 +704,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
               </button>{' '}
               · Valid until {shortDate(q.valid_until)}
             </p>
-            <p className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Created {shortDate(q.created_at)} by {q.created_by || '—'}
               {q.updated_at ? ` · Last modified ${String(q.updated_at).slice(0, 16).replace('T', ' ')}` : ''}
             </p>
@@ -727,7 +727,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
             description={`${detail.versions.length} version${detail.versions.length === 1 ? '' : 's'} · viewing v${selectedVersion?.version_no ?? q.current_version}`}
             icon={<FileText className="h-4 w-4" />}
             actions={
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {detail.versions.map(v => {
                   const active = v.version_no === (selectedVersion?.version_no ?? q.current_version);
                   return (
@@ -737,7 +737,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                       onClick={() => setVersionNo(v.version_no)}
                       aria-pressed={active}
                       aria-label={`View version ${v.version_no}`}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-2xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
                         active
                           ? 'border-brand-600 bg-brand-50 text-brand-700 dark:border-brand-500/50 dark:bg-brand-500/10 dark:text-brand-300'
                           : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.04]'
@@ -745,7 +745,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                     >
                       v{v.version_no}
                       {v.version_no === q.current_version && (
-                        <span className="rounded bg-brand-600 px-1 text-[9px] uppercase tracking-wide text-white">Current</span>
+                        <span className="rounded bg-brand-600 px-1 text-xs uppercase tracking-wide text-white">Current</span>
                       )}
                     </button>
                   );
@@ -757,7 +757,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
             {selectedVersion ? (
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 dark:border-white/10 dark:bg-white/[0.03]">
-                  <div className="flex flex-wrap items-center gap-2 text-2xs text-slate-500 dark:text-slate-400">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-slate-600 dark:text-slate-300">Version {selectedVersion.version_no}</span>
                     <span>·</span>
                     <span>{shortDate(selectedVersion.created_at)}</span>
@@ -810,7 +810,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                                 key={i}
                                 title={`#${i + 1} · ${l.description}`}
                                 badge={
-                                  <span className={`rounded px-1.5 py-0.5 text-2xs font-semibold ${fulfillment === 'stock' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300'}`}>
+                                  <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${fulfillment === 'stock' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300'}`}>
                                     {fulfillment === 'stock' ? 'Stock' : 'Custom Print'}
                                   </span>
                                 }
@@ -827,7 +827,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                                 ]}
                                 details={
                                   specText || deposit > 0 || fulfillment !== 'stock' ? (
-                                    <div className="space-y-1 text-2xs">
+                                    <div className="space-y-1 text-xs">
                                       <div>
                                         {fulfillment === 'stock'
                                           ? 'No BOM required'
@@ -878,7 +878,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                                     <td className="font-mono text-slate-500">{i + 1}</td>
                                     <td>
                                       <div className="py-0.5 font-medium text-slate-900 dark:text-white">{l.description}</div>
-                                      <div className="mt-1 flex flex-wrap items-center gap-1 text-2xs">
+                                      <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
                                         <span className={`rounded px-1.5 py-0.5 font-semibold ${fulfillment === 'stock' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300'}`}>
                                           {fulfillment === 'stock' ? 'Stock' : 'Custom Print'}
                                         </span>
@@ -904,7 +904,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                                           <span className="rounded bg-slate-200 px-1.5 py-0.5 font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">Tax-exempt line</span>
                                         )}
                                       </div>
-                                      {specText && <div className="mt-1 text-2xs text-slate-500 dark:text-slate-400">{specText}</div>}
+                                      {specText && <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{specText}</div>}
                                     </td>
                                     <td className="text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">{Number(l.quantity)}</td>
                                     {showCosts && (
@@ -975,7 +975,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                                   </div>
                                   <div className="flex justify-between text-caption text-slate-600 dark:text-slate-400">
                                     <span>Gross Profit</span>
-                                    <span className={`font-mono font-semibold tabular-nums ${versionGrossProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                    <span className={`font-mono font-semibold tabular-nums ${versionGrossProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                                       {formatCurrency(versionGrossProfit, currency)}
                                       {versionGrossMarginPct != null ? ` (${versionGrossMarginPct.toFixed(2)}%)` : ''}
                                     </span>
@@ -987,7 +987,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                                 <span className="font-mono tabular-nums text-slate-900 dark:text-white">{formatCurrency(Number(selectedVersion.tax_amount), currency)}</span>
                               </div>
                               <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-1.5 dark:border-white/10">
-                                <span className="text-2xs font-semibold text-brand-700 dark:text-brand-300">Grand total</span>
+                                <span className="text-xs font-semibold text-brand-700 dark:text-brand-300">Grand total</span>
                                 <span className="font-mono text-[17px] font-semibold tabular-nums text-brand-700 dark:text-white">{formatCurrency(Number(selectedVersion.total), currency)}</span>
                               </div>
                               {canReadTransportReserve && detail.transportReserveEstimate && (() => {
@@ -999,7 +999,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                                     data-testid="quote-workspace-transport-reserve-estimate"
                                     className="mt-2 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-2.5 py-2 dark:border-indigo-500/25 dark:bg-indigo-500/10"
                                   >
-                                    <div className="flex items-center justify-between gap-2 text-2xs font-semibold text-indigo-900 dark:text-indigo-200">
+                                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
                                       <span>Logistics ({verEst.reservePercentage}%)</span>
                                       <span className="font-mono tabular-nums">
                                         {formatCurrency(verEst.estimatedContribution, verEst.currency || currency)}
@@ -1072,7 +1072,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                   </div>
                 </div>
                 {revDiscountExceedsSubtotal && (
-                  <p className="text-2xs font-medium text-rose-600 dark:text-rose-400">
+                  <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
                     Discount cannot exceed the revision subtotal.
                   </p>
                 )}
@@ -1103,9 +1103,9 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                     subtitle={shortDate(v.created_at)}
                     badge={
                       v.version_no === q.current_version ? (
-                        <span className="rounded bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Current</span>
+                        <span className="rounded bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Current</span>
                       ) : (
-                        <span className="text-2xs text-slate-400">Superseded</span>
+                        <span className="text-xs text-slate-500">Superseded</span>
                       )
                     }
                     amount={formatCurrency(Number(v.total), currency)}
@@ -1140,9 +1140,9 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                         <td className="text-right font-mono tabular-nums">{formatCurrency(Number(v.total), currency)}</td>
                         <td>
                           {v.version_no === q.current_version ? (
-                            <span className="rounded bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Current</span>
+                            <span className="rounded bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Current</span>
                           ) : (
-                            <span className="text-2xs text-slate-400">Superseded</span>
+                            <span className="text-xs text-slate-500">Superseded</span>
                           )}
                         </td>
                       </tr>
@@ -1177,52 +1177,52 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
           >
             <dl className="space-y-2 text-xs">
               <div>
-                <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Account</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Account</dt>
                 <dd>
                   <button type="button" onClick={gotoCustomer} className="font-semibold text-brand-700 underline-offset-2 hover:underline dark:text-brand-300">
                     {customerName}
                   </button>
-                  {customer?.code && <span className="ml-1.5 font-mono text-2xs text-slate-500">{customer.code}</span>}
+                  {customer?.code && <span className="ml-1.5 font-mono text-xs text-slate-500">{customer.code}</span>}
                 </dd>
               </div>
               {customer?.contactName && (
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Contact person</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Contact person</dt>
                   <dd className="text-slate-700 dark:text-slate-300">{customer.contactName}</dd>
                 </div>
               )}
               {customer?.phone && (
-                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-                  <Phone className="h-3.5 w-3.5 text-slate-400" /> {customer.phone}
+                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                  <Phone className="h-3.5 w-3.5 text-slate-500" /> {customer.phone}
                 </div>
               )}
               {customer?.email && (
-                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-                  <Mail className="h-3.5 w-3.5 text-slate-400" /> {customer.email}
+                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                  <Mail className="h-3.5 w-3.5 text-slate-500" /> {customer.email}
                 </div>
               )}
               {customer?.billingAddress && (
-                <div className="flex items-start gap-1.5 text-slate-700 dark:text-slate-300">
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /> <span>{customer.billingAddress}</span>
+                <div className="flex items-start gap-2 text-slate-700 dark:text-slate-300">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" /> <span>{customer.billingAddress}</span>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2 dark:border-white/[0.06]">
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Terms</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Terms</dt>
                   <dd className="text-slate-700 dark:text-slate-300">{customer?.terms || '—'}</dd>
                 </div>
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Currency</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Currency</dt>
                   <dd className="text-slate-700 dark:text-slate-300">{customer?.currency || currency}</dd>
                 </div>
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Credit limit</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Credit limit</dt>
                   <dd className="font-mono tabular-nums text-slate-700 dark:text-slate-300">
                     {customer?.creditLimit != null ? formatCurrency(Number(customer.creditLimit), customer.currency || currency) : '—'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Balance</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Balance</dt>
                   <dd className="font-mono tabular-nums text-slate-700 dark:text-slate-300">
                     {customer?.balance != null ? formatCurrency(Number(customer.balance), customer.currency || currency) : '—'}
                   </dd>
@@ -1244,7 +1244,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
           >
             {showCommercialForm && canWrite ? (
               <form onSubmit={handleCommercialSave} className="space-y-2.5">
-                <label className="block text-2xs font-semibold text-slate-500 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400">
                   Payment terms
                   <input
                     value={commercialForm.paymentTerms}
@@ -1253,7 +1253,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                     className="app-input mt-1"
                   />
                 </label>
-                <label className="block text-2xs font-semibold text-slate-500 dark:text-slate-400">
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400">
                   Delivery terms
                   <input
                     value={commercialForm.deliveryTerms}
@@ -1262,8 +1262,8 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                     className="app-input mt-1"
                   />
                 </label>
-                <label className="block text-2xs font-semibold text-slate-500 dark:text-slate-400">
-                  Internal notes <span className="font-normal text-slate-400">(never shown on printed/PDF output)</span>
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Internal notes <span className="font-normal text-slate-500">(never shown on printed/PDF output)</span>
                   <textarea
                     value={commercialForm.internalNotes}
                     onChange={e => setCommercialForm(p => ({ ...p, internalNotes: e.target.value }))}
@@ -1280,36 +1280,36 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
             ) : (
               <dl className="space-y-2 text-xs">
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Payment terms</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Payment terms</dt>
                   <dd className="text-slate-700 dark:text-slate-300">{q.payment_terms || customer?.terms || '—'}</dd>
                 </div>
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Delivery terms</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Delivery terms</dt>
                   <dd className="text-slate-700 dark:text-slate-300">{q.delivery_terms || '—'}</dd>
                 </div>
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Validity period</dt>
-                  <dd className={`font-mono ${validityExpired ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-300'}`}>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Validity period</dt>
+                  <dd className={`font-mono ${validityExpired ? 'text-amber-700 dark:text-amber-400' : 'text-slate-700 dark:text-slate-300'}`}>
                     {shortDate(q.valid_until)}{validityExpired ? ' (lapsed)' : ''}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Customer-facing notes</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Customer-facing notes</dt>
                   <dd className="whitespace-pre-wrap text-slate-700 dark:text-slate-300">{selectedVersion?.notes || q.notes || '—'}</dd>
                 </div>
                 {canWrite && (
                   <div className="border-t border-slate-100 pt-2 dark:border-white/[0.06]">
-                    <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Internal notes</dt>
+                    <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Internal notes</dt>
                     <dd className="whitespace-pre-wrap text-slate-700 dark:text-slate-300">{q.internal_notes || '—'}</dd>
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2 dark:border-white/[0.06]">
                   <div>
-                    <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Prepared by</dt>
+                    <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Prepared by</dt>
                     <dd className="text-slate-700 dark:text-slate-300">{q.created_by || '—'}</dd>
                   </div>
                   <div>
-                    <dt className="text-2xs font-semibold text-slate-500 dark:text-slate-400">Approval</dt>
+                    <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Approval</dt>
                     <dd className="text-slate-700 dark:text-slate-300">
                       {q.decided_at
                         ? `${statusLabel(q.status)} · ${shortDate(q.decided_at)}`
@@ -1343,7 +1343,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
               <div className="space-y-2 text-xs">
                 <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 dark:bg-white/[0.03]">
                   <span className="text-slate-500 dark:text-slate-400">Total Advance Received</span>
-                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">
                     {formatCurrency(
                       customerAdvances
                         .filter(a => a.status !== 'reversed')
@@ -1368,7 +1368,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                       >
                         {adv.advanceNumber}
                       </button>
-                      <div className="text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {adv.paymentDate} · {adv.paymentMethod} · {statusLabel(adv.status)}
                       </div>
                     </div>
@@ -1377,7 +1377,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                         <div className="font-mono font-semibold text-slate-900 dark:text-white">
                           {formatCurrency(adv.amount, adv.currencyCode || currency)}
                         </div>
-                        <div className="text-2xs font-mono text-slate-500">
+                        <div className="text-xs font-mono text-slate-500">
                           Avail: {formatCurrency(adv.availableBalance, adv.currencyCode || currency)}
                         </div>
                       </div>
@@ -1407,7 +1407,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                   <span className="inline-flex items-center gap-2">
                     <Receipt className="h-4 w-4" /> Invoice {q.invoice_number || `#${q.invoice_id}`}
                   </span>
-                  <span className="text-2xs font-normal">Open →</span>
+                  <span className="text-xs font-normal">Open →</span>
                 </button>
               ) : (
                 q.status === 'converted' && (
@@ -1425,7 +1425,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                   <span className="inline-flex items-center gap-2">
                     <ShoppingCart className="h-4 w-4" /> Sales Order #{q.sales_order_id}
                   </span>
-                  <span className="text-2xs font-normal">Open →</span>
+                  <span className="text-xs font-normal">Open →</span>
                 </button>
               )}
               {q.status === 'converted' && q.invoice_id == null && q.sales_order_id == null && null}
@@ -1435,7 +1435,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
                 </div>
               )}
               {!['converted', 'converted_to_sales_order'].includes(q.status) && (
-                <div className="text-2xs text-slate-400">
+                <div className="text-xs text-slate-500">
                   Not yet converted — send the quotation first, then convert it to an invoice or a sales order.
                 </div>
               )}

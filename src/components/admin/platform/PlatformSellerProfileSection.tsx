@@ -206,31 +206,31 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
         >
           <dl className="grid gap-3 text-caption sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <dt className="text-2xs text-slate-500 dark:text-slate-400">Currency</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Currency</dt>
               <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
                 {invoiceConfig.currency}
               </dd>
             </div>
             <div>
-              <dt className="text-2xs text-slate-500 dark:text-slate-400">Invoice numbering format</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Invoice numbering format</dt>
               <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
                 {invoiceConfig.invoiceNumberFormat}
               </dd>
             </div>
             <div>
-              <dt className="text-2xs text-slate-500 dark:text-slate-400">Snapshot protection</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Snapshot protection</dt>
               <dd className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
                 Immutable after issuance
               </dd>
             </div>
             <div>
-              <dt className="text-2xs text-slate-500 dark:text-slate-400">Tax treatment status</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Tax treatment status</dt>
               <dd className="mt-0.5">
                 <StatusBadge tone="neutral">Pending confirmation</StatusBadge>
               </dd>
             </div>
           </dl>
-          <p className="mt-3 text-2xs text-slate-600 dark:text-slate-400">
+          <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
             {invoiceConfig.taxTreatmentNote}
           </p>
         </Panel>
@@ -549,10 +549,10 @@ export const PlatformSellerProfileSection: React.FC<PlatformSellerProfileSection
                   const nextName = ev.new_state?.legalName ? String(ev.new_state.legalName) : '—';
                   return (
                     <tr key={ev.id}>
-                      <td className="whitespace-nowrap font-mono text-2xs tabular-nums">
+                      <td className="whitespace-nowrap font-mono text-xs tabular-nums">
                         {formatDateTime(ev.created_at)}
                       </td>
-                      <td className="text-2xs">{ev.actor_username || 'system'}</td>
+                      <td className="text-xs">{ev.actor_username || 'system'}</td>
                       <td>
                         <StatusBadge tone={isComplete ? 'success' : 'warning'}>
                           {isComplete ? 'Complete' : 'Incomplete'}

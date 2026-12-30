@@ -166,30 +166,30 @@ const MonthlyReserveTrendChart: React.FC<{
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-4 text-2xs font-medium text-slate-600 dark:text-slate-400">
-          <span className="flex items-center gap-1.5">
+        <div className="flex items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
+          <span className="flex items-center gap-2">
             <span className="inline-block h-2.5 w-2.5 rounded-xs bg-emerald-500" />
             <span>Net Sales Contributions</span>
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <span className="inline-block h-2.5 w-2.5 rounded-xs bg-amber-500" />
             <span>Approved Expenses</span>
           </span>
         </div>
-        <div className="min-h-4 font-mono text-2xs tabular-nums text-slate-600 dark:text-slate-300">
+        <div className="min-h-4 font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300">
           {hoverIdx !== null && points[hoverIdx] ? (
             <span>
               <strong>{points[hoverIdx].month}:</strong> In{' '}
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                 {formatCurrency(points[hoverIdx].netContributions, currency)}
               </span>{' '}
               · Out{' '}
-              <span className="font-semibold text-amber-600 dark:text-amber-400">
+              <span className="font-semibold text-amber-700 dark:text-amber-400">
                 {formatCurrency(points[hoverIdx].expenses, currency)}
               </span>
             </span>
           ) : (
-            <span className="text-slate-400">Hover a month to inspect totals</span>
+            <span className="text-slate-500">Hover a month to inspect totals</span>
           )}
         </div>
       </div>
@@ -218,7 +218,7 @@ const MonthlyReserveTrendChart: React.FC<{
                 x={padLeft - 6}
                 y={y + 3}
                 textAnchor="end"
-                className="fill-slate-400 text-[9px] font-mono"
+                className="fill-slate-400 text-xs font-mono"
               >
                 {val >= 1000 ? `${Math.round(val / 1000)}k` : Math.round(val)}
               </text>
@@ -258,7 +258,7 @@ const MonthlyReserveTrendChart: React.FC<{
                 x={gx}
                 y={height - 8}
                 textAnchor="middle"
-                className="fill-slate-500 text-[9px] font-mono dark:fill-slate-400"
+                className="fill-slate-500 text-xs font-mono dark:fill-slate-400"
               >
                 {pt.month}
               </text>
@@ -1001,7 +1001,7 @@ export const TransportReserveView: React.FC = () => {
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-medium text-slate-700 dark:text-slate-200 truncate pr-2">
                             {cat.categoryName}{' '}
-                            <span className="text-2xs text-slate-400">({cat.count})</span>
+                            <span className="text-xs text-slate-500">({cat.count})</span>
                           </span>
                           <span className="font-mono font-semibold text-slate-900 dark:text-white shrink-0">
                             {formatCurrency(cat.totalAmount, currency)}
@@ -1053,18 +1053,18 @@ export const TransportReserveView: React.FC = () => {
                             {exp.expenseNumber}
                           </button>
                           <StatusBadge tone="warning">Pending</StatusBadge>
-                          <span className="text-2xs text-slate-500 dark:text-slate-400">{exp.expenseDate}</span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">{exp.expenseDate}</span>
                         </div>
                         <p className="mt-0.5 truncate text-xs font-medium text-slate-800 dark:text-slate-200">
                           {exp.description}
                         </p>
-                        <p className="text-2xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           {exp.categoryName} · {exp.transporterName || exp.vendorName || 'Internal'} ·{' '}
                           {exp.createdByUsername || 'staff'}
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
                           {formatCurrency(exp.amount, currency)}
                         </span>
                         {canApprove && (
@@ -1117,7 +1117,7 @@ export const TransportReserveView: React.FC = () => {
                 <DataTableShell>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:text-slate-400">
+                      <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10 dark:text-slate-400">
                         <th className="py-2 pr-3">Ref</th>
                         <th className="py-2 pr-3">Date</th>
                         <th className="py-2 pr-3">Type</th>
@@ -1146,7 +1146,7 @@ export const TransportReserveView: React.FC = () => {
                           <td
                             className={`py-2.5 pr-3 text-right font-mono font-semibold whitespace-nowrap ${
                               row.direction === 'credit'
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : 'text-rose-600 dark:text-rose-400'
                             }`}
                           >
@@ -1154,7 +1154,7 @@ export const TransportReserveView: React.FC = () => {
                             {formatCurrency(row.amount, currency)}
                           </td>
                           <td
-                            className={`py-2.5 text-right font-mono font-bold whitespace-nowrap ${
+                            className={`py-2.5 text-right font-mono font-semibold whitespace-nowrap ${
                               row.runningBalance < 0
                                 ? 'text-rose-600 dark:text-rose-400'
                                 : 'text-slate-900 dark:text-white'
@@ -1275,7 +1275,7 @@ export const TransportReserveView: React.FC = () => {
                 <DataTableShell>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:text-slate-400">
+                      <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10 dark:text-slate-400">
                         <th className="py-2.5 pr-3">Reference</th>
                         <th className="py-2.5 pr-3">Date</th>
                         <th className="py-2.5 pr-3">Type</th>
@@ -1302,13 +1302,13 @@ export const TransportReserveView: React.FC = () => {
                               {TXN_TYPE_LABELS[row.txnType]}
                             </StatusBadge>
                           </td>
-                          <td className="py-2.5 pr-3 font-mono text-2xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          <td className="py-2.5 pr-3 font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
                             {row.invoiceNumber || row.expenseNumber || row.creditNumber || row.sourceReference || '—'}
                           </td>
                           <td className="py-2.5 pr-3 text-slate-700 dark:text-slate-300">
                             <div>{row.description}</div>
                             {row.reason && (
-                              <div className="text-2xs text-slate-500 dark:text-slate-400">
+                              <div className="text-xs text-slate-500 dark:text-slate-400">
                                 Reason: {row.reason}
                               </div>
                             )}
@@ -1316,14 +1316,14 @@ export const TransportReserveView: React.FC = () => {
                           <td className="py-2.5 pr-3 text-right font-mono text-slate-600 dark:text-slate-400">
                             {row.ratePercent != null ? `${row.ratePercent}%` : '—'}
                           </td>
-                          <td className="py-2.5 pr-3 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                          <td className="py-2.5 pr-3 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
                             {row.direction === 'credit' ? formatCurrency(row.amount, currency) : '—'}
                           </td>
                           <td className="py-2.5 pr-3 text-right font-mono font-semibold text-rose-600 dark:text-rose-400 whitespace-nowrap">
                             {row.direction === 'debit' ? formatCurrency(row.amount, currency) : '—'}
                           </td>
                           <td
-                            className={`py-2.5 pr-3 text-right font-mono font-bold whitespace-nowrap ${
+                            className={`py-2.5 pr-3 text-right font-mono font-semibold whitespace-nowrap ${
                               row.runningBalance < 0
                                 ? 'text-rose-600 dark:text-rose-400'
                                 : 'text-slate-900 dark:text-white'
@@ -1331,7 +1331,7 @@ export const TransportReserveView: React.FC = () => {
                           >
                             {formatCurrency(row.runningBalance, currency)}
                           </td>
-                          <td className="py-2.5 text-2xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                          <td className="py-2.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                             {row.createdByUsername || 'system'}
                           </td>
                         </tr>
@@ -1500,7 +1500,7 @@ export const TransportReserveView: React.FC = () => {
                 <DataTableShell>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:text-slate-400">
+                      <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10 dark:text-slate-400">
                         <th className="py-2.5 pr-3">Expense #</th>
                         <th className="py-2.5 pr-3">Date</th>
                         <th className="py-2.5 pr-3">Category</th>
@@ -1524,7 +1524,7 @@ export const TransportReserveView: React.FC = () => {
                             </button>
                             {exp.attachmentCount > 0 && (
                               <span
-                                className="ml-1.5 inline-flex items-center gap-0.5 text-2xs text-slate-500"
+                                className="ml-1.5 inline-flex items-center gap-0.5 text-xs text-slate-500"
                                 title={`${exp.attachmentCount} attachment(s)`}
                               >
                                 <Paperclip className="h-3 w-3" />
@@ -1538,12 +1538,12 @@ export const TransportReserveView: React.FC = () => {
                           <td className="py-2.5 pr-3 text-slate-700 dark:text-slate-300">{exp.categoryName}</td>
                           <td className="py-2.5 pr-3">
                             <div className="font-medium text-slate-800 dark:text-slate-200">{exp.description}</div>
-                            <div className="text-2xs text-slate-500 dark:text-slate-400">
+                            <div className="text-xs text-slate-500 dark:text-slate-400">
                               {exp.transporterName || exp.vendorName || 'No vendor/transporter'}
                               {exp.referenceNumber ? ` · Ref: ${exp.referenceNumber}` : ''}
                             </div>
                           </td>
-                          <td className="py-2.5 pr-3 text-2xs text-slate-600 dark:text-slate-400">
+                          <td className="py-2.5 pr-3 text-xs text-slate-600 dark:text-slate-400">
                             {[
                               exp.poNumber ? `PO: ${exp.poNumber}` : null,
                               exp.billNumber ? `Bill: ${exp.billNumber}` : null,
@@ -1553,7 +1553,7 @@ export const TransportReserveView: React.FC = () => {
                               .filter(Boolean)
                               .join(' · ') || '—'}
                           </td>
-                          <td className="py-2.5 pr-3 text-right font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                          <td className="py-2.5 pr-3 text-right font-mono font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                             {formatCurrency(exp.amount, currency)}
                           </td>
                           <td className="py-2.5 pr-3 whitespace-nowrap">
@@ -1667,7 +1667,7 @@ export const TransportReserveView: React.FC = () => {
                   }`}
                 >
                   <div className="text-sm font-semibold text-slate-900 dark:text-white">{card.label}</div>
-                  <p className="mt-1 text-2xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                     {card.description}
                   </p>
                 </button>
@@ -1815,7 +1815,7 @@ export const TransportReserveView: React.FC = () => {
                   <DataTableShell>
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10">
+                        <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10">
                           <th className="py-2 pr-3">Month</th>
                           <th className="py-2 pr-3 text-right">Invoices</th>
                           <th className="py-2 pr-3 text-right">Expenses #</th>
@@ -1832,7 +1832,7 @@ export const TransportReserveView: React.FC = () => {
                             <td className="py-2 pr-3 font-mono font-semibold">{r.month}</td>
                             <td className="py-2 pr-3 text-right font-mono">{r.invoiceCount}</td>
                             <td className="py-2 pr-3 text-right font-mono">{r.expenseCount}</td>
-                            <td className="py-2 pr-3 text-right font-mono text-emerald-600">
+                            <td className="py-2 pr-3 text-right font-mono text-emerald-700">
                               {formatCurrency(r.contributions, currency)}
                             </td>
                             <td className="py-2 pr-3 text-right font-mono text-rose-600">
@@ -1841,10 +1841,10 @@ export const TransportReserveView: React.FC = () => {
                             <td className="py-2 pr-3 text-right font-mono">
                               {formatCurrency((r.manualAdditions || 0) + (r.manualAdjustments || 0), currency)}
                             </td>
-                            <td className="py-2 pr-3 text-right font-mono text-amber-600">
+                            <td className="py-2 pr-3 text-right font-mono text-amber-700">
                               {formatCurrency(r.approvedExpenses, currency)}
                             </td>
-                            <td className="py-2 text-right font-mono font-bold">
+                            <td className="py-2 text-right font-mono font-semibold">
                               {formatCurrency(r.netChange, currency)}
                             </td>
                           </tr>
@@ -1858,7 +1858,7 @@ export const TransportReserveView: React.FC = () => {
                   <DataTableShell>
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10">
+                        <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10">
                           <th className="py-2 pr-3">Ref</th>
                           <th className="py-2 pr-3">Date</th>
                           <th className="py-2 pr-3">Type</th>
@@ -1875,14 +1875,14 @@ export const TransportReserveView: React.FC = () => {
                             <td className="py-2 pr-3">{r.txnDate}</td>
                             <td className="py-2 pr-3">{TXN_TYPE_LABELS[r.txnType]}</td>
                             <td className="py-2 pr-3">{r.description}</td>
-                            <td className="py-2 pr-3 text-right font-mono text-emerald-600">
+                            <td className="py-2 pr-3 text-right font-mono text-emerald-700">
                               {r.direction === 'credit' ? formatCurrency(r.amount, currency) : '—'}
                             </td>
                             <td className="py-2 pr-3 text-right font-mono text-rose-600">
                               {r.direction === 'debit' ? formatCurrency(r.amount, currency) : '—'}
                             </td>
                             <td
-                              className={`py-2 text-right font-mono font-bold ${
+                              className={`py-2 text-right font-mono font-semibold ${
                                 r.runningBalance < 0 ? 'text-rose-600' : ''
                               }`}
                             >
@@ -1899,7 +1899,7 @@ export const TransportReserveView: React.FC = () => {
                   <DataTableShell>
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10">
+                        <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10">
                           <th className="py-2 pr-3">Expense #</th>
                           <th className="py-2 pr-3">Date</th>
                           <th className="py-2 pr-3">Category</th>
@@ -1920,7 +1920,7 @@ export const TransportReserveView: React.FC = () => {
                             <td className="py-2 pr-3">
                               <StatusBadge tone={EXPENSE_STATUS_TONE[r.status]}>{r.status}</StatusBadge>
                             </td>
-                            <td className="py-2 text-right font-mono font-bold">
+                            <td className="py-2 text-right font-mono font-semibold">
                               {formatCurrency(r.amount, currency)}
                             </td>
                           </tr>
@@ -1934,7 +1934,7 @@ export const TransportReserveView: React.FC = () => {
                   <DataTableShell>
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10">
+                        <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10">
                           <th className="py-2 pr-3">Ref</th>
                           <th className="py-2 pr-3">Date</th>
                           <th className="py-2 pr-3">Type</th>
@@ -1962,8 +1962,8 @@ export const TransportReserveView: React.FC = () => {
                               {r.ratePercent != null ? `${r.ratePercent}%` : '—'}
                             </td>
                             <td
-                              className={`py-2 text-right font-mono font-bold ${
-                                r.signedAmount >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                              className={`py-2 text-right font-mono font-semibold ${
+                                r.signedAmount >= 0 ? 'text-emerald-700' : 'text-rose-600'
                               }`}
                             >
                               {formatCurrency(r.signedAmount, currency)}
@@ -2084,7 +2084,7 @@ export const TransportReserveView: React.FC = () => {
                 <DataTableShell>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10">
+                      <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-white/10">
                         <th className="py-2 pr-3">Invoice #</th>
                         <th className="py-2 pr-3">Date</th>
                         <th className="py-2 pr-3">Customer</th>
@@ -2135,7 +2135,7 @@ export const TransportReserveView: React.FC = () => {
                             <td className="py-2 pr-3 text-right font-mono">
                               {formatCurrency(row.expectedContribution, reconciliationData.currency)}
                             </td>
-                            <td className="py-2 pr-3 text-right font-mono text-emerald-600">
+                            <td className="py-2 pr-3 text-right font-mono text-emerald-700">
                               {formatCurrency(row.postedContribution, reconciliationData.currency)}
                             </td>
                             <td className="py-2 pr-3 text-right font-mono text-rose-600">
@@ -2143,13 +2143,13 @@ export const TransportReserveView: React.FC = () => {
                                 ? `-${formatCurrency(row.reversedAmount, reconciliationData.currency)}`
                                 : '—'}
                             </td>
-                            <td className="py-2 pr-3 text-right font-mono font-bold">
+                            <td className="py-2 pr-3 text-right font-mono font-semibold">
                               {formatCurrency(row.netContribution, reconciliationData.currency)}
                             </td>
                             <td className="py-2">
                               <StatusBadge tone={statusTone}>{statusLabel}</StatusBadge>
                               {row.discrepancies.length > 0 && (
-                                <div className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
+                                <div className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                                   {row.discrepancies.join('; ')}
                                 </div>
                               )}
@@ -2397,32 +2397,32 @@ export const TransportReserveView: React.FC = () => {
                     <StatusBadge tone="danger">Approved With Shortfall</StatusBadge>
                   )}
                 </div>
-                <span className="font-mono text-base font-bold text-slate-900 dark:text-white">
+                <span className="font-mono text-base font-semibold text-slate-900 dark:text-white">
                   {formatCurrency(detailData.expense.amount, currency)}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <span className="text-2xs uppercase text-slate-500">Description</span>
+                  <span className="text-xs uppercase text-slate-500">Description</span>
                   <p className="font-medium text-slate-900 dark:text-white">{detailData.expense.description}</p>
                 </div>
                 <div>
-                  <span className="text-2xs uppercase text-slate-500">Vendor / Transporter</span>
+                  <span className="text-xs uppercase text-slate-500">Vendor / Transporter</span>
                   <p className="font-medium text-slate-900 dark:text-white">
                     {detailData.expense.transporterName || detailData.expense.vendorName || '—'}
                   </p>
                 </div>
                 <div>
-                  <span className="text-2xs uppercase text-slate-500">Submitted By</span>
+                  <span className="text-xs uppercase text-slate-500">Submitted By</span>
                   <p>{detailData.expense.createdByUsername || 'staff'}</p>
                 </div>
                 <div>
-                  <span className="text-2xs uppercase text-slate-500">Reference Number</span>
+                  <span className="text-xs uppercase text-slate-500">Reference Number</span>
                   <p className="font-mono">{detailData.expense.referenceNumber || '—'}</p>
                 </div>
                 <div>
-                  <span className="text-2xs uppercase text-slate-500">Linked Purchasing / Sales Docs</span>
+                  <span className="text-xs uppercase text-slate-500">Linked Purchasing / Sales Docs</span>
                   <p>
                     {[
                       detailData.expense.poNumber ? `PO ${detailData.expense.poNumber}` : null,
@@ -2436,13 +2436,13 @@ export const TransportReserveView: React.FC = () => {
                 </div>
                 {detailData.expense.status === 'approved' && (
                   <div>
-                    <span className="text-2xs uppercase text-slate-500">Approved By</span>
+                    <span className="text-xs uppercase text-slate-500">Approved By</span>
                     <p>{detailData.expense.approvedByUsername || 'Administrator'}</p>
                   </div>
                 )}
                 {detailData.expense.status === 'rejected' && (
                   <div>
-                    <span className="text-2xs uppercase text-slate-500">Rejection Reason</span>
+                    <span className="text-xs uppercase text-slate-500">Rejection Reason</span>
                     <p className="text-rose-600 dark:text-rose-400">
                       {detailData.expense.rejectionReason} ({detailData.expense.rejectedByUsername})
                     </p>
@@ -2452,7 +2452,7 @@ export const TransportReserveView: React.FC = () => {
 
               {detailData.expense.notes && (
                 <div>
-                  <span className="text-2xs uppercase text-slate-500">Notes</span>
+                  <span className="text-xs uppercase text-slate-500">Notes</span>
                   <p className="mt-0.5 whitespace-pre-wrap rounded border border-slate-200 p-2 dark:border-white/10">
                     {detailData.expense.notes}
                   </p>
@@ -2465,7 +2465,7 @@ export const TransportReserveView: React.FC = () => {
                     Supporting Documents ({detailData.attachments.length})
                   </span>
                   {canUpload && detailData.expense.status === 'pending' && (
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-2xs font-semibold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
                       <Upload className="h-3 w-3" />
                       {uploadingDetailFile ? 'Uploading...' : 'Attach File'}
                       <input
@@ -2483,7 +2483,7 @@ export const TransportReserveView: React.FC = () => {
                   )}
                 </div>
                 {detailData.attachments.length === 0 ? (
-                  <p className="text-2xs text-slate-500">No supporting documents attached.</p>
+                  <p className="text-xs text-slate-500">No supporting documents attached.</p>
                 ) : (
                   <ul className="space-y-1.5">
                     {detailData.attachments.map((att: any) => (

@@ -177,12 +177,12 @@ export const ProductProfitabilityPanel: React.FC<ProductProfitabilityPanelProps>
             </div>
           </Panel>
 
-          <Panel title="Mix by Product Type" icon={<Package className="h-4 w-4 text-[#0f4c4a]" />}>
+          <Panel title="Mix by Product Type" icon={<Package className="h-4 w-4 text-brand-600" />}>
             <div className="space-y-2 text-xs">
               {data.byItemType.map(t => (
                 <div key={t.itemType} className="flex items-center justify-between rounded bg-slate-50 px-2.5 py-1.5 dark:bg-white/[0.04]">
                   <span className="capitalize">
-                    {t.itemType.replace('_', ' ')} <span className="text-slate-400">({t.itemCount})</span>
+                    {t.itemType.replace('_', ' ')} <span className="text-slate-500">({t.itemCount})</span>
                   </span>
                   <span className="font-mono font-semibold">
                     {formatCurrency(t.revenue, currency)} · {t.marginPct}%
@@ -249,7 +249,7 @@ export const ProductProfitabilityPanel: React.FC<ProductProfitabilityPanelProps>
                       <a href={r.drilldownRoute} className="font-medium hover:underline">
                         {r.name}
                       </a>
-                      <div className="font-mono text-[10px] text-slate-400">{r.sku}</div>
+                      <div className="font-mono text-xs text-slate-500">{r.sku}</div>
                     </td>
                     <td>
                       <StatusBadge tone="neutral">{r.itemType.replace('_', ' ')}</StatusBadge>

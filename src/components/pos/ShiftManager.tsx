@@ -143,7 +143,7 @@ export const ShiftManager: React.FC<ShiftManagerProps> = ({ onShiftChange }) => 
           description={`Cashier ${currentShift.cashierName || '—'} · opened ${new Date(
             currentShift.openedAt
           ).toLocaleString()}`}
-          icon={<CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+          icon={<CheckCircle2 className="h-4 w-4 text-emerald-700" />}
           actions={<StatusBadge tone="success">Open</StatusBadge>}
         >
           <div className="grid gap-3 min-[600px]:grid-cols-2 min-[1200px]:grid-cols-4">
@@ -185,8 +185,8 @@ export const ShiftManager: React.FC<ShiftManagerProps> = ({ onShiftChange }) => 
 
           <div className="mt-5 grid gap-5 min-[900px]:grid-cols-2">
             <div className="space-y-3">
-              <h4 className="section-title flex items-center gap-1.5">
-                <Landmark className="h-3.5 w-3.5 text-slate-400" />
+              <h4 className="section-title flex items-center gap-2">
+                <Landmark className="h-3.5 w-3.5 text-slate-500" />
                 Record a cash movement
               </h4>
               <FormField label="Movement type">
@@ -371,7 +371,7 @@ export const ShiftManager: React.FC<ShiftManagerProps> = ({ onShiftChange }) => 
         </div>
 
         <div className="surface flex flex-col justify-center gap-2 p-4 text-center">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/70 ring-inset dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/70 ring-inset dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
             <AlertTriangle className="h-5 w-5" />
           </span>
           <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">

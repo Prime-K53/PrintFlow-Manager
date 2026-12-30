@@ -57,8 +57,8 @@ describe('ExpenseBreakdownDonut', () => {
     const label = screen.getByText('Total Outflow');
     // Label wraps within the inner hole instead of overlapping the ring.
     expect(label.className).toContain('max-w-[84px]');
-    // Large centre amount steps down a font size to stay inside the hole.
-    expect(label.nextElementSibling?.className).toContain('text-[11px]');
+    // Large centre amount steps down a font size to stay inside the hole (12px floor per design system).
+    expect(label.nextElementSibling?.className).toContain('text-xs');
     // Default centre readout is the total outflow (123,456,789 + 1,000).
     expect(label.nextElementSibling?.textContent).toContain('K123,457,789');
   });

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Eye, Play, RefreshCw, RotateCcw } from 'lucide-react';
+import { Eye, Mail, Play, RefreshCw, RotateCcw } from 'lucide-react';
 import {
   platformSubscriptionsApi,
   type EmailProviderStatus,
   type NotificationSummaryCounts,
   type PlatformNotificationRow,
+  type PlatformTestEmailResult,
 } from '../../../services/platformSubscriptionsApi';
 import {
   Button,
@@ -77,6 +78,10 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
 
   const [selected, setSelected] = useState<PlatformNotificationRow | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+
+  const [testEmailTo, setTestEmailTo] = useState('');
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailResult, setTestEmailResult] = useState<PlatformTestEmailResult | null>(null);
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
@@ -163,6 +168,30 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
     }
   };
 
+  const handleSendTestEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = testEmailTo.trim();
+    if (!target) {
+      setActionError('Enter a recipient email address to send a test email.');
+      return;
+    }
+    setSendingTestEmail(true);
+    setActionError(null);
+    setTestEmailResult(null);
+    try {
+      const res = await platformSubscriptionsApi.sendTestEmail(target);
+      setTestEmailResult(res);
+      setProvider(res.provider);
+      if (res.ok) {
+        onStatusMessage?.(`SMTP test email sent to ${res.to}.`);
+      }
+    } catch (err) {
+      setActionError(extractApiErrorInfo(err).message);
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
+
   const canRetry = (row: PlatformNotificationRow) =>
     row.status === 'failed_retryable' ||
     row.status === 'failed_permanent' ||
@@ -186,6 +215,57 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
           {actionError}
         </InlineAlert>
       )}
+
+      <Panel
+        title="SMTP readiness test"
+        description="Send a diagnostic email to verify outbound SMTP configuration without queuing billing notifications."
+        bodyClassName="p-4"
+      >
+        <form onSubmit={e => void handleSendTestEmail(e)} className="flex flex-wrap items-center gap-2">
+          <Input
+            type="email"
+            aria-label="Test email recipient"
+            placeholder="you@example.com"
+            value={testEmailTo}
+            onChange={e => setTestEmailTo(e.target.value)}
+            className="w-full sm:w-72"
+            required
+          />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            disabled={sendingTestEmail || !testEmailTo.trim()}
+            icon={<Mail className="h-3.5 w-3.5" />}
+          >
+            {sendingTestEmail ? 'Sending…' : 'Send test email'}
+          </Button>
+          {testEmailResult && (
+            <StatusBadge
+              tone={
+                testEmailResult.status === 'sent'
+                  ? 'success'
+                  : testEmailResult.status === 'unconfigured'
+                    ? 'warning'
+                    : 'danger'
+              }
+            >
+              {testEmailResult.status === 'sent'
+                ? 'Sent'
+                : testEmailResult.status === 'unconfigured'
+                  ? 'Unconfigured'
+                  : 'Failed'}
+            </StatusBadge>
+          )}
+        </form>
+        {testEmailResult && (
+          <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+            {testEmailResult.ok
+              ? `Delivered test email to ${testEmailResult.to}${testEmailResult.providerMessageId ? ` (Message ID: ${testEmailResult.providerMessageId})` : ''}.`
+              : testEmailResult.error || `Test email status: ${testEmailResult.status}.`}
+          </p>
+        )}
+      </Panel>
 
       {summary && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -349,7 +429,7 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
                   <tr key={row.id} className="h-9 hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
                     <td className="px-3 font-medium text-slate-900 dark:text-slate-100">
                       <div>{row.eventType}</div>
-                      <div className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                      <div className="text-xs font-normal text-slate-500 dark:text-slate-400">
                         {row.companyName || `Company #${row.companyId}`}
                       </div>
                     </td>
@@ -375,7 +455,7 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
                       <div>{row.lastAttemptAt ? formatDateTime(row.lastAttemptAt) : '—'}</div>
                       {row.nextAttemptAt &&
                         (row.status === 'failed_retryable' || row.status === 'skipped_unconfigured') && (
-                          <div className="text-[11px]">Next: {formatDateTime(row.nextAttemptAt)}</div>
+                          <div className="text-xs">Next: {formatDateTime(row.nextAttemptAt)}</div>
                         )}
                     </td>
                     <td className="px-3 text-right">
@@ -475,7 +555,7 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
                   <div className="mb-1 font-medium text-slate-700 dark:text-slate-300">
                     Message preview
                   </div>
-                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-slate-300">
+                  <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded border border-slate-200 bg-slate-50 p-2 text-xs text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-slate-300">
                     {selected.bodyText}
                   </pre>
                 </div>
@@ -489,7 +569,7 @@ export const PlatformNotificationsSection: React.FC<PlatformNotificationsSection
                   <p className="text-slate-500">No delivery attempts recorded yet.</p>
                 ) : (
                   <div className="max-h-48 overflow-auto rounded border border-slate-200 dark:border-white/[0.08]">
-                    <table className="w-full text-left text-[11px]">
+                    <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 dark:bg-white/[0.02]">
                         <tr>
                           <th className="px-2 py-1 font-medium">#</th>

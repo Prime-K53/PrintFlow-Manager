@@ -122,8 +122,8 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
   return (
     <div className="space-y-5">
       {/* Control Toolbar */}
-      <div className="surface flex flex-col gap-3 p-3.5 min-[900px]:flex-row min-[900px]:flex-wrap min-[900px]:items-center min-[900px]:justify-between">
-        <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 min-[600px]:flex min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:gap-2.5">
+      <div className="surface flex flex-col gap-3 p-4 min-[900px]:flex-row min-[900px]:flex-wrap min-[900px]:items-center min-[900px]:justify-between">
+        <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 min-[600px]:flex min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:gap-2">
           <div className="w-full min-[600px]:w-36">
             <Select
               aria-label="Planning horizon"
@@ -252,13 +252,13 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                 .filter(s => s.machineId === machine.machineId)
                 .sort((a, b) => a.scheduledStart.localeCompare(b.scheduledStart));
               return (
-                <div key={machine.machineId} className="p-3.5 space-y-3">
+                <div key={machine.machineId} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-semibold text-sm text-slate-900 dark:text-white truncate">
                         {machine.name}
                       </div>
-                      <div className="mt-0.5 font-mono text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
                         {machine.machineCode} · {machine.effectiveSpeedPpm} ppm · {machine.supportsDuplex ? 'Duplex' : 'Simplex'}
                       </div>
                     </div>
@@ -275,7 +275,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                   </div>
 
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                       <span>Load {machine.scheduledHours}h / {machine.netAvailableHours}h</span>
                       <span className="font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                         {machine.utilisationPct}%
@@ -296,7 +296,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                   </div>
 
                   {machineSlots.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-slate-200 px-3 py-2.5 text-2xs text-slate-500 dark:border-white/10 dark:text-slate-400">
+                    <div className="rounded-lg border border-dashed border-slate-200 px-3 py-2.5 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
                       No slots scheduled in this horizon.
                     </div>
                   ) : (
@@ -315,8 +315,8 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-2xs font-bold tabular-nums">{slot.jobNumber}</span>
-                              <span className="flex items-center gap-1.5 font-mono text-2xs text-slate-500 dark:text-slate-400">
+                              <span className="font-mono text-xs font-semibold tabular-nums">{slot.jobNumber}</span>
+                              <span className="flex items-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
                                 {slot.isLocked && <Lock className="h-3 w-3" aria-label="Locked slot" />}
                                 {hasConflict && <AlertTriangle className="h-3 w-3 text-rose-600 dark:text-rose-400" aria-label="Conflict" />}
                                 {formatUtcDateShort(slot.scheduledStart)} · {formatUtcTimeOnly(slot.scheduledStart)}–{formatUtcTimeOnly(slot.scheduledEnd)}
@@ -324,7 +324,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                             </div>
                             <div className="mt-0.5 flex items-center justify-between gap-2">
                               <span className="truncate text-xs font-semibold">{slot.jobTitle || '(untitled)'}</span>
-                              <span className="font-mono text-2xs shrink-0 text-slate-500">{formatMinutesAsHours(slot.totalMinutes)}</span>
+                              <span className="font-mono text-xs shrink-0 text-slate-500">{formatMinutesAsHours(slot.totalMinutes)}</span>
                             </div>
                           </button>
                         );
@@ -340,7 +340,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                  <th className="sticky left-0 z-10 min-w-[220px] border-r border-slate-200 bg-slate-50 px-3.5 py-2.5 text-2xs font-bold uppercase tracking-wider text-slate-600 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-300">
+                  <th className="sticky left-0 z-10 min-w-[220px] border-r border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-600 dark:border-white/[0.08] dark:bg-slate-900 dark:text-slate-300">
                     Press / Capacity
                   </th>
                   {dayColumns.map(col => (
@@ -348,10 +348,10 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                       key={col.date}
                       className="min-w-[148px] border-r border-slate-200/70 px-2.5 py-2 text-center last:border-r-0 dark:border-white/[0.06]"
                     >
-                      <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                         {DAY_NAMES[col.dayOfWeek]}
                       </div>
-                      <div className="font-mono text-2xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                      <div className="font-mono text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                         {col.date.slice(5)}
                       </div>
                     </th>
@@ -369,7 +369,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                             <div className="truncate font-semibold text-slate-900 dark:text-white">
                               {machine.name}
                             </div>
-                            <div className="mt-0.5 font-mono text-2xs text-slate-500 dark:text-slate-400">
+                            <div className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
                               {machine.machineCode} · {machine.effectiveSpeedPpm} ppm · {machine.supportsDuplex ? 'Duplex' : 'Simplex'}
                             </div>
                           </div>
@@ -386,7 +386,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                         </div>
 
                         <div className="mt-2.5 space-y-1">
-                          <div className="flex items-center justify-between text-2xs text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                             <span>Load {machine.scheduledHours}h / {machine.netAvailableHours}h</span>
                             <span className="font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                               {machine.utilisationPct}%
@@ -418,7 +418,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                               isOffDay ? 'bg-slate-50/90 dark:bg-white/[0.02]' : ''
                             }`}
                           >
-                            <div className="mb-1.5 flex items-center justify-between font-mono text-2xs tabular-nums text-slate-400">
+                            <div className="mb-1.5 flex items-center justify-between font-mono text-xs tabular-nums text-slate-500">
                               <span>
                                 {dayCap
                                   ? dayCap.availableMinutes > 0
@@ -427,7 +427,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                                   : '—'}
                               </span>
                               {dayCap && dayCap.blockedMinutes > 0 && (
-                                <span className="text-amber-600 dark:text-amber-400" title="Blocked maintenance/downtime">
+                                <span className="text-amber-700 dark:text-amber-400" title="Blocked maintenance/downtime">
                                   -{Math.round(dayCap.blockedMinutes)}m
                                 </span>
                               )}
@@ -448,7 +448,7 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                                     }`}
                                   >
                                     <div className="flex items-center justify-between gap-1">
-                                      <span className="font-mono text-2xs font-bold tabular-nums">
+                                      <span className="font-mono text-xs font-semibold tabular-nums">
                                         {slot.jobNumber}
                                       </span>
                                       <span className="flex items-center gap-1">
@@ -460,10 +460,10 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                                         )}
                                       </span>
                                     </div>
-                                    <div className="mt-0.5 truncate text-[11px] font-medium">
+                                    <div className="mt-0.5 truncate text-xs font-medium">
                                       {slot.jobTitle || '(untitled)'}
                                     </div>
-                                    <div className="mt-1 flex items-center justify-between font-mono text-2xs tabular-nums text-slate-500 dark:text-slate-400">
+                                    <div className="mt-1 flex items-center justify-between font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
                                       <span>
                                         {formatUtcTimeOnly(slot.scheduledStart)}–{formatUtcTimeOnly(slot.scheduledEnd)}
                                       </span>
@@ -551,13 +551,13 @@ export const FiniteScheduleTimelinePanel: React.FC<FiniteScheduleTimelinePanelPr
                   return (
                     <tr key={job.jobId}>
                       <td>
-                        <div className="font-mono text-2xs font-semibold text-slate-500 dark:text-slate-400">
+                        <div className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
                           {job.jobNumber}
                         </div>
                         <div className="font-semibold text-slate-900 dark:text-white">
                           {job.title || '(untitled)'}
                         </div>
-                        <div className="text-2xs text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
                           {job.customerName || '—'} · {job.printSide || 'simplex'}
                         </div>
                       </td>

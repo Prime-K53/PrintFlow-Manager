@@ -347,7 +347,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
           <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
             {disputes.length} dispute{disputes.length === 1 ? '' : 's'}
             {openCount > 0 && (
-              <span className="ml-2 text-amber-600 dark:text-amber-400">· {openCount} open</span>
+              <span className="ml-2 text-amber-700 dark:text-amber-400">· {openCount} open</span>
             )}
             {investigatingCount > 0 && (
               <span className="ml-2 text-blue-600 dark:text-blue-400">· {investigatingCount} investigating</span>
@@ -377,7 +377,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
       {!deliveryNoteId && (
         <div className="surface p-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-500 mb-1">
               Status
             </label>
             <select
@@ -393,7 +393,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-500 mb-1">
               Customer
             </label>
             <select
@@ -410,7 +410,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-500 mb-1">
               Branch
             </label>
             <select
@@ -427,7 +427,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-500 mb-1">
               Reported From
             </label>
             <input
@@ -438,7 +438,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-xs font-medium text-slate-500 mb-1">
               Reported To
             </label>
             <input
@@ -487,14 +487,14 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
                   return (
                     <tr key={d.id}>
                       <td className="align-top whitespace-nowrap">
-                        <div className="font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
+                        <div className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
                           DSP-{d.id}
                         </div>
-                        <div className="text-[11px] text-slate-500">{fmtDateTime(d.createdAt)}</div>
+                        <div className="text-xs text-slate-500">{fmtDateTime(d.createdAt)}</div>
                       </td>
                       {!deliveryNoteId && (
                         <td className="align-top">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2">
                             {onOpenDeliveryNote ? (
                               <button
                                 type="button"
@@ -510,7 +510,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                          <div className="text-xs text-slate-600 dark:text-slate-400">
                             {d.customerName || '—'}
                             {d.branchId ? ` · Branch #${d.branchId}` : ''}
                           </div>
@@ -529,13 +529,13 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
                           {d.reason}
                         </div>
                         {d.evidenceNote && (
-                          <div className="mt-1 rounded bg-slate-50 dark:bg-slate-800/70 px-2 py-1 text-[11px] text-slate-600 dark:text-slate-300">
+                          <div className="mt-1 rounded bg-slate-50 dark:bg-slate-800/70 px-2 py-1 text-xs text-slate-600 dark:text-slate-300">
                             <span className="font-semibold">Evidence: </span>
                             {d.evidenceNote}
                           </div>
                         )}
                         {d.resolutionNote && (
-                          <div className="mt-1 rounded bg-emerald-50 dark:bg-emerald-950/30 px-2 py-1 text-[11px] text-emerald-800 dark:text-emerald-200">
+                          <div className="mt-1 rounded bg-emerald-50 dark:bg-emerald-950/30 px-2 py-1 text-xs text-emerald-800 dark:text-emerald-200">
                             <span className="font-semibold">Resolution: </span>
                             {d.resolutionNote}
                           </div>
@@ -546,7 +546,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
                           {d.status.charAt(0).toUpperCase() + d.status.slice(1)}
                         </StatusBadge>
                       </td>
-                      <td className="align-top text-[11px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      <td className="align-top text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         <div>
                           <span className="font-semibold text-slate-700 dark:text-slate-300">Reported: </span>
                           {d.reportedByName || (d.reportedBy ? `User #${d.reportedBy}` : '—')}
@@ -560,11 +560,11 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
                         )}
                       </td>
                       <td className="align-top text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => void openHistoryModal(d)}
-                            className="inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            className="inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                             title="View dispute history"
                           >
                             <History className="h-3 w-3" />
@@ -574,7 +574,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => openUpdateModal(d)}
-                              className="inline-flex items-center gap-1 rounded bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-blue-500"
+                              className="inline-flex items-center gap-1 rounded bg-brand-600 px-2 py-1 text-xs font-semibold text-white hover:bg-brand-500"
                             >
                               Update
                             </button>
@@ -607,7 +607,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
 
               {!deliveryNoteId && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Delivery Note <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -631,7 +631,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
 
               {selectedNoteLines.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Affected Line Item (optional)
                   </label>
                   <select
@@ -651,7 +651,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Dispute Type <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -667,7 +667,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Affected Quantity
                   </label>
                   <input
@@ -682,7 +682,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Dispute Reason <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -696,7 +696,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Supporting Evidence / Reference
                 </label>
                 <textarea
@@ -734,7 +734,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
               {updateError && <InlineAlert tone="error">{updateError}</InlineAlert>}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Transition To <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -751,7 +751,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Supporting Evidence Note
                 </label>
                 <textarea
@@ -763,7 +763,7 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Resolution Note{' '}
                   {(nextStatus === 'resolved' || nextStatus === 'rejected') && (
                     <span className="text-red-500">*</span>
@@ -818,15 +818,15 @@ export const DeliveryDisputesPanel: React.FC<DeliveryDisputesPanelProps> = ({
                       <span className="font-semibold text-slate-900 dark:text-slate-100">
                         {humanizeAction(String(h.action || 'UPDATED'))}
                       </span>
-                      <span className="font-mono text-[11px] text-slate-500">
+                      <span className="font-mono text-xs text-slate-500">
                         {fmtDateTime(h.createdAt)}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                    <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       By {h.actorUsername || (h.actorUserId ? `User #${h.actorUserId}` : 'System')}
                     </div>
                     {h.newValues && (
-                      <div className="mt-1 rounded bg-slate-50 dark:bg-slate-800/70 px-2 py-1 text-[11px] text-slate-700 dark:text-slate-300 space-y-0.5">
+                      <div className="mt-1 rounded bg-slate-50 dark:bg-slate-800/70 px-2 py-1 text-xs text-slate-700 dark:text-slate-300 space-y-0.5">
                         {h.newValues.status && (
                           <div>
                             <span className="font-semibold">Status: </span>

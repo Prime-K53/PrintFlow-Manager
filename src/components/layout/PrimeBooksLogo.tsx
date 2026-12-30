@@ -10,12 +10,12 @@ export interface PrimeBooksLogoProps {
   variant?: 'dark' | 'light';
 }
 
-const TEAL = '#07414C';
-const TEAL_LIGHT = '#0F6A5D';
-const TEAL_GLOW = '#2EA493';
-const AMBER = '#EE9800';
-const AMBER_BRIGHT = '#F7B93E';
-const AMBER_DEEP = '#D98200';
+const TEAL = '#146b60';
+const TEAL_LIGHT = '#1f8577';
+const TEAL_GLOW = '#3fa294';
+const AMBER = '#d99a3f';
+const AMBER_BRIGHT = '#eec27a';
+const AMBER_DEEP = '#a16207';
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const EASE_DRAW: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -375,8 +375,8 @@ export const PrimeBooksLogo: React.FC<PrimeBooksLogoProps> = ({
       {/* Stage 4: Masked kinetic wordmark reveal */}
       <h1
         aria-label="Prime Books"
-        className="mt-1 flex items-baseline justify-center font-extrabold leading-[1.08] tracking-[-0.03em] text-[2.7rem] sm:text-[3.7rem]"
-        style={{ fontFamily: "'Plus Jakarta Sans', var(--font-sans)" }}
+        className="mt-1 flex items-baseline justify-center font-bold leading-[1.08] tracking-[-0.03em] text-[2.7rem] sm:text-[3.7rem]"
+        style={{ fontFamily: 'var(--font-sans)' }}
       >
         <span className="inline-flex items-baseline" style={{ color: wordmarkPrimaryColor }}>
           {PRIME_PREFIX.split('').map((ch, idx) => (
@@ -480,7 +480,7 @@ export const PrimeBooksLogo: React.FC<PrimeBooksLogoProps> = ({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.46, delay: instant ? 0 : 1.5, ease: EASE_OUT_EXPO }}
           className="whitespace-nowrap shrink-0 text-[0.9rem] font-semibold italic tracking-[0.02em] sm:text-[1.12rem]"
-          style={{ color: taglineColor, fontFamily: "'Plus Jakarta Sans', var(--font-sans)" }}
+          style={{ color: taglineColor, fontFamily: 'var(--font-sans)' }}
         >
           Printing Financial System
         </motion.p>

@@ -236,20 +236,20 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
       {/* Incomplete School Locations Alert & Assignment Queue */}
       {incomplete.length > 0 ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
-          <div className="mb-3 flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="mb-3 flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
             <div>
               <div className="text-xs font-semibold text-amber-900 dark:text-amber-200">
                 {incomplete.length} School{incomplete.length === 1 ? '' : 's'} Missing Verified District &amp; Zone
               </div>
-              <p className="text-[11px] text-amber-800/90 dark:text-amber-300/90">
+              <p className="text-xs text-amber-800/90 dark:text-amber-300/90">
                 No locations are invented automatically. Schools without verified District and Zone are excluded from zone-based SIG receipt processing until assigned below.
               </p>
             </div>
           </div>
           <div className="overflow-x-auto rounded-lg border border-amber-200/80 bg-white dark:border-slate-700 dark:bg-slate-900">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/60">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/60">
                 <tr>
                   <th className="px-3 py-2">School</th>
                   <th className="px-3 py-2">Code</th>
@@ -274,12 +274,12 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
                       <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
                         {s.companyName}
                         {s.openInvoiceCount > 0 && (
-                          <div className="text-[10px] text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {s.openInvoiceCount} open invoice(s)
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
+                      <td className="px-3 py-2 font-mono text-xs text-slate-500">
                         {s.customerCode || `#${s.id}`}
                       </td>
                       <td className="px-3 py-2">
@@ -416,7 +416,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
           )}
           <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800">
+              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800">
                 <tr>
                   <th className="px-3 py-2">District</th>
                   <th className="px-3 py-2">Zones</th>
@@ -428,7 +428,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {districts.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-center text-slate-400">
+                    <td colSpan={5} className="px-3 py-4 text-center text-slate-500">
                       No districts defined yet. Add your first district above.
                     </td>
                   </tr>
@@ -437,7 +437,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
                     <tr key={d.id}>
                       <td className="px-3 py-2">
                         <div className="font-medium text-slate-900 dark:text-slate-100">{d.name}</div>
-                        <div className="font-mono text-[10px] text-slate-400">
+                        <div className="font-mono text-xs text-slate-500">
                           {d.code}{d.region ? ` · ${d.region}` : ''}
                         </div>
                       </td>
@@ -448,7 +448,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
                           type="button"
                           disabled={!canWrite}
                           onClick={() => handleToggleDistrictActive(d)}
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                             d.isActive
                               ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
                               : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
@@ -526,7 +526,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
           )}
           <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800">
+              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800">
                 <tr>
                   <th className="px-3 py-2">Zone</th>
                   <th className="px-3 py-2">District</th>
@@ -538,7 +538,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {zones.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-center text-slate-400">
+                    <td colSpan={5} className="px-3 py-4 text-center text-slate-500">
                       No zones defined yet. Create a district first, then add its zones.
                     </td>
                   </tr>
@@ -547,7 +547,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
                     <tr key={z.id}>
                       <td className="px-3 py-2">
                         <div className="font-medium text-slate-900 dark:text-slate-100">{z.name}</div>
-                        <div className="font-mono text-[10px] text-slate-400">{z.code}</div>
+                        <div className="font-mono text-xs text-slate-500">{z.code}</div>
                       </td>
                       <td className="px-3 py-2 text-slate-600 dark:text-slate-300">{z.districtName}</td>
                       <td className="px-3 py-2 font-mono">{z.schoolCount}</td>
@@ -556,7 +556,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
                           type="button"
                           disabled={!canWrite}
                           onClick={() => handleToggleZoneActive(z)}
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                             z.isActive
                               ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
                               : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
@@ -598,7 +598,7 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
           </h4>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 text-[10px] font-semibold uppercase text-slate-500 dark:border-slate-800">
+              <thead className="border-b border-slate-200 text-xs font-semibold uppercase text-slate-500 dark:border-slate-800">
                 <tr>
                   <th className="px-2 py-1.5">When</th>
                   <th className="px-2 py-1.5">School</th>
@@ -612,14 +612,14 @@ export const SchoolLocationsAdminPanel: React.FC<SchoolLocationsAdminPanelProps>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {audit.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-2 py-4 text-center text-slate-400">
+                    <td colSpan={7} className="px-2 py-4 text-center text-slate-500">
                       No school location changes recorded yet.
                     </td>
                   </tr>
                 ) : (
                   audit.map(a => (
                     <tr key={a.id}>
-                      <td className="px-2 py-1.5 font-mono text-[10px] text-slate-500">
+                      <td className="px-2 py-1.5 font-mono text-xs text-slate-500">
                         {a.createdAt.slice(0, 16).replace('T', ' ')}
                       </td>
                       <td className="px-2 py-1.5 font-medium">{a.schoolName}</td>

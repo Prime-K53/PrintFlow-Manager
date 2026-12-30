@@ -295,7 +295,7 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                   {/* Summary grid */}
                   <dl className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border border-slate-200 p-4 text-xs sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10">
                     <div>
-                      <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Status</dt>
+                      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Status</dt>
                       <dd className="mt-1">
                         <StatusBadge tone={statusMeta.tone} showIcon>
                           {statusMeta.label}
@@ -303,48 +303,48 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Current plan</dt>
+                      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Current plan</dt>
                       <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
                         {detail.planDisplayName || 'None'}
                         {detail.planSlug && (
-                          <span className="ml-1.5 font-mono text-2xs font-normal text-slate-500">
+                          <span className="ml-1.5 font-mono text-xs font-normal text-slate-500">
                             ({detail.planSlug})
                           </span>
                         )}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Billing cycle</dt>
+                      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Billing cycle</dt>
                       <dd className="mt-1 font-medium capitalize text-slate-900 dark:text-slate-100">
                         {sub?.billingCycle ?? '—'}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Access source</dt>
+                      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Access source</dt>
                       <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
                         {formatActivationSource(sub?.lastActivationSource)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Started</dt>
+                      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Started</dt>
                       <dd className="mt-1 font-mono tabular-nums text-slate-800 dark:text-slate-200">
                         {formatShortDate(sub?.startedAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Period / Trial end</dt>
+                      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Period / Trial end</dt>
                       <dd className="mt-1 font-mono tabular-nums text-slate-800 dark:text-slate-200">
                         {formatShortDate(sub?.currentPeriodEnd ?? sub?.trialEndsAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Grace end</dt>
+                      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Grace end</dt>
                       <dd className="mt-1 font-mono tabular-nums text-slate-800 dark:text-slate-200">
                         {formatShortDate(sub?.graceEndsAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Access mode</dt>
+                      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Access mode</dt>
                       <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
                         {detail.isWritable ? 'Writable' : 'Read-only'}
                         {sub?.cancelAtPeriodEnd ? ' · Cancels at period end' : ''}
@@ -417,7 +417,7 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                         No feature entitlements enabled.
                       </p>
                     ) : (
-                      <div className="rounded-lg border border-slate-200 p-3 font-mono text-2xs leading-relaxed text-slate-700 dark:border-white/10 dark:text-slate-300">
+                      <div className="rounded-lg border border-slate-200 p-3 font-mono text-xs leading-relaxed text-slate-700 dark:border-white/10 dark:text-slate-300">
                         {detail.features.join(' · ')}
                       </div>
                     )}
@@ -460,7 +460,7 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                                 <td className="font-mono text-xs font-medium">{inv.invoice_number}</td>
                                 <td className="text-xs">
                                   <div>{inv.invoice_type}</div>
-                                  <div className="text-2xs text-slate-500">
+                                  <div className="text-xs text-slate-500">
                                     {inv.plan_display_name || inv.plan_slug || '—'} · {inv.billing_cycle || '—'}
                                   </div>
                                 </td>
@@ -468,8 +468,8 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                                 <td className="numeric-cell font-mono tabular-nums">
                                   {formatMoneyString(inv.total_amount, inv.currency)}
                                 </td>
-                                <td className="font-mono text-2xs tabular-nums">{formatShortDate(inv.due_at)}</td>
-                                <td className="font-mono text-2xs tabular-nums">{formatShortDate(inv.paid_at)}</td>
+                                <td className="font-mono text-xs tabular-nums">{formatShortDate(inv.due_at)}</td>
+                                <td className="font-mono text-xs tabular-nums">{formatShortDate(inv.paid_at)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -522,7 +522,7 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                                 <td className="font-mono text-xs">
                                   {pay.normalized_reference || pay.payment_reference || `#${pay.id}`}
                                 </td>
-                                <td className="font-mono text-2xs">{pay.invoice_number}</td>
+                                <td className="font-mono text-xs">{pay.invoice_number}</td>
                                 <td className="text-xs">
                                   <StatusBadge
                                     tone={
@@ -540,10 +540,10 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                                 <td className="numeric-cell font-mono tabular-nums">
                                   {formatMoneyString(pay.amount_paid, pay.currency)}
                                 </td>
-                                <td className="font-mono text-2xs tabular-nums">
+                                <td className="font-mono text-xs tabular-nums">
                                   {formatShortDate(pay.submitted_at)}
                                 </td>
-                                <td className="font-mono text-2xs tabular-nums">
+                                <td className="font-mono text-xs tabular-nums">
                                   {pay.verified_at ? formatShortDate(pay.verified_at) : pay.rejection_reason || '—'}
                                 </td>
                               </tr>
@@ -593,13 +593,13 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                           <tbody>
                             {history.map(ev => (
                               <tr key={ev.id}>
-                                <td className="whitespace-nowrap font-mono text-2xs tabular-nums">
+                                <td className="whitespace-nowrap font-mono text-xs tabular-nums">
                                   {formatDateTime(ev.created_at)}
                                 </td>
-                                <td className="font-mono text-2xs font-medium text-slate-900 dark:text-slate-100">
+                                <td className="font-mono text-xs font-medium text-slate-900 dark:text-slate-100">
                                   {ev.event_type}
                                 </td>
-                                <td className="text-2xs">
+                                <td className="text-xs">
                                   <div>{ev.actor_username || 'system'}</div>
                                   <div className="text-slate-500">{ev.actor_scope}</div>
                                 </td>

@@ -1,8 +1,10 @@
 /* ---------------------------------------------------------------------------
    Primitives
    Reusable interface components: buttons, inputs, selects, tables, badges,
-   tabs, cards and page chrome. Compact density: 32px controls, 36px rows.
-   Unlayered so these rules win over the temporary legacy sheet.
+   tabs, cards and page chrome.
+   Type scale: 12, 13, 14, 16, 20, 24px (11px reserved for badges/counters).
+   Gap scale: 4, 8, 12, 16, 24, 32px.
+   Weights: 400 body, 500 labels/headers, 600 headings/actions, 700 emphasis.
    --------------------------------------------------------------------------- */
 
 /* ---- Surfaces ------------------------------------------------------------ */
@@ -11,13 +13,13 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  box-shadow: 0 1px 2px rgb(16 40 37 / 0.04);
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .surface-hover:hover {
   border-color: var(--border-strong);
-  box-shadow: 0 2px 6px rgb(16 24 40 / 0.06), 0 12px 28px -20px rgb(16 24 40 / 0.18);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .dark .surface {
@@ -25,7 +27,7 @@
 }
 
 .dark .surface-hover:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: var(--color-line-strong);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
 }
 
@@ -34,16 +36,16 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
   border-radius: 10px 10px 0 0;
   background: var(--surface-subtle);
 }
 
 .section-title {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--text);
 }
@@ -51,9 +53,9 @@
 /* ---- Form controls ------------------------------------------------------- */
 .app-label {
   display: block;
-  margin-bottom: 5px;
-  font-size: 12px;
-  font-weight: 600;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-2);
@@ -62,22 +64,22 @@
 .app-input {
   width: 100%;
   min-width: 0;
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.4;
   outline: none;
   transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
 }
 
 .app-input::placeholder {
-  color: var(--text-3);
-  opacity: 0.85;
-  font-size: 12px;
+  color: var(--color-fg-disabled);
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .app-input:hover:not(:disabled) {
@@ -86,11 +88,11 @@
 
 .app-input:focus {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgb(0 104 201 / 0.14);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .dark .app-input:focus {
-  box-shadow: 0 0 0 3px rgb(77 163 255 / 0.2);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .app-input:disabled {
@@ -99,8 +101,8 @@
 }
 
 textarea.app-input {
-  min-height: 56px;
-  padding: 6px 10px;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
 
@@ -115,12 +117,12 @@ textarea.app-input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -139,22 +141,22 @@ textarea.app-input {
 }
 
 .btn-sm {
-  min-height: 28px;
-  padding: 0 9px;
-  font-size: 12px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
 }
 
 .btn-lg {
   min-height: 40px;
-  padding: 0 16px;
-  font-size: 13.5px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-base);
 }
 
 .btn-primary {
   border-color: var(--brand);
   background: var(--brand);
   color: #ffffff;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06);
+  box-shadow: 0 1px 2px rgb(16 40 37 / 0.06);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -166,7 +168,7 @@ textarea.app-input {
   border-color: var(--border);
   background: var(--surface);
   color: var(--text-2);
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  box-shadow: 0 1px 2px rgb(16 40 37 / 0.04);
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -179,7 +181,7 @@ textarea.app-input {
   border-color: var(--brand);
   background: var(--brand);
   color: #ffffff;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06);
+  box-shadow: 0 1px 2px rgb(16 40 37 / 0.06);
 }
 
 .btn-emerald:hover:not(:disabled) {
@@ -188,24 +190,14 @@ textarea.app-input {
 }
 
 .btn-danger {
-  border-color: #fecaca;
-  background: #fef3f2;
-  color: #b42318;
+  border-color: color-mix(in srgb, var(--color-danger) 28%, transparent);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
 }
 
 .btn-danger:hover:not(:disabled) {
-  border-color: #fca5a5;
-  background: #fee4e2;
-}
-
-.dark .btn-danger {
-  border-color: rgba(248, 113, 113, 0.25);
-  background: rgba(248, 113, 113, 0.12);
-  color: #fda4af;
-}
-
-.dark .btn-danger:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.2);
+  border-color: color-mix(in srgb, var(--color-danger) 42%, transparent);
+  background: color-mix(in srgb, var(--color-danger-bg) 88%, var(--color-danger) 12%);
 }
 
 .btn-ghost {
@@ -223,15 +215,15 @@ textarea.app-input {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: 8px 8px 0 0;
   background: transparent;
   color: var(--text-3);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 500;
   cursor: pointer;
   transition: color 140ms ease, background-color 140ms ease;
 }
@@ -243,6 +235,7 @@ textarea.app-input {
 
 .app-tab[aria-selected='true'] {
   color: var(--brand);
+  font-weight: 600;
 }
 
 .app-tab[aria-selected='true']::after {
@@ -256,7 +249,7 @@ textarea.app-input {
   background: var(--brand);
 }
 
-/* ---- Data tables (unified with Examination Batch table design) ----------- */
+/* ---- Data tables --------------------------------------------------------- */
 @layer components {
   .data-table {
     width: 100%;
@@ -264,14 +257,15 @@ textarea.app-input {
     border-collapse: collapse;
     text-align: left;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 1.5;
   }
 
   .data-table thead {
     background: var(--surface-subtle);
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    font-weight: 600;
     line-height: 1.4;
     text-transform: none;
     letter-spacing: 0;
@@ -279,13 +273,13 @@ textarea.app-input {
 
   .dark .data-table thead {
     background: rgba(255, 255, 255, 0.02);
-    color: #94a3b8;
+    color: var(--color-fg-subtle);
   }
 
   .data-table th {
     height: 40px;
-    padding: 8px 12px;
-    border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-line);
     color: inherit;
     font-weight: 600;
     white-space: nowrap;
@@ -293,17 +287,13 @@ textarea.app-input {
     user-select: none;
   }
 
-  .dark .data-table th {
-    border-bottom-color: rgba(255, 255, 255, 0.08);
-  }
-
   .data-table tbody {
     background: transparent;
   }
 
   .data-table td {
-    padding: 10px 12px;
-    border-bottom: 1px solid #f1f5f9;
+    padding: var(--space-3) var(--space-3);
+    border-bottom: 1px solid var(--color-surface-inset);
     color: var(--text);
     vertical-align: middle;
   }
@@ -317,15 +307,12 @@ textarea.app-input {
   }
 
   .data-table tbody tr {
+    height: 46px;
     transition: background-color 120ms ease;
   }
 
   .data-table tbody tr:hover {
-    background: rgba(235, 245, 255, 0.6);
-  }
-
-  .dark .data-table tbody tr:hover {
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--color-row-hover);
   }
 
   .data-table tbody tr[data-selected='true'] {
@@ -334,18 +321,12 @@ textarea.app-input {
 
   .data-table tfoot td,
   .data-table tfoot th {
-    padding: 8px 12px;
-    border-top: 1px solid rgba(226, 232, 240, 0.85);
-    background: #f8fafc;
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--color-line);
+    background: var(--surface-subtle);
     color: var(--text);
     font-weight: 600;
     vertical-align: middle;
-  }
-
-  .dark .data-table tfoot td,
-  .dark .data-table tfoot th {
-    border-top-color: rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.02);
   }
 
   .numeric-cell,
@@ -368,30 +349,32 @@ textarea.app-input {
     text-align: center;
   }
 
+  /* Compact density sets header height, row height, and cell padding together. */
   .data-table.data-table-compact th {
-    padding: 7px 10px;
+    height: 32px;
+    padding: var(--space-1) var(--space-2);
   }
 
-  .data-table.data-table-compact td {
-    padding: 7px 10px;
-    vertical-align: middle;
+  .data-table.data-table-compact tbody tr {
+    height: 40px;
   }
 
+  .data-table.data-table-compact td,
   .data-table.data-table-compact tfoot td,
   .data-table.data-table-compact tfoot th {
-    padding: 7px 10px;
+    padding: var(--space-2) var(--space-2);
   }
 }
 
-/* ---- Badges -------------------------------------------------------------- */
+/* ---- Badges (11px reserved strictly for counters & badges) --------------- */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 7px;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
   border-radius: 6px;
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
@@ -402,8 +385,8 @@ textarea.app-input {
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 14px;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border);
 }
 
@@ -411,7 +394,7 @@ textarea.app-input {
   display: flex;
   min-width: 0;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .page-head-icon {
@@ -421,32 +404,32 @@ textarea.app-input {
   width: 40px;
   height: 40px;
   flex: 0 0 auto;
-  border: 1px solid rgb(0 104 201 / 0.14);
+  border: 1px solid color-mix(in srgb, var(--brand) 18%, transparent);
   border-radius: 10px;
   background: var(--brand-tint);
   color: var(--brand);
 }
 
 .dark .page-head-icon {
-  border-color: rgba(56, 161, 255, 0.22);
-  color: #7cc0ff;
+  border-color: color-mix(in srgb, var(--color-brand-400) 28%, transparent);
+  color: var(--color-brand-400);
 }
 
 .page-title {
   margin: 0;
   color: var(--text);
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--text-2xl);
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .page-subtitle {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   max-width: 68ch;
   color: var(--text-3);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -454,50 +437,52 @@ textarea.app-input {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .section-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--text-4);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  gap: var(--space-1);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* ---- Type helpers -------------------------------------------------------- */
 .text-title {
   color: var(--text);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.4;
   letter-spacing: -0.01em;
 }
 
 .text-label {
   color: var(--text-3);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .table-header {
   background: var(--surface-subtle);
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   color: var(--text-3);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .table-body-cell {
-  padding: 0 10px;
-  font-size: 12.5px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.4;
   color: var(--text);
 }
 
@@ -506,19 +491,19 @@ textarea.app-input {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Named type scale ---------------------------------------------------- */
+/* ---- Named type scale helpers -------------------------------------------- */
 .text-2xs {
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }
 
 .text-caption {
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }
 
 .text-body {
-  font-size: 13px;
+  font-size: var(--text-base);
   line-height: 1.5;
 }
 
@@ -532,7 +517,7 @@ textarea.app-input {
 .seg {
   display: inline-flex;
   align-items: center;
-  height: 32px;
+  height: 36px;
   padding: 2px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -546,14 +531,14 @@ textarea.app-input {
   align-items: center;
   justify-content: center;
   min-width: 28px;
-  height: 26px;
-  padding: 0 9px;
+  height: 30px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--text-2);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
@@ -566,7 +551,8 @@ textarea.app-input {
 .seg button.on {
   background: var(--brand);
   color: #ffffff;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.14);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(16 40 37 / 0.14);
 }
 
 /* ---- Skeleton ------------------------------------------------------------ */
@@ -590,7 +576,6 @@ textarea.app-input {
   }
 }
 
-/* Delay loading placeholder fade-in so fast responses & preloaded views never flash skeletons. */
 .loading-state-delayed {
   opacity: 0;
   animation: loadingStateReveal 220ms cubic-bezier(0.16, 1, 0.3, 1) 160ms forwards;
@@ -607,7 +592,6 @@ textarea.app-input {
   }
 }
 
-/* Subtle top progress indicator shown only when an uncached route chunk exceeds ~110ms. */
 .view-transition-progress {
   position: sticky;
   top: 0;
@@ -672,16 +656,16 @@ textarea.app-input {
 
 @media (max-width: 767px) {
   .surface-header {
-    padding: 10px 12px;
+    padding: var(--space-3);
   }
 
   .page-head {
-    gap: 12px;
-    padding-bottom: 12px;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
   }
 
   .page-title {
-    font-size: 18px;
+    font-size: var(--text-xl);
   }
 
   .page-actions {
@@ -690,20 +674,21 @@ textarea.app-input {
 
   .btn {
     min-height: 40px;
-    padding: 0 12px;
+    padding: 0 var(--space-3);
   }
 
   .btn-sm {
     min-height: 36px;
-    padding: 0 10px;
+    padding: 0 var(--space-3);
   }
 
   .app-input {
     min-height: 40px;
+    font-size: var(--text-lg);
   }
 
   .app-tab {
-    height: 38px;
+    height: 40px;
     white-space: nowrap;
   }
 }
@@ -718,13 +703,6 @@ textarea.app-input {
     flex-wrap: nowrap;
     justify-content: flex-end;
   }
-
-  /* Prevent iOS Safari focus zoom on form inputs on narrow phones */
-  input.app-input,
-  select.app-input,
-  textarea.app-input {
-    font-size: 16px;
-  }
 }
 
 @media (pointer: coarse) {
@@ -732,6 +710,10 @@ textarea.app-input {
   .app-input,
   .app-tab {
     min-height: 44px;
+  }
+
+  .app-input {
+    font-size: var(--text-lg);
   }
 
   .btn-sm {

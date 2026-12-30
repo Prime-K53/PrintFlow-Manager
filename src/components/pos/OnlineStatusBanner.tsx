@@ -34,7 +34,7 @@ export const OnlineStatusBanner: React.FC<{ scope?: string; compact?: boolean }>
   if (compact) {
     return online ? (
       <span
-        className="inline-flex shrink-0 items-center gap-1.5 text-2xs font-semibold text-brand-700 dark:text-brand-300"
+        className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-brand-700 dark:text-brand-300"
         title={`${scope} are available and post to the server immediately.`}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-brand-600 dark:bg-brand-400" aria-hidden="true" />
@@ -43,7 +43,7 @@ export const OnlineStatusBanner: React.FC<{ scope?: string; compact?: boolean }>
     ) : (
       <span
         role="status"
-        className="inline-flex shrink-0 items-center gap-1.5 text-2xs font-semibold text-amber-700 dark:text-amber-300"
+        className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300"
         title={`Offline — ${scope} are unavailable. Reconnect to continue; nothing has been lost.`}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />

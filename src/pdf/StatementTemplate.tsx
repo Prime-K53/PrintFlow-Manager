@@ -264,7 +264,7 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
               {departmentDisplay ? `Department / Branch: ${departmentDisplay}` : 'Account: Main Account'}
             </Text>
             {data.scopeAmbiguous ? (
-              <Text style={{ marginTop: 3, fontSize: 7.5, color: '#64748b' }}>
+              <Text style={{ marginTop: 3, fontSize: 8, color: '#64748b' }}>
                 Note: earlier entries in this period predate branch tagging.
               </Text>
             ) : null}

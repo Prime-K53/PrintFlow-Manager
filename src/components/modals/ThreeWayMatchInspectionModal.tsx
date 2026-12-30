@@ -84,7 +84,7 @@ export const ThreeWayMatchInspectionModal: React.FC<Props> = ({ bill, isOpen, on
             <div className="surface overflow-hidden">
               {isMobileLayout ? (
                 discrepancies.length === 0 ? (
-                  <div className="px-4 py-6 text-center text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <div className="px-4 py-6 text-center text-xs font-medium text-emerald-700 dark:text-emerald-400">
                     No variances detected. Purchase order, receipt and bill are aligned.
                   </div>
                 ) : (
@@ -121,7 +121,7 @@ export const ThreeWayMatchInspectionModal: React.FC<Props> = ({ bill, isOpen, on
                     <tbody>
                       {discrepancies.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="py-6 text-center font-medium text-emerald-600 dark:text-emerald-400">
+                          <td colSpan={6} className="py-6 text-center font-medium text-emerald-700 dark:text-emerald-400">
                             No variances detected. Purchase order, receipt and bill are aligned.
                           </td>
                         </tr>
@@ -143,7 +143,7 @@ export const ThreeWayMatchInspectionModal: React.FC<Props> = ({ bill, isOpen, on
 
             {Array.isArray(result?.matrix) && result.matrix.length > 0 && (
               <div className="surface overflow-hidden">
-                <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-2xs font-semibold text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-500">
+                <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-500">
                   Line match matrix
                   {result?.tolerances ? ` · price tolerance ${result.tolerances.price} · quantity tolerance ${result.tolerances.quantity}` : ''}
                 </div>
@@ -193,7 +193,7 @@ export const ThreeWayMatchInspectionModal: React.FC<Props> = ({ bill, isOpen, on
                             <td className="text-right font-mono tabular-nums">{m.grnQty ?? '—'}</td>
                             <td className="text-right font-mono tabular-nums">{m.billUnitCost}</td>
                             <td className="text-right font-mono tabular-nums">{m.poUnitCost ?? '—'}</td>
-                            <td className={`text-center font-semibold ${m.hasVariance ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                            <td className={`text-center font-semibold ${m.hasVariance ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                               {m.hasVariance ? 'Yes' : 'No'}
                             </td>
                           </tr>

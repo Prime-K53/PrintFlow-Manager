@@ -331,12 +331,12 @@ export const EnterBillModal: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="modal-section-title !mb-0">Expense Lines</span>
-                  <span className="text-2xs text-slate-500 dark:text-slate-400">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     Self-assessed use tax travels as a percentage (e.g. 7.5 = 7.5%)
                   </span>
                 </div>
                 {loading ? (
-                  <div className="surface px-3 py-8 text-center text-2xs text-slate-500 dark:text-slate-400">
+                  <div className="surface px-3 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Loading suppliers, accounts and stock items…
                   </div>
                 ) : isMobileLayout ? (
@@ -345,14 +345,14 @@ export const EnterBillModal: React.FC = () => {
                       {lines.map((line, idx) => (
                         <div key={line.id} className="space-y-2.5 p-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-2xs font-bold text-slate-500 dark:text-slate-400">
+                            <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
                               Line #{idx + 1} · {formatCurrency(lineAmount(line), currency)}
                             </span>
                             {lines.length > 1 && (
                               <button
                                 type="button"
                                 onClick={() => removeLine(line.id)}
-                                className="rounded p-1 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/40"
+                                className="rounded p-1 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/40"
                                 title="Remove line"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -379,7 +379,7 @@ export const EnterBillModal: React.FC = () => {
                           />
                           <div className="grid grid-cols-3 gap-2 items-end">
                             <div>
-                              <label className="app-label !text-2xs">Qty</label>
+                              <label className="app-label !text-xs">Qty</label>
                               <input
                                 type="number"
                                 min="1"
@@ -391,7 +391,7 @@ export const EnterBillModal: React.FC = () => {
                               />
                             </div>
                             <div>
-                              <label className="app-label !text-2xs">Unit Cost</label>
+                              <label className="app-label !text-xs">Unit Cost</label>
                               <input
                                 type="number"
                                 step="0.01"
@@ -403,14 +403,14 @@ export const EnterBillModal: React.FC = () => {
                               />
                             </div>
                             <div className="flex flex-col items-end gap-1">
-                              <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                                 Tax: {line.useTaxRate ? `${line.useTaxRate}%` : '—'}
                               </span>
                               <button
                                 type="button"
                                 aria-label={`Apply use tax, line ${idx + 1}`}
                                 onClick={() => handleApplyUseTax(line.id)}
-                                className="w-full rounded border border-brand-200 px-2 py-1.5 text-2xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                                className="w-full rounded border border-brand-200 px-2 py-1.5 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-400 dark:hover:bg-brand-500/10"
                               >
                                 Apply
                               </button>
@@ -423,12 +423,12 @@ export const EnterBillModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={addLine}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                        className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         Add Expense Line
                       </button>
-                      <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                         {lines.length} line{lines.length === 1 ? '' : 's'}
                       </div>
                     </div>
@@ -495,14 +495,14 @@ export const EnterBillModal: React.FC = () => {
                               </td>
                               <td className="text-center">
                                 <div className="flex flex-col items-center gap-0.5">
-                                  <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                                     {line.useTaxRate ? `${line.useTaxRate}%` : '—'}
                                   </span>
                                   <button
                                     type="button"
                                     aria-label={`Apply use tax, line ${idx + 1}`}
                                     onClick={() => handleApplyUseTax(line.id)}
-                                    className="rounded px-1.5 py-0.5 text-2xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                                    className="rounded px-1.5 py-0.5 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
                                   >
                                     Apply
                                   </button>
@@ -513,7 +513,7 @@ export const EnterBillModal: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => removeLine(line.id)}
-                                    className="rounded p-1 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/40"
+                                    className="rounded p-1 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/40"
                                     title="Remove line"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
@@ -529,12 +529,12 @@ export const EnterBillModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={addLine}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                        className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         Add Expense Line
                       </button>
-                      <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                         {lines.length} line{lines.length === 1 ? '' : 's'}
                       </div>
                     </div>
@@ -560,37 +560,37 @@ export const EnterBillModal: React.FC = () => {
               <div className="modal-section-title">Bill Preview</div>
 
               {selectedVendor ? (
-                <div className="rounded-lg bg-slate-50/80 p-2.5 text-2xs dark:bg-white/[0.03]">
+                <div className="rounded-lg bg-slate-50/80 p-3 text-xs dark:bg-white/[0.03]">
                   <div className="font-semibold text-slate-900 dark:text-white">{selectedVendor.companyName}</div>
                   {selectedVendor.email && <div className="truncate text-slate-500 dark:text-slate-400">{selectedVendor.email}</div>}
                   {selectedVendor.phone && <div className="text-slate-500 dark:text-slate-400">{selectedVendor.phone}</div>}
                   {selectedVendor.address && <div className="mt-0.5 text-slate-500 dark:text-slate-400">{selectedVendor.address}</div>}
                 </div>
               ) : (
-                <div className="text-2xs text-slate-400">Select a vendor to preview payable details.</div>
+                <div className="text-xs text-slate-500">Select a vendor to preview payable details.</div>
               )}
 
               <div className="space-y-1.5 text-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Bill #</span>
-                  <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{billNumber || 'Auto'}</span>
+                  <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{billNumber || 'Auto'}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Bill date</span>
-                  <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{date}</span>
+                  <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{date}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Due date</span>
-                  <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{dueDate || '—'}</span>
+                  <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{dueDate || '—'}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Currency</span>
-                  <span className="font-mono text-2xs font-semibold text-slate-800 dark:text-slate-100">{currency}</span>
+                  <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-100">{currency}</span>
                 </div>
                 {isForeign && (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">FX → {baseCurrency}</span>
-                    <span className={`font-mono text-2xs font-semibold ${fxRate == null ? 'text-amber-600' : 'text-slate-800 dark:text-slate-100'}`}>
+                    <span className={`font-mono text-xs font-semibold ${fxRate == null ? 'text-amber-700' : 'text-slate-800 dark:text-slate-100'}`}>
                       {fxRate == null ? 'Missing' : fxRate}
                     </span>
                   </div>
@@ -614,20 +614,20 @@ export const EnterBillModal: React.FC = () => {
                   <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Payable to supplier
                   </span>
-                  <span className="font-mono text-lg font-bold tabular-nums text-brand-700 dark:text-brand-400">
+                  <span className="font-mono text-lg font-semibold tabular-nums text-brand-700 dark:text-brand-400">
                     {formatCurrency(total, currency)}
                   </span>
                 </div>
               </div>
 
               {fxMissing ? (
-                <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-2.5 text-2xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>Missing FX rate for {currency}.</span>
                 </div>
               ) : (
-                <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-2.5 text-2xs text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
-                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
+                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
                   <span>Posts supplier liability to Accounts Payable &amp; GL.</span>
                 </div>
               )}
@@ -639,7 +639,7 @@ export const EnterBillModal: React.FC = () => {
           <span className="modal-status">
             {selectedVendor?.companyName || 'No vendor selected'} · {lines.length} line{lines.length === 1 ? '' : 's'}
           </span>
-          <div className="flex w-full min-[600px]:w-auto items-center gap-2.5">
+          <div className="flex w-full min-[600px]:w-auto items-center gap-2">
             <button type="button" onClick={close} className="btn btn-secondary modal-btn-secondary flex-1 min-[600px]:flex-initial">
               Cancel
             </button>

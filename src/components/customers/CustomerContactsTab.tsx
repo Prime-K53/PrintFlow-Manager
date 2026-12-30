@@ -198,7 +198,7 @@ export const CustomerContactsTab: React.FC<CustomerContactsTabProps> = ({ custom
             {contacts.map(contact => (
               <li
                 key={contact.id}
-                className="surface surface-hover flex flex-wrap items-start justify-between gap-3 p-3.5"
+                className="surface surface-hover flex flex-wrap items-start justify-between gap-3 p-4"
               >
                 <div className="flex min-w-0 items-start gap-3">
                   <Avatar
@@ -239,13 +239,13 @@ export const CustomerContactsTab: React.FC<CustomerContactsTabProps> = ({ custom
                         {contact.role}
                       </div>
                     )}
-                    <div className="mt-1 flex flex-wrap items-center gap-3 text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
                       {contact.email && (
                         <span className="inline-flex items-center gap-1">
                           <Mail className="h-3 w-3" />
                           {contact.email}
                           {contact.emailVerified && (
-                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">(verified)</span>
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">(verified)</span>
                           )}
                         </span>
                       )}
@@ -254,12 +254,12 @@ export const CustomerContactsTab: React.FC<CustomerContactsTabProps> = ({ custom
                           <Phone className="h-3 w-3" />
                           {contact.phone}
                           {contact.phoneVerified && (
-                            <span className="font-sans font-semibold text-emerald-600 dark:text-emerald-400">(verified)</span>
+                            <span className="font-sans font-semibold text-emerald-700 dark:text-emerald-400">(verified)</span>
                           )}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <div className="mt-1.5 flex flex-wrap gap-2">
                       {contact.notifyFinancial && (
                         <StatusBadge tone="info">Financial / Invoices</StatusBadge>
                       )}
@@ -280,7 +280,7 @@ export const CustomerContactsTab: React.FC<CustomerContactsTabProps> = ({ custom
                     type="button"
                     onClick={() => openEdit(contact)}
                     title="Edit contact"
-                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-white/[0.06] dark:hover:text-brand-300"
+                    className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-white/[0.06] dark:hover:text-brand-300"
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
@@ -288,7 +288,7 @@ export const CustomerContactsTab: React.FC<CustomerContactsTabProps> = ({ custom
                     type="button"
                     onClick={() => remove(contact)}
                     title="Delete contact"
-                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                    className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

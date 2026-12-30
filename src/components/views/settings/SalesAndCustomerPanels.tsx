@@ -82,7 +82,7 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
               />
             </FieldRow>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <ToggleRow
               label="Allow Split Tender Payments"
               description="Permit combining Cash, Mobile Money, Card, and Bank Transfer on a single POS receipt."
@@ -209,7 +209,7 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
             </FieldRow>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             <ToggleRow
               label="Show Missing Picture Placeholder"
               description="Show a subtle fallback icon frame for items without an uploaded picture."
@@ -337,7 +337,7 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
               </select>
             </FieldRow>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <ToggleRow
               label="Enforce Customer Credit Limit on Credit Sales"
               description="Block invoices or On-Account POS orders that push AR balance above credit limit."
@@ -628,7 +628,7 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
             />
           </FieldRow>
         </div>
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <ToggleRow
             label="Allow Credit Sales (Invoices on Terms)"
             checked={polForm.allowCreditSales}

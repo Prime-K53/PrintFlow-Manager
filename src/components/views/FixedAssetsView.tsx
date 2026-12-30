@@ -444,7 +444,7 @@ export const FixedAssetsView: React.FC = () => {
               <tbody>
                 {assets.map(a => (
                   <tr key={a.id}>
-                    <td className="font-mono font-bold">{a.asset_number}</td>
+                    <td className="font-mono font-semibold">{a.asset_number}</td>
                     <td className="font-medium">{a.name}</td>
                     <td className="text-slate-500 dark:text-slate-400">{a.asset_type_name}</td>
                     <td className="numeric-cell font-mono">{formatCurrency(Number(a.purchase_price), currency)}</td>

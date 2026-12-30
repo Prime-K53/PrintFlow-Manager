@@ -1210,7 +1210,7 @@ export const ExaminationView: React.FC = () => {
       defs.push({
         id: 'exam.complete-class-production',
         label: 'Complete Production',
-        icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />,
+        icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />,
         group: 'process',
         groupLabel: 'Production',
         requiredPermission: 'exams:produce',
@@ -1230,7 +1230,7 @@ export const ExaminationView: React.FC = () => {
       defs.push({
         id: 'exam.invoice-class-now',
         label: 'Invoice This Class Now',
-        icon: <FileText className="w-3.5 h-3.5 text-emerald-600" />,
+        icon: <FileText className="w-3.5 h-3.5 text-emerald-700" />,
         group: 'process',
         groupLabel: 'Actions',
         requiredPermission: 'exams:invoice',
@@ -1325,10 +1325,10 @@ export const ExaminationView: React.FC = () => {
           triggerShortcutNotice(err?.message || 'The server rejected the edit.', 'error');
         }
       } });
-      defs.push({ id: 'exam.start-printing', label: 'Start Press Printing (Reserve & Issue Materials)', icon: <Printer className="w-3.5 h-3.5 text-amber-600" />, group: 'process', groupLabel: 'Production', requiredPermission: 'exams:produce', execute: async () => { try { await updateExamPaperStatus(paper.id, 'printing'); } catch (err: any) { triggerShortcutNotice(err?.message || 'The server rejected the production start.', 'error'); } } });
+      defs.push({ id: 'exam.start-printing', label: 'Start Press Printing (Reserve & Issue Materials)', icon: <Printer className="w-3.5 h-3.5 text-amber-700" />, group: 'process', groupLabel: 'Production', requiredPermission: 'exams:produce', execute: async () => { try { await updateExamPaperStatus(paper.id, 'printing'); } catch (err: any) { triggerShortcutNotice(err?.message || 'The server rejected the production start.', 'error'); } } });
     }
     if (paper.status === 'printing') {
-      defs.push({ id: 'exam.complete-print', label: 'Pass QC & Complete Production', icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />, group: 'process', groupLabel: 'Quality Control', requiredPermission: 'exams:qc', execute: async () => { try { await updateExamPaperStatus(paper.id, 'completed'); triggerShortcutNotice(`Completed ${paper.jobNumber} and recorded QC approval`); } catch (err: any) { triggerShortcutNotice(err?.message || 'The server rejected the QC pass.', 'error'); } } });
+      defs.push({ id: 'exam.complete-print', label: 'Pass QC & Complete Production', icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />, group: 'process', groupLabel: 'Quality Control', requiredPermission: 'exams:qc', execute: async () => { try { await updateExamPaperStatus(paper.id, 'completed'); triggerShortcutNotice(`Completed ${paper.jobNumber} and recorded QC approval`); } catch (err: any) { triggerShortcutNotice(err?.message || 'The server rejected the QC pass.', 'error'); } } });
       defs.push({ id: 'exam.qc-hold', label: 'Place on QC Hold', icon: <AlertCircle className="w-3.5 h-3.5 text-rose-600" />, group: 'process', groupLabel: 'Quality Control', requiredPermission: 'exams:qc', execute: async () => {
         const reason = await appDialog.prompt({
           title: `QC Hold — ${paper.jobNumber}`,
@@ -1343,7 +1343,7 @@ export const ExaminationView: React.FC = () => {
       } });
     }
     if (paper.status === 'qc_hold') {
-      defs.push({ id: 'exam.qc-rework', label: 'Authorise Rework (back to press)', icon: <RotateCcw className="w-3.5 h-3.5 text-amber-600" />, group: 'process', groupLabel: 'Quality Control', requiredPermission: 'exams:produce', execute: async () => {
+      defs.push({ id: 'exam.qc-rework', label: 'Authorise Rework (back to press)', icon: <RotateCcw className="w-3.5 h-3.5 text-amber-700" />, group: 'process', groupLabel: 'Quality Control', requiredPermission: 'exams:produce', execute: async () => {
         const reason = await appDialog.prompt({
           title: `Authorise Rework — ${paper.jobNumber}`,
           message: `Enter the rework authorisation reason for returning ${paper.jobNumber} to press.`,
@@ -1387,7 +1387,7 @@ export const ExaminationView: React.FC = () => {
     }
     if (INVOICE_READY_STATUSES.includes(paper.status)) {
       defs.push({ id: 'exam.select-school-ready', label: 'Select All Ready for School', icon: <Layers className="w-3.5 h-3.5 text-blue-600" />, group: 'process', groupLabel: 'Actions', requiredPermission: 'exams:view', execute: async () => handleSelectReadyForSchool(paper.schoolCustomerId) });
-      defs.push({ id: 'exam.invoice-now', label: 'Invoice This Paper Now', icon: <FileText className="w-3.5 h-3.5 text-emerald-600" />, group: 'process', groupLabel: 'Actions', requiredPermission: 'exams:invoice', execute: async () => handleOpenConsolidatedReview([paper.id]) });
+      defs.push({ id: 'exam.invoice-now', label: 'Invoice This Paper Now', icon: <FileText className="w-3.5 h-3.5 text-emerald-700" />, group: 'process', groupLabel: 'Actions', requiredPermission: 'exams:invoice', execute: async () => handleOpenConsolidatedReview([paper.id]) });
     } else if (paper.status === 'invoiced') {
       defs.push({ id: 'exam.preview-linked-invoice', label: 'Preview Linked Invoice', icon: <FileText className="w-3.5 h-3.5 text-blue-600" />, group: 'view', groupLabel: 'Document', requiredPermission: 'invoices:read', execute: async () => openLinkedInvoicePreview(paper) });
     }
@@ -1434,7 +1434,7 @@ export const ExaminationView: React.FC = () => {
   ] as const;
 
   const paperStatusPill = (paper: ExamPaper) => {
-    const base = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-medium ring-1 ring-inset';
+    const base = 'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset';
     if (paper.status === 'queued') return <span className={`${base} bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700`}><Clock className="h-3 w-3" />Queued</span>;
     if (paper.status === 'printing') return <span className={`${base} bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20`}><Printer className="h-3 w-3" />On Press</span>;
     if (paper.status === 'qc_hold') return <span className={`${base} bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20`}><AlertCircle className="h-3 w-3" />QC Hold</span>;
@@ -1444,7 +1444,7 @@ export const ExaminationView: React.FC = () => {
     if (paper.status === 'cancelled') return <span className={`${base} bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20`}><Ban className="h-3 w-3" />Cancelled</span>;
     if (paper.status === 'delivered') return <span className={`${base} bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20`}><Truck className="h-3 w-3" />Delivered</span>;
     if (paper.status === 'invoiced') return (
-      <span className="inline-flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-2">
         <button
           type="button"
           onClick={() => openLinkedInvoicePreview(paper)}
@@ -1550,13 +1550,13 @@ export const ExaminationView: React.FC = () => {
       <section className="surface overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3.5 dark:border-white/[0.08] min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Examination Batches</h2>
-              <span className="text-2xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {schoolBatchSummaries.length} batch{schoolBatchSummaries.length === 1 ? '' : 'es'} · {classSummaries.length} class{classSummaries.length === 1 ? '' : 'es'}
               </span>
             </div>
-            <p className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Open a school examination batch to inspect each class pack, complete class production with exact paper/toner actuals &amp; wastage, and generate the sales invoice.
             </p>
           </div>
@@ -1566,7 +1566,7 @@ export const ExaminationView: React.FC = () => {
           <div className="flex flex-col gap-2 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between">
             <div className="flex flex-col gap-2 min-[600px]:flex-row min-[600px]:flex-wrap min-[600px]:items-center">
               <div className="relative w-full min-[600px]:w-[270px]">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -1589,7 +1589,7 @@ export const ExaminationView: React.FC = () => {
                 </button>
               )}
             </div>
-            <div className="text-2xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {filteredPapers.length} paper{filteredPapers.length === 1 ? '' : 's'} · {classSummaries.length} class group{classSummaries.length === 1 ? '' : 's'}
             </div>
           </div>
@@ -1601,7 +1601,7 @@ export const ExaminationView: React.FC = () => {
                 key={tab.id}
                 onClick={() => setStatusFilter(tab.id)}
                 aria-pressed={statusFilter === tab.id}
-                className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-2xs font-medium transition ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition ${
                   statusFilter === tab.id
                     ? 'bg-slate-900 text-white shadow-xs dark:bg-brand-500 dark:text-white'
                     : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white'
@@ -1627,7 +1627,7 @@ export const ExaminationView: React.FC = () => {
                     title={batch.schoolName}
                     subtitle={batch.assessmentName}
                     badge={
-                      <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-2xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                      <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                         {batch.classes.length} class{batch.classes.length === 1 ? '' : 'es'}
                       </span>
                     }
@@ -1666,7 +1666,7 @@ export const ExaminationView: React.FC = () => {
                     }}
                     footerMeta={`Paper ${formatCurrency(batch.totalPaperCost, currency)} · Toner ${formatCurrency(batch.totalTonerCost, currency)}`}
                     actions={
-                      <span className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-600 dark:text-brand-300">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-300">
                         Open batch <ChevronRight className="h-3.5 w-3.5" />
                       </span>
                     }
@@ -1715,14 +1715,14 @@ export const ExaminationView: React.FC = () => {
                       >
                         <td className="align-top">
                           <div className="font-semibold text-slate-900 dark:text-white">{batch.schoolName}</div>
-                          <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">{batch.assessmentName}</div>
+                          <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{batch.assessmentName}</div>
                         </td>
                         <td className="align-top">
                           <div className="flex flex-wrap items-center gap-1">
-                            <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-2xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                            <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                               {batch.classes.length} class{batch.classes.length === 1 ? '' : 'es'}
                             </span>
-                            <span className="max-w-[260px] truncate text-2xs text-slate-500 dark:text-slate-400" title={batch.classes.map(c => c.className).join(', ')}>
+                            <span className="max-w-[260px] truncate text-xs text-slate-500 dark:text-slate-400" title={batch.classes.map(c => c.className).join(', ')}>
                               {batch.classes.map(c => c.className).join(', ')}
                             </span>
                           </div>
@@ -1731,7 +1731,7 @@ export const ExaminationView: React.FC = () => {
                           <div className="font-mono text-xs font-medium text-slate-800 dark:text-slate-100">
                             {batch.papers.length} subject{batch.papers.length === 1 ? '' : 's'}
                           </div>
-                          <div className="mt-0.5 text-2xs text-slate-400">
+                          <div className="mt-0.5 text-xs text-slate-500">
                             {batch.totalPages.toLocaleString()} pp · {batch.totalSheets.toLocaleString()} shts
                           </div>
                         </td>
@@ -1743,15 +1743,15 @@ export const ExaminationView: React.FC = () => {
                         </td>
                         <td className="hidden min-[900px]:table-cell align-top text-right whitespace-nowrap">
                           <div className="font-mono text-xs text-amber-700 dark:text-amber-300">{formatCurrency(batch.totalMaterialCost, currency)}</div>
-                          <div className="mt-0.5 text-2xs text-slate-400">P:{formatCurrency(batch.totalPaperCost, currency)} · T:{formatCurrency(batch.totalTonerCost, currency)}</div>
+                          <div className="mt-0.5 text-xs text-slate-500">P:{formatCurrency(batch.totalPaperCost, currency)} · T:{formatCurrency(batch.totalTonerCost, currency)}</div>
                         </td>
                         <td className="align-top text-right whitespace-nowrap">
                           <div className={`font-mono font-semibold ${batch.totalProfit >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-300'}`}>
                             {formatCurrency(batch.totalProfit, currency)}
                           </div>
-                          <div className="mt-0.5 text-2xs text-slate-400">{margin.toFixed(1)}%</div>
+                          <div className="mt-0.5 text-xs text-slate-500">{margin.toFixed(1)}%</div>
                         </td>
-                        <td className="align-middle text-right text-slate-400">
+                        <td className="align-middle text-right text-slate-500">
                           <ChevronRight className="inline-block h-4 w-4" />
                         </td>
                       </tr>
@@ -1816,7 +1816,7 @@ export const ExaminationView: React.FC = () => {
                     <span>Back to Examinations</span>
                   </button>
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                       <span>School Examination Batch</span>
                       <span>·</span>
                       <span>{selectedSchoolBatch.classes.length} Class{selectedSchoolBatch.classes.length === 1 ? '' : 'es'}</span>
@@ -1836,7 +1836,7 @@ export const ExaminationView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-1.5">
+                <div className="flex flex-col items-end gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -1888,7 +1888,7 @@ export const ExaminationView: React.FC = () => {
                     )}
                   </div>
                   {!allBatchInvoiced && !allClassesCompleted && (
-                    <span className="text-2xs text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
                       Complete production for all classes ({completedClassesCount}/{selectedSchoolBatch.classes.length}) to convert this batch into a sales invoice.
                     </span>
                   )}
@@ -1906,7 +1906,7 @@ export const ExaminationView: React.FC = () => {
                       <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                         Classes ({selectedSchoolBatch.classes.length})
                       </h3>
-                      <p className="text-2xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Select a class to view its pack estimate or complete production.
                       </p>
                     </div>
@@ -1938,20 +1938,20 @@ export const ExaminationView: React.FC = () => {
                                 {cls.className}
                               </span>
                               {cls.allInvoiced ? (
-                                <span className="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
+                                <span className="rounded bg-teal-50 px-1.5 py-0.5 text-[11px] font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
                                   Invoiced
                                 </span>
                               ) : cls.allCompleted && !cls.hasPendingProduction ? (
-                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                                   Completed
                                 </span>
                               ) : (
-                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                                   Pending
                                 </span>
                               )}
                             </div>
-                            <div className="mt-1 text-2xs text-slate-500 dark:text-slate-400 font-mono">
+                            <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono">
                               {cls.learnersCount} learners × {formatCurrency(cls.pricePerLearner, currency)} · {cls.estPackPages.toLocaleString()} est. pack pp ({cls.totalPages} pp/lrnr)
                             </div>
                           </div>
@@ -1960,7 +1960,7 @@ export const ExaminationView: React.FC = () => {
                               <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
                                 {formatCurrency(cls.classRevenue, currency)}
                               </div>
-                              <div className="text-2xs font-mono text-slate-400">
+                              <div className="text-xs font-mono text-slate-500">
                                 {cls.totalSheets.toLocaleString()} shts
                               </div>
                             </div>
@@ -2027,14 +2027,14 @@ export const ExaminationView: React.FC = () => {
                           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                             {activeClass.className} — Class Preview
                           </h3>
-                          <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-2xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                          <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                             {activeClass.estPackPages.toLocaleString()} est. pages / pack
                           </span>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-2xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200">
                             {activeClass.totalPages} pp/learner
                           </span>
                         </div>
-                        <p className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                           {activeClass.learnersCount} learners @ {formatCurrency(activeClass.pricePerLearner, currency)}/learner · Est. {activeClass.estSheetsPerLearner} shts/learner
                         </p>
                       </div>
@@ -2072,48 +2072,48 @@ export const ExaminationView: React.FC = () => {
                     </div>
 
                     {/* Class Pack Estimate & Actuals Strip */}
-                    <div className="grid grid-cols-2 gap-2.5 border-b border-slate-200 bg-slate-50/60 px-4 py-3 min-[600px]:grid-cols-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
+                    <div className="grid grid-cols-2 gap-2 border-b border-slate-200 bg-slate-50/60 px-4 py-3 min-[600px]:grid-cols-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
                       <div>
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                           Est. Pages / Pack
                         </div>
-                        <div className="mt-0.5 font-mono text-sm font-bold text-slate-900 dark:text-white">
+                        <div className="mt-0.5 font-mono text-sm font-semibold text-slate-900 dark:text-white">
                           {activeClass.estPackPages.toLocaleString()} pp
                         </div>
-                        <div className="text-2xs font-mono text-slate-400">
+                        <div className="text-xs font-mono text-slate-500">
                           {activeClass.totalPages} pp × {activeClass.learnersCount} learners
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                           Sheets / Learner
                         </div>
-                        <div className="mt-0.5 font-mono text-sm font-bold text-slate-900 dark:text-white">
+                        <div className="mt-0.5 font-mono text-sm font-semibold text-slate-900 dark:text-white">
                           {(activeClass.actualSheetsPerLearner ?? activeClass.estSheetsPerLearner).toLocaleString()} shts
                         </div>
-                        <div className="text-2xs font-mono text-slate-400">
+                        <div className="text-xs font-mono text-slate-500">
                           {activeClass.actualSheetsPerLearner != null ? 'Actual recorded' : 'Estimated'}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                           Pages / Learner
                         </div>
-                        <div className="mt-0.5 font-mono text-sm font-bold text-slate-900 dark:text-white">
+                        <div className="mt-0.5 font-mono text-sm font-semibold text-slate-900 dark:text-white">
                           {(activeClass.actualPagesPerLearner ?? activeClass.totalPages).toLocaleString()} pp
                         </div>
-                        <div className="text-2xs font-mono text-slate-400">
+                        <div className="text-xs font-mono text-slate-500">
                           {activeClass.actualPagesPerLearner != null ? 'Actual recorded' : 'Estimated'}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                           Wastage Recorded
                         </div>
-                        <div className="mt-0.5 font-mono text-sm font-bold text-amber-700 dark:text-amber-300">
+                        <div className="mt-0.5 font-mono text-sm font-semibold text-amber-700 dark:text-amber-300">
                           {activeClass.totalWasteSheets.toLocaleString()} sh · {activeClass.totalWastePages.toLocaleString()} pp
                         </div>
-                        <div className="text-2xs font-mono text-slate-400">
+                        <div className="text-xs font-mono text-slate-500">
                           Paper · Printed pages
                         </div>
                       </div>
@@ -2135,7 +2135,7 @@ export const ExaminationView: React.FC = () => {
                                 recordId={`exam-${paper.id}`}
                                 title={paper.subjectName}
                                 subtitle={
-                                  <span onClick={e => e.stopPropagation()} className="inline-flex flex-wrap items-center gap-1.5">
+                                  <span onClick={e => e.stopPropagation()} className="inline-flex flex-wrap items-center gap-2">
                                     <RecordNumberLink
                                       number={paper.jobNumber}
                                       title={`View timeline for ${paper.jobNumber}`}
@@ -2210,13 +2210,13 @@ export const ExaminationView: React.FC = () => {
                                     checked={isSelected}
                                     disabled={!canSelect}
                                     onChange={() => togglePaperSelection(paper)}
-                                    className="h-4 w-4 rounded border-slate-300 text-teal-600 disabled:opacity-30"
+                                    className="h-4 w-4 rounded border-slate-300 text-teal-600 disabled:opacity-50"
                                     title={canSelect ? 'Select for consolidated school invoice' : 'Completed or delivered papers only can be invoiced'}
                                   />
                                 </td>
                                 <td>
                                   <div className="font-semibold text-slate-900 dark:text-white">{paper.subjectName}</div>
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-2xs text-slate-400">
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                                     <span onClick={e => e.stopPropagation()}>
                                       <RecordNumberLink
                                         number={paper.jobNumber}
@@ -2232,13 +2232,13 @@ export const ExaminationView: React.FC = () => {
                                   </div>
                                 </td>
                                 <td className="text-right whitespace-nowrap">
-                                  <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-slate-900 dark:bg-white/10 dark:text-white">
+                                  <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-slate-900 dark:bg-white/10 dark:text-white">
                                     {paper.pages} {paper.pages === 1 ? 'page' : 'pages'}
                                   </span>
                                 </td>
                                 <td className="text-right font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
                                   <div>{paper.copies} copies</div>
-                                  <div className="text-2xs text-slate-400">{paper.sheetsUsed.toLocaleString()} shts · {paper.impressionsUsed.toLocaleString()} imp</div>
+                                  <div className="text-xs text-slate-500">{paper.sheetsUsed.toLocaleString()} shts · {paper.impressionsUsed.toLocaleString()} imp</div>
                                 </td>
                                 <td className="text-right font-mono text-xs font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap">
                                   {formatCurrency(paper.materialCost, currency)}
@@ -2262,7 +2262,7 @@ export const ExaminationView: React.FC = () => {
                     </div>
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3 text-caption dark:border-white/[0.08] dark:bg-white/[0.02]">
-                      <div className="flex flex-wrap items-center gap-3 text-2xs text-slate-600 dark:text-slate-300 font-mono">
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300 font-mono">
                         <span><strong>{activeClassPapers.length}</strong> subject{activeClassPapers.length === 1 ? '' : 's'}</span>
                         <span>·</span>
                         <span><strong>{activeClass.estPackPages.toLocaleString()}</strong> est. pack pages</span>
@@ -2368,7 +2368,7 @@ export const ExaminationView: React.FC = () => {
                           key={sz}
                           type="button"
                           onClick={() => setPaperSize(sz)}
-                          className={`rounded-lg px-2 py-2 text-2xs font-semibold transition ${
+                          className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${
                             paperSize === sz
                               ? 'bg-brand-600 text-white shadow-sm'
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'
@@ -2381,13 +2381,13 @@ export const ExaminationView: React.FC = () => {
                   </div>
                   <div>
                     <span className="app-label">Print side</span>
-                    <div className="mt-1 grid grid-cols-2 gap-1.5">
+                    <div className="mt-1 grid grid-cols-2 gap-2">
                       {(['Duplex', 'Single-Sided'] as const).map(side => (
                         <button
                           key={side}
                           type="button"
                           onClick={() => setPrintSide(side)}
-                          className={`rounded-lg px-2.5 py-2 text-2xs font-semibold transition ${
+                          className={`rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
                             printSide === side
                               ? 'bg-brand-600 text-white shadow-sm'
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'
@@ -2431,7 +2431,7 @@ export const ExaminationView: React.FC = () => {
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="modal-section-title !mb-0">Class Examination Packs</span>
-                    <span className="font-mono text-2xs text-slate-500">
+                    <span className="font-mono text-xs text-slate-500">
                       {batchRows.length} class{batchRows.length === 1 ? '' : 'es'} · {batchPreview.totalLearners.toLocaleString()} learners
                     </span>
                   </div>
@@ -2450,7 +2450,7 @@ export const ExaminationView: React.FC = () => {
                           return (
                             <div key={idx} className={`space-y-2.5 p-3 ${isDuplicate ? 'bg-amber-50/50 dark:bg-amber-500/5' : ''}`}>
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-2xs font-bold uppercase tracking-wider text-slate-500">
+                                <span className="text-xs font-bold text-slate-500">
                                   Class Pack #{idx + 1}
                                 </span>
                                 {batchRows.length > 1 && (
@@ -2458,7 +2458,7 @@ export const ExaminationView: React.FC = () => {
                                     type="button"
                                     onClick={() => setBatchRows(prev => prev.filter((_, i) => i !== idx))}
                                     aria-label={`Remove class row ${idx + 1}`}
-                                    className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"
+                                    className="rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
@@ -2530,7 +2530,7 @@ export const ExaminationView: React.FC = () => {
                                   />
                                 </div>
                               </div>
-                              <div className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-2xs dark:bg-white/[0.04]">
+                              <div className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 font-mono text-xs dark:bg-white/[0.04]">
                                 <span className="text-slate-500">CPS {currencySymbol}{rowCps.toFixed(4)} ({totalRowSheets.toLocaleString()} sh)</span>
                                 <span className="font-semibold text-amber-700 dark:text-amber-300">{formatCurrency(rowMatCost, currency)}</span>
                               </div>
@@ -2628,7 +2628,7 @@ export const ExaminationView: React.FC = () => {
                                   <div className="font-semibold text-slate-900 dark:text-slate-100" title="Cost per sheet">
                                     {currencySymbol}{rowCps.toFixed(4)}
                                   </div>
-                                  <div className="text-[10px] text-slate-400">
+                                  <div className="text-xs text-slate-500">
                                     {totalRowSheets.toLocaleString()} sh
                                   </div>
                                 </td>
@@ -2641,7 +2641,7 @@ export const ExaminationView: React.FC = () => {
                                       type="button"
                                       onClick={() => setBatchRows(prev => prev.filter((_, i) => i !== idx))}
                                       aria-label={`Remove class row ${idx + 1}`}
-                                      className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"
+                                      className="rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/10"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
@@ -2655,15 +2655,15 @@ export const ExaminationView: React.FC = () => {
                     </div>
                     )}
                     {duplicateClassNames.size > 0 && (
-                      <div className="border-t border-amber-200 bg-amber-50 px-3 py-1.5 text-2xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                      <div className="border-t border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                         Each class row should have a unique class name within the same batch.
                       </div>
                     )}
                     <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-white/10 dark:bg-white/[0.02]">
-                      <button type="button" onClick={handleAddBatchRow} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10">
+                      <button type="button" onClick={handleAddBatchRow} className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10">
                         <Plus className="h-3.5 w-3.5" /> Add class
                       </button>
-                      <span className="font-mono text-2xs text-slate-500">{paperSize} · {printSide}</span>
+                      <span className="font-mono text-xs text-slate-500">{paperSize} · {printSide}</span>
                     </div>
                   </div>
                 </div>
@@ -2681,31 +2681,31 @@ export const ExaminationView: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Date</span>
-                    <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{productionDate}</span>
+                    <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{productionDate}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Format</span>
-                    <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{paperSize} · {printSide}</span>
+                    <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{paperSize} · {printSide}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Classes</span>
-                    <span className="font-mono text-2xs font-semibold text-slate-800 dark:text-slate-100">{batchRows.length}</span>
+                    <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-100">{batchRows.length}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Total learners</span>
-                    <span className="font-mono text-2xs font-semibold tabular-nums text-slate-800 dark:text-slate-100">
+                    <span className="font-mono text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100">
                       {batchPreview.totalLearners.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Total sheets</span>
-                    <span className="font-mono text-2xs tabular-nums text-slate-800 dark:text-slate-100">
+                    <span className="font-mono text-xs tabular-nums text-slate-800 dark:text-slate-100">
                       {batchPreview.totalSheets.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 dark:text-slate-400">Printed pages</span>
-                    <span className="font-mono text-2xs tabular-nums text-slate-800 dark:text-slate-100">
+                    <span className="font-mono text-xs tabular-nums text-slate-800 dark:text-slate-100">
                       {batchPreview.totalImp.toLocaleString()}
                     </span>
                   </div>
@@ -2714,19 +2714,19 @@ export const ExaminationView: React.FC = () => {
                 <div className="space-y-1.5 border-t border-slate-200 pt-3 text-caption dark:border-white/10">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Auto CPS (per sheet)</span>
-                    <span className="font-mono text-2xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                    <span className="font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
                       {currencySymbol}{batchPreview.avgCps.toFixed(4)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Cost / learner</span>
-                    <span className="font-mono text-2xs tabular-nums text-slate-700 dark:text-slate-200">
+                    <span className="font-mono text-xs tabular-nums text-slate-700 dark:text-slate-200">
                       {formatCurrency(batchPreview.costPerLearner, currency)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Paper · Toner</span>
-                    <span className="font-mono text-2xs tabular-nums text-slate-600 dark:text-slate-300">
+                    <span className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300">
                       {formatCurrency(batchPreview.pCost, currency)} · {formatCurrency(batchPreview.tCost, currency)}
                     </span>
                   </div>
@@ -2744,14 +2744,14 @@ export const ExaminationView: React.FC = () => {
                   </div>
                   <div className="flex items-baseline justify-between border-t border-dashed border-slate-200 pt-2 dark:border-white/10">
                     <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Est. Profit</span>
-                    <span className="font-mono text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <span className="font-mono text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                       {formatCurrency(batchPreview.profit, currency)}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-2.5 text-2xs text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
-                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <div className="flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
+                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
                   <span>One row per class. Paper cost uses sheets per learner, toner cost uses printed pages per learner, and CPS (cost per sheet) is calculated automatically.</span>
                 </div>
               </aside>
@@ -2762,7 +2762,7 @@ export const ExaminationView: React.FC = () => {
             <span className="modal-status">
               {batchRows.length} class{batchRows.length === 1 ? '' : 'es'} · {batchPreview.totalLearners.toLocaleString()} learners · Billing {formatCurrency(batchPreview.revenue, currency)}
             </span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button type="button" onClick={() => setIsAddModalOpen(false)} className="btn btn-secondary modal-btn-secondary">Cancel</button>
               <button
                 type="submit"
@@ -2795,7 +2795,7 @@ export const ExaminationView: React.FC = () => {
               <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-[300px_minmax(0,1fr)]">
                 <aside className="space-y-4">
                   <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]">
-                    <div className="text-2xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">School</div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">School</div>
                     <div className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">{activeConsolidatedSchool.companyName}</div>
                     <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{selectedClassBillingGroups.length} classes · {selectedPapers.length} papers</div>
                   </div>
@@ -2923,7 +2923,7 @@ export const ExaminationView: React.FC = () => {
                   ['Version', `v${timelinePaper.productionVersion ?? 1}`],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-white/[0.03]">
-                    <div className="text-2xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">{label}</div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">{label}</div>
                     <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{value}</div>
                   </div>
                 ))}
@@ -2935,13 +2935,13 @@ export const ExaminationView: React.FC = () => {
               <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.03]">
                 <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                   {timelineEvents.map(ev => (
-                    <div key={ev.id} className="flex flex-col gap-1 p-3.5 min-[600px]:flex-row min-[600px]:items-start min-[600px]:justify-between min-[600px]:gap-4">
+                    <div key={ev.id} className="flex flex-col gap-1 p-4 min-[600px]:flex-row min-[600px]:items-start min-[600px]:justify-between min-[600px]:gap-4">
                       <div>
                         <div className="font-medium text-slate-900 dark:text-white">{ev.eventType}{ev.fromStatus || ev.toStatus ? ` · ${ev.fromStatus || '—'} → ${ev.toStatus || '—'}` : ''}</div>
                         {ev.reason && <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{ev.reason}</div>}
-                        <div className="mt-1 font-mono text-2xs text-slate-400">{ev.journalTxnId ? `Journal #${ev.journalTxnId} · ` : ''}{ev.invoiceId ? `Invoice #${ev.invoiceId} · ` : ''}{ev.quantityDelta != null ? `Qty ${ev.quantityDelta} · ` : ''}actor #{ev.actorUserId ?? '—'}</div>
+                        <div className="mt-1 font-mono text-xs text-slate-500">{ev.journalTxnId ? `Journal #${ev.journalTxnId} · ` : ''}{ev.invoiceId ? `Invoice #${ev.invoiceId} · ` : ''}{ev.quantityDelta != null ? `Qty ${ev.quantityDelta} · ` : ''}actor #{ev.actorUserId ?? '—'}</div>
                       </div>
-                      <div className="whitespace-nowrap font-mono text-2xs text-slate-400">{String(ev.createdAt).slice(0, 19).replace('T', ' ')}</div>
+                      <div className="whitespace-nowrap font-mono text-xs text-slate-500">{String(ev.createdAt).slice(0, 19).replace('T', ' ')}</div>
                     </div>
                   ))}
                 </div>
@@ -3038,18 +3038,18 @@ export const ExaminationView: React.FC = () => {
             <div className="space-y-2">
               {!reconciliation && <div className="text-sm text-slate-500 dark:text-slate-400">Reading authoritative records…</div>}
               {reconciliation?.checks?.map((check: any) => (
-                <div key={check.key} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3.5 min-[600px]:flex-row min-[600px]:items-center min-[600px]:justify-between min-[600px]:gap-3 dark:border-white/10 dark:bg-white/[0.03]">
+                <div key={check.key} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 min-[600px]:flex-row min-[600px]:items-center min-[600px]:justify-between min-[600px]:gap-3 dark:border-white/10 dark:bg-white/[0.03]">
                   <div>
                     <div className="font-medium text-slate-900 dark:text-white">{check.label}</div>
-                    {check.detail && <div className="mt-1 font-mono text-2xs text-slate-400">{Object.entries(check.detail).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>}
+                    {check.detail && <div className="mt-1 font-mono text-xs text-slate-500">{Object.entries(check.detail).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{typeof check.value === 'object' && check.value !== null ? (check.value.count ?? JSON.stringify(check.value)) : check.value}</span>
-                    <span className={`rounded-md px-2 py-0.5 text-2xs font-semibold uppercase ${check.status === 'critical' ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' : check.status === 'attention' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'}`}>{check.status}</span>
+                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold uppercase ${check.status === 'critical' ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' : check.status === 'attention' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'}`}>{check.status}</span>
                   </div>
                 </div>
               ))}
-              {reconciliation && <div className="pt-2 font-mono text-2xs text-slate-400">Generated {String(reconciliation.generatedAt).slice(0, 19).replace('T', ' ')} · {reconciliation.criticalCount} critical · {reconciliation.attentionCount} attention</div>}
+              {reconciliation && <div className="pt-2 font-mono text-xs text-slate-500">Generated {String(reconciliation.generatedAt).slice(0, 19).replace('T', ' ')} · {reconciliation.criticalCount} critical · {reconciliation.attentionCount} attention</div>}
             </div>
           </ModalBody>
           <footer className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-[22px] py-3.5 dark:border-white/10">
@@ -3103,7 +3103,7 @@ export const ExaminationView: React.FC = () => {
                       className="app-input app-input-mono mt-1 text-right tabular-nums"
                       required
                     />
-                    <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       Used to calculate exact toner impressions ({completePreview.productionCopies} copies).
                     </p>
                   </div>
@@ -3121,7 +3121,7 @@ export const ExaminationView: React.FC = () => {
                       className="app-input app-input-mono mt-1 text-right tabular-nums"
                       required
                     />
-                    <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       Used to calculate exact physical sheets deducted from paper inventory.
                     </p>
                   </div>
@@ -3139,7 +3139,7 @@ export const ExaminationView: React.FC = () => {
                       className="app-input app-input-mono mt-1 text-right tabular-nums"
                       required
                     />
-                    <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       Spoiled or jammed sheets added to total paper inventory deduction.
                     </p>
                   </div>
@@ -3157,7 +3157,7 @@ export const ExaminationView: React.FC = () => {
                       className="app-input app-input-mono mt-1 text-right tabular-nums"
                       required
                     />
-                    <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       Spoiled printed impressions added to total toner inventory deduction.
                     </p>
                   </div>
@@ -3176,14 +3176,14 @@ export const ExaminationView: React.FC = () => {
                 </label>
 
                 <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-3">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Paper Inventory Deduction
                     </div>
-                    <div className="mt-1 font-mono text-lg font-bold text-slate-900 dark:text-white">
+                    <div className="mt-1 font-mono text-lg font-semibold text-slate-900 dark:text-white">
                       {completePreview.totalSheets.toLocaleString()} sheets
                     </div>
-                    <div className="mt-1 space-y-0.5 font-mono text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-1 space-y-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
                       <div>Item: {completePreview.paperItemName}</div>
                       <div>Good: {completePreview.goodSheets.toLocaleString()} sh ({completePreview.sheetsPerLearner} × {completePreview.productionCopies})</div>
                       <div>Wastage: +{completePreview.wasteSheets.toLocaleString()} sh</div>
@@ -3195,14 +3195,14 @@ export const ExaminationView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Toner Inventory Deduction
                     </div>
-                    <div className="mt-1 font-mono text-lg font-bold text-slate-900 dark:text-white">
+                    <div className="mt-1 font-mono text-lg font-semibold text-slate-900 dark:text-white">
                       {completePreview.totalPrintedPages.toLocaleString()} pages
                     </div>
-                    <div className="mt-1 space-y-0.5 font-mono text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-1 space-y-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
                       <div>Item: {completePreview.tonerItemName}</div>
                       <div>Good: {completePreview.goodPrintedPages.toLocaleString()} pp ({completePreview.pagesPerLearner} × {completePreview.productionCopies})</div>
                       <div>Wastage: +{completePreview.wastePages.toLocaleString()} pp</div>
@@ -3214,14 +3214,14 @@ export const ExaminationView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 dark:border-amber-500/20 dark:bg-amber-500/10">
-                    <div className="text-2xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-500/20 dark:bg-amber-500/10">
+                    <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                       Wastage Summary
                     </div>
-                    <div className="mt-1 font-mono text-lg font-bold text-amber-800 dark:text-amber-200">
+                    <div className="mt-1 font-mono text-lg font-semibold text-amber-800 dark:text-amber-200">
                       {completePreview.wasteSheets.toLocaleString()} sh · {completePreview.wastePages.toLocaleString()} pp
                     </div>
-                    <div className="mt-1 space-y-0.5 font-mono text-2xs text-amber-700/90 dark:text-amber-300/90">
+                    <div className="mt-1 space-y-0.5 font-mono text-xs text-amber-700/90 dark:text-amber-300/90">
                       <div>
                         Sheet waste rate:{' '}
                         {completePreview.totalSheets > 0

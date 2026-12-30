@@ -64,44 +64,44 @@ function DeliveryStatusBadge({ status, isPermanent }: { status: string | null; i
   switch (status) {
     case 'confirmed_delivered':
       return (
-        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
           <CheckCheck className="h-3 w-3" /> Provider Delivered
         </span>
       );
     case 'user_confirmed_sent':
       return (
-        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-semibold bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
           <Check className="h-3 w-3" /> User-Confirmed Sent
         </span>
       );
     case 'opened':
       return (
-        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-semibold bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
+        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
           <ExternalLink className="h-3 w-3" /> WhatsApp Opened
         </span>
       );
     case 'prepared':
       return (
-        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
           <Clock className="h-3 w-3" /> Prepared (Not Sent)
         </span>
       );
     case 'failed_permanent':
     case 'failed_retryable':
       return (
-        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-semibold bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
           <AlertTriangle className="h-3 w-3" /> {isPermanent ? 'Failed (Permanent)' : 'Failed (Retrying)'}
         </span>
       );
     case 'cancelled':
       return (
-        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-2xs font-semibold bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400">
+        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400">
           Cancelled
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-2xs font-semibold bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300">
+        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300">
           Scheduled
         </span>
       );
@@ -269,7 +269,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
             <button
               type="button"
               onClick={() => setMode('timeline')}
-              className={`rounded-md px-2 py-1 text-2xs font-medium ${
+              className={`rounded-md px-2 py-1 text-xs font-medium ${
                 mode === 'timeline'
                   ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
                   : 'text-slate-600 dark:text-slate-400'
@@ -280,7 +280,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
             <button
               type="button"
               onClick={() => setMode('notifications')}
-              className={`rounded-md px-2 py-1 text-2xs font-medium ${
+              className={`rounded-md px-2 py-1 text-xs font-medium ${
                 mode === 'notifications'
                   ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
                   : 'text-slate-600 dark:text-slate-400'
@@ -291,7 +291,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
             <button
               type="button"
               onClick={() => setMode('insights')}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-2xs font-medium ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ${
                 mode === 'insights'
                   ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
                   : 'text-slate-600 dark:text-slate-400'
@@ -303,7 +303,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
         </div>
         <button
           type="button"
-          className="btn-secondary inline-flex items-center gap-1.5 h-8 px-2.5 text-xs"
+          className="btn-secondary inline-flex items-center gap-2 h-8 px-2.5 text-xs"
           onClick={() => {
             void loadNotifications();
             void loadTimeline();
@@ -324,13 +324,13 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
 
       {mode === 'timeline' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {TIMELINE_FILTERS.map(f => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setTimelineFilter(f.id)}
-                className={`rounded-md px-2.5 py-1 text-2xs font-medium transition-colors ${
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                   timelineFilter === f.id
                     ? 'bg-brand-600 text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'
@@ -354,7 +354,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                   className="surface surface-hover flex cursor-pointer flex-wrap items-start justify-between gap-3 p-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge tone="info">{entry.bucket}</StatusBadge>
                       {entry.direction && (
                         <StatusBadge tone={entry.direction === 'inbound' ? 'success' : 'neutral'}>
@@ -394,7 +394,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                     <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap">
                       {entry.preview}
                     </p>
-                    <div className="mt-1 flex flex-wrap gap-3 text-2xs text-slate-400">
+                    <div className="mt-1 flex flex-wrap gap-3 text-xs text-slate-500">
                       <span>Source: {entry.originTable}#{entry.originId}</span>
                       {entry.recipientMasked && <span className="font-mono">To: {entry.recipientMasked}</span>}
                       {entry.provider && <span>Provider: {entry.provider}</span>}
@@ -406,7 +406,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                       )}
                     </div>
                   </div>
-                  <div className="shrink-0 text-right font-mono text-2xs text-slate-400">
+                  <div className="shrink-0 text-right font-mono text-xs text-slate-500">
                     {fmtDateTime(entry.timestamp)}
                   </div>
                 </li>
@@ -447,26 +447,26 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                           {health.band.replace('_', ' ')}
                         </StatusBadge>
                       </div>
-                      <p className="text-2xs text-slate-500">
+                      <p className="text-xs text-slate-500">
                         Explainable deterministic score computed solely from verified ERP records.
                       </p>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-4 text-xs">
                     <div>
-                      <div className="text-2xs text-slate-400">Outstanding</div>
+                      <div className="text-xs text-slate-500">Outstanding</div>
                       <div className="font-mono font-semibold">{health.verifiedFacts.outstandingBalance}</div>
                     </div>
                     <div>
-                      <div className="text-2xs text-slate-400">Overdue inv.</div>
+                      <div className="text-xs text-slate-500">Overdue inv.</div>
                       <div className="font-mono font-semibold">{health.verifiedFacts.overdueInvoices}</div>
                     </div>
                     <div>
-                      <div className="text-2xs text-slate-400">Delivered msgs</div>
+                      <div className="text-xs text-slate-500">Delivered msgs</div>
                       <div className="font-mono font-semibold">{health.verifiedFacts.deliveredMessages}</div>
                     </div>
                     <div>
-                      <div className="text-2xs text-slate-400">Open reminders</div>
+                      <div className="text-xs text-slate-500">Open reminders</div>
                       <div className="font-mono font-semibold">{health.verifiedFacts.openReminders}</div>
                     </div>
                   </div>
@@ -479,11 +479,11 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                     >
                       <div>
                         <div className="font-medium text-slate-800 dark:text-slate-200">{f.label}</div>
-                        <div className="text-2xs text-slate-500">{f.evidence}</div>
+                        <div className="text-xs text-slate-500">{f.evidence}</div>
                       </div>
                       <span
                         className={`font-mono text-xs font-semibold ${
-                          f.impact >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                          f.impact >= 0 ? 'text-emerald-700' : 'text-rose-600'
                         }`}
                       >
                         {f.impact >= 0 ? `+${f.impact}` : f.impact}
@@ -494,8 +494,8 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  <Bot className="h-3.5 w-3.5 text-amber-600" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <Bot className="h-3.5 w-3.5 text-amber-700" />
                   AI Next Best Actions (recommendations only — not executed automatically)
                 </div>
                 {recommendations.length === 0 ? (
@@ -512,7 +512,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                         <span className="font-semibold text-slate-900 dark:text-white">
                           {rec.recommendedAction}
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <StatusBadge tone={rec.urgency === 'urgent' || rec.urgency === 'high' ? 'danger' : 'warning'}>
                             {rec.urgency} urgency
                           </StatusBadge>
@@ -520,7 +520,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                         </div>
                       </div>
                       <p className="mt-1 text-slate-600 dark:text-slate-300">{rec.reason}</p>
-                      <div className="mt-1.5 flex flex-wrap gap-3 text-2xs text-slate-400">
+                      <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-slate-500">
                         <span>Evidence: {rec.evidenceQuality}</span>
                         <span>Relevance: {rec.businessRelevance}</span>
                         {rec.supportingRecords.length > 0 && (
@@ -536,7 +536,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
             </>
           ) : (
             <div className="rounded border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500 dark:border-white/10">
-              <Activity className="mx-auto mb-1 h-5 w-5 text-slate-400" />
+              <Activity className="mx-auto mb-1 h-5 w-5 text-slate-500" />
               Unable to load customer health insights.
             </div>
           )}
@@ -580,7 +580,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                           <div className="font-medium text-slate-900 dark:text-slate-100">
                             {item.purpose}
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-2xs text-slate-500">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                             {item.contractNumber && (
                               <button
                                 type="button"
@@ -613,21 +613,21 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                           <div className="text-xs text-slate-800 dark:text-slate-200">
                             {item.recipientName || 'Customer'}
                           </div>
-                          <div className="text-2xs text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {item.channel.toUpperCase()}
                             {item.destinationMasked ? ` · ${item.destinationMasked}` : ''}
                           </div>
                         </td>
-                        <td className="text-2xs text-slate-600 dark:text-slate-400">
+                        <td className="text-xs text-slate-600 dark:text-slate-400">
                           {fmtDateTime(item.preparedAt)}
                         </td>
-                        <td className="text-2xs text-slate-600 dark:text-slate-400">
+                        <td className="text-xs text-slate-600 dark:text-slate-400">
                           {fmtDateTime(item.openedAt)}
                         </td>
-                        <td className="text-2xs text-slate-600 dark:text-slate-400">
+                        <td className="text-xs text-slate-600 dark:text-slate-400">
                           {fmtDateTime(item.userConfirmedSentAt)}
                         </td>
-                        <td className="text-2xs text-slate-600 dark:text-slate-400">
+                        <td className="text-xs text-slate-600 dark:text-slate-400">
                           {fmtDateTime(item.confirmedDeliveredAt)}
                         </td>
                         <td>
@@ -635,7 +635,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                             status={item.deliveryStatus}
                             isPermanent={item.isPermanentFailure}
                           />
-                          <div className="mt-0.5 text-2xs text-slate-500">
+                          <div className="mt-0.5 text-xs text-slate-500">
                             Attempts: {item.attemptCount}/{item.maxAttempts}
                             {item.failureReason && (
                               <span className="block text-rose-600 dark:text-rose-400">
@@ -653,7 +653,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                                   href={item.whatsappUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="btn-secondary inline-flex items-center gap-1 h-7 px-2 text-2xs"
+                                  className="btn-secondary inline-flex items-center gap-1 h-7 px-2 text-xs"
                                   onClick={() => {
                                     if (canWrite && item.deliveryId) {
                                       void handleMarkOpened(item.deliveryId, item.notificationId);
@@ -668,7 +668,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                               (item.deliveryStatus === 'prepared' || item.deliveryStatus === 'opened') && (
                                 <button
                                   type="button"
-                                  className="btn-secondary h-7 px-2 text-2xs"
+                                  className="btn-secondary h-7 px-2 text-xs"
                                   disabled={isBusy}
                                   onClick={() => void handleConfirmSent(item.deliveryId!, item.notificationId)}
                                 >
@@ -680,7 +680,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                               item.deliveryStatus === 'user_confirmed_sent' && (
                                 <button
                                   type="button"
-                                  className="btn-secondary h-7 px-2 text-2xs"
+                                  className="btn-secondary h-7 px-2 text-xs"
                                   disabled={isBusy}
                                   onClick={() =>
                                     void handleConfirmDelivered(item.deliveryId!, item.notificationId)
@@ -692,7 +692,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                             {canRetry && (
                               <button
                                 type="button"
-                                className="btn-primary inline-flex items-center gap-1 h-7 px-2 text-2xs"
+                                className="btn-primary inline-flex items-center gap-1 h-7 px-2 text-xs"
                                 disabled={isBusy}
                                 onClick={() => void handleRetry(item.notificationId)}
                               >
@@ -702,7 +702,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                             {item.attemptHistory.length > 0 && (
                               <button
                                 type="button"
-                                className="btn-secondary h-7 px-2 text-2xs"
+                                className="btn-secondary h-7 px-2 text-xs"
                                 onClick={() =>
                                   setExpandedId(isExpanded ? null : item.notificationId)
                                 }
@@ -721,7 +721,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                                 <strong>Late-scheduling note:</strong> {item.lateReason}
                               </div>
                             )}
-                            <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500 mb-1">
+                            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">
                               Retry &amp; Delivery Attempt History
                             </div>
                             <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
@@ -732,7 +732,7 @@ export const CustomerCommunicationHistoryPanel: React.FC<CustomerCommunicationHi
                                   <span className="font-semibold">{a.outcome}</span>
                                   <span className="text-slate-500">via {a.provider}</span>
                                   {a.providerRef && (
-                                    <span className="font-mono text-2xs text-slate-500">
+                                    <span className="font-mono text-xs text-slate-500">
                                       ref: {a.providerRef}
                                     </span>
                                   )}

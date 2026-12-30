@@ -78,16 +78,41 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install dependencies
+      - name: Detect package manager and lockfile
+        id: pm
         run: |
           if [ -f pnpm-lock.yaml ]; then
-            corepack enable
-            pnpm install --frozen-lockfile
+            echo "pm=pnpm" >> "$GITHUB_OUTPUT"
           elif [ -f package-lock.json ]; then
-            npm ci
+            echo "pm=npm" >> "$GITHUB_OUTPUT"
+          elif [ -f bun.lock ] || [ -f bun.lockb ]; then
+            echo "pm=bun" >> "$GITHUB_OUTPUT"
           else
-            npm install
+            echo "::error::No supported lockfile found (expected pnpm-lock.yaml, package-lock.json, bun.lock, or bun.lockb). Refusing non-reproducible install."
+            exit 1
           fi
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.pm.outputs.pm == 'bun'
+
+      - name: Install dependencies (frozen lockfile)
+        run: |
+          case "${{ steps.pm.outputs.pm }}" in
+            pnpm)
+              corepack enable
+              pnpm install --frozen-lockfile
+              ;;
+            npm)
+              npm ci
+              ;;
+            bun)
+              bun install --frozen-lockfile
+              ;;
+            *)
+              echo "::error::Unsupported package manager: ${{ steps.pm.outputs.pm }}"
+              exit 1
+              ;;
+          esac
 
       - name: Verify disposable PostgreSQL 16 server version (no credentials)
         env:
@@ -132,16 +157,41 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install dependencies
+      - name: Detect package manager and lockfile
+        id: pm
         run: |
           if [ -f pnpm-lock.yaml ]; then
-            corepack enable
-            pnpm install --frozen-lockfile
+            echo "pm=pnpm" >> "$GITHUB_OUTPUT"
           elif [ -f package-lock.json ]; then
-            npm ci
+            echo "pm=npm" >> "$GITHUB_OUTPUT"
+          elif [ -f bun.lock ] || [ -f bun.lockb ]; then
+            echo "pm=bun" >> "$GITHUB_OUTPUT"
           else
-            npm install
+            echo "::error::No supported lockfile found (expected pnpm-lock.yaml, package-lock.json, bun.lock, or bun.lockb). Refusing non-reproducible install."
+            exit 1
           fi
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.pm.outputs.pm == 'bun'
+
+      - name: Install dependencies (frozen lockfile)
+        run: |
+          case "${{ steps.pm.outputs.pm }}" in
+            pnpm)
+              corepack enable
+              pnpm install --frozen-lockfile
+              ;;
+            npm)
+              npm ci
+              ;;
+            bun)
+              bun install --frozen-lockfile
+              ;;
+            *)
+              echo "::error::Unsupported package manager: ${{ steps.pm.outputs.pm }}"
+              exit 1
+              ;;
+          esac
 
       - name: Run 10-scenario payment/upgrade/Finding J concurrency suite (external disposable DB)
         env:

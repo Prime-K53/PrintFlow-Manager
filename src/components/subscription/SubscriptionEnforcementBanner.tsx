@@ -185,7 +185,7 @@ export const SubscriptionEnforcementBanner: React.FC<SubscriptionEnforcementBann
   return (
     <div
       role={active.tone === 'error' ? 'alert' : 'status'}
-      className={`no-print mx-3 mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2 text-xs sm:mx-4 ${toneClass}`}
+      className={`no-print mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs sm:mx-4 ${toneClass}`}
     >
       <div className="flex min-w-0 flex-1 items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -200,7 +200,7 @@ export const SubscriptionEnforcementBanner: React.FC<SubscriptionEnforcementBann
             setEventNotice(null);
             onOpenBilling();
           }}
-          className="whitespace-nowrap rounded-md border border-current/25 bg-white/70 px-2.5 py-1 text-2xs font-semibold hover:bg-white dark:bg-white/10 dark:hover:bg-white/20"
+          className="whitespace-nowrap rounded-md border border-current/25 bg-white/70 px-2.5 py-1 text-xs font-semibold hover:bg-white dark:bg-white/10 dark:hover:bg-white/20"
         >
           Subscription &amp; Billing
         </button>

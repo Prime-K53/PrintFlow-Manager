@@ -138,12 +138,12 @@ export const GoodsReceiptDetailsWorkspace: React.FC<GoodsReceiptDetailsWorkspace
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Goods Receipts
         </button>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Button
             size="sm"
             variant="secondary"
@@ -166,15 +166,15 @@ export const GoodsReceiptDetailsWorkspace: React.FC<GoodsReceiptDetailsWorkspace
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <PackageCheck className="h-3 w-3" /> Goods Received Note (GRN)
               </span>
               <StatusBadge tone={docStatusTone(gr.status)}>{humanizeStatus(gr.status)}</StatusBadge>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                 <Lock className="h-3 w-3" /> Immutable Intake Record
               </span>
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">{gr.receiptNumber}</h1>
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">{gr.receiptNumber}</h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               <button
                 type="button"
@@ -204,13 +204,13 @@ export const GoodsReceiptDetailsWorkspace: React.FC<GoodsReceiptDetailsWorkspace
               </span>
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500">
+          <div className="text-right text-xs text-slate-500">
             <div>Received by {gr.receivedBy || '—'}</div>
             <div>{fmtDateTime(gr.createdAt)}</div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <WorkspaceKpiTile label="Lines Received" value={String(totals.lineCount)} />
           <WorkspaceKpiTile label="PO Ordered Qty" value={fmtQty(totals.totalOrderedQty)} />
           <WorkspaceKpiTile label="Qty This GRN" value={fmtQty(totals.totalReceivedQty)} tone="success" />
@@ -252,7 +252,7 @@ export const GoodsReceiptDetailsWorkspace: React.FC<GoodsReceiptDetailsWorkspace
                                 openInventoryRecord({ recordId: l.itemId, recordNumber: l.itemSku });
                                 setCurrentView('inventory');
                               }}
-                              className="font-mono text-[11px] text-blue-700 hover:underline dark:text-blue-400"
+                              className="font-mono text-xs text-blue-700 hover:underline dark:text-blue-400"
                             >
                               {l.itemSku}
                             </button>
@@ -399,12 +399,12 @@ export const SupplierPaymentDetailsWorkspace: React.FC<SupplierPaymentDetailsWor
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Supplier Payments
         </button>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Button
             size="sm"
             variant="secondary"
@@ -435,15 +435,15 @@ export const SupplierPaymentDetailsWorkspace: React.FC<SupplierPaymentDetailsWor
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Outgoing Payment Voucher
               </span>
               <StatusBadge tone={docStatusTone(payment.status)}>{humanizeStatus(payment.status)}</StatusBadge>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                 <Lock className="h-3 w-3" /> Immutable
               </span>
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">{payment.paymentNumber}</h1>
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">{payment.paymentNumber}</h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               <button
                 type="button"
@@ -461,13 +461,13 @@ export const SupplierPaymentDetailsWorkspace: React.FC<SupplierPaymentDetailsWor
               {payment.bankAccount && <span>Bank: {payment.bankAccount}</span>}
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500">
+          <div className="text-right text-xs text-slate-500">
             <div>Prepared by {payment.preparedBy || '—'}</div>
             <div>{fmtDateTime(payment.createdAt)}</div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <WorkspaceKpiTile label="Amount Paid" value={fmtMoney(totals.amountPaid)} tone={payment.isVoided ? 'danger' : 'success'} />
           <WorkspaceKpiTile label="Allocated to Bills" value={fmtMoney(totals.allocatedTotal)} />
           <WorkspaceKpiTile label="Unallocated" value={fmtMoney(totals.unallocatedAmount)} />
@@ -632,12 +632,12 @@ export const RequisitionDetailsWorkspace: React.FC<RequisitionDetailsWorkspacePr
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Requisitions
         </button>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {permissions.canApprove && onApprove && (
             <Button size="sm" variant="primary" onClick={() => onApprove(req.id)}>
               <CheckCircle2 className="h-3.5 w-3.5" />
@@ -672,26 +672,26 @@ export const RequisitionDetailsWorkspace: React.FC<RequisitionDetailsWorkspacePr
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <ClipboardList className="h-3 w-3" /> Purchase Requisition
               </span>
               <StatusBadge tone={docStatusTone(req.status)}>{humanizeStatus(req.status)}</StatusBadge>
               {req.demandSource && <StatusBadge tone="neutral">{humanizeStatus(req.demandSource)}</StatusBadge>}
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">{req.requisitionNumber}</h1>
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">{req.requisitionNumber}</h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               <span>Date: {fmtDate(req.reqDate)}</span>
               {req.neededByDate && <span>Needed By: {fmtDate(req.neededByDate)}</span>}
               {req.sourceJobNumber && <span>Job: <span className="font-mono font-semibold">{req.sourceJobNumber}</span></span>}
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500">
+          <div className="text-right text-xs text-slate-500">
             <div>Requested by {req.requestedBy || '—'}</div>
             {req.approvedBy && <div>Approved by {req.approvedBy} ({fmtDate(req.approvedAt)})</div>}
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <WorkspaceKpiTile label="Line Items" value={String(totals.lineCount)} />
           <WorkspaceKpiTile label="Total Requested Qty" value={fmtQty(totals.totalQuantity)} />
           <WorkspaceKpiTile label="Estimated Cost" value={fmtMoney(totals.estimatedTotal)} />
@@ -731,7 +731,7 @@ export const RequisitionDetailsWorkspace: React.FC<RequisitionDetailsWorkspacePr
                                 openInventoryRecord({ recordId: l.itemId, recordNumber: l.itemSku });
                                 setCurrentView('inventory');
                               }}
-                              className="font-mono text-[11px] text-blue-700 hover:underline dark:text-blue-400"
+                              className="font-mono text-xs text-blue-700 hover:underline dark:text-blue-400"
                             >
                               {l.itemSku}
                             </button>
@@ -893,12 +893,12 @@ export const VendorCreditDetailsWorkspace: React.FC<VendorCreditDetailsWorkspace
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Vendor Credits
         </button>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {permissions.canApply && onApplyCredit && (
             <Button size="sm" variant="primary" onClick={() => onApplyCredit(vc.id)}>
               <CheckCircle2 className="h-3.5 w-3.5" />
@@ -923,15 +923,15 @@ export const VendorCreditDetailsWorkspace: React.FC<VendorCreditDetailsWorkspace
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Supplier Credit Note
               </span>
               <StatusBadge tone={docStatusTone(vc.status)}>{humanizeStatus(vc.status)}</StatusBadge>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                 <Lock className="h-3 w-3" /> Immutable
               </span>
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">{vc.creditNumber}</h1>
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">{vc.creditNumber}</h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               <button
                 type="button"
@@ -963,13 +963,13 @@ export const VendorCreditDetailsWorkspace: React.FC<VendorCreditDetailsWorkspace
               )}
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500">
+          <div className="text-right text-xs text-slate-500">
             <div>Created by {vc.createdBy || '—'}</div>
             <div>{fmtDateTime(vc.createdAt)}</div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <WorkspaceKpiTile label="Total Credit" value={fmtMoney(totals.total)} />
           <WorkspaceKpiTile label="Applied to Bills" value={fmtMoney(totals.appliedTotal)} tone="success" />
           <WorkspaceKpiTile
@@ -1100,8 +1100,8 @@ export const VendorCreditDetailsWorkspace: React.FC<VendorCreditDetailsWorkspace
               <WorkspaceSpecRow label="Remaining" value={fmtMoney(totals.remainingCredit)} mono strong />
             </dl>
             {vc.memo && (
-              <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
-                <div className="mb-0.5 text-[11px] font-semibold text-slate-500">Memo</div>
+              <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
+                <div className="mb-0.5 text-xs font-semibold text-slate-500">Memo</div>
                 {vc.memo}
               </div>
             )}

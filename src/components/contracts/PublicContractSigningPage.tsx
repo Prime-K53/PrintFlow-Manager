@@ -205,7 +205,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
         <div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-4 shadow-sm">
-          <Loader2 className="h-5 w-5 animate-spin text-[#0f4c81]" />
+          <Loader2 className="h-5 w-5 animate-spin text-brand-600" />
           <span className="text-sm font-medium text-slate-700">Loading agreement...</span>
         </div>
       </div>
@@ -216,7 +216,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
         <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-sm">
-          <div className="flex items-center gap-2.5 text-rose-700">
+          <div className="flex items-center gap-2 text-rose-700">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             <h1 className="text-base font-bold">Signing Link Unavailable</h1>
           </div>
@@ -233,15 +233,15 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
     return (
       <div className="min-h-screen bg-slate-100 px-4 py-8">
         <div className="mx-auto max-w-lg overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
-          <div className="bg-[#0f4c81] px-6 py-5 text-white">
-            <p className="text-xs font-semibold uppercase tracking-wider opacity-85">
+          <div className="bg-brand-600 px-6 py-5 text-white">
+            <p className="text-xs font-semibold opacity-85">
               {session.supplierName}
             </p>
             <h1 className="mt-1 text-xl font-bold">Signature Recorded</h1>
           </div>
           <div className="space-y-4 p-6">
             <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
               <div className="text-sm">
                 <p className="font-semibold">
                   {receipt.executed
@@ -264,7 +264,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
               </div>
               <div className="px-4 py-2.5">
                 <dt className="text-slate-500">Document Fingerprint (SHA-256)</dt>
-                <dd className="mt-1 break-all font-mono text-[11px] text-slate-700">
+                <dd className="mt-1 break-all font-mono text-xs text-slate-700">
                   {receipt.contentSha256}
                 </dd>
               </div>
@@ -282,15 +282,15 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
   return (
     <div className="min-h-screen bg-slate-100 pb-12">
       {/* Header */}
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-[#0f4c81] text-white shadow-sm">
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-brand-600 text-white shadow-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3.5">
           <div>
             <div className="text-base font-bold tracking-tight">{session.supplierName}</div>
-            <div className="text-[11px] text-sky-100">
+            <div className="text-xs text-sky-100">
               Secure Digital Signing &bull; {session.contractReference} ({session.versionLabel})
             </div>
           </div>
-          <span className="rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
+          <span className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold">
             {session.customerName}
           </span>
         </div>
@@ -318,7 +318,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
               .filter(sec => sec.number !== 16)
               .map(sec => (
                 <section key={sec.number} className="space-y-1.5">
-                  <h2 className="text-sm font-bold text-[#0f4c81]">{sec.heading}</h2>
+                  <h2 className="text-sm font-bold text-brand-600">{sec.heading}</h2>
                   {sec.bodyParagraphs?.map((p, i) => (
                     <p key={i} className="text-xs leading-relaxed text-slate-700">
                       {p}
@@ -344,7 +344,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
                     </p>
                   ))}
                   {sec.legalReviewFlag && session.legalReviewFlagged && (
-                    <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                       <strong>Notice:</strong> Section 4.4 retains the source form late-payment fee (
                       {session.latePaymentFeePct}% per month) and is flagged for legal review.
                     </div>
@@ -353,7 +353,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
               ))}
           </div>
 
-          <div className="mt-5 rounded-lg bg-slate-50 px-3 py-2 font-mono text-[10px] text-slate-500">
+          <div className="mt-5 rounded-lg bg-slate-50 px-3 py-2 font-mono text-xs text-slate-500">
             Document SHA-256: <span className="break-all">{session.contentSha256}</span>
           </div>
         </article>
@@ -361,7 +361,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
         {session.alreadySignedByCustomer ? (
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
             <div className="flex items-center gap-2 font-bold">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <CheckCircle2 className="h-5 w-5 text-emerald-700" />
               Customer signature already recorded
             </div>
             <p className="mt-1 text-xs">
@@ -374,42 +374,42 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
             className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
           >
             <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-              <ShieldCheck className="h-5 w-5 text-[#0f4c81]" />
+              <ShieldCheck className="h-5 w-5 text-brand-600" />
               <h2 className="text-base font-bold text-slate-900">Complete & Sign Electronically</h2>
             </div>
 
             {/* Signatory Details */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Full Legal Name *</label>
+                <label className="block text-xs font-medium text-slate-700">Full Legal Name *</label>
                 <input
                   type="text"
                   required
                   value={fullLegalName}
                   onChange={e => setFullLegalName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f4c81] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
                   placeholder="e.g. Grace Banda"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Position / Title *</label>
+                <label className="block text-xs font-medium text-slate-700">Position / Title *</label>
                 <input
                   type="text"
                   required
                   value={positionTitle}
                   onChange={e => setPositionTitle(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f4c81] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
                   placeholder="e.g. Headteacher"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-medium text-slate-700">
                   Signatory Authority Role *
                 </label>
                 <select
                   value={signatoryRole}
                   onChange={e => setSignatoryRole(e.target.value as SignatoryRole)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f4c81] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
                 >
                   {session.allowedRoles.map(role => (
                     <option key={role} value={role}>
@@ -420,36 +420,36 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
               </div>
               {signatoryRole === 'Other' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Specify Role *</label>
+                  <label className="block text-xs font-medium text-slate-700">Specify Role *</label>
                   <input
                     type="text"
                     required
                     value={roleOtherDescription}
                     onChange={e => setRoleOtherDescription(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f4c81] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
                     placeholder="e.g. Bursar / PTA Chair"
                   />
                 </div>
               )}
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-medium text-slate-700">
                   Phone Number {session.maskedPhone ? `(${session.maskedPhone})` : ''}
                 </label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f4c81] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
                   placeholder="+265..."
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Email (optional)</label>
+                <label className="block text-xs font-medium text-slate-700">Email (optional)</label>
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f4c81] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
                   placeholder="name@school.mw"
                 />
               </div>
@@ -459,11 +459,11 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
             {session.requireOtpVerification && (
               <div className="space-y-3 rounded-xl border border-sky-200 bg-sky-50/70 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#0f4c81]">
+                  <div className="flex items-center gap-2 text-xs font-bold text-brand-600">
                     <Smartphone className="h-4 w-4" />
                     Phone OTP Verification {otpVerified ? '(Verified)' : '(Required)'}
                   </div>
-                  {otpVerified && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                  {otpVerified && <CheckCircle2 className="h-4 w-4 text-emerald-700" />}
                 </div>
                 {!otpVerified && (
                   <>
@@ -480,7 +480,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
                         type="button"
                         onClick={handleRequestOtp}
                         disabled={otpBusy}
-                        className="rounded-lg bg-[#0f4c81] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0c3d68] disabled:opacity-50"
+                        className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0c3d68] disabled:opacity-50"
                       >
                         {otpBusy ? 'Sending...' : 'Send 6-Digit Code'}
                       </button>
@@ -499,7 +499,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
                         type="button"
                         onClick={handleVerifyOtp}
                         disabled={otpBusy || otpCode.length !== 6}
-                        className="rounded-lg border border-[#0f4c81] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f4c81] hover:bg-sky-50 disabled:opacity-50"
+                        className="rounded-lg border border-brand-600 bg-white px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-sky-50 disabled:opacity-50"
                       >
                         Verify Code
                       </button>
@@ -527,11 +527,11 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
                   {gpsBusy ? 'Capturing...' : gpsStatus === 'granted' ? 'Location Captured' : 'Allow Location'}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Privacy notice: Your approximate device location is used solely as signing verification
                 evidence inside the contract record and is never shown on the public QR verification page.
               </p>
-              <p className="text-[11px] font-medium text-slate-700">
+              <p className="text-xs font-medium text-slate-700">
                 Status: <span className="uppercase">{gpsStatus.replace(/_/g, ' ')}</span>
                 {gpsCoords?.acc != null ? ` (accuracy ~${Math.round(gpsCoords.acc)}m)` : ''}
               </p>
@@ -541,7 +541,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
             <div className="space-y-3">
               <SignaturePad onChange={setSignatureDataUrl} />
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-medium text-slate-700">
                   Type Your Full Name as Electronic Signature *
                 </label>
                 <input
@@ -549,7 +549,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
                   required
                   value={typedSignatureName}
                   onChange={e => setTypedSignatureName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#0f4c81] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
                   placeholder="Must match your full legal name"
                 />
               </div>
@@ -557,36 +557,36 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
 
             {/* Non-preselected acceptance checkboxes */}
             <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
-              <label className="flex cursor-pointer items-start gap-2.5">
+              <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
                   checked={termsAccepted}
                   onChange={e => setTermsAccepted(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0f4c81]"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600"
                 />
                 <span>
                   I have read, understood, and agree to be bound by all terms of this Payment Agreement
                   Contract.
                 </span>
               </label>
-              <label className="flex cursor-pointer items-start gap-2.5">
+              <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
                   checked={esignConsentAccepted}
                   onChange={e => setEsignConsentAccepted(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0f4c81]"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600"
                 />
                 <span>
                   I consent to execute this agreement electronically and acknowledge my electronic
                   signature has the same effect as a handwritten signature.
                 </span>
               </label>
-              <label className="flex cursor-pointer items-start gap-2.5">
+              <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
                   checked={authorityConfirmed}
                   onChange={e => setAuthorityConfirmed(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0f4c81]"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600"
                 />
                 <span>
                   I confirm that I am duly authorised to sign this agreement on behalf of{' '}
@@ -604,7 +604,7 @@ export const PublicContractSigningPage: React.FC<PublicContractSigningPageProps>
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0f4c81] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#0c3d68] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#0c3d68] disabled:opacity-50"
             >
               {submitting ? (
                 <>

@@ -308,7 +308,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                 <View style={{ marginTop: 6, paddingTop: 5, borderTopWidth: 0.5, borderTopColor: monoLine(mode, '#cbd5e1') }}>
                   <Text
                     style={{
-                      fontSize: 7.5,
+                      fontSize: 8,
                       fontWeight: 'bold',
                       color: monoText(mode, '#64748b'),
                       textTransform: 'uppercase',
@@ -779,16 +779,16 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                       }}
                     >
                       <View wrap={false} style={{ flexDirection: 'row', paddingVertical: 2 }}>
-                        <Text style={{ flex: 3.5, fontSize: 7.5, fontWeight: 'bold', color: monoText(mode, '#64748b') }}>
+                        <Text style={{ flex: 3.5, fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#64748b') }}>
                           Item Description
                         </Text>
-                        <Text style={{ flex: 1, fontSize: 7.5, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
+                        <Text style={{ flex: 1, fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
                           Qty
                         </Text>
-                        <Text style={{ flex: 1.4, fontSize: 7.5, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
+                        <Text style={{ flex: 1.4, fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
                           Price
                         </Text>
-                        <Text style={{ flex: 1.4, fontSize: 7.5, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
+                        <Text style={{ flex: 1.4, fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
                           Total
                         </Text>
                       </View>

@@ -4,26 +4,18 @@
 @layer base {
   html {
     color-scheme: light;
-    background-color: #F3F0EC;
-    background-image:
-      radial-gradient(ellipse 80% 60% at 10% 20%, rgba(31, 133, 119, 0.06), transparent 60%),
-      radial-gradient(ellipse 60% 80% at 90% 80%, rgba(217, 154, 63, 0.05), transparent 60%),
-      radial-gradient(ellipse 100% 100% at 50% 50%, rgba(254, 253, 251, 1), rgba(243, 240, 236, 1));
-    background-attachment: fixed;
+    background-color: var(--color-canvas);
   }
 
   html.dark {
     color-scheme: dark;
-    background-color: #151922;
-    background-image:
-      radial-gradient(ellipse 80% 60% at 10% 20%, rgba(42, 161, 143, 0.10), transparent 60%),
-      radial-gradient(ellipse 60% 80% at 90% 80%, rgba(217, 154, 63, 0.05), transparent 60%);
+    background-color: var(--color-canvas);
   }
 
   body {
     font-family: var(--font-sans);
-    font-size: 13.5px;
-    line-height: 1.45;
+    font-size: var(--text-base);
+    line-height: 1.5;
     font-weight: 400;
     color: var(--color-fg);
     -webkit-font-smoothing: antialiased;
@@ -36,13 +28,12 @@
     letter-spacing: 0.005em;
   }
 
-  h1, h2, h3 {
-    text-wrap: balance;
+  h1, h2, h3, h4, h5, h6 {
     font-weight: 600;
   }
 
-  h4, h5, h6 {
-    font-weight: 600;
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 
   .skip-link {
@@ -50,12 +41,12 @@
     top: -9999px;
     left: 12px;
     z-index: 11000;
-    padding: 8px 14px;
+    padding: 8px 16px;
     border-radius: 8px;
     background: var(--color-brand-600);
     color: #ffffff;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--text-sm);
+    font-weight: 600;
     box-shadow: var(--shadow-pop);
   }
 
@@ -78,12 +69,12 @@
     outline-offset: 2px;
   }
 
-  /* Placeholder ("sample") text should be a consistent, subordinate size in
-     every modal/input — not inherit an oversized input font. */
+  /* Placeholders match their input's size so hierarchy stays consistent. */
   input::placeholder,
   textarea::placeholder {
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: inherit;
+    line-height: inherit;
+    color: var(--color-fg-disabled);
   }
 
   /* Numbers line up in every table and KPI tile */
@@ -92,11 +83,34 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The workspace canvas sits inside the ink frame. */
-  .app-canvas {
-    background: var(--color-canvas-ambient), var(--color-canvas);
+  /* Keep JetBrains Mono within loaded weights (max 600) to avoid faux bold. */
+  .font-mono.font-bold,
+  .font-mono.font-extrabold,
+  .font-mono.font-black {
+    font-weight: 600;
   }
 
+  /* One disabled appearance across all controls. */
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  [aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Prevent iOS Safari zoom on touch inputs smaller than 16px. */
+  @media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+      font-size: var(--text-lg);
+    }
+  }
+
+  /* The workspace canvas sits inside the ink frame. */
+  .app-canvas,
   .dark .app-canvas {
     background: var(--color-canvas-ambient), var(--color-canvas);
   }
@@ -212,12 +226,12 @@
 
 /* Subtle architectural grid background for flowchart canvas */
 .bg-workbench-grid {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.25) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-fg-disabled) 35%, transparent) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
 .dark .bg-workbench-grid {
-  background-image: radial-gradient(rgba(71, 85, 105, 0.3) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(125, 148, 143, 0.25) 1px, transparent 1px);
 }
 
 @media (pointer: coarse) {
@@ -239,8 +253,8 @@
 
 /* Custom scrollbars for dense data grids */
 ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -248,14 +262,14 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+  background: color-mix(in srgb, var(--color-fg-disabled) 45%, transparent);
   border: 2px solid transparent;
   border-radius: 999px;
   background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.65);
+  background: color-mix(in srgb, var(--color-fg-subtle) 65%, transparent);
   background-clip: content-box;
 }
 
@@ -285,5 +299,3 @@
     animation: none;
   }
 }
-
-

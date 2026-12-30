@@ -119,7 +119,7 @@ export const TwoFactorSetup: React.FC = () => {
 
       {status?.enabled ? (
         <div className="space-y-4">
-          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="w-5 h-5" />
             <span className="font-medium">2FA is enabled</span>
           </div>
@@ -181,7 +181,7 @@ export const TwoFactorSetup: React.FC = () => {
           </div>
           <button
             onClick={handleVerify}
-            className="w-full bg-emerald-600 text-white px-4 py-2 rounded hover:bg-emerald-700"
+            className="w-full bg-brand-600 text-white px-4 py-2 rounded hover:bg-brand-700"
             disabled={loading || verifyCode.length !== 6}
           >
             {loading ? 'Verifying...' : 'Verify & Enable'}
@@ -189,7 +189,7 @@ export const TwoFactorSetup: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+          <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
             <AlertTriangle className="w-5 h-5" />
             <span className="font-medium">2FA is not enabled</span>
           </div>

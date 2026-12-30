@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
+  Bell,
   CreditCard,
   Layers,
   LayoutDashboard,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   tenantSubscriptionsApi,
+  type BillingNotificationItem,
   type TenantCurrentSubscriptionResponse,
   type TenantPublicPlan,
 } from '../../services/tenantSubscriptionsApi';
@@ -40,9 +42,14 @@ import {
   TenantBillingWorkspaceSection,
   type TenantBillingAlertSummary,
 } from './TenantBillingWorkspaceSection';
+import { BillingNotificationsPanel, BillingUnreadBellChip } from './BillingNotificationsPanel';
 import { extractTenantApiError, formatShortDate } from './tenantSubscriptionHelpers';
 
-type TenantBillingTab = 'tenant-sub-overview' | 'tenant-sub-plans' | 'tenant-sub-billing';
+type TenantBillingTab =
+  | 'tenant-sub-overview'
+  | 'tenant-sub-plans'
+  | 'tenant-sub-billing'
+  | 'tenant-sub-notifications';
 
 const TAB_ALIAS_MAP: Record<string, TenantBillingTab> = {
   overview: 'tenant-sub-overview',
@@ -53,6 +60,8 @@ const TAB_ALIAS_MAP: Record<string, TenantBillingTab> = {
   invoices: 'tenant-sub-billing',
   payments: 'tenant-sub-billing',
   'tenant-sub-billing': 'tenant-sub-billing',
+  notifications: 'tenant-sub-notifications',
+  'tenant-sub-notifications': 'tenant-sub-notifications',
 };
 
 function resolveTenantTab(raw: string | undefined): TenantBillingTab | null {
@@ -93,6 +102,8 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
   const [banner, setBanner] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [billingSummary, setBillingSummary] = useState<TenantBillingAlertSummary | null>(null);
+  const [unreadBillingNotifs, setUnreadBillingNotifs] = useState(0);
+  const [focusInvoiceId, setFocusInvoiceId] = useState<number | null>(null);
 
   // Owner-only cancel-at-period-end confirmation modal
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -132,10 +143,14 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
       setCurrent(curRes);
       setPlans(plansRes.plans);
       if (curRes.authority.canManageBilling) {
-        const [invRes, payRes] = await Promise.all([
+        const [invRes, payRes, notifRes] = await Promise.all([
           tenantSubscriptionsApi.listInvoices().catch(() => null),
           tenantSubscriptionsApi.listPayments().catch(() => null),
+          tenantSubscriptionsApi.listBillingNotifications({ unreadOnly: true, limit: 1 }).catch(() => null),
         ]);
+        if (notifRes) {
+          setUnreadBillingNotifs(Number(notifRes.unreadCount ?? 0));
+        }
         if (invRes) {
           const rejByInv = new Map<number, string>();
           if (payRes) {
@@ -182,6 +197,7 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
         }
       } else {
         setBillingSummary(null);
+        setUnreadBillingNotifs(0);
       }
     } catch (err) {
       const info = extractTenantApiError(err);
@@ -449,20 +465,40 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
                 label: 'Invoices & Payments',
                 icon: <ReceiptText className="h-3.5 w-3.5" strokeWidth={1.75} />,
               },
+              ...(current.authority.canManageBilling
+                ? [
+                    {
+                      id: 'tenant-sub-notifications' as TenantBillingTab,
+                      label:
+                        unreadBillingNotifs > 0
+                          ? `Notifications (${unreadBillingNotifs})`
+                          : 'Notifications',
+                      icon: <Bell className="h-3.5 w-3.5" strokeWidth={1.75} />,
+                    },
+                  ]
+                : []),
             ]}
           />
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              void loadAll();
-              setRefreshTick(t => t + 1);
-            }}
-            disabled={loading}
-            icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />}
-          >
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            {current.authority.canManageBilling && activeTab !== 'tenant-sub-notifications' && (
+              <BillingUnreadBellChip
+                count={unreadBillingNotifs}
+                onClick={() => setActiveTab('tenant-sub-notifications')}
+              />
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                void loadAll();
+                setRefreshTick(t => t + 1);
+              }}
+              disabled={loading}
+              icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />}
+            >
+              Refresh
+            </Button>
+          </div>
         </div>
 
         {activeTab === 'tenant-sub-overview' && (
@@ -492,8 +528,29 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
           <TenantBillingWorkspaceSection
             current={current}
             refreshTick={refreshTick}
+            focusInvoiceId={focusInvoiceId}
+            onFocusInvoiceHandled={() => setFocusInvoiceId(null)}
             onPaymentSubmitted={msg => handleMutated(msg)}
             onBillingSummary={setBillingSummary}
+          />
+        )}
+
+        {activeTab === 'tenant-sub-notifications' && current.authority.canManageBilling && (
+          <BillingNotificationsPanel
+            refreshTick={refreshTick}
+            onUnreadCountChange={setUnreadBillingNotifs}
+            onNavigateLink={(item: BillingNotificationItem) => {
+              const link = item.linkPath || '';
+              if (link.includes('tab=plans')) {
+                setActiveTab('tenant-sub-plans');
+              } else if (link.includes('tab=billing')) {
+                const match = link.match(/[?&]invoiceId=(\d+)/);
+                setFocusInvoiceId(match ? Number(match[1]) : item.invoiceId ?? null);
+                setActiveTab('tenant-sub-billing');
+              } else {
+                setActiveTab('tenant-sub-overview');
+              }
+            }}
           />
         )}
 
@@ -534,7 +591,7 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
               </FormField>
               <label
                 htmlFor={cancelCheckId}
-                className="flex items-start gap-2.5 text-caption text-slate-800 dark:text-slate-200"
+                className="flex items-start gap-2 text-caption text-slate-800 dark:text-slate-200"
               >
                 <input
                   id={cancelCheckId}

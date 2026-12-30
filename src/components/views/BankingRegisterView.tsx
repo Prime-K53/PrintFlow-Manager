@@ -161,7 +161,7 @@ function buildBankSections(
       key: 'related',
       title: 'Related records',
       content: (
-        <div className="flex flex-wrap gap-2 text-2xs">
+        <div className="flex flex-wrap gap-2 text-xs">
           {tx.journalTxnId != null && (
             <button
               type="button"
@@ -264,7 +264,7 @@ function BankRegisterInner({
         defs.push({
           id: 'toggle-cleared',
           label: tx.cleared ? 'Mark Uncleared' : 'Mark Cleared',
-          icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />,
+          icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />,
           group: 'process',
           groupLabel: 'Reconciliation',
           requiredPermission: 'banking:write',
@@ -429,7 +429,7 @@ function BankRegisterInner({
         <div className="space-y-2.5">
           {transactions.length > 0 && (
             <div className="surface px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-              <label className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <label className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
                 <input
                   type="checkbox"
                   aria-label="Select all transactions"
@@ -441,7 +441,7 @@ function BankRegisterInner({
             </div>
           )}
           {transactions.length === 0 ? (
-            <div className="surface px-4 py-10 text-center text-xs text-slate-400">
+            <div className="surface px-4 py-10 text-center text-xs text-slate-500">
               No bank register entries match your filter.
             </div>
           ) : (
@@ -537,7 +537,7 @@ function BankRegisterInner({
               <tbody className="font-mono">
                 {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center font-sans text-slate-400">
+                    <td colSpan={10} className="px-4 py-10 text-center font-sans text-slate-500">
                       No bank register entries match your filter.
                     </td>
                   </tr>
@@ -572,19 +572,19 @@ function BankRegisterInner({
                         <td className={`${cellPad} font-bold whitespace-nowrap align-top`}>
                           {refLabel}
                           {tx.reconciliationId && (
-                            <span className="ml-1 text-2xs text-emerald-600" title="Reconciled">[R]</span>
+                            <span className="ml-1 text-xs text-emerald-700" title="Reconciled">[R]</span>
                           )}
                         </td>
                         <td className={`${cellPad} font-sans align-top`}>
                           <div className="font-semibold text-slate-900 dark:text-white">{tx.payee}</div>
-                          <div className="text-2xs text-slate-500 italic">{tx.memo || tx.type}</div>
+                          <div className="text-xs text-slate-500 italic">{tx.memo || tx.type}</div>
                         </td>
-                        <td className={`${cellPad} font-sans text-2xs text-slate-600 dark:text-slate-400 align-top`}>
+                        <td className={`${cellPad} font-sans text-xs text-slate-600 dark:text-slate-400 align-top`}>
                           {tx.offsetAccountName || tx.category || '—'}
                         </td>
                         <td className={`${cellPad} text-center align-top`}>
                           {tx.cleared ? (
-                            <CheckSquare className="w-4 h-4 text-emerald-600 mx-auto" />
+                            <CheckSquare className="w-4 h-4 text-emerald-700 mx-auto" />
                           ) : (
                             <Square className="w-4 h-4 text-slate-300 mx-auto" />
                           )}
@@ -592,7 +592,7 @@ function BankRegisterInner({
                         <td className={`${cellPad} text-right font-bold tabular-nums align-top`}>
                           {isDisbursement ? formatCurrency(Math.abs(tx.amount), currency) : ''}
                         </td>
-                        <td className={`${cellPad} text-right font-bold tabular-nums text-emerald-600 dark:text-emerald-400 align-top`}>
+                        <td className={`${cellPad} text-right font-bold tabular-nums text-emerald-700 dark:text-emerald-400 align-top`}>
                           {!isDisbursement ? formatCurrency(tx.amount, currency) : ''}
                         </td>
                         <td className={`${cellPad} text-right font-bold tabular-nums bg-slate-50/60 dark:bg-white/[0.02] align-top`}>
@@ -629,7 +629,7 @@ function BankRegisterInner({
         statusBadge={
           detail ? (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold ${
                 detail.status === 'posted'
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                   : detail.status === 'voided'
@@ -669,7 +669,7 @@ function BankRegisterInner({
               notice={audit.notice}
             />
           ) : (
-            <p className="text-2xs text-slate-500">
+            <p className="text-xs text-slate-500">
               You need the <span className="font-mono">audit:read</span> permission to view audit history.
             </p>
           )
@@ -1236,14 +1236,14 @@ export const BankingRegisterView: React.FC = () => {
             onClick={() => setCategoryTab(prev => (prev === 'cash' ? 'all' : 'cash'))}
             className={`surface p-4 text-left transition-all ${categoryTab === 'cash' ? 'ring-1 ring-emerald-500 border-emerald-500' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'}`}
           >
-            <div className="flex items-center justify-between text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span>Cash Accounts</span>
-              <Banknote className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <Banknote className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             </div>
-            <div className="font-mono text-lg font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">
+            <div className="font-mono text-lg font-semibold text-slate-900 dark:text-white mt-1.5 tabular-nums">
               {formatCurrency(summary.totalCash, currency)}
             </div>
-            <div className="text-2xs text-slate-500 mt-1">
+            <div className="text-xs text-slate-500 mt-1">
               {bankAccounts.filter(b => b.accountCategory === 'cash').length} account(s)
             </div>
           </button>
@@ -1253,14 +1253,14 @@ export const BankingRegisterView: React.FC = () => {
             onClick={() => setCategoryTab(prev => (prev === 'bank' ? 'all' : 'bank'))}
             className={`surface p-4 text-left transition-all ${categoryTab === 'bank' ? 'ring-1 ring-brand-500 border-brand-500' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'}`}
           >
-            <div className="flex items-center justify-between text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span>Bank Accounts</span>
               <Landmark className="w-4 h-4 text-brand-600 dark:text-brand-400" />
             </div>
-            <div className="font-mono text-lg font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">
+            <div className="font-mono text-lg font-semibold text-slate-900 dark:text-white mt-1.5 tabular-nums">
               {formatCurrency(summary.totalBank, currency)}
             </div>
-            <div className="text-2xs text-slate-500 mt-1">
+            <div className="text-xs text-slate-500 mt-1">
               {bankAccounts.filter(b => b.accountCategory === 'bank').length} bank account(s)
             </div>
           </button>
@@ -1270,14 +1270,14 @@ export const BankingRegisterView: React.FC = () => {
             onClick={() => setCategoryTab(prev => (prev === 'mobile_money' ? 'all' : 'mobile_money'))}
             className={`surface p-4 text-left transition-all ${categoryTab === 'mobile_money' ? 'ring-1 ring-sky-500 border-sky-500' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'}`}
           >
-            <div className="flex items-center justify-between text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span>Mobile Money Wallets</span>
               <Smartphone className="w-4 h-4 text-sky-600 dark:text-sky-400" />
             </div>
-            <div className="font-mono text-lg font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">
+            <div className="font-mono text-lg font-semibold text-slate-900 dark:text-white mt-1.5 tabular-nums">
               {formatCurrency(summary.totalMobileMoney, currency)}
             </div>
-            <div className="text-2xs text-slate-500 mt-1">
+            <div className="text-xs text-slate-500 mt-1">
               {bankAccounts.filter(b => b.accountCategory === 'mobile_money').length} wallet(s)
             </div>
           </button>
@@ -1287,14 +1287,14 @@ export const BankingRegisterView: React.FC = () => {
             onClick={() => setCategoryTab('all')}
             className="surface p-4 text-left bg-slate-50/60 dark:bg-white/[0.02] hover:bg-slate-100/60 dark:hover:bg-white/[0.04] transition-all"
           >
-            <div className="flex items-center justify-between text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span>Total Business Funds</span>
               <Wallet className="w-4 h-4 text-slate-700 dark:text-slate-300" />
             </div>
-            <div className="font-mono text-lg font-bold text-emerald-700 dark:text-emerald-400 mt-1.5 tabular-nums">
+            <div className="font-mono text-lg font-semibold text-emerald-700 dark:text-emerald-400 mt-1.5 tabular-nums">
               {formatCurrency(summary.totalBusinessFunds, currency)}
             </div>
-            <div className="text-2xs text-slate-500 mt-1 font-mono tabular-nums">
+            <div className="text-xs text-slate-500 mt-1 font-mono tabular-nums">
               Net Liquid: {formatCurrency(summary.netLiquidFunds, currency)}
             </div>
           </button>
@@ -1333,7 +1333,7 @@ export const BankingRegisterView: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('register')}
-              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 transition-colors ${
+              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-2 transition-colors ${
                 viewMode === 'register'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-xs'
                   : 'text-slate-600 dark:text-slate-300'
@@ -1345,7 +1345,7 @@ export const BankingRegisterView: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('statement')}
-              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 transition-colors ${
+              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-2 transition-colors ${
                 viewMode === 'statement'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-xs'
                   : 'text-slate-600 dark:text-slate-300'
@@ -1359,7 +1359,7 @@ export const BankingRegisterView: React.FC = () => {
       </div>
 
       {/* Financial Account Cards Grid */}
-      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3 gap-4">
         {visibleBankAccounts.map(b => {
           const isSelected = b.glAccountId === selectedGlAccountId;
           const badge = categoryBadge(b);
@@ -1407,8 +1407,8 @@ export const BankingRegisterView: React.FC = () => {
               }`}
             >
               {/* Top row: Icon + Account Name & Institution + Category Badge + Edit */}
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-start gap-2.5 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
                   <div
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${iconTileClass}`}
                   >
@@ -1418,14 +1418,14 @@ export const BankingRegisterView: React.FC = () => {
                     <div className="truncate text-sm font-semibold text-slate-900 dark:text-white leading-tight">
                       {b.accountName}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span className="font-mono font-medium text-slate-600 dark:text-slate-300">
                         {b.accountCode}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="truncate">{b.institutionName}</span>
                       {b.accountMask && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.2 font-mono text-xs font-semibold text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
                           {b.accountMask}
                         </span>
                       )}
@@ -1444,7 +1444,7 @@ export const BankingRegisterView: React.FC = () => {
                       }}
                       title={`Edit ${b.accountName}`}
                       aria-label={`Edit ${b.accountName}`}
-                      className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
+                      className="rounded p-1 text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -1455,11 +1455,11 @@ export const BankingRegisterView: React.FC = () => {
               {/* Balance */}
               <div className="mt-3.5 flex items-baseline justify-between gap-2">
                 <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-500">
                     GL Balance
                   </div>
                   <div
-                    className={`mt-0.5 font-mono text-xl font-bold tabular-nums tracking-tight ${
+                    className={`mt-0.5 font-mono text-xl font-semibold tabular-nums tracking-tight ${
                       balanceNum < 0
                         ? 'text-rose-600 dark:text-rose-400'
                         : balanceNum === 0
@@ -1471,7 +1471,7 @@ export const BankingRegisterView: React.FC = () => {
                   </div>
                 </div>
                 {isSelected && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-600/10 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-400/15 dark:text-brand-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-600/10 px-2 py-0.5 text-[11px] font-semibold text-brand-700 dark:bg-brand-400/15 dark:text-brand-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-brand-600 dark:bg-brand-400" />
                     Active
                   </span>
@@ -1479,7 +1479,7 @@ export const BankingRegisterView: React.FC = () => {
               </div>
 
               {/* Footer metadata */}
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
                 <span className="truncate font-medium">{footerLeft}</span>
                 {b.pendingImportCount > 0 && (
                   <StatusBadge tone="warning">
@@ -1527,13 +1527,13 @@ export const BankingRegisterView: React.FC = () => {
             {pendingFeedItems.map(item => {
               const targetAcct = catSelection[item.id] ?? item.offsetAccountId ?? expOffsetAcctId;
               return (
-                <div key={item.id} className="p-3.5 flex flex-col min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between gap-3">
+                <div key={item.id} className="p-4 flex flex-col min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between gap-3">
                   <div>
                     <div className="font-semibold text-slate-900 dark:text-white">{item.payee}</div>
-                    <div className="text-2xs text-slate-500 dark:text-slate-400 font-mono">{item.date} · {item.memo || 'Imported feed item'}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">{item.date} · {item.memo || 'Imported feed item'}</div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`font-mono font-bold tabular-nums ${item.amount >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                    <span className={`font-mono font-semibold tabular-nums ${item.amount >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                       {formatCurrency(item.amount, currency)}
                     </span>
                     <select
@@ -1594,7 +1594,7 @@ export const BankingRegisterView: React.FC = () => {
                     {statement?.isReconciledToGl === false ? 'GL Differs' : 'GL Tied Out'}
                   </StatusBadge>
                 </div>
-                <div className="text-2xs text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   {FINANCIAL_CATEGORY_LABELS[selectedBankAcct.accountCategory] || 'Financial Account'} · {selectedBankAcct.institutionName}
                   {selectedBankAcct.accountMask ? ` (${selectedBankAcct.accountMask})` : ''}
                 </div>
@@ -1608,7 +1608,7 @@ export const BankingRegisterView: React.FC = () => {
                 aria-label="Statement start date"
                 className="app-input !w-auto app-input-mono !py-1.5"
               />
-              <span className="text-slate-400">to</span>
+              <span className="text-slate-500">to</span>
               <input
                 type="date"
                 value={stmtEndDate}
@@ -1661,29 +1661,29 @@ export const BankingRegisterView: React.FC = () => {
             <div className="p-4 space-y-4">
               <div className="grid grid-cols-2 min-[900px]:grid-cols-4 gap-3 text-xs">
                 <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] p-3">
-                  <div className="text-2xs uppercase text-slate-500">Opening Balance</div>
-                  <div className="font-mono font-bold text-sm mt-1 tabular-nums text-slate-900 dark:text-white">
+                  <div className="text-xs uppercase text-slate-500">Opening Balance</div>
+                  <div className="font-mono font-semibold text-sm mt-1 tabular-nums text-slate-900 dark:text-white">
                     {formatCurrency(statement.openingBalance, currency)}
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] p-3">
-                  <div className="text-2xs uppercase text-slate-500">Total Inflows</div>
-                  <div className="font-mono font-bold text-sm mt-1 tabular-nums text-emerald-700 dark:text-emerald-400">
+                  <div className="text-xs uppercase text-slate-500">Total Inflows</div>
+                  <div className="font-mono font-semibold text-sm mt-1 tabular-nums text-emerald-700 dark:text-emerald-400">
                     +{formatCurrency(statement.totalInflows, currency)}
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] p-3">
-                  <div className="text-2xs uppercase text-slate-500">Total Outflows</div>
-                  <div className="font-mono font-bold text-sm mt-1 tabular-nums text-rose-700 dark:text-rose-400">
+                  <div className="text-xs uppercase text-slate-500">Total Outflows</div>
+                  <div className="font-mono font-semibold text-sm mt-1 tabular-nums text-rose-700 dark:text-rose-400">
                     -{formatCurrency(statement.totalOutflows, currency)}
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] p-3 bg-slate-50/70 dark:bg-white/[0.03]">
-                  <div className="text-2xs uppercase text-slate-500">Closing Balance</div>
-                  <div className="font-mono font-bold text-sm mt-1 tabular-nums text-slate-900 dark:text-white">
+                  <div className="text-xs uppercase text-slate-500">Closing Balance</div>
+                  <div className="font-mono font-semibold text-sm mt-1 tabular-nums text-slate-900 dark:text-white">
                     {formatCurrency(statement.closingBalance, currency)}
                   </div>
-                  <div className="text-2xs text-slate-500 mt-0.5 font-mono tabular-nums">
+                  <div className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
                     GL: {formatCurrency(statement.glBalance, currency)}
                   </div>
                 </div>
@@ -1691,7 +1691,7 @@ export const BankingRegisterView: React.FC = () => {
 
               {isCompactCardLayout ? (
                 (statement.entries ?? []).length === 0 ? (
-                  <div className="px-4 py-8 text-center font-sans text-xs text-slate-400">
+                  <div className="px-4 py-8 text-center font-sans text-xs text-slate-500">
                     No posted transactions between {stmtStartDate} and {stmtEndDate}.
                   </div>
                 ) : (
@@ -1748,7 +1748,7 @@ export const BankingRegisterView: React.FC = () => {
                   <tbody className="font-mono">
                     {(statement.entries ?? []).length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center font-sans text-slate-400">
+                        <td colSpan={8} className="px-4 py-8 text-center font-sans text-slate-500">
                           No posted transactions between {stmtStartDate} and {stmtEndDate}.
                         </td>
                       </tr>
@@ -1759,7 +1759,7 @@ export const BankingRegisterView: React.FC = () => {
                           <td className="whitespace-nowrap text-slate-500">{entry.refNumber || entry.type}</td>
                           <td className="font-sans">
                             <div className="font-semibold text-slate-900 dark:text-white">{entry.payee}</div>
-                            {entry.memo && <div className="text-2xs text-slate-500">{entry.memo}</div>}
+                            {entry.memo && <div className="text-xs text-slate-500">{entry.memo}</div>}
                           </td>
                           <td className="font-sans text-slate-600 dark:text-slate-300">{entry.offsetAccountName || entry.category || '—'}</td>
                           <td className="text-right tabular-nums text-emerald-700 dark:text-emerald-400">
@@ -1791,10 +1791,10 @@ export const BankingRegisterView: React.FC = () => {
       ) : (
         <>
           {/* Search and Filters */}
-          <div className="surface p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="surface p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 w-full min-[900px]:w-auto">
               <div className="relative w-full min-[600px]:w-72">
-                <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -2231,7 +2231,7 @@ export const BankingRegisterView: React.FC = () => {
               rows={7}
               value={importText}
               onChange={e => setImportText(e.target.value)}
-              className="app-input app-input-mono text-2xs"
+              className="app-input app-input-mono text-xs"
               required
             />
             <label className="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-200">
@@ -2267,7 +2267,7 @@ export const BankingRegisterView: React.FC = () => {
                 <option value="amount">Exact amount</option>
               </select>
               <input type="text" placeholder="Pattern (e.g. ZESCO)" value={rulePattern} onChange={e => setRulePattern(e.target.value)} className="app-input" required />
-              <div className="flex flex-col min-[600px]:flex-row gap-1.5">
+              <div className="flex flex-col min-[600px]:flex-row gap-2">
                 <select value={ruleTargetAcctId} onChange={e => setRuleTargetAcctId(Number(e.target.value))} className="app-input">
                   {accounts.filter(a => a.is_active).map(a => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
                 </select>
@@ -2276,13 +2276,13 @@ export const BankingRegisterView: React.FC = () => {
             </form>
             <div className="surface divide-y divide-slate-200 dark:divide-white/[0.06] overflow-hidden">
               {rules.length === 0 ? (
-                <div className="p-4 text-center text-slate-400">No rules created yet.</div>
+                <div className="p-4 text-center text-slate-500">No rules created yet.</div>
               ) : (
                 rules.map(r => (
                   <div key={r.id} className="p-3 flex items-center justify-between gap-3">
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">{r.name}</div>
-                      <div className="text-2xs text-slate-500 dark:text-slate-400">When {r.matchField} matches "{r.matchPattern}" → {r.targetAccountName}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">When {r.matchField} matches "{r.matchPattern}" → {r.targetAccountName}</div>
                     </div>
                     <Button
                       variant="ghost"

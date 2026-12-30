@@ -135,7 +135,7 @@ export const WorkOrdersView: React.FC = () => {
       <div className="register-shell">
         <div className="register-toolbar">
           <div className="relative w-full min-[600px]:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
             <input
               value={soFilter}
               onChange={(e) => setSoFilter(e.target.value)}
@@ -144,7 +144,7 @@ export const WorkOrdersView: React.FC = () => {
               className="app-input pl-8"
             />
           </div>
-          <span className="ml-auto text-2xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+          <span className="ml-auto text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
             {filtered.length} work order(s)
           </span>
         </div>
@@ -200,7 +200,7 @@ export const WorkOrdersView: React.FC = () => {
                 }
                 actions={
                   canWrite && (NEXT_STATUSES[r.status] || []).length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                       {(NEXT_STATUSES[r.status] || []).map((s) => (
                         <Button
                           key={s}
@@ -239,7 +239,7 @@ export const WorkOrdersView: React.FC = () => {
                     onClick={() => void openWorkspace(Number(r.id))}
                     className="cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03]"
                   >
-                    <td className="font-mono font-bold text-brand-700 dark:text-brand-300 whitespace-nowrap">{r.work_order_number}</td>
+                    <td className="font-mono font-semibold text-brand-700 dark:text-brand-300 whitespace-nowrap">{r.work_order_number}</td>
                     <td className="font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">{r.sales_order_number || `#${r.sales_order_id}`}</td>
                     <td className="font-medium">{r.customer_name || `Customer #${r.customer_id}`}</td>
                     <td className="numeric-cell font-mono">{Number(r.quantity_ordered)}</td>

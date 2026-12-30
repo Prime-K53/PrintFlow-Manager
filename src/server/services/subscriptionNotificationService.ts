@@ -50,7 +50,19 @@ export type SubscriptionNotificationEventType =
   | 'invoice_issued'
   | 'invoice_approaching_due_date'
   | 'invoice_overdue'
-  | 'invoice_paid';
+  | 'invoice_paid'
+  // Pricing
+  | 'price_change_scheduled'
+  | 'price_decrease_effective'
+  // Scheduled renewals & adjustments
+  | 'renewal_upcoming'
+  | 'refund_requested'
+  | 'refund_approved'
+  | 'refund_rejected'
+  | 'refund_paid'
+  | 'payment_reversal_requested'
+  | 'payment_reversal_approved'
+  | 'payment_reversal_rejected';
 
 export type OutboxDeliveryStatus =
   | 'pending'
@@ -105,7 +117,7 @@ export interface NotificationSendRequest {
   text: string;
   html: string;
   idempotencyKey: string;
-  eventType: SubscriptionNotificationEventType;
+  eventType: SubscriptionNotificationEventType | 'smtp_readiness_test';
 }
 
 export interface NotificationSendResult {
@@ -143,6 +155,14 @@ export interface NotificationContextData {
   rejectionReason?: string | null;
   daysRemaining?: number | null;
   activationSource?: string | null;
+  previousAmount?: string | null;
+  effectiveFrom?: string | null;
+  grandfatherNote?: string | null;
+  renewalDate?: string | null;
+  refundAmount?: string | null;
+  payoutMethod?: string | null;
+  payoutReference?: string | null;
+  reversalReason?: string | null;
 }
 
 export interface ResolvedNotificationRecipient {
@@ -225,6 +245,46 @@ const DEFAULT_RETRY_BASE_MS_ENV = () =>
 const DEFAULT_SEND_TIMEOUT_MS_ENV = () =>
   Math.max(1_000, Math.min(60_000, Number.parseInt(process.env.SMTP_SEND_TIMEOUT_MS || '15000', 10) || 15_000));
 
+export const BILLING_TIMEZONE = 'Africa/Blantyre';
+
+export function getZonedDateKey(date: Date, timeZone: string = BILLING_TIMEZONE): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+/**
+ * Computes whole calendar days from `now` to `target` in the given IANA timezone.
+ * Returns positive when `target` is on a future calendar day, 0 on the same day,
+ * and negative when `target` is on a past calendar day.
+ */
+export function diffCalendarDaysInZone(
+  target: Date,
+  now: Date,
+  timeZone: string = BILLING_TIMEZONE
+): number {
+  const [ty, tm, td] = getZonedDateKey(target, timeZone).split('-').map(Number);
+  const [ny, nm, nd] = getZonedDateKey(now, timeZone).split('-').map(Number);
+  const targetUtc = Date.UTC(ty, tm - 1, td);
+  const nowUtc = Date.UTC(ny, nm - 1, nd);
+  return Math.round((targetUtc - nowUtc) / (24 * 60 * 60 * 1000));
+}
+
+export function getRenewalLeadDays(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number.parseInt(env.SUBSCRIPTION_RENEWAL_LEAD_DAYS || '7', 10);
+  if (!Number.isFinite(raw)) return 7;
+  return Math.max(1, Math.min(60, raw));
+}
+
+export function getRenewalNoticeDays(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number.parseInt(env.SUBSCRIPTION_RENEWAL_NOTICE_DAYS || String(getRenewalLeadDays(env)), 10);
+  if (!Number.isFinite(raw)) return getRenewalLeadDays(env);
+  return Math.max(1, Math.min(60, raw));
+}
+
 const EVENT_CATEGORY_MAP: Record<SubscriptionNotificationEventType, SubscriptionNotificationCategory> = {
   subscription_activated: 'lifecycle',
   trial_started: 'lifecycle',
@@ -246,6 +306,16 @@ const EVENT_CATEGORY_MAP: Record<SubscriptionNotificationEventType, Subscription
   invoice_approaching_due_date: 'invoice',
   invoice_overdue: 'invoice',
   invoice_paid: 'invoice',
+  price_change_scheduled: 'lifecycle',
+  price_decrease_effective: 'lifecycle',
+  renewal_upcoming: 'lifecycle',
+  refund_requested: 'payment',
+  refund_approved: 'payment',
+  refund_rejected: 'payment',
+  refund_paid: 'payment',
+  payment_reversal_requested: 'payment',
+  payment_reversal_approved: 'payment',
+  payment_reversal_rejected: 'payment',
 };
 
 const ALLOWED_PAYLOAD_KEYS = new Set<string>([
@@ -268,6 +338,14 @@ const ALLOWED_PAYLOAD_KEYS = new Set<string>([
   'rejectionReason',
   'daysRemaining',
   'activationSource',
+  'previousAmount',
+  'effectiveFrom',
+  'grandfatherNote',
+  'renewalDate',
+  'refundAmount',
+  'payoutMethod',
+  'payoutReference',
+  'reversalReason',
 ]);
 
 // ─── Security & Sanitization Helpers ─────────────────────────────────────────
@@ -350,7 +428,7 @@ function formatDateLabel(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString().slice(0, 10);
+  return getZonedDateKey(d, BILLING_TIMEZONE);
 }
 
 function formatAmountLabel(amount: string | null | undefined, currency: string | null | undefined): string | null {
@@ -597,6 +675,72 @@ export const defaultSmtpEmailSender: SubscriptionEmailSender = {
   },
 };
 
+export interface PlatformTestEmailResult {
+  ok: boolean;
+  status: 'sent' | 'unconfigured' | 'failed';
+  to: string;
+  provider: EmailProviderStatus;
+  providerMessageId: string | null;
+  error: string | null;
+}
+
+/** Sends a diagnostic test email through the configured SMTP sender without leaking credentials. */
+export async function sendPlatformTestEmail(params: {
+  to: unknown;
+  requestedBy: string;
+  sender?: SubscriptionEmailSender;
+}): Promise<PlatformTestEmailResult> {
+  const emailCheck = validateEmailAddress(String(params.to ?? '').trim());
+  if (!emailCheck.valid) {
+    throw new AccountingError(
+      400,
+      'Please enter a valid recipient email address for the SMTP test.',
+      'INVALID_TEST_EMAIL'
+    );
+  }
+  const sender = params.sender ?? defaultSmtpEmailSender;
+  const provider = sender.getStatus();
+  if (!provider.configured || !sender.isConfigured()) {
+    return {
+      ok: false,
+      status: 'unconfigured',
+      to: emailCheck.email,
+      provider,
+      providerMessageId: null,
+      error: `SMTP is not configured (missing/invalid: ${provider.missingEnv.join(', ') || 'SMTP_FROM'}).`,
+    };
+  }
+  const timestamp = new Date().toISOString();
+  const res = await sender.send({
+    outboxId: 0,
+    to: emailCheck.email,
+    replyTo: resolveReplyToFromEnv(null),
+    subject: 'PrintFlow Manager — SMTP readiness test',
+    text: `This is a diagnostic test email confirming outbound SMTP delivery is working.\nRequested by: ${params.requestedBy}\nTimestamp: ${timestamp}\n`,
+    html: `<p>This is a diagnostic test email confirming outbound SMTP delivery is working.</p><p><strong>Requested by:</strong> ${escapeHtml(params.requestedBy)}<br/><strong>Timestamp:</strong> ${escapeHtml(timestamp)}</p>`,
+    eventType: 'smtp_readiness_test',
+    idempotencyKey: `smtp-test:${crypto.randomUUID()}`,
+  });
+  if (res.ok) {
+    return {
+      ok: true,
+      status: 'sent',
+      to: emailCheck.email,
+      provider,
+      providerMessageId: res.providerMessageId ?? null,
+      error: null,
+    };
+  }
+  return {
+    ok: false,
+    status: res.failureCategory === 'unconfigured' ? 'unconfigured' : 'failed',
+    to: emailCheck.email,
+    provider,
+    providerMessageId: null,
+    error: res.error || 'SMTP test delivery failed.',
+  };
+}
+
 // ─── Branded PrintFlow Manager Notification Templates ────────────────────────
 
 export interface RenderedNotificationTemplate {
@@ -831,6 +975,132 @@ function buildTemplateDescriptor(
         accentTone: 'success',
         details,
       };
+    case 'price_change_scheduled': {
+      const prevLabel = data.previousAmount ? `${data.currency || 'MWK'} ${data.previousAmount}` : null;
+      const effDate = data.effectiveFrom ? data.effectiveFrom.slice(0, 10) : 'a future date';
+      if (prevLabel) details.push({ label: 'Previous price', value: prevLabel });
+      if (amountLabel) details.push({ label: 'New price', value: amountLabel });
+      details.push({ label: 'Effective date', value: effDate });
+      if (data.grandfatherNote) details.push({ label: 'Your current price', value: data.grandfatherNote });
+      return {
+        subject: `PrintFlow Manager — Upcoming price change${data.planName ? `: ${data.planName}` : ''}`,
+        heading: 'Scheduled subscription price change',
+        summary: `The price for ${data.planName || 'your subscription plan'}${data.billingCycle ? ` (${data.billingCycle})` : ''} is scheduled to change${prevLabel ? ` from ${prevLabel}` : ''}${amountLabel ? ` to ${amountLabel}` : ''} effective ${effDate}.`,
+        nextAction:
+          data.grandfatherNote ||
+          'Active subscriptions remain on their current price until the next renewal on or after the effective date.',
+        accentTone: 'warning',
+        details,
+      };
+    }
+    case 'price_decrease_effective': {
+      const prevLabel = data.previousAmount ? `${data.currency || 'MWK'} ${data.previousAmount}` : null;
+      if (prevLabel) details.push({ label: 'Previous price', value: prevLabel });
+      if (amountLabel) details.push({ label: 'New price', value: amountLabel });
+      return {
+        subject: `PrintFlow Manager — Price reduced${data.planName ? `: ${data.planName}` : ''}`,
+        heading: 'Subscription price reduced',
+        summary: `Good news — the price for ${data.planName || 'your subscription plan'}${data.billingCycle ? ` (${data.billingCycle})` : ''} has been reduced${prevLabel ? ` from ${prevLabel}` : ''}${amountLabel ? ` to ${amountLabel}` : ''}, effective immediately.`,
+        nextAction: 'The lower price will apply automatically to new invoices and upcoming renewals.',
+        accentTone: 'success',
+        details,
+      };
+    }
+    case 'renewal_upcoming': {
+      const renewDate = formatDateLabel(data.renewalDate || data.periodEnd);
+      if (renewDate) details.push({ label: 'Renewal date', value: renewDate });
+      return {
+        subject: `PrintFlow Manager — Upcoming renewal${daysRemaining !== null ? ` in ${daysRemaining} day${daysRemaining === 1 ? '' : 's'}` : ''}${invNo ? ` (${invNo})` : ''}`,
+        heading: 'Your subscription renewal is coming up',
+        summary: `Your subscription for ${company} on ${plan}${cycle} is scheduled to renew${renewDate ? ` on ${renewDate}` : ' soon'}${invNo ? `. Renewal invoice ${invNo}` : ''}${amountLabel ? ` (${amountLabel})` : ''}${invNo ? ' is available in your billing dashboard.' : '.'}`,
+        nextAction: 'Review your renewal invoice and submit payment proof before the renewal date to avoid interruption.',
+        accentTone: daysRemaining !== null && daysRemaining <= 1 ? 'danger' : 'warning',
+        details,
+      };
+    }
+    case 'refund_requested': {
+      const refundLabel = formatAmountLabel(data.refundAmount || data.amount, data.currency);
+      if (refundLabel) details.push({ label: 'Refund amount', value: refundLabel });
+      return {
+        subject: `PrintFlow Manager — Refund request received${invNo ? ` (${invNo})` : ''}`,
+        heading: 'Refund request submitted for review',
+        summary: `A refund request${refundLabel ? ` of ${refundLabel}` : ''} has been opened for ${company} and is awaiting independent approval.`,
+        nextAction: 'You will receive another update once the refund has been reviewed and paid out.',
+        accentTone: 'neutral',
+        details,
+      };
+    }
+    case 'refund_approved': {
+      const refundLabel = formatAmountLabel(data.refundAmount || data.amount, data.currency);
+      if (refundLabel) details.push({ label: 'Approved refund', value: refundLabel });
+      return {
+        subject: `PrintFlow Manager — Refund approved${invNo ? ` (${invNo})` : ''}`,
+        heading: 'Refund approved',
+        summary: `A refund${refundLabel ? ` of ${refundLabel}` : ''} for ${company} has been approved and is queued for manual payout.`,
+        nextAction: 'We will notify you with the payout reference once the transfer is completed.',
+        accentTone: 'success',
+        details,
+      };
+    }
+    case 'refund_rejected': {
+      const refundLabel = formatAmountLabel(data.refundAmount || data.amount, data.currency);
+      if (refundLabel) details.push({ label: 'Refund amount', value: refundLabel });
+      if (data.rejectionReason) details.push({ label: 'Recorded reason', value: data.rejectionReason });
+      return {
+        subject: `PrintFlow Manager — Refund request declined${invNo ? ` (${invNo})` : ''}`,
+        heading: 'Refund request declined',
+        summary: `The refund request${refundLabel ? ` of ${refundLabel}` : ''} for ${company} was declined.${data.rejectionReason ? ` Reason: ${data.rejectionReason}` : ''}`,
+        nextAction: 'Review the billing history or contact support if you have questions about this decision.',
+        accentTone: 'warning',
+        details,
+      };
+    }
+    case 'refund_paid': {
+      const refundLabel = formatAmountLabel(data.refundAmount || data.amount, data.currency);
+      if (refundLabel) details.push({ label: 'Refund paid', value: refundLabel });
+      if (data.payoutMethod) details.push({ label: 'Payout method', value: data.payoutMethod });
+      if (data.payoutReference) details.push({ label: 'Payout reference', value: data.payoutReference });
+      return {
+        subject: `PrintFlow Manager — Refund paid${invNo ? ` (${invNo})` : ''}`,
+        heading: 'Refund payout completed',
+        summary: `Your refund${refundLabel ? ` of ${refundLabel}` : ''} for ${company} has been paid out${data.payoutReference ? ` (reference ${data.payoutReference})` : ''}.`,
+        nextAction: 'View the completed refund record in your billing history.',
+        accentTone: 'success',
+        details,
+      };
+    }
+    case 'payment_reversal_requested': {
+      if (data.reversalReason) details.push({ label: 'Reason', value: data.reversalReason });
+      return {
+        subject: `PrintFlow Manager — Payment reversal under review${invNo ? ` (${invNo})` : ''}`,
+        heading: 'Payment reversal requested',
+        summary: `A reversal request for payment${invNo ? ` on invoice ${invNo}` : ''}${amountLabel ? ` (${amountLabel})` : ''} has been submitted for independent review.`,
+        nextAction: 'Your billing history reflects this review status. No action is needed unless contacted by support.',
+        accentTone: 'warning',
+        details,
+      };
+    }
+    case 'payment_reversal_approved': {
+      if (data.reversalReason) details.push({ label: 'Reason', value: data.reversalReason });
+      return {
+        subject: `PrintFlow Manager — Payment reversed${invNo ? ` (${invNo})` : ''}`,
+        heading: 'Payment has been reversed',
+        summary: `A previously approved payment${invNo ? ` for invoice ${invNo}` : ''}${amountLabel ? ` (${amountLabel})` : ''} has been reversed.${data.reversalReason ? ` Reason: ${data.reversalReason}` : ''} Your subscription balance and access status have been updated.`,
+        nextAction: 'Open your billing dashboard right away to review your current subscription status and settle any balance due.',
+        accentTone: 'danger',
+        details,
+      };
+    }
+    case 'payment_reversal_rejected': {
+      return {
+        subject: `PrintFlow Manager — Payment reversal request declined${invNo ? ` (${invNo})` : ''}`,
+        heading: 'Payment reversal request declined',
+        summary: `The reversal review for payment${invNo ? ` on invoice ${invNo}` : ''}${amountLabel ? ` (${amountLabel})` : ''} was declined. Your approved payment remains intact.`,
+        nextAction: 'No action is required.',
+        accentTone: 'neutral',
+        details,
+      };
+    }
   }
 }
 
@@ -1059,6 +1329,300 @@ export interface EnqueueNotificationParams {
   /** Optional explicit recipient list (server-only internal callers/tests, never untrusted input). */
   recipients?: ResolvedNotificationRecipient[];
   maxAttempts?: number;
+  /** Optional record reference for in-app billing notification deep links. */
+  entityType?: string | null;
+  entityId?: number | null;
+  inAppLinkPath?: string | null;
+  skipInApp?: boolean;
+  /** Optional controllable clock timestamp for deterministic tests. */
+  now?: Date;
+}
+
+export type InAppBillingNotificationCategory =
+  | 'invoice'
+  | 'renewal'
+  | 'payment'
+  | 'lifecycle'
+  | 'refund'
+  | 'reversal';
+
+export type InAppBillingNotificationSeverity = 'info' | 'success' | 'warning' | 'danger';
+
+export interface InAppBillingNotificationRow {
+  id: number;
+  companyId: number;
+  subscriptionId: number | null;
+  invoiceId: number | null;
+  paymentSubmissionId: number | null;
+  eventType: string;
+  category: InAppBillingNotificationCategory;
+  severity: InAppBillingNotificationSeverity;
+  title: string;
+  body: string;
+  entityType: string | null;
+  entityId: number | null;
+  linkPath: string;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+function sanitizeRelativeBillingLink(raw: string | null | undefined, fallback: string): string {
+  const candidate = String(raw ?? '').trim();
+  if (!candidate) return fallback;
+  if (!candidate.startsWith('/subscription-billing')) return fallback;
+  if (/[\r\n\u0000-\u001f\u007f\\]/.test(candidate)) return fallback;
+  if (/^(javascript|data|vbscript|https?):/i.test(candidate)) return fallback;
+  return candidate.slice(0, 240);
+}
+
+function resolveInAppMeta(
+  eventType: SubscriptionNotificationEventType,
+  params: EnqueueNotificationParams,
+  desc: TemplateDescriptor
+): {
+  category: InAppBillingNotificationCategory;
+  severity: InAppBillingNotificationSeverity;
+  entityType: string | null;
+  entityId: number | null;
+  linkPath: string;
+} | null {
+  const severity: InAppBillingNotificationSeverity =
+    desc.accentTone === 'danger'
+      ? 'danger'
+      : desc.accentTone === 'warning'
+        ? 'warning'
+        : desc.accentTone === 'success'
+          ? 'success'
+          : 'info';
+
+  const invId = params.invoiceId ?? null;
+  const payId = params.paymentSubmissionId ?? null;
+  const subId = params.subscriptionId ?? null;
+  const defaultEntityType = params.entityType ?? (invId ? 'subscription_invoices' : payId ? 'subscription_payment_submissions' : subId ? 'subscriptions' : null);
+  const defaultEntityId = params.entityId ?? invId ?? payId ?? subId ?? null;
+
+  let category: InAppBillingNotificationCategory;
+  let defaultLink = '/subscription-billing?tab=overview';
+
+  if (eventType === 'renewal_upcoming') {
+    category = 'renewal';
+    defaultLink = invId
+      ? `/subscription-billing?tab=billing&invoiceId=${invId}`
+      : '/subscription-billing?tab=billing';
+  } else if (
+    eventType === 'invoice_issued' ||
+    eventType === 'invoice_approaching_due_date' ||
+    eventType === 'invoice_overdue' ||
+    eventType === 'invoice_paid'
+  ) {
+    category = 'invoice';
+    defaultLink = invId
+      ? `/subscription-billing?tab=billing&invoiceId=${invId}`
+      : '/subscription-billing?tab=billing';
+  } else if (
+    eventType === 'refund_requested' ||
+    eventType === 'refund_approved' ||
+    eventType === 'refund_rejected' ||
+    eventType === 'refund_paid'
+  ) {
+    category = 'refund';
+    defaultLink = defaultEntityId
+      ? `/subscription-billing?tab=billing&section=refunds&refundId=${defaultEntityId}`
+      : '/subscription-billing?tab=billing&section=refunds';
+  } else if (
+    eventType === 'payment_reversal_requested' ||
+    eventType === 'payment_reversal_approved' ||
+    eventType === 'payment_reversal_rejected'
+  ) {
+    category = 'reversal';
+    defaultLink = defaultEntityId
+      ? `/subscription-billing?tab=billing&section=reversals&reversalId=${defaultEntityId}`
+      : '/subscription-billing?tab=billing&section=reversals';
+  } else if (
+    eventType === 'payment_approved' ||
+    eventType === 'payment_rejected' ||
+    eventType === 'payment_evidence_submitted' ||
+    eventType === 'payment_overdue' ||
+    eventType === 'payment_allocated'
+  ) {
+    category = 'payment';
+    defaultLink = invId
+      ? `/subscription-billing?tab=billing&invoiceId=${invId}`
+      : '/subscription-billing?tab=billing';
+  } else {
+    category = 'lifecycle';
+    defaultLink =
+      eventType === 'price_change_scheduled' || eventType === 'price_decrease_effective'
+        ? '/subscription-billing?tab=plans'
+        : '/subscription-billing?tab=overview';
+  }
+
+  return {
+    category,
+    severity,
+    entityType: defaultEntityType,
+    entityId: defaultEntityId,
+    linkPath: sanitizeRelativeBillingLink(params.inAppLinkPath, defaultLink),
+  };
+}
+
+export async function enqueueInAppBillingNotification(
+  tx: Queryable,
+  params: {
+    companyId: number;
+    subscriptionId?: number | null;
+    invoiceId?: number | null;
+    paymentSubmissionId?: number | null;
+    eventType: string;
+    category: InAppBillingNotificationCategory;
+    severity: InAppBillingNotificationSeverity;
+    title: string;
+    body: string;
+    entityType?: string | null;
+    entityId?: number | null;
+    linkPath: string;
+    idempotencyKey: string;
+    createdAt?: Date;
+  }
+): Promise<{ created: boolean }> {
+  const safeLink = sanitizeRelativeBillingLink(params.linkPath, '/subscription-billing?tab=overview');
+  const res = await tx.query<{ id: number }>(
+    `INSERT INTO public.subscription_in_app_notifications (
+       company_id, subscription_id, invoice_id, payment_submission_id,
+       event_type, category, severity, title, body,
+       entity_type, entity_id, link_path, idempotency_key, created_at
+     ) VALUES (
+       $1, $2, $3, $4,
+       $5, $6, $7, $8, $9,
+       $10, $11, $12, $13, COALESCE($14::timestamptz, NOW())
+     )
+     ON CONFLICT (idempotency_key) DO NOTHING
+     RETURNING id`,
+    [
+      params.companyId,
+      params.subscriptionId ?? null,
+      params.invoiceId ?? null,
+      params.paymentSubmissionId ?? null,
+      stripHeaderCtl(params.eventType, 64),
+      params.category,
+      params.severity,
+      stripHeaderCtl(params.title, 180),
+      String(params.body || '').slice(0, 2000),
+      params.entityType ? stripHeaderCtl(params.entityType, 64) : null,
+      params.entityId ?? null,
+      safeLink,
+      stripHeaderCtl(params.idempotencyKey, 180),
+      params.createdAt ? params.createdAt.toISOString() : null,
+    ]
+  );
+  return { created: res.rows.length > 0 };
+}
+
+export async function listTenantInAppNotifications(
+  tx: Queryable,
+  params: {
+    companyId: number;
+    userId: number;
+    unreadOnly?: boolean;
+    limit?: number;
+    offset?: number;
+  }
+): Promise<{ notifications: InAppBillingNotificationRow[]; unreadCount: number; total: number }> {
+  const limit = Math.max(1, Math.min(100, params.limit ?? 30));
+  const offset = Math.max(0, params.offset ?? 0);
+  const unreadCond = params.unreadOnly ? 'AND r.notification_id IS NULL' : '';
+
+  const countRes = await tx.query<{ total: string; unread: string }>(
+    `SELECT COUNT(*)::text AS total,
+            COUNT(*) FILTER (WHERE r.notification_id IS NULL)::text AS unread
+       FROM public.subscription_in_app_notifications n
+       LEFT JOIN public.subscription_in_app_notification_reads r
+         ON r.notification_id = n.id AND r.user_id = $2 AND r.company_id = $1
+      WHERE n.company_id = $1`,
+    [params.companyId, params.userId]
+  );
+
+  const rowsRes = await tx.query<any>(
+    `SELECT n.*,
+            (r.notification_id IS NOT NULL) AS is_read,
+            r.read_at
+       FROM public.subscription_in_app_notifications n
+       LEFT JOIN public.subscription_in_app_notification_reads r
+         ON r.notification_id = n.id AND r.user_id = $2 AND r.company_id = $1
+      WHERE n.company_id = $1 ${unreadCond}
+      ORDER BY n.created_at DESC, n.id DESC
+      LIMIT $3 OFFSET $4`,
+    [params.companyId, params.userId, limit, offset]
+  );
+
+  return {
+    notifications: rowsRes.rows.map((r: any) => ({
+      id: Number(r.id),
+      companyId: Number(r.company_id),
+      subscriptionId: r.subscription_id ? Number(r.subscription_id) : null,
+      invoiceId: r.invoice_id ? Number(r.invoice_id) : null,
+      paymentSubmissionId: r.payment_submission_id ? Number(r.payment_submission_id) : null,
+      eventType: String(r.event_type),
+      category: String(r.category) as InAppBillingNotificationCategory,
+      severity: String(r.severity) as InAppBillingNotificationSeverity,
+      title: String(r.title),
+      body: String(r.body),
+      entityType: r.entity_type ?? null,
+      entityId: r.entity_id ? Number(r.entity_id) : null,
+      linkPath: String(r.link_path),
+      isRead: Boolean(r.is_read),
+      readAt: r.read_at ? new Date(r.read_at).toISOString() : null,
+      createdAt: new Date(r.created_at).toISOString(),
+    })),
+    unreadCount: Number(countRes.rows[0]?.unread ?? 0),
+    total: Number(countRes.rows[0]?.total ?? 0),
+  };
+}
+
+export async function markTenantInAppNotificationRead(
+  tx: Queryable,
+  params: { companyId: number; userId: number; notificationId: number }
+): Promise<{ marked: boolean; unreadCount: number }> {
+  const exists = await tx.query<{ id: number }>(
+    `SELECT id FROM public.subscription_in_app_notifications WHERE company_id = $1 AND id = $2 LIMIT 1`,
+    [params.companyId, params.notificationId]
+  );
+  if (exists.rows.length === 0) {
+    throw new AccountingError(404, 'Billing notification not found.', 'NOTIFICATION_NOT_FOUND');
+  }
+  await tx.query(
+    `INSERT INTO public.subscription_in_app_notification_reads (notification_id, company_id, user_id, read_at)
+     VALUES ($1, $2, $3, NOW())
+     ON CONFLICT (notification_id, user_id) DO NOTHING`,
+    [params.notificationId, params.companyId, params.userId]
+  );
+  const unreadRes = await tx.query<{ unread: string }>(
+    `SELECT COUNT(*)::text AS unread
+       FROM public.subscription_in_app_notifications n
+       LEFT JOIN public.subscription_in_app_notification_reads r
+         ON r.notification_id = n.id AND r.user_id = $2 AND r.company_id = $1
+      WHERE n.company_id = $1 AND r.notification_id IS NULL`,
+    [params.companyId, params.userId]
+  );
+  return { marked: true, unreadCount: Number(unreadRes.rows[0]?.unread ?? 0) };
+}
+
+export async function markAllTenantInAppNotificationsRead(
+  tx: Queryable,
+  params: { companyId: number; userId: number }
+): Promise<{ markedCount: number }> {
+  const res = await tx.query(
+    `INSERT INTO public.subscription_in_app_notification_reads (notification_id, company_id, user_id, read_at)
+     SELECT n.id, n.company_id, $2, NOW()
+       FROM public.subscription_in_app_notifications n
+       LEFT JOIN public.subscription_in_app_notification_reads r
+         ON r.notification_id = n.id AND r.user_id = $2 AND r.company_id = $1
+      WHERE n.company_id = $1 AND r.notification_id IS NULL
+     ON CONFLICT (notification_id, user_id) DO NOTHING`,
+    [params.companyId, params.userId]
+  );
+  return { markedCount: Number(res.rowCount ?? 0) };
 }
 
 async function resolveDefaultReplyTo(tx: Queryable): Promise<string | null> {
@@ -1109,12 +1673,41 @@ export async function enqueueSubscriptionNotification(
       return { enqueued: 0, suppressed: 0, skippedError: null };
     }
 
+    const desc = buildTemplateDescriptor(params.eventType, enrichedData);
     const template = renderSubscriptionNotificationTemplate(params.eventType, enrichedData);
     const safePayload = sanitizePayloadForStorage(enrichedData);
     const replyTo = await resolveDefaultReplyTo(tx);
     const category = EVENT_CATEGORY_MAP[params.eventType];
     const maxAttempts = Math.max(1, Math.min(20, params.maxAttempts ?? DEFAULT_MAX_ATTEMPTS_ENV()));
     const eventRef = params.eventRef ? stripHeaderCtl(params.eventRef, 120) : null;
+    const nowIso = params.now ? params.now.toISOString() : null;
+
+    if (!params.skipInApp) {
+      const inAppMeta = resolveInAppMeta(params.eventType, params, desc);
+      if (inAppMeta) {
+        const inAppKey = `inapp:${params.eventType}:${crypto
+          .createHash('sha256')
+          .update(`${params.companyId}:${params.eventIdempotencyKey}:${params.eventType}`)
+          .digest('hex')
+          .slice(0, 48)}`;
+        await enqueueInAppBillingNotification(tx, {
+          companyId: params.companyId,
+          subscriptionId: params.subscriptionId ?? null,
+          invoiceId: params.invoiceId ?? null,
+          paymentSubmissionId: params.paymentSubmissionId ?? null,
+          eventType: params.eventType,
+          category: inAppMeta.category,
+          severity: inAppMeta.severity,
+          title: desc.heading,
+          body: desc.summary,
+          entityType: inAppMeta.entityType,
+          entityId: inAppMeta.entityId,
+          linkPath: inAppMeta.linkPath,
+          idempotencyKey: inAppKey,
+          createdAt: params.now,
+        });
+      }
+    }
 
     let enqueued = 0;
     let suppressed = 0;
@@ -1143,14 +1736,14 @@ export async function enqueueSubscriptionNotification(
            recipient_email, recipient_user_id, recipient_role,
            is_essential, idempotency_key,
            subject, body_text, body_html, reply_to, payload_json,
-           status, max_attempts, failure_category, last_error, is_permanent_failure
+           status, max_attempts, next_attempt_at, failure_category, last_error, is_permanent_failure
          ) VALUES (
            $1, $2, $3, $4,
            $5, $6, $7,
            $8, $9, $10,
            $11, $12,
            $13, $14, $15, $16, $17::jsonb,
-           $18, $19, $20, $21, $22
+           $18, $19, COALESCE($20::timestamptz, NOW()), $21, $22, $23
          )
          ON CONFLICT (idempotency_key) DO NOTHING
          RETURNING id`,
@@ -1174,6 +1767,7 @@ export async function enqueueSubscriptionNotification(
           JSON.stringify(safePayload),
           status,
           maxAttempts,
+          nowIso,
           failureCategory,
           lastError,
           isPerm,
@@ -1203,16 +1797,24 @@ export async function enqueueSubscriptionNotification(
 export async function enqueueDueSubscriptionReminders(
   tx: Queryable,
   companyId: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options: { renewalNoticeDays?: number } = {}
 ): Promise<{ enqueued: number }> {
   let enqueued = 0;
   const nowMs = now.getTime();
+  const renewalNoticeDays = options.renewalNoticeDays ?? getRenewalNoticeDays();
 
   const subRes = await tx.query<any>(
-    `SELECT s.id, s.status, s.billing_cycle, s.trial_ends_at, s.current_period_end,
-            s.grace_ends_at, sp.display_name AS plan_display_name, sp.name AS plan_name
+    `SELECT s.id, s.status, s.billing_cycle, s.trial_ends_at,
+            s.current_period_start, s.current_period_end,
+            s.grace_ends_at, s.cancel_at_period_end,
+            s.pending_plan_id, s.pending_billing_cycle,
+            sp.display_name AS plan_display_name, sp.name AS plan_name,
+            sp.is_quote_only AS plan_is_quote_only,
+            psp.display_name AS pending_plan_display_name, psp.name AS pending_plan_name
        FROM subscriptions s
        JOIN subscription_plans sp ON sp.id = s.plan_id
+       LEFT JOIN subscription_plans psp ON psp.id = s.pending_plan_id
       WHERE s.company_id = $1
       LIMIT 1`,
     [companyId]
@@ -1225,19 +1827,20 @@ export async function enqueueDueSubscriptionReminders(
     if (sub.status === 'trial' && sub.trial_ends_at) {
       const endsAt = new Date(sub.trial_ends_at);
       const msLeft = endsAt.getTime() - nowMs;
-      const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
+      const daysLeft = diffCalendarDaysInZone(endsAt, now, BILLING_TIMEZONE);
       if (msLeft > 0 && daysLeft <= TRIAL_APPROACHING_EXPIRY_DAYS) {
         const res = await enqueueSubscriptionNotification(tx, {
           companyId,
           subscriptionId: Number(sub.id),
           eventType: 'trial_approaching_expiry',
           eventRef: `SUB-${sub.id}`,
-          eventIdempotencyKey: `sub:${sub.id}:trial_approaching:${endsAt.toISOString().slice(0, 10)}`,
+          eventIdempotencyKey: `sub:${sub.id}:trial_approaching:${getZonedDateKey(endsAt, BILLING_TIMEZONE)}`,
+          now,
           data: {
             planName,
             billingCycle: sub.billing_cycle,
             trialEndsAt: endsAt.toISOString(),
-            daysRemaining: daysLeft,
+            daysRemaining: Math.max(0, daysLeft),
           },
         });
         enqueued += res.enqueued;
@@ -1247,27 +1850,113 @@ export async function enqueueDueSubscriptionReminders(
     if (sub.status === 'grace' && sub.grace_ends_at) {
       const endsAt = new Date(sub.grace_ends_at);
       const msLeft = endsAt.getTime() - nowMs;
-      const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
+      const daysLeft = diffCalendarDaysInZone(endsAt, now, BILLING_TIMEZONE);
       if (msLeft > 0 && daysLeft <= GRACE_APPROACHING_EXPIRY_DAYS) {
         const res = await enqueueSubscriptionNotification(tx, {
           companyId,
           subscriptionId: Number(sub.id),
           eventType: 'grace_period_approaching_expiry',
           eventRef: `SUB-${sub.id}`,
-          eventIdempotencyKey: `sub:${sub.id}:grace_approaching:${endsAt.toISOString().slice(0, 10)}`,
+          eventIdempotencyKey: `sub:${sub.id}:grace_approaching:${getZonedDateKey(endsAt, BILLING_TIMEZONE)}`,
+          now,
           data: {
             planName,
             billingCycle: sub.billing_cycle,
             graceEndsAt: endsAt.toISOString(),
-            daysRemaining: daysLeft,
+            daysRemaining: Math.max(0, daysLeft),
           },
         });
         enqueued += res.enqueued;
       }
     }
+
+    // Advance renewal notice for active, non-cancelled subscriptions using Africa/Blantyre day boundaries.
+    const periodStart = sub.current_period_start ? new Date(sub.current_period_start) : null;
+    const periodEnd = sub.current_period_end ? new Date(sub.current_period_end) : null;
+    const hasPrepaidFuture =
+      periodStart &&
+      periodEnd &&
+      periodStart.getTime() > nowMs &&
+      periodEnd.getTime() > periodStart.getTime();
+    if (
+      sub.status === 'active' &&
+      !Boolean(sub.cancel_at_period_end) &&
+      periodEnd &&
+      !Number.isNaN(periodEnd.getTime()) &&
+      !hasPrepaidFuture &&
+      !Boolean(sub.plan_is_quote_only) &&
+      sub.billing_cycle !== 'custom'
+    ) {
+      const daysLeft = diffCalendarDaysInZone(periodEnd, now, BILLING_TIMEZONE);
+      if (daysLeft >= 0 && daysLeft <= renewalNoticeDays) {
+        const bucket = daysLeft <= 1 ? '1d' : daysLeft <= 3 ? '3d' : 'advance';
+        const periodEndKey = getZonedDateKey(periodEnd, BILLING_TIMEZONE);
+        // Attach the renewal invoice if one was already generated for this period
+        const renInvRes = await tx.query<{ id: number; invoice_number: string; total_amount: string; currency: string }>(
+          `SELECT id, invoice_number, total_amount, currency
+             FROM subscription_invoices
+            WHERE company_id = $1
+              AND subscription_id = $2
+              AND invoice_type = 'renewal'
+              AND status NOT IN ('void', 'cancelled')
+              AND renewal_period_start = $3::timestamptz
+            ORDER BY id DESC
+            LIMIT 1`,
+          [companyId, Number(sub.id), periodEnd.toISOString()]
+        );
+        const renInv = renInvRes.rows[0] ?? null;
+        // Never send a renewal reminder if this upcoming period is already paid.
+        if (!renInv) {
+          // Check if no invoice exists yet, still send the advance notice unless a paid renewal covers it
+          const res = await enqueueSubscriptionNotification(tx, {
+            companyId,
+            subscriptionId: Number(sub.id),
+            eventType: 'renewal_upcoming',
+            eventRef: `SUB-${sub.id}`,
+            eventIdempotencyKey: `sub:${sub.id}:renewal_notice:${periodEndKey}:${bucket}`,
+            now,
+            data: {
+              planName: String(sub.pending_plan_display_name || sub.pending_plan_name || planName),
+              billingCycle: sub.pending_billing_cycle || sub.billing_cycle,
+              periodEnd: periodEnd.toISOString(),
+              renewalDate: periodEnd.toISOString(),
+              daysRemaining: daysLeft,
+            },
+          });
+          enqueued += res.enqueued;
+        } else {
+          const paidCheck = await tx.query<{ status: string }>(
+            `SELECT status FROM subscription_invoices WHERE id = $1 LIMIT 1`,
+            [renInv.id]
+          );
+          if (paidCheck.rows[0]?.status !== 'paid' && paidCheck.rows[0]?.status !== 'pending_verification') {
+            const res = await enqueueSubscriptionNotification(tx, {
+              companyId,
+              subscriptionId: Number(sub.id),
+              invoiceId: Number(renInv.id),
+              eventType: 'renewal_upcoming',
+              eventRef: String(renInv.invoice_number),
+              eventIdempotencyKey: `sub:${sub.id}:renewal_notice:${periodEndKey}:${bucket}`,
+              now,
+              data: {
+                planName: String(sub.pending_plan_display_name || sub.pending_plan_name || planName),
+                billingCycle: sub.pending_billing_cycle || sub.billing_cycle,
+                invoiceNumber: renInv.invoice_number,
+                amount: String(renInv.total_amount),
+                currency: String(renInv.currency || 'MWK'),
+                periodEnd: periodEnd.toISOString(),
+                renewalDate: periodEnd.toISOString(),
+                daysRemaining: daysLeft,
+              },
+            });
+            enqueued += res.enqueued;
+          }
+        }
+      }
+    }
   }
 
-  // Invoice reminders — strictly skip pending_verification/paid/void so we never send contradictory nudges
+  // Invoice reminders — strictly skip pending_verification/paid/void/cancelled/reversed so we never send contradictory nudges
   const invRes = await tx.query<any>(
     `SELECT i.id, i.subscription_id, i.invoice_number, i.invoice_type, i.billing_cycle,
             i.currency, i.total_amount, i.status, i.due_at,
@@ -1275,7 +1964,7 @@ export async function enqueueDueSubscriptionReminders(
        FROM subscription_invoices i
        LEFT JOIN subscription_plans sp ON sp.id = i.plan_id
       WHERE i.company_id = $1
-        AND i.status IN ('open', 'rejected')
+        AND i.status IN ('open', 'rejected', 'partially_paid')
         AND i.due_at IS NOT NULL
       ORDER BY i.id ASC
       LIMIT 50`,
@@ -1285,9 +1974,8 @@ export async function enqueueDueSubscriptionReminders(
   for (const inv of invRes.rows) {
     const dueAt = new Date(inv.due_at);
     if (Number.isNaN(dueAt.getTime())) continue;
-    const msLeft = dueAt.getTime() - nowMs;
-    const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
-    const dueDateKey = dueAt.toISOString().slice(0, 10);
+    const daysLeft = diffCalendarDaysInZone(dueAt, now, BILLING_TIMEZONE);
+    const dueDateKey = getZonedDateKey(dueAt, BILLING_TIMEZONE);
     const commonData: NotificationContextData = {
       planName: inv.plan_display_name || inv.plan_name || null,
       billingCycle: inv.billing_cycle,
@@ -1298,7 +1986,7 @@ export async function enqueueDueSubscriptionReminders(
       dueAt: dueAt.toISOString(),
     };
 
-    if (msLeft >= 0 && daysLeft <= INVOICE_APPROACHING_DUE_DAYS) {
+    if (daysLeft >= 0 && daysLeft <= INVOICE_APPROACHING_DUE_DAYS) {
       const res = await enqueueSubscriptionNotification(tx, {
         companyId,
         subscriptionId: Number(inv.subscription_id),
@@ -1306,10 +1994,11 @@ export async function enqueueDueSubscriptionReminders(
         eventType: 'invoice_approaching_due_date',
         eventRef: String(inv.invoice_number),
         eventIdempotencyKey: `inv:${inv.id}:approaching:${dueDateKey}`,
+        now,
         data: { ...commonData, daysRemaining: daysLeft },
       });
       enqueued += res.enqueued;
-    } else if (msLeft < 0) {
+    } else if (daysLeft < 0) {
       const invOverdue = await enqueueSubscriptionNotification(tx, {
         companyId,
         subscriptionId: Number(inv.subscription_id),
@@ -1317,6 +2006,7 @@ export async function enqueueDueSubscriptionReminders(
         eventType: 'invoice_overdue',
         eventRef: String(inv.invoice_number),
         eventIdempotencyKey: `inv:${inv.id}:overdue:${dueDateKey}`,
+        now,
         data: commonData,
       });
       const payOverdue = await enqueueSubscriptionNotification(tx, {
@@ -1326,6 +2016,7 @@ export async function enqueueDueSubscriptionReminders(
         eventType: 'payment_overdue',
         eventRef: String(inv.invoice_number),
         eventIdempotencyKey: `pay_overdue:inv:${inv.id}:${dueDateKey}`,
+        now,
         data: commonData,
       });
       enqueued += invOverdue.enqueued + payOverdue.enqueued;
@@ -1425,7 +2116,7 @@ export async function claimAndProcessNotificationBatch(
   // Step 2: Deliver outside DB transaction; never hold locks across network I/O
   for (const row of claimedRows) {
     const rowId = Number(row.id);
-    const attemptAtIso = new Date().toISOString();
+    const attemptAtIso = now.toISOString();
     const existingHistory = Array.isArray(row.attempt_history) ? [...row.attempt_history] : [];
 
     // Validate recipient strictly before invoking provider
@@ -1464,7 +2155,7 @@ export async function claimAndProcessNotificationBatch(
     if (!providerConfigured) {
       const statusInfo = sender.getStatus();
       const errMsg = `Email provider not configured (${statusInfo.missingEnv.join(', ') || 'missing sender config'})`;
-      const nextRetryIso = new Date(Date.now() + UNCONFIGURED_RECHECK_MS).toISOString();
+      const nextRetryIso = new Date(now.getTime() + UNCONFIGURED_RECHECK_MS).toISOString();
       const entry: NotificationAttemptEntry = {
         attempt: Number(row.attempt_count || 0),
         at: attemptAtIso,
@@ -1570,7 +2261,7 @@ export async function claimAndProcessNotificationBatch(
     const safeErr = sanitizeNotificationError(result.error || 'Provider rejected email');
 
     if (category === 'unconfigured') {
-      const nextRetryIso = new Date(Date.now() + UNCONFIGURED_RECHECK_MS).toISOString();
+      const nextRetryIso = new Date(now.getTime() + UNCONFIGURED_RECHECK_MS).toISOString();
       const entry: NotificationAttemptEntry = {
         attempt: Number(row.attempt_count || 0),
         at: attemptAtIso,
@@ -1643,7 +2334,7 @@ export async function claimAndProcessNotificationBatch(
       summary.failedPermanent += 1;
     } else {
       const delayMs = computeRetryDelayMs(nextAttemptNumber, options.retryBaseMs);
-      const nextRetryIso = new Date(Date.now() + delayMs).toISOString();
+      const nextRetryIso = new Date(now.getTime() + delayMs).toISOString();
       const entry: NotificationAttemptEntry = {
         attempt: nextAttemptNumber,
         at: attemptAtIso,

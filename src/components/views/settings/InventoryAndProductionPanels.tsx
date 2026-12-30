@@ -158,7 +158,7 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
               />
             </FieldRow>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             <ToggleRow
               label="Allow Negative Stock"
               description="Permit issuing stock when location balance is zero."
@@ -291,11 +291,11 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
                     <tr key={u.id}>
                       <td className="font-mono font-semibold">{u.code}</td>
                       <td>{u.name}</td>
-                      <td className="uppercase text-2xs text-slate-500">{u.category}</td>
+                      <td className="uppercase text-xs text-slate-500">{u.category}</td>
                       <td className="font-mono">{u.baseUnitCode || u.code}</td>
                       <td className="font-mono tabular-nums">{u.conversionFactor}</td>
                       <td>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <StatusBadge tone={u.isActive ? 'success' : 'neutral'}>
                             {u.isActive ? 'Active' : 'Inactive'}
                           </StatusBadge>
@@ -304,7 +304,7 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
                       </td>
                       {canEdit && (
                         <td className="text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-2">
                             {!u.isDefault && (
                               <Button
                                 variant="ghost"
@@ -418,7 +418,7 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
               </select>
             </FieldRow>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             <ToggleRow
               label="Require Explicit Source & Target Location on Transfers"
               checked={locForm.requireLocationOnTransfers}
@@ -518,11 +518,11 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
                       <td className="font-mono font-semibold">{w.code}</td>
                       <td>{w.name}</td>
                       <td className="font-mono">{w.siteCode || 'HQ'}</td>
-                      <td className="uppercase text-2xs text-slate-500">
+                      <td className="uppercase text-xs text-slate-500">
                         {w.locationType.replace('_', ' ')}
                       </td>
                       <td>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <StatusBadge tone={w.isActive ? 'success' : 'neutral'}>
                             {w.isActive ? 'Active' : 'Inactive'}
                           </StatusBadge>
@@ -532,7 +532,7 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
                       {canEdit && (
                         <td className="text-right whitespace-nowrap">
                           {!w.isDefault && (
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-2">
                               {w.isActive && (
                                 <Button
                                   variant="ghost"
@@ -688,7 +688,7 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
               />
             </FieldRow>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <ToggleRow
               label="Require BOM Verification Before Press Start"
               checked={prodForm.requireBomCheckBeforeStart}
@@ -826,7 +826,7 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
                                     const next = rows.filter((_, i) => i !== idx);
                                     setProdForm({ ...prodForm, assessmentTypes: next });
                                   }}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-danger/10 hover:text-danger"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-500 hover:bg-danger/10 hover:text-danger"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -968,9 +968,9 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
               </select>
             </FieldRow>
             <FieldRow label="Basis / Default Price">
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <select
-                  className="app-input w-24 text-2xs"
+                  className="app-input w-24 text-xs"
                   value={finBasis}
                   onChange={e => setFinBasis(e.target.value as any)}
                 >
@@ -990,7 +990,7 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
               </div>
             </FieldRow>
             <div className="flex items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-1 text-2xs">
+              <label className="inline-flex items-center gap-1 text-xs">
                 <input
                   type="checkbox"
                   checked={finQc}
@@ -1026,8 +1026,8 @@ export const InventoryAndProductionPanels: React.FC<SettingsPanelProps> = ({
                   <tr key={fo.id}>
                     <td className="font-mono font-semibold">{fo.code}</td>
                     <td className="font-medium">{fo.name}</td>
-                    <td className="uppercase text-2xs text-slate-500">{fo.category}</td>
-                    <td className="font-mono text-2xs">{fo.pricingBasis.replace('_', ' ')}</td>
+                    <td className="uppercase text-xs text-slate-500">{fo.category}</td>
+                    <td className="font-mono text-xs">{fo.pricingBasis.replace('_', ' ')}</td>
                     <td className="font-mono tabular-nums">
                       {currency}
                       {fo.defaultPrice.toFixed(2)}

@@ -335,7 +335,7 @@ const ChatTab: React.FC<{
             <button
               type="button"
               onClick={newConversation}
-              className="btn btn-secondary px-2 py-1 text-2xs"
+              className="btn btn-secondary px-2 py-1 text-xs"
             >
               <Plus className="h-3 w-3" />
               New
@@ -366,7 +366,7 @@ const ChatTab: React.FC<{
                       type="button"
                       onClick={() => removeConversation(c.id)}
                       title="Delete"
-                      className="shrink-0 text-slate-400 opacity-0 transition-opacity hover:text-rose-600 group-hover:opacity-100"
+                      className="shrink-0 text-slate-500 opacity-0 transition-opacity hover:text-rose-600 group-hover:opacity-100"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -421,7 +421,7 @@ const ChatTab: React.FC<{
               placeholder={
                 ready ? 'Ask a question…' : 'Ask a question (configure an AI provider to get answers)'
               }
-              className="min-h-[52px] flex-1 resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900"
+              className="min-h-[52px] flex-1 resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
             />
             <button
               type="submit"
@@ -456,20 +456,20 @@ const ChatBubble: React.FC<{ message: ChatMessage }> = ({ message }) => {
         </pre>
         {claims.length > 0 && (
           <div className="mt-2 space-y-1.5 border-t border-slate-200 pt-2 dark:border-white/[0.07]">
-            <div className="text-2xs font-semibold uppercase tracking-wide text-emerald-600">
+            <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
               Verified from authoritative records
             </div>
             {claims.map((c, i) => (
               <div
                 key={`claim-${i}`}
-                className="rounded bg-emerald-50 px-2 py-1 text-2xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
               >
                 <div>{c.explanation || `${c.metric} = ${c.amount}`}</div>
                 <div className="mt-0.5 flex flex-wrap gap-1">
                   {c.citations.map((ct, j) => (
                     <span
                       key={`cit-${i}-${j}`}
-                      className="rounded bg-white px-1.5 py-0.5 font-mono text-2xs text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-white/10"
+                      className="rounded bg-white px-1.5 py-0.5 font-mono text-xs text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-white/10"
                       title={`${ct.kind} #${ct.id}`}
                     >
                       {ct.kind} #{ct.id} · {ct.label}
@@ -479,19 +479,19 @@ const ChatBubble: React.FC<{ message: ChatMessage }> = ({ message }) => {
               </div>
             ))}
             {message.explanation && (
-              <div className="text-2xs text-slate-400">
+              <div className="text-xs text-slate-500">
                 AI explanation (not independently verified).
               </div>
             )}
           </div>
         )}
         {!isUser && message.abstained && claims.length === 0 && (
-          <div className="mt-1 text-2xs text-amber-600">Not verified from records.</div>
+          <div className="mt-1 text-xs text-amber-700">Not verified from records.</div>
         )}
         {message.tokenCount != null && (
           <div
-            className={`mt-1.5 text-2xs ${
-              isUser ? 'text-slate-300' : 'text-slate-400'
+            className={`mt-1.5 text-xs ${
+              isUser ? 'text-slate-300' : 'text-slate-500'
             }`}
           >
             {message.tokenCount} tokens
@@ -622,12 +622,12 @@ const AnomaliesTab: React.FC<{ onNotice: (m: string, t?: any) => void }> = ({ on
                 </p>
               )}
               {a.evidence != null && (
-                <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-50 p-2 font-mono text-2xs text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+                <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-50 p-2 font-mono text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-400">
                   {formatEvidence(a.evidence)}
                 </pre>
               )}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="text-2xs text-slate-400">
+                <div className="text-xs text-slate-500">
                   {new Date(a.lastSeenAt || a.createdAt).toLocaleString()}
                   {a.occurrenceCount && a.occurrenceCount > 1 ? ` · seen ${a.occurrenceCount}×` : ''}
                 </div>
@@ -753,7 +753,7 @@ const ActionsTab: React.FC<{ onNotice: (m: string, t?: any) => void }> = ({ onNo
                   {a.status}
                 </StatusBadge>
               </div>
-              <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-50 p-2 font-mono text-2xs text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+              <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-50 p-2 font-mono text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-400">
                 {JSON.stringify(a.parameters, null, 2)}
               </pre>
               {a.status === 'pending' && (
@@ -764,7 +764,7 @@ const ActionsTab: React.FC<{ onNotice: (m: string, t?: any) => void }> = ({ onNo
                     disabled={busyId === a.id}
                     className="btn btn-secondary py-1.5 text-xs"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
                     Approve
                   </button>
                   <button

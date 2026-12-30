@@ -369,7 +369,7 @@ export const AiDocumentOcrModal: React.FC = () => {
   const inputCls = 'app-input';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={close}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-backdrop)] p-4 backdrop-blur-sm" onClick={close}>
       <div
         role="dialog"
         aria-modal="true"
@@ -450,7 +450,7 @@ export const AiDocumentOcrModal: React.FC = () => {
               </button>
             )}
             {fileName && <span className="text-slate-600 dark:text-slate-500">{fileName}</span>}
-            {model && <span className="ml-auto text-2xs text-slate-600 dark:text-slate-500">model: {model}{duplicate ? ' · duplicate' : ''}</span>}
+            {model && <span className="ml-auto text-xs text-slate-600 dark:text-slate-500">model: {model}{duplicate ? ' · duplicate' : ''}</span>}
           </div>
 
           {cameraOn && (
@@ -467,18 +467,18 @@ export const AiDocumentOcrModal: React.FC = () => {
 
           {result && (
             <>
-              <div className="flex items-center gap-2 text-emerald-600 font-semibold">
+              <div className="flex items-center gap-2 text-emerald-700 font-semibold">
                 <CheckCircle2 className="w-4 h-4" /> Extracted {result.lines.length} line(s) · confidence {Math.round((result.confidence || 0) * 100)}%{pageCount > 1 ? ` · ${pageCount} pages` : ''}
               </div>
 
               {needsReview && (
-                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200">
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   Low confidence — please review every field before creating the document.
                 </div>
               )}
               {businessDuplicate && (
-                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-300 dark:border-orange-800 text-orange-800 dark:text-orange-200">
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-300 dark:border-orange-800 text-orange-800 dark:text-orange-200">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   A similar document (same counterparty, date and total) already exists — check for a duplicate.
                 </div>
@@ -527,7 +527,7 @@ export const AiDocumentOcrModal: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <div className="grid grid-cols-12 gap-2 text-2xs font-semibold uppercase tracking-[0.1em] text-slate-600 dark:text-slate-500">
+                <div className="grid grid-cols-12 gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-slate-600 dark:text-slate-500">
                   <span className="col-span-6">Description</span>
                   <span className="col-span-2 text-right">Qty</span>
                   <span className="col-span-2 text-right">Rate</span>
@@ -538,14 +538,14 @@ export const AiDocumentOcrModal: React.FC = () => {
                     <input aria-label="Line description" value={l.description} onChange={e => updateLine(i, { description: e.target.value })} placeholder="Description" className="app-input col-span-6" />
                     <input aria-label="Line quantity" type="number" min="0" step="0.0001" value={l.quantity} onChange={e => updateLine(i, { quantity: Number(e.target.value) })} className="app-input col-span-2 text-right font-mono tabular-nums" />
                     <input aria-label="Line rate" type="number" min="0" step="0.0001" value={l.rate} onChange={e => updateLine(i, { rate: Number(e.target.value) })} className="app-input col-span-2 text-right font-mono tabular-nums" />
-                    <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setLines(p => p.filter((_, j) => j !== i))} className="col-span-2 rounded-md py-1 text-2xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10">Remove</button>
+                    <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setLines(p => p.filter((_, j) => j !== i))} className="col-span-2 rounded-md py-1 text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10">Remove</button>
                   </div>
                 ))}
-                <button type="button" onClick={() => setLines(p => [...p, { description: '', quantity: 1, rate: 0, amount: 0 }])} className="text-2xs font-semibold text-brand-700 dark:text-brand-600">+ Add line</button>
+                <button type="button" onClick={() => setLines(p => [...p, { description: '', quantity: 1, rate: 0, amount: 0 }])} className="text-xs font-semibold text-brand-700 dark:text-brand-600">+ Add line</button>
               </div>
 
               <div className="modal-paper flex items-center justify-between p-3">
-                <div className="font-mono text-2xs text-slate-600 dark:text-slate-500">
+                <div className="font-mono text-xs text-slate-600 dark:text-slate-500">
                   Subtotal {currency}{subtotal.toFixed(2)} · Tax {currency}{tax.toFixed(2)}
                 </div>
                 <div className="font-mono text-[15px] font-semibold tabular-nums">Total {currency}{total.toFixed(2)}</div>
@@ -562,7 +562,7 @@ export const AiDocumentOcrModal: React.FC = () => {
             <div className="flex flex-col items-center gap-2 p-8 text-center text-slate-600 dark:text-slate-500">
               <Upload className="w-8 h-8" />
               <span>Upload a PNG, JPG, or PDF of a quote, invoice, receipt, or supplier bill to extract it with AI.</span>
-              <span className="text-2xs text-slate-500">
+              <span className="text-xs text-slate-500">
                 Safeguards: PNG/JPEG/PDF · Max {Math.round((ocrCaps?.capabilities.safeguards.maxPayloadBytes ?? 10 * 1024 * 1024) / (1024 * 1024))} MB · Budget-reserved · Review required below{' '}
                 {Math.round(((ocrCaps?.confidenceThreshold ?? 0.6)) * 100)}% confidence
               </span>
@@ -574,7 +574,7 @@ export const AiDocumentOcrModal: React.FC = () => {
           <span className="modal-status">
             {result ? `${lines.length} extracted line${lines.length === 1 ? '' : 's'} ready to review` : 'Nothing is posted until you confirm'}
           </span>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button type="button" onClick={close} className="btn btn-secondary modal-btn-secondary">Cancel</button>
             {(kind === 'supplier_bill' || kind === 'receipt') && result && extractionId && (
               <button

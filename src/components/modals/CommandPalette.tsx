@@ -199,7 +199,7 @@ export const CommandPalette: React.FC = () => {
     {
       id: 'act-payroll',
       title: 'Open Payroll Center',
-      subtitle: 'Run payroll, view pay stubs & Form 941',
+      subtitle: 'Run payroll, view pay stubs & tax summaries',
       icon: Users,
       handler: () => {
         setCurrentView('payroll');
@@ -309,7 +309,7 @@ export const CommandPalette: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-4 pt-16 backdrop-blur-md sm:pt-24"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--color-backdrop)] p-4 pt-16 backdrop-blur-md sm:pt-24"
       role="dialog"
       aria-modal="true"
       aria-label="Command palette"
@@ -339,7 +339,7 @@ export const CommandPalette: React.FC = () => {
 
         {/* Search Input */}
         <div className="flex items-center gap-3 border-b border-slate-200/70 bg-slate-50/80 px-4 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]">
-          <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -401,7 +401,7 @@ export const CommandPalette: React.FC = () => {
                           <div className="truncate font-semibold text-slate-800 dark:text-slate-200">
                             {item.label}
                           </div>
-                          <div className="truncate text-2xs text-slate-500">
+                          <div className="truncate text-xs text-slate-500">
                             {item.kind === 'module'
                               ? `${item.parentHubTitle} · ${item.description}`
                               : item.kind === 'hub'
@@ -441,7 +441,7 @@ export const CommandPalette: React.FC = () => {
                           <div className="font-semibold text-slate-800 dark:text-slate-200">
                             {act.title}
                           </div>
-                          <div className="text-2xs text-slate-500">{act.subtitle}</div>
+                          <div className="text-xs text-slate-500">{act.subtitle}</div>
                         </div>
                       </div>
                       <ArrowRight className="h-4 w-4 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-brand-600 dark:text-slate-600 dark:group-hover:text-brand-400" />
@@ -502,11 +502,11 @@ export const CommandPalette: React.FC = () => {
                     className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left transition-colors hover:bg-brand-50/70 dark:hover:bg-white/[0.06]"
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <MessageSquareQuote className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+                      <MessageSquareQuote className="w-3.5 h-3.5 shrink-0 text-amber-700" />
                       <span className="font-semibold font-mono">{q.quote_number}</span>
                       <span className="truncate text-slate-600 dark:text-slate-400">· {q.customer_name || 'Customer'}</span>
                     </div>
-                    <div className="shrink-0 font-mono text-2xs font-medium capitalize text-slate-500 dark:text-slate-400">
+                    <div className="shrink-0 font-mono text-xs font-medium capitalize text-slate-500 dark:text-slate-400">
                       {String(q.status || '').replace(/_/g, ' ')}
                     </div>
                   </button>
@@ -536,7 +536,7 @@ export const CommandPalette: React.FC = () => {
                       <span className="font-semibold font-mono">{job.number}</span>
                       <span className="truncate text-slate-700 dark:text-slate-300">· {job.title}</span>
                     </div>
-                    <div className="shrink-0 text-2xs font-medium text-slate-500 dark:text-slate-400">
+                    <div className="shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
                       {job.status || job.subtitle}
                     </div>
                   </button>
@@ -627,7 +627,7 @@ export const CommandPalette: React.FC = () => {
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <Package className="h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />
-                      <span className="font-mono font-bold text-slate-500 dark:text-slate-400">{item.sku}</span>
+                      <span className="font-mono font-semibold text-slate-500 dark:text-slate-400">{item.sku}</span>
                       <span className="truncate font-medium">{item.name}</span>
                     </div>
                     <div className="shrink-0 font-mono font-semibold tabular-nums">
@@ -657,7 +657,7 @@ export const CommandPalette: React.FC = () => {
                   >
                     <div className="flex items-center gap-2">
                       <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
-                      <span className="font-mono font-bold text-slate-500">{acc.code}</span>
+                      <span className="font-mono font-semibold text-slate-500">{acc.code}</span>
                       <span className="font-medium">{acc.name}</span>
                     </div>
                     <div className="font-mono tabular-nums font-semibold">
@@ -671,7 +671,7 @@ export const CommandPalette: React.FC = () => {
         </div>
 
         {/* Footer shortcuts helper */}
-        <div className="modal-foot flex items-center justify-between gap-3 px-4 py-2.5 text-2xs text-slate-500 dark:text-slate-400">
+        <div className="modal-foot flex items-center justify-between gap-3 px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <span>Navigation</span>
             <kbd className="menu-kbd">Esc to close</kbd>

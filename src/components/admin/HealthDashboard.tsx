@@ -23,7 +23,7 @@ const formatUptime = (seconds: number) => {
 const checkIcon = (status: HealthCheck['status']) => {
   if (status === 'ok') return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
   if (status === 'error') return <XCircle className="h-4 w-4 text-rose-500" />;
-  return <MinusCircle className="h-4 w-4 text-slate-400" />;
+  return <MinusCircle className="h-4 w-4 text-slate-500" />;
 };
 
 const checkTone = (status: HealthCheck['status']) =>
@@ -76,7 +76,7 @@ export const HealthDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const summaryBody = (
     <>
         {error && (
-          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-body text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200">
+          <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-body text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -124,7 +124,7 @@ export const HealthDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = f
             {checks.map(c => (
               <li
                 key={c.name}
-                className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-3.5"
+                className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-white/[0.05]">
@@ -134,7 +134,7 @@ export const HealthDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = f
                     <div className="text-sm font-semibold text-slate-900 dark:text-white">
                       {c.name}
                     </div>
-                    <div className="mt-0.5 truncate text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                       {c.detail || '—'}
                     </div>
                   </div>
@@ -152,7 +152,7 @@ export const HealthDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = f
       title="Subsystem checks"
       icon={<CheckCircle2 className="h-4 w-4 text-slate-500" />}
       actions={
-        <span className="text-2xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           {checks.filter(c => c.status === 'ok').length}/{checks.length} healthy
         </span>
       }

@@ -276,7 +276,7 @@ export const NotificationsView: React.FC = () => {
     return (
       <PageShell>
         <div className="surface p-6 text-center">
-          <Lock className="mx-auto mb-2 h-6 w-6 text-slate-400" />
+          <Lock className="mx-auto mb-2 h-6 w-6 text-slate-500" />
           <h2 className="section-title">Access Restricted</h2>
           <p className="mt-1 text-xs text-slate-500">
             You do not have permission to view the Notification Centre.
@@ -495,7 +495,7 @@ export const NotificationsView: React.FC = () => {
       <div className="flex items-center gap-1">
         <button
           type="button"
-          className="btn-secondary h-7 px-2 text-2xs"
+          className="btn-secondary h-7 px-2 text-xs"
           aria-label={item.isRead ? 'Mark as unread' : 'Mark as read'}
           title={item.isRead ? 'Mark as unread' : 'Mark as read'}
           disabled={busyAction}
@@ -506,7 +506,7 @@ export const NotificationsView: React.FC = () => {
         {(item.contractId || item.customerId || item.entityId) && (
           <button
             type="button"
-            className="btn-secondary h-7 px-2 text-2xs"
+            className="btn-secondary h-7 px-2 text-xs"
             onClick={() => navigateToRelatedRecord(item)}
           >
             Open
@@ -515,7 +515,7 @@ export const NotificationsView: React.FC = () => {
         {canRetry && (
           <button
             type="button"
-            className="btn-primary inline-flex items-center gap-1 h-7 px-2 text-2xs"
+            className="btn-primary inline-flex items-center gap-1 h-7 px-2 text-xs"
             disabled={busyAction}
             onClick={() => void handleRetry(item)}
           >
@@ -586,7 +586,7 @@ export const NotificationsView: React.FC = () => {
               type="button"
               role="tab"
               aria-selected={tab === t.id}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors ${
                 tab === t.id
                   ? 'border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300'
                   : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -600,7 +600,7 @@ export const NotificationsView: React.FC = () => {
               {t.label}
               {t.badge != null && t.badge > 0 && (
                 <span
-                  className={`rounded px-1.5 py-0.25 text-2xs font-semibold tabular-nums ${
+                  className={`rounded px-1.5 py-0.25 text-xs font-semibold tabular-nums ${
                     t.id === 'failed'
                       ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
                       : 'bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300'
@@ -654,7 +654,7 @@ export const NotificationsView: React.FC = () => {
                   {rules.map(rule => (
                     <tr key={rule.id}>
                       <td>
-                        <div className="flex items-center gap-1.5 font-medium text-slate-900 dark:text-slate-100">
+                        <div className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
                           {rule.isSystemProtected && (
                             <span title="Protected default business rule">
                               <Lock className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
@@ -663,24 +663,24 @@ export const NotificationsView: React.FC = () => {
                           {rule.name}
                         </div>
                         {rule.description && (
-                          <div className="text-2xs text-slate-500 max-w-md">{rule.description}</div>
+                          <div className="text-xs text-slate-500 max-w-md">{rule.description}</div>
                         )}
                       </td>
                       <td className="capitalize text-xs">{rule.category}</td>
-                      <td className="uppercase text-2xs font-medium">{rule.channel}</td>
+                      <td className="uppercase text-xs font-medium">{rule.channel}</td>
                       <td className="text-xs font-mono tabular-nums">
                         {rule.offsetDays === 0
                           ? 'Immediate'
                           : `${Math.abs(rule.offsetDays)}d ${rule.offsetDays < 0 ? 'before' : 'after'} @ ${rule.sendTimeLocal}`}
                       </td>
                       <td>
-                        <span className={`rounded px-1.5 py-0.5 text-2xs font-semibold capitalize ${PRIORITY_BADGE[rule.priority]}`}>
+                        <span className={`rounded px-1.5 py-0.5 text-xs font-semibold capitalize ${PRIORITY_BADGE[rule.priority]}`}>
                           {rule.priority}
                         </span>
                       </td>
                       <td>
                         <span
-                          className={`rounded px-1.5 py-0.5 text-2xs font-semibold ${
+                          className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                             rule.isEnabled
                               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
                               : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'
@@ -693,13 +693,13 @@ export const NotificationsView: React.FC = () => {
                         {canManageRules ? (
                           <button
                             type="button"
-                            className="btn-secondary h-7 px-2 text-2xs"
+                            className="btn-secondary h-7 px-2 text-xs"
                             onClick={() => startEditRule(rule)}
                           >
                             Configure
                           </button>
                         ) : (
-                          <span className="text-2xs text-slate-400">Admin only</span>
+                          <span className="text-xs text-slate-500">Admin only</span>
                         )}
                       </td>
                     </tr>
@@ -716,7 +716,7 @@ export const NotificationsView: React.FC = () => {
                   </h3>
                   <button
                     type="button"
-                    className="btn-secondary h-7 px-2 text-2xs"
+                    className="btn-secondary h-7 px-2 text-xs"
                     onClick={() => {
                       setEditingRule(null);
                       setRuleDraft(null);
@@ -872,9 +872,9 @@ export const NotificationsView: React.FC = () => {
             {/* List Column */}
             <div className={selected ? 'lg:col-span-7 space-y-3' : 'lg:col-span-12 space-y-3'}>
               {/* Filters */}
-              <div className="flex flex-wrap items-center gap-2 rounded border border-slate-200 bg-white p-2.5 dark:border-white/10 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center gap-2 rounded border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
                 <div className="relative flex-1 min-w-[180px]">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                   <input
                     type="text"
                     className="app-input pl-8"
@@ -908,7 +908,7 @@ export const NotificationsView: React.FC = () => {
                   ))}
                 </select>
                 {tab === 'inbox' && (
-                  <label className="inline-flex items-center gap-1.5 px-2 text-xs text-slate-600 dark:text-slate-300">
+                  <label className="inline-flex items-center gap-2 px-2 text-xs text-slate-600 dark:text-slate-300">
                     <input
                       type="checkbox"
                       checked={unreadOnly}
@@ -917,7 +917,7 @@ export const NotificationsView: React.FC = () => {
                     Unread only
                   </label>
                 )}
-                <span className="ml-auto text-2xs text-slate-500 tabular-nums">
+                <span className="ml-auto text-xs text-slate-500 tabular-nums">
                   {total} record{total === 1 ? '' : 's'}
                 </span>
               </div>
@@ -1017,7 +1017,7 @@ export const NotificationsView: React.FC = () => {
                                   <div className="text-xs text-slate-900 dark:text-slate-100">
                                     {item.title}
                                   </div>
-                                  <div className="text-2xs text-slate-500 line-clamp-1">
+                                  <div className="text-xs text-slate-500 line-clamp-1">
                                     {item.recipientName ? `${item.recipientName} · ` : ''}
                                     {item.channel.toUpperCase()}
                                     {item.assessmentDate ? ` · Assessment ${item.assessmentDate}` : ''}
@@ -1025,24 +1025,24 @@ export const NotificationsView: React.FC = () => {
                                 </div>
                               </div>
                             </td>
-                            <td className="capitalize text-2xs">{item.category}</td>
+                            <td className="capitalize text-xs">{item.category}</td>
                             <td>
                               <span
-                                className={`rounded px-1.5 py-0.5 text-2xs font-semibold capitalize ${PRIORITY_BADGE[item.priority]}`}
+                                className={`rounded px-1.5 py-0.5 text-xs font-semibold capitalize ${PRIORITY_BADGE[item.priority]}`}
                               >
                                 {item.priority}
                               </span>
                             </td>
                             <td>
                               <span
-                                className={`rounded px-1.5 py-0.5 text-2xs font-semibold ${
+                                className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                                   STATUS_BADGE[item.status] || STATUS_BADGE.scheduled
                                 }`}
                               >
                                 {item.status.replace(/_/g, ' ')}
                               </span>
                             </td>
-                            <td className="text-2xs text-slate-500 tabular-nums">
+                            <td className="text-xs text-slate-500 tabular-nums">
                               {fmtDateTime(item.dueDate ? item.scheduledFor : item.createdAt)}
                             </td>
                             <td onClick={e => e.stopPropagation()}>{renderItemActions(item)}</td>
@@ -1061,20 +1061,20 @@ export const NotificationsView: React.FC = () => {
               <div className="lg:col-span-5 rounded border border-slate-200 bg-white p-4 space-y-4 dark:border-white/10 dark:bg-slate-900">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span
-                        className={`rounded px-1.5 py-0.5 text-2xs font-semibold capitalize ${PRIORITY_BADGE[selected.priority]}`}
+                        className={`rounded px-1.5 py-0.5 text-xs font-semibold capitalize ${PRIORITY_BADGE[selected.priority]}`}
                       >
                         {selected.priority}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-2xs font-semibold ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                           STATUS_BADGE[selected.status] || STATUS_BADGE.scheduled
                         }`}
                       >
                         {selected.status.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-2xs uppercase text-slate-500">{selected.category}</span>
+                      <span className="text-xs uppercase text-slate-500">{selected.category}</span>
                     </div>
                     <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {selected.title}
@@ -1082,7 +1082,7 @@ export const NotificationsView: React.FC = () => {
                   </div>
                   <button
                     type="button"
-                    className="btn-secondary h-7 px-2 text-2xs"
+                    className="btn-secondary h-7 px-2 text-xs"
                     onClick={() => setSelected(null)}
                   >
                     Close
@@ -1094,43 +1094,43 @@ export const NotificationsView: React.FC = () => {
                 </div>
 
                 {selected.lateReason && (
-                  <div className="rounded border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                  <div className="rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                     <strong>Late-scheduling explanation:</strong> {selected.lateReason}
                   </div>
                 )}
 
                 {selected.cancelReason && (
-                  <div className="rounded border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
+                  <div className="rounded border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
                     <strong>Cancelled / superseded reason:</strong> {selected.cancelReason}
                   </div>
                 )}
 
                 <dl className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <dt className="text-2xs text-slate-500">Recipient</dt>
+                    <dt className="text-xs text-slate-500">Recipient</dt>
                     <dd className="font-medium">{selected.recipientName || selected.recipientRole || 'Staff'}</dd>
                   </div>
                   <div>
-                    <dt className="text-2xs text-slate-500">Channel</dt>
+                    <dt className="text-xs text-slate-500">Channel</dt>
                     <dd className="uppercase">{selected.channel}</dd>
                   </div>
                   <div>
-                    <dt className="text-2xs text-slate-500">Scheduled For ({selected.timezone})</dt>
+                    <dt className="text-xs text-slate-500">Scheduled For ({selected.timezone})</dt>
                     <dd>{fmtDateTime(selected.scheduledFor)}</dd>
                   </div>
                   <div>
-                    <dt className="text-2xs text-slate-500">Created</dt>
+                    <dt className="text-xs text-slate-500">Created</dt>
                     <dd>{fmtDateTime(selected.createdAt)}</dd>
                   </div>
                   {selected.assessmentDate && (
                     <div>
-                      <dt className="text-2xs text-slate-500">Assessment Date</dt>
+                      <dt className="text-xs text-slate-500">Assessment Date</dt>
                       <dd className="font-mono">{selected.assessmentDate} (v{selected.scheduleVersion})</dd>
                     </div>
                   )}
                   {selected.dueDate && (
                     <div>
-                      <dt className="text-2xs text-slate-500">Reminder Due Date</dt>
+                      <dt className="text-xs text-slate-500">Reminder Due Date</dt>
                       <dd className="font-mono">{selected.dueDate}</dd>
                     </div>
                   )}
@@ -1196,11 +1196,11 @@ export const NotificationsView: React.FC = () => {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold uppercase">{del.channel}</span>
-                          <span className="text-2xs font-medium text-slate-600 dark:text-slate-300">
+                          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                             {formatDeliveryLabel(del.deliveryStatus)}
                           </span>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5 text-2xs text-slate-600 dark:text-slate-400">
+                        <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400">
                           <div>Destination: {del.destinationMasked || '—'}</div>
                           <div>Attempts: {del.attemptCount}/{del.maxAttempts}</div>
                           <div>Prepared: {fmtDateTime(del.preparedAt)}</div>
@@ -1209,7 +1209,7 @@ export const NotificationsView: React.FC = () => {
                           <div>Delivered: {fmtDateTime(del.confirmedDeliveredAt)}</div>
                         </div>
                         {del.failureReason && (
-                          <div className="flex items-start gap-1.5 text-2xs text-rose-600 dark:text-rose-400">
+                          <div className="flex items-start gap-2 text-xs text-rose-600 dark:text-rose-400">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                             <span>
                               {del.failureCode ? `[${del.failureCode}] ` : ''}
@@ -1220,13 +1220,13 @@ export const NotificationsView: React.FC = () => {
                         )}
                         {del.channel === 'whatsapp' &&
                           (del.deliveryStatus === 'prepared' || del.deliveryStatus === 'opened') && (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
                               {isSafeWhatsAppUrl(del.whatsappUrl) && (
                                 <a
                                   href={del.whatsappUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="btn-secondary inline-flex items-center gap-1 h-7 px-2 text-2xs"
+                                  className="btn-secondary inline-flex items-center gap-1 h-7 px-2 text-xs"
                                   onClick={() => {
                                     if (canWrite) void handleDeliveryAction(del.id, 'opened');
                                   }}
@@ -1237,7 +1237,7 @@ export const NotificationsView: React.FC = () => {
                               {canWrite && (
                                 <button
                                   type="button"
-                                  className="btn-primary inline-flex items-center gap-1 h-7 px-2 text-2xs"
+                                  className="btn-primary inline-flex items-center gap-1 h-7 px-2 text-xs"
                                   disabled={busyAction}
                                   onClick={() => void handleDeliveryAction(del.id, 'confirm-sent')}
                                 >
@@ -1251,7 +1251,7 @@ export const NotificationsView: React.FC = () => {
                           del.deliveryStatus === 'user_confirmed_sent' && (
                             <button
                               type="button"
-                              className="btn-secondary inline-flex items-center gap-1 h-7 px-2 text-2xs"
+                              className="btn-secondary inline-flex items-center gap-1 h-7 px-2 text-xs"
                               disabled={busyAction}
                               onClick={() => void handleDeliveryAction(del.id, 'confirm-delivered')}
                             >

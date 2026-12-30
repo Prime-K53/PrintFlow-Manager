@@ -222,7 +222,7 @@ export const MachineCalendarsPanel: React.FC<MachineCalendarsPanelProps> = ({
         bodyClassName="p-0"
       >
         {selectedMachine?.usingDefaultShifts && (
-          <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2 text-2xs text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-slate-300">
+          <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-2 text-xs text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-slate-300">
             Currently using shop default Mon–Fri 08:00–16:00 UTC schedule. Edit below and save to persist custom shifts for this machine.
           </div>
         )}
@@ -237,9 +237,9 @@ export const MachineCalendarsPanel: React.FC<MachineCalendarsPanelProps> = ({
                 : 0;
               const effHours = rawHours * (Math.max(1, row.efficiencyPct) / 100);
               return (
-                <div key={row.dayOfWeek} className="p-3.5 space-y-2.5">
+                <div key={row.dayOfWeek} className="p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-2 font-semibold text-sm text-slate-900 dark:text-white cursor-pointer">
+                    <label className="inline-flex items-center gap-2 font-medium text-sm text-slate-900 dark:text-white cursor-pointer">
                       <input
                         type="checkbox"
                         aria-label={`${DAY_NAMES[row.dayOfWeek]} working day`}
@@ -531,7 +531,7 @@ export const MachineCalendarsPanel: React.FC<MachineCalendarsPanelProps> = ({
                         </StatusBadge>
                       </td>
                       <td className="font-medium text-slate-900 dark:text-white">{ex.title}</td>
-                      <td className="font-mono text-2xs tabular-nums text-slate-600 dark:text-slate-300">
+                      <td className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300">
                         {formatUtcDateTime(ex.startAt)} → {formatUtcDateTime(ex.endAt)}
                       </td>
                       <td className="text-right">
@@ -661,10 +661,10 @@ export const MachineCalendarsPanel: React.FC<MachineCalendarsPanelProps> = ({
                         <StatusBadge tone="neutral">{dt.reasonCode}</StatusBadge>
                       </td>
                       <td className="text-slate-700 dark:text-slate-200">{dt.reason}</td>
-                      <td className="font-mono text-2xs tabular-nums text-slate-600 dark:text-slate-300">
+                      <td className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300">
                         {formatUtcDateTime(dt.startedAt)}
                       </td>
-                      <td className="font-mono text-2xs tabular-nums text-slate-600 dark:text-slate-300">
+                      <td className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300">
                         {formatUtcDateTime(dt.endedAt)}
                       </td>
                       <td className="text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">

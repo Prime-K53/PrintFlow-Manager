@@ -112,7 +112,7 @@ export const BranchComparisonPanel: React.FC<BranchComparisonPanelProps> = ({
             ? `${data.period.label} (${data.period.startDate} to ${data.period.endDate}). ${data.eliminationNote}`
             : 'Head Office, individual branches, and consolidated company totals without double-counting.'
         }
-        icon={<Building2 className="h-4 w-4 text-[#0f4c4a]" />}
+        icon={<Building2 className="h-4 w-4 text-brand-600" />}
         actions={
           <div className="flex items-center gap-2">
             <button type="button" onClick={exportCsv} disabled={!rows.length} className="btn btn-secondary py-1.5 text-xs">
@@ -156,8 +156,8 @@ export const BranchComparisonPanel: React.FC<BranchComparisonPanelProps> = ({
                       className={isCons ? 'bg-[#f6f9f8] font-semibold dark:bg-teal-950/30' : ''}
                     >
                       <td>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[11px] text-slate-500">{r.branchCode}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs text-slate-500">{r.branchCode}</span>
                           <a href={r.drilldownRoute} className="hover:underline">
                             {r.branchName}
                           </a>
@@ -196,7 +196,7 @@ export const BranchComparisonPanel: React.FC<BranchComparisonPanelProps> = ({
               {data.rankings.byRevenue.map((r, i) => (
                 <li key={r.branchName} className="flex items-center justify-between gap-2">
                   <span className="truncate">
-                    <span className="mr-1.5 font-mono text-slate-400">{i + 1}.</span>
+                    <span className="mr-1.5 font-mono text-slate-500">{i + 1}.</span>
                     {r.branchName}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{formatCurrency(r.value, currency)}</span>
@@ -204,12 +204,12 @@ export const BranchComparisonPanel: React.FC<BranchComparisonPanelProps> = ({
               ))}
             </ol>
           </Panel>
-          <Panel title="Ranked by Gross Profit" icon={<Trophy className="h-4 w-4 text-emerald-600" />}>
+          <Panel title="Ranked by Gross Profit" icon={<Trophy className="h-4 w-4 text-emerald-700" />}>
             <ol className="space-y-2 text-xs">
               {data.rankings.byProfitability.map((r, i) => (
                 <li key={r.branchName} className="flex items-center justify-between gap-2">
                   <span className="truncate">
-                    <span className="mr-1.5 font-mono text-slate-400">{i + 1}.</span>
+                    <span className="mr-1.5 font-mono text-slate-500">{i + 1}.</span>
                     {r.branchName}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{formatCurrency(r.value, currency)}</span>
@@ -217,12 +217,12 @@ export const BranchComparisonPanel: React.FC<BranchComparisonPanelProps> = ({
               ))}
             </ol>
           </Panel>
-          <Panel title="Collection Efficiency" icon={<Trophy className="h-4 w-4 text-[#0f4c4a]" />}>
+          <Panel title="Collection Efficiency" icon={<Trophy className="h-4 w-4 text-brand-600" />}>
             <ol className="space-y-2 text-xs">
               {data.rankings.byCollectionEfficiency.map((r, i) => (
                 <li key={r.branchName} className="flex items-center justify-between gap-2">
                   <span className="truncate">
-                    <span className="mr-1.5 font-mono text-slate-400">{i + 1}.</span>
+                    <span className="mr-1.5 font-mono text-slate-500">{i + 1}.</span>
                     {r.branchName}
                   </span>
                   <span className="font-mono font-semibold tabular-nums">{r.formatted}</span>
@@ -235,7 +235,7 @@ export const BranchComparisonPanel: React.FC<BranchComparisonPanelProps> = ({
               {data.rankings.byProductionEfficiency.map((r, i) => (
                 <li key={r.branchName} className="flex items-center justify-between gap-2">
                   <span className="truncate">
-                    <span className="mr-1.5 font-mono text-slate-400">{i + 1}.</span>
+                    <span className="mr-1.5 font-mono text-slate-500">{i + 1}.</span>
                     {r.branchName}
                   </span>
                   <span className="font-mono tabular-nums">{r.jobsCompleted} jobs</span>

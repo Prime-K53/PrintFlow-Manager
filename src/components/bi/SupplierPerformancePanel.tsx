@@ -164,14 +164,14 @@ export const SupplierPerformancePanel: React.FC = () => {
                 {rows.map(s => (
                   <tr key={s.vendorId}>
                     <td>
-                      <div className="flex items-center gap-1.5 font-medium">
+                      <div className="flex items-center gap-2 font-medium">
                         <span>{s.vendorName}</span>
                         {s.isPreferred && <StatusBadge tone="info">Preferred</StatusBadge>}
                         {s.anomalyFlags > 0 && (
                           <StatusBadge tone="warning">{s.anomalyFlags} alert</StatusBadge>
                         )}
                       </div>
-                      <div className="font-mono text-2xs text-slate-400">
+                      <div className="font-mono text-xs text-slate-500">
                         {s.vendorCode || `V-${s.vendorId}`} · Bal{' '}
                         {formatCurrency(Number(s.openBalance), currency)}
                       </div>
@@ -180,7 +180,7 @@ export const SupplierPerformancePanel: React.FC = () => {
                     <td className="text-right font-mono tabular-nums">
                       {s.poCount}
                       {s.overduePoCount > 0 && (
-                        <span className="ml-1 text-2xs text-rose-600">({s.overduePoCount} late)</span>
+                        <span className="ml-1 text-xs text-rose-600">({s.overduePoCount} late)</span>
                       )}
                     </td>
                     <td className="text-right font-mono tabular-nums">

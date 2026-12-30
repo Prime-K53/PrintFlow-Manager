@@ -329,7 +329,7 @@ export function AdvancedActionsMenu<TRecord = unknown>({
           <div className="flex-1 overflow-y-auto overscroll-contain space-y-3 p-4 min-[600px]:p-5 text-body">
             <p className="whitespace-pre-wrap text-slate-900 dark:text-white">{confirmation.message}</p>
             {confirmation.impactSummary && (
-              <p className="modal-paper p-3 text-2xs text-slate-600 dark:text-slate-400">{confirmation.impactSummary}</p>
+              <p className="modal-paper p-3 text-xs text-slate-600 dark:text-slate-400">{confirmation.impactSummary}</p>
             )}
             {requiresReason && (
               <div className="space-y-1">
@@ -348,7 +348,7 @@ export function AdvancedActionsMenu<TRecord = unknown>({
                   className="app-input"
                   rows={3}
                 />
-                {reasonError && <div className="text-2xs text-rose-600 dark:text-rose-400">{reasonError}</div>}
+                {reasonError && <div className="text-xs text-rose-600 dark:text-rose-400">{reasonError}</div>}
               </div>
             )}
           </div>
@@ -460,7 +460,7 @@ export function AdvancedActionsMenu<TRecord = unknown>({
                   <div className={`my-1 border-t ${isDark ? 'border-slate-700' : 'border-slate-100'}`} />
                 )}
                 {group.label && (
-                  <div className={`px-3 pt-1 pb-0.5 text-2xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  <div className={`px-3 pt-1 pb-0.5 text-xs font-bold ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
                     {group.label}
                   </div>
                 )}
@@ -506,9 +506,9 @@ export function AdvancedActionsMenu<TRecord = unknown>({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{def.label}</span>
-                        {def.description && <span className="block truncate text-2xs opacity-70">{def.description}</span>}
+                        {def.description && <span className="block truncate text-xs opacity-70">{def.description}</span>}
                         {!evaluation.enabled && evaluation.reason && (
-                          <span className="block truncate text-2xs opacity-70">{evaluation.reason}</span>
+                          <span className="block truncate text-xs opacity-70">{evaluation.reason}</span>
                         )}
                       </span>
                     </button>

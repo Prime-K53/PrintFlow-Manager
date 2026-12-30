@@ -89,7 +89,7 @@ export const AmendContractModal: React.FC<{ contract: PrintingContract; onClose:
             Cancel
           </Btn>
           <Btn variant="primary" onClick={submit} disabled={busy}>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <Save className="h-3.5 w-3.5" /> {busy ? 'Saving…' : 'Save Changes'}
             </span>
           </Btn>
@@ -247,7 +247,7 @@ export const AddAssessmentModal: React.FC<{ contract: PrintingContract; onClose:
             step="0.01"
             value={agreedAmount}
             onChange={e => setAgreedAmount(e.target.value)}
-            className={`${inputCls} text-right font-mono font-bold`}
+            className={`${inputCls} text-right font-mono font-semibold`}
           />
         </Field>
         {Number(agreedAmount) > remainingAllocatable && (
@@ -357,7 +357,7 @@ export const RemoveAssessmentModal: React.FC<{ contract: PrintingContract; onClo
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-2xs text-warning dark:bg-warning/10">
+          <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning dark:bg-warning/10">
             Removing an assessment reduces the agreed assessment count. Completed/deducted assessments cannot be removed.
           </div>
           {error && (
@@ -509,26 +509,26 @@ export const ContractInfoModal: React.FC<{
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-3">
             <div className="rounded-lg border border-hairline bg-paper-subtle p-3 bg-paper-inset">
-              <div className="text-2xs font-bold uppercase text-ink-3">Prepaid</div>
-              <div className="mt-1 font-mono text-base font-bold text-ink-heading">
+              <div className="text-xs font-bold uppercase text-ink-3">Prepaid</div>
+              <div className="mt-1 font-mono text-base font-semibold text-ink-heading">
                 {formatCurrency(contract.totalPrepaidAmount, currency)}
               </div>
             </div>
             <div className="rounded-lg border border-hairline bg-paper-subtle p-3 bg-paper-inset">
-              <div className="text-2xs font-bold uppercase text-ink-3">Deducted</div>
-              <div className="mt-1 font-mono text-base font-bold text-brand-600 text-brand-400">
+              <div className="text-xs font-bold uppercase text-ink-3">Deducted</div>
+              <div className="mt-1 font-mono text-base font-semibold text-brand-600 text-brand-400">
                 {formatCurrency(deducted, currency)}
               </div>
             </div>
             <div className="rounded-lg border border-hairline bg-paper-subtle p-3 bg-paper-inset">
-              <div className="text-2xs font-bold uppercase text-ink-3">Remaining</div>
-              <div className="mt-1 font-mono text-base font-bold text-success">
+              <div className="text-xs font-bold uppercase text-ink-3">Remaining</div>
+              <div className="mt-1 font-mono text-base font-semibold text-success">
                 {formatCurrency(contract.remainingBalance, currency)}
               </div>
             </div>
           </div>
           <div>
-            <div className="mb-1.5 flex justify-between text-2xs text-ink-2 text-ink-3">
+            <div className="mb-1.5 flex justify-between text-xs text-ink-2 text-ink-3">
               <span>
                 Assessments completed: {contract.completedAssessments} of {contract.totalAssessments}
               </span>
@@ -608,7 +608,7 @@ export const ContractInfoModal: React.FC<{
                               <td className="whitespace-nowrap">{t.date}</td>
                               <td className="font-sans">
                                 <div className="font-semibold text-ink text-ink-2">{t.payee || t.memo || t.type}</div>
-                                {t.memo && <div className="text-2xs text-ink-3">{t.memo}</div>}
+                                {t.memo && <div className="text-xs text-ink-3">{t.memo}</div>}
                               </td>
                               <td className={`text-right font-semibold ${isDeposit ? 'text-success' : 'text-danger'}`}>
                                 {isDeposit ? '+' : '−'}
@@ -636,10 +636,10 @@ export const ContractInfoModal: React.FC<{
               </div>
               <div className="pb-4">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-2xs text-ink-3">{e.date}</span>
+                  <span className="font-mono text-xs text-ink-3">{e.date}</span>
                   <span className="text-caption font-semibold text-ink text-ink-2">{e.label}</span>
                 </div>
-                {e.detail && <div className="text-2xs text-ink-3">{e.detail}</div>}
+                {e.detail && <div className="text-xs text-ink-3">{e.detail}</div>}
               </div>
             </div>
           ))}
@@ -705,7 +705,7 @@ export const ContractInfoModal: React.FC<{
                         <div className="font-semibold text-ink text-ink-2">
                           #{a.assessmentNumber} · {a.label}
                         </div>
-                        <div className="text-2xs text-ink-3">Scheduled {a.scheduledDate}</div>
+                        <div className="text-xs text-ink-3">Scheduled {a.scheduledDate}</div>
                       </td>
                       <td className="text-center">{displayJobs}</td>
                       <td className="text-right">{displaySheets.toLocaleString()}</td>

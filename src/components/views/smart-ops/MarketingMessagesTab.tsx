@@ -502,7 +502,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                     <tr key={rule.id}>
                       <td>
                         <div className="font-semibold text-slate-900 dark:text-white">{rule.name}</div>
-                        <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+                        <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                           {rule.templateName} · Delay {rule.delayHours}h
                         </div>
                       </td>
@@ -522,8 +522,8 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                           onClick={() => handleToggleRule(rule.id, rule.isEnabled)}
                           className={`text-xs font-bold ${
                             rule.isEnabled
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-slate-500 dark:text-slate-500'
                           }`}
                         >
                           {rule.isEnabled ? 'Enabled' : 'Paused'}
@@ -536,7 +536,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                           onClick={() => handleRunRuleNow(rule.id)}
                           className="btn btn-secondary py-1.5 text-xs"
                         >
-                          <Play className="h-3 w-3 text-emerald-600" />
+                          <Play className="h-3 w-3 text-emerald-700" />
                           Run Now
                         </button>
                       </td>
@@ -555,7 +555,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
           <Panel
             title="Launch Bulk WhatsApp Campaign"
             description="Segment customers, personalize with {{customerName}} / {{promoCode}}, and optionally post ad spend to GL."
-            icon={<Megaphone className="h-4 w-4 text-emerald-600" />}
+            icon={<Megaphone className="h-4 w-4 text-emerald-700" />}
           >
             <form onSubmit={handleDispatchCampaign} className="space-y-4">
               <FormField label="Campaign Name" required>
@@ -599,7 +599,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                 />
                 Require approval before dispatching to Communication Engine
               </label>
-              <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-2xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                 Marketing consent &amp; suppression are enforced automatically per recipient. Delivery metrics and attributed revenue are tracked separately.
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -664,7 +664,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
               </FormField>
 
               <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/60 p-3 text-xs text-emerald-950 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-100">
-                <div className="mb-1 text-2xs font-bold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
+                <div className="mb-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                   Live WhatsApp Preview
                 </div>
                 <p className="leading-relaxed whitespace-pre-wrap">{previewInterpolated}</p>
@@ -764,7 +764,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                       <tr key={c.id}>
                         <td>
                           <div className="font-semibold text-slate-900 dark:text-white">{c.name}</div>
-                          <div className="mt-0.5 text-2xs text-slate-500">
+                          <div className="mt-0.5 text-xs text-slate-500">
                             {c.promoCode ? `Promo ${c.promoCode} · ` : ''}
                             {c.scheduledFor
                               ? `Scheduled ${new Date(c.scheduledFor).toLocaleString()}`
@@ -774,12 +774,12 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                           </div>
                         </td>
                         <td className="text-xs text-slate-600 dark:text-slate-300">
-                          <div className="font-semibold uppercase text-2xs">{c.channel}</div>
+                          <div className="font-semibold uppercase text-xs">{c.channel}</div>
                           <div>{SEGMENTS.find(s => s.id === c.audienceSegment)?.label || c.audienceSegment}</div>
                         </td>
                         <td className="text-right font-mono text-xs tabular-nums">
                           <div>{c.sentCount}/{c.recipientCount} queued</div>
-                          <div className="text-2xs text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {c.deliveredCount ?? 0} delivered · {c.failedCount ?? 0} failed
                             {(c.skippedConsentCount ?? 0) > 0 ? ` · ${c.skippedConsentCount} opted out` : ''}
                           </div>
@@ -788,16 +788,16 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                           <div className="font-semibold text-amber-700 dark:text-amber-400">
                             Spend: {formatCurrency(c.actualSpend, currency)}
                           </div>
-                          <div className="text-2xs text-emerald-700 dark:text-emerald-400">
+                          <div className="text-xs text-emerald-700 dark:text-emerald-400">
                             Attr. Rev: {formatCurrency(c.attributedRevenue ?? 0, currency)}
                           </div>
                         </td>
                         <td className="text-xs text-slate-500 dark:text-slate-400">
                           {c.approvalStatus === 'pending' ? (
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-wrap gap-2">
                               <button
                                 type="button"
-                                className="btn btn-primary px-2 py-1 text-2xs"
+                                className="btn btn-primary px-2 py-1 text-xs"
                                 onClick={async () => {
                                   await smartOpsApi.approveCampaign(c.id, true);
                                   triggerShortcutNotice('Campaign approved & queued', 'success');
@@ -808,7 +808,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                               </button>
                               <button
                                 type="button"
-                                className="btn btn-secondary px-2 py-1 text-2xs"
+                                className="btn btn-secondary px-2 py-1 text-xs"
                                 onClick={async () => {
                                   await smartOpsApi.approveCampaign(c.id, false);
                                   triggerShortcutNotice('Campaign rejected');
@@ -819,7 +819,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                               </button>
                             </div>
                           ) : c.expenseJournalTxnId ? (
-                            <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                            <span className="font-mono text-emerald-700 dark:text-emerald-400">
                               JE #{c.expenseJournalTxnId} · {c.expenseAccountLabel}
                             </span>
                           ) : (
@@ -928,7 +928,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                           <div className="font-semibold text-slate-900 dark:text-white">
                             {m.recipientName}
                           </div>
-                          <div className="font-mono text-2xs text-slate-500">
+                          <div className="font-mono text-xs text-slate-500">
                             {m.recipientPhone || 'No phone'}
                           </div>
                         </td>
@@ -982,7 +982,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                               Open WhatsApp
                             </button>
                           ) : (
-                            <span className="text-2xs text-slate-400">No phone</span>
+                            <span className="text-xs text-slate-500">No phone</span>
                           )}
                         </td>
                       </tr>
@@ -1085,7 +1085,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">{tpl.name}</div>
-                      <div className="mt-0.5 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
+                      <div className="mt-0.5 text-xs font-semibold text-slate-500">
                         {tpl.category} · {tpl.channel}
                       </div>
                     </div>
@@ -1151,7 +1151,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
           </button>
         </div>
         {showNoticeDetails && (
-          <p className="mt-2 border-t border-slate-200 pt-2 text-2xs leading-relaxed text-slate-500 dark:border-white/10 dark:text-slate-400">
+          <p className="mt-2 border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-500 dark:border-white/10 dark:text-slate-400">
             Bulk campaigns require customer opt-in consent, honor suppression lists, and use optional server-side providers (SMTP/Twilio) when configured. Device-assisted links (wa.me, sms:, mailto:) are strictly for manually reviewed one-to-one messages — bulk device URL blasting is not performed.
           </p>
         )}

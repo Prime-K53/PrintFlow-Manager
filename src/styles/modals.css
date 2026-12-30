@@ -50,9 +50,9 @@
   margin: 0;
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: -0.015em;
 }
 
@@ -60,8 +60,8 @@
 .modal-themed .modal-head .modal-subtitle {
   margin: 2px 0 0;
   color: var(--text-3);
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: var(--text-sm);
+  line-height: 1.4;
 }
 
 .modal-themed .modal-head .head-icon {
@@ -70,7 +70,7 @@
   flex-shrink: 0;
   width: 32px;
   height: 32px;
-  border: 1px solid rgb(0 104 201 / 0.14);
+  border: 1px solid var(--color-focus-ring);
   border-radius: 9px;
   background: var(--brand-tint);
   color: var(--brand);
@@ -78,8 +78,8 @@
 }
 
 .dark .modal-themed .modal-head .head-icon {
-  border-color: rgba(56, 161, 255, 0.22);
-  color: #7cc0ff;
+  border-color: color-mix(in srgb, var(--color-brand-400) 28%, transparent);
+  color: var(--color-brand-400);
 }
 
 .modal-themed .modal-head button {
@@ -127,11 +127,11 @@
   align-items: center;
   gap: 8px;
   color: var(--brand);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
   line-height: 1.2;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .modal-themed .modal-section-title::after {
@@ -160,8 +160,8 @@
 
 .modal-themed .modal-hint {
   color: var(--text-3);
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* ---- Controls ------------------------------------------------------------ */
@@ -177,19 +177,19 @@
     select,
     textarea
   ):not(.app-input):not(.border-0):not(.bg-transparent):not(.app-code-input):not([type='file']) {
-  min-height: 32px;
+  min-height: 36px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: var(--text-base);
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .modal-themed .app-input:focus,
 .modal-themed :where(input, select, textarea):not(.border-0):not(.bg-transparent):focus {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgb(0 104 201 / 0.14);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
   outline: 0;
 }
 
@@ -208,20 +208,20 @@
 
 .dark .modal-themed .app-input:focus,
 .dark .modal-themed :where(input, select, textarea):not(.border-0):not(.bg-transparent):focus {
-  box-shadow: 0 0 0 3px rgb(77 163 255 / 0.2);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .modal-themed textarea.app-input,
 .modal-themed textarea:not(.app-input):not(.border-0):not(.bg-transparent):not(.app-code-input) {
   min-height: 56px;
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
 
 .modal-themed .app-label {
-  margin-bottom: 5px;
+  margin-bottom: var(--space-1);
   color: var(--text-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -237,7 +237,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
   min-height: 52px;
   padding: 0 16px;
@@ -254,9 +254,9 @@
 .modal-themed .modal-foot .modal-btn-secondary,
 .modal-themed .modal-foot .modal-btn-danger {
   min-height: 32px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -313,7 +313,7 @@
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -459,7 +459,7 @@
 }
 
 .txn-success-ring-2 {
-  border-color: rgb(0 104 201 / 0.28);
+  border-color: color-mix(in srgb, var(--brand) 28%, transparent);
   animation: txnRingExpand 1100ms 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 

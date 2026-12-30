@@ -313,20 +313,20 @@ export const CustomerPortalPage: React.FC = () => {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#faf8f4] px-4 py-10">
         <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="bg-[#0f4c4a] px-6 py-5 text-white">
+          <div className="bg-brand-600 px-6 py-5 text-white">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#d99a1c] font-bold text-[#0f4c4a]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#d99a1c] font-bold text-brand-600">
                 PP
               </div>
               <div>
                 <h1 className="text-base font-bold">Prime PRINTING — Customer Portal</h1>
-                <p className="text-[11px] text-teal-100">Quality • Reliable • Affordable.</p>
+                <p className="text-xs text-teal-100">Quality • Reliable • Affordable.</p>
               </div>
             </div>
           </div>
           <form onSubmit={handleLogin} className="space-y-4 p-6 text-xs">
-            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-[#faf8f4] px-3 py-2 text-[11px] text-slate-600">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-[#0f4c4a]" />
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-[#faf8f4] px-3 py-2 text-xs text-slate-600">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-brand-600" />
               <span>Dedicated customer sign-in. Contact Prime Printing if you need portal access.</span>
             </div>
             <label className="block">
@@ -337,7 +337,7 @@ export const CustomerPortalPage: React.FC = () => {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 autoComplete="email"
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-[#0f4c4a] focus:outline-none"
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-brand-600 focus:outline-none"
               />
             </label>
             <label className="block">
@@ -348,7 +348,7 @@ export const CustomerPortalPage: React.FC = () => {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 autoComplete="current-password"
-                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-[#0f4c4a] focus:outline-none"
+                className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-brand-600 focus:outline-none"
               />
             </label>
             {authError && (
@@ -360,12 +360,12 @@ export const CustomerPortalPage: React.FC = () => {
             <button
               type="submit"
               disabled={loggingIn}
-              className="h-10 w-full rounded-lg bg-[#0f4c4a] text-xs font-bold text-white transition hover:bg-teal-900 disabled:opacity-60"
+              className="h-10 w-full rounded-lg bg-brand-600 text-xs font-bold text-white transition hover:bg-teal-900 disabled:opacity-50"
             >
               {loggingIn ? 'Signing in...' : 'Sign in to Portal'}
             </button>
-            <div className="flex items-center justify-between pt-1 text-[11px]">
-              <a href="/catalogue" className="inline-flex items-center gap-1 font-medium text-[#0f4c4a] hover:underline">
+            <div className="flex items-center justify-between pt-1 text-xs">
+              <a href="/catalogue" className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline">
                 <ArrowLeft className="h-3 w-3" />
                 Browse Catalogue
               </a>
@@ -383,15 +383,15 @@ export const CustomerPortalPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#faf8f4] text-slate-900">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-[#0f4c4a] text-white">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-brand-600 text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#d99a1c] font-bold text-[#0f4c4a]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#d99a1c] font-bold text-brand-600">
               PP
             </div>
             <div>
               <div className="text-sm font-bold">{overview.user.fullName}</div>
-              <div className="text-[11px] text-teal-100">{overview.user.email}</div>
+              <div className="text-xs text-teal-100">{overview.user.email}</div>
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs font-semibold">
@@ -401,7 +401,7 @@ export const CustomerPortalPage: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 hover:bg-white/25"
+              className="inline-flex items-center gap-2 rounded-lg bg-white/15 px-3 py-1.5 hover:bg-white/25"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -413,21 +413,21 @@ export const CustomerPortalPage: React.FC = () => {
       <main className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Balance Due</div>
-            <div className="mt-1 text-lg font-bold text-[#0f4c4a] tabular-nums">
+            <div className="text-xs font-semibold text-slate-500 uppercase">Balance Due</div>
+            <div className="mt-1 text-lg font-bold text-brand-600 tabular-nums">
               {primaryCur} {overview.summary.balanceDueFormatted}
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Open Quotes</div>
+            <div className="text-xs font-semibold text-slate-500 uppercase">Open Quotes</div>
             <div className="mt-1 text-lg font-bold text-slate-900 tabular-nums">{overview.summary.openQuotes}</div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Active Orders</div>
+            <div className="text-xs font-semibold text-slate-500 uppercase">Active Orders</div>
             <div className="mt-1 text-lg font-bold text-slate-900 tabular-nums">{overview.summary.activeOrders}</div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Pending Verifications</div>
+            <div className="text-xs font-semibold text-slate-500 uppercase">Pending Verifications</div>
             <div className="mt-1 text-lg font-bold text-amber-700 tabular-nums">
               {overview.summary.pendingPaymentClaims}
             </div>
@@ -447,7 +447,7 @@ export const CustomerPortalPage: React.FC = () => {
           </div>
         )}
 
-        <div className="flex gap-1.5 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 text-xs font-semibold">
+        <div className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 text-xs font-semibold">
           {(
             [
               ['quotes', 'Quotes', FileText],
@@ -463,8 +463,8 @@ export const CustomerPortalPage: React.FC = () => {
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 transition ${
-                tab === id ? 'bg-[#0f4c4a] text-white' : 'text-slate-600 hover:bg-slate-100'
+              className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 transition ${
+                tab === id ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -477,7 +477,7 @@ export const CustomerPortalPage: React.FC = () => {
           {tab === 'quotes' && (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-left text-xs">
-                <thead className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                <thead className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
                   <tr>
                     <th className="py-2 pr-3">Quote #</th>
                     <th className="py-2 pr-3">Title</th>
@@ -491,7 +491,7 @@ export const CustomerPortalPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {overview.quotes.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-400">
+                      <td colSpan={7} className="py-8 text-center text-slate-500">
                         No quotations found for your account.
                       </td>
                     </tr>
@@ -511,12 +511,12 @@ export const CustomerPortalPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleAcceptQuote(q.id, q.quoteNumber)}
-                              className="rounded-lg bg-[#0f4c4a] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-900"
+                              className="rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-900"
                             >
                               Accept Quote
                             </button>
                           ) : (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-xs text-slate-500">
                               {q.status === 'sent' ? 'View only' : '—'}
                             </span>
                           )}
@@ -532,7 +532,7 @@ export const CustomerPortalPage: React.FC = () => {
           {tab === 'orders' && (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[540px] text-left text-xs">
-                <thead className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                <thead className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
                   <tr>
                     <th className="py-2 pr-3">Order #</th>
                     <th className="py-2 pr-3">Order Date</th>
@@ -544,7 +544,7 @@ export const CustomerPortalPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {overview.orders.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-8 text-center text-slate-400">
+                      <td colSpan={5} className="py-8 text-center text-slate-500">
                         No sales orders found.
                       </td>
                     </tr>
@@ -569,7 +569,7 @@ export const CustomerPortalPage: React.FC = () => {
           {tab === 'invoices' && (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[620px] text-left text-xs">
-                <thead className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                <thead className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
                   <tr>
                     <th className="py-2 pr-3">Document #</th>
                     <th className="py-2 pr-3">Date</th>
@@ -582,7 +582,7 @@ export const CustomerPortalPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {overview.invoices.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-slate-400">
+                      <td colSpan={6} className="py-8 text-center text-slate-500">
                         No posted invoices or receipts found.
                       </td>
                     </tr>
@@ -648,7 +648,7 @@ export const CustomerPortalPage: React.FC = () => {
                   type="button"
                   onClick={loadStatement}
                   disabled={stmtLoading}
-                  className="h-9 rounded-lg bg-[#0f4c4a] px-4 font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
+                  className="h-9 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-teal-900 disabled:opacity-50"
                 >
                   {stmtLoading ? 'Loading...' : 'Load Statement'}
                 </button>
@@ -658,20 +658,20 @@ export const CustomerPortalPage: React.FC = () => {
                   <div className="flex flex-wrap gap-4 text-xs">
                     <div>
                       <span className="text-slate-500">Opening: </span>
-                      <span className="font-mono font-bold">
+                      <span className="font-mono font-semibold">
                         {money(Number(statement.openingBalance || 0), primaryCur)}
                       </span>
                     </div>
                     <div>
                       <span className="text-slate-500">Closing: </span>
-                      <span className="font-mono font-bold text-[#0f4c4a]">
+                      <span className="font-mono font-semibold text-brand-600">
                         {money(Number(statement.closingBalance || 0), primaryCur)}
                       </span>
                     </div>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[480px] text-left text-xs">
-                      <thead className="border-b border-slate-300 text-[11px] text-slate-500 uppercase">
+                      <thead className="border-b border-slate-300 text-xs text-slate-500 uppercase">
                         <tr>
                           <th className="py-1.5 pr-3">Date</th>
                           <th className="py-1.5 pr-3">Reference</th>
@@ -703,7 +703,7 @@ export const CustomerPortalPage: React.FC = () => {
           {tab === 'deliveries' && (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[500px] text-left text-xs">
-                <thead className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                <thead className="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
                   <tr>
                     <th className="py-2 pr-3">Delivery #</th>
                     <th className="py-2 pr-3">Dispatch Date</th>
@@ -714,7 +714,7 @@ export const CustomerPortalPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {overview.deliveries.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="py-8 text-center text-slate-400">
+                      <td colSpan={4} className="py-8 text-center text-slate-500">
                         No deliveries recorded yet.
                       </td>
                     </tr>
@@ -820,7 +820,7 @@ export const CustomerPortalPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={paySubmitting}
-                  className="h-9 w-full rounded-lg bg-[#0f4c4a] font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
+                  className="h-9 w-full rounded-lg bg-brand-600 font-semibold text-white hover:bg-teal-900 disabled:opacity-50"
                 >
                   {paySubmitting ? 'Submitting...' : 'Submit Payment Notification'}
                 </button>
@@ -829,23 +829,23 @@ export const CustomerPortalPage: React.FC = () => {
               <div className="space-y-2 text-xs">
                 <h3 className="font-bold text-slate-800">Submitted Payment Claims</h3>
                 {overview.paymentNotifications.length === 0 ? (
-                  <p className="text-slate-400">No payment notifications submitted yet.</p>
+                  <p className="text-slate-500">No payment notifications submitted yet.</p>
                 ) : (
                   <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {overview.paymentNotifications.map(p => (
                       <div key={p.id} className="flex items-start justify-between gap-2 p-3">
                         <div>
                           <div className="font-mono font-semibold">{p.referenceNumber}</div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {p.paymentDate} • {p.paymentMethod.replace(/_/g, ' ')}
                           </div>
-                          {p.reviewNote && <div className="mt-1 text-[11px] text-slate-600">{p.reviewNote}</div>}
+                          {p.reviewNote && <div className="mt-1 text-xs text-slate-600">{p.reviewNote}</div>}
                         </div>
                         <div className="text-right">
-                          <div className="font-mono font-bold tabular-nums">
+                          <div className="font-mono font-semibold tabular-nums">
                             {money(p.amountClaimed, p.currencyCode)}
                           </div>
-                          <div className="text-[10px] font-semibold uppercase text-amber-700">
+                          <div className="text-xs font-semibold uppercase text-amber-700">
                             {p.status.replace(/_/g, ' ')}
                           </div>
                         </div>
@@ -884,7 +884,7 @@ export const CustomerPortalPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={enqSubmitting}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0f4c4a] px-4 font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
+                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-teal-900 disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {enqSubmitting ? 'Sending...' : 'Send Quote Request'}
@@ -893,17 +893,17 @@ export const CustomerPortalPage: React.FC = () => {
               <div className="space-y-2 text-xs">
                 <h3 className="font-bold text-slate-800">My Submitted Requests</h3>
                 {myEnquiries.length === 0 ? (
-                  <p className="text-slate-400">No requests submitted yet.</p>
+                  <p className="text-slate-500">No requests submitted yet.</p>
                 ) : (
                   <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {myEnquiries.map(enq => (
                       <div key={enq.id} className="flex items-start justify-between gap-2 p-3">
                         <div className="min-w-0">
                           <div className="font-mono font-semibold">{enq.enquiryNumber}</div>
-                          <div className="truncate text-[11px] text-slate-500">{enq.message || '—'}</div>
-                          <div className="text-[10px] text-slate-400">{String(enq.createdAt).slice(0, 10)}</div>
+                          <div className="truncate text-xs text-slate-500">{enq.message || '—'}</div>
+                          <div className="text-xs text-slate-500">{String(enq.createdAt).slice(0, 10)}</div>
                         </div>
-                        <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-700">
+                        <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-slate-700">
                           {enq.status.replace(/_/g, ' ')}
                         </span>
                       </div>

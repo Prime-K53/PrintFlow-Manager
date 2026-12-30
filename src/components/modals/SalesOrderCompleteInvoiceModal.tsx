@@ -535,7 +535,7 @@ export const SalesOrderCompleteInvoiceModal: React.FC<SalesOrderCompleteInvoiceM
                             <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                               {line.description}
                             </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <div className="text-xs text-slate-500 dark:text-slate-400">
                               {line.itemSku ? `${line.itemSku} · ` : ''}
                               Completing Qty: <span className="font-mono font-semibold">{fmtQtyCompact(line.billableQty)}</span>
                             </div>
@@ -560,13 +560,13 @@ export const SalesOrderCompleteInvoiceModal: React.FC<SalesOrderCompleteInvoiceM
                                   <div className="flex items-start justify-between gap-2">
                                     <div>
                                       <div className="font-semibold text-slate-900 dark:text-slate-100">{comp.name}</div>
-                                      <div className="font-mono text-2xs text-slate-500">{comp.sku}</div>
+                                      <div className="font-mono text-xs text-slate-500">{comp.sku}</div>
                                     </div>
                                     <span className={`font-mono font-semibold ${isShort ? 'text-rose-600' : 'text-slate-900 dark:text-white'}`}>
                                       Total {fmtQtyCompact(totalUsed)} {comp.usageUnit}
                                     </span>
                                   </div>
-                                  <div className="grid grid-cols-2 gap-2 text-2xs">
+                                  <div className="grid grid-cols-2 gap-2 text-xs">
                                     <div>Planned: <strong className="font-mono">{fmtQtyCompact(planned)} {comp.usageUnit}</strong></div>
                                     <div className="text-right">Avail: <strong className={`font-mono ${isShort ? 'text-rose-600' : ''}`}>{fmtQtyCompact(avail)}</strong></div>
                                   </div>
@@ -632,7 +632,7 @@ export const SalesOrderCompleteInvoiceModal: React.FC<SalesOrderCompleteInvoiceM
                                         <div className="font-medium text-slate-900 dark:text-slate-100">
                                           {comp.name}
                                         </div>
-                                        <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                                        <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                                           {comp.sku}
                                           {unitCost != null ? ` · ${fmtMoney(unitCost)}/${comp.usageUnit}` : ''}
                                         </div>
@@ -693,7 +693,7 @@ export const SalesOrderCompleteInvoiceModal: React.FC<SalesOrderCompleteInvoiceM
                                           {fmtQtyCompact(totalUsed)}
                                         </span>
                                         {unitCost != null && wasteVal > 0 && (
-                                          <div className="text-[10px] font-normal text-amber-700 dark:text-amber-300">
+                                          <div className="text-xs font-normal text-amber-700 dark:text-amber-300">
                                             +{fmtMoney(wasteVal * unitCost)} waste
                                           </div>
                                         )}
@@ -834,13 +834,13 @@ export const SalesOrderCompleteInvoiceModal: React.FC<SalesOrderCompleteInvoiceM
                     }}
                   />
                   {discountAmt > 0 && (
-                    <span className="whitespace-nowrap font-mono text-2xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    <span className="whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                       -{fmtMoney(discountAmt)}
                     </span>
                   )}
                 </div>
                 {discountExceedsSubtotal && (
-                  <p className="mt-1 text-2xs font-medium text-rose-600 dark:text-rose-400">
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
                     Discount cannot exceed the billable subtotal.
                   </p>
                 )}
@@ -878,7 +878,7 @@ export const SalesOrderCompleteInvoiceModal: React.FC<SalesOrderCompleteInvoiceM
           <FormSection
             aside
             title="Completion Summary"
-            icon={<CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+            icon={<CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />}
             className="h-fit space-y-3"
           >
             <SummaryRow label="Sales Order" value={so.salesOrderNumber} />
@@ -927,9 +927,9 @@ export const SalesOrderCompleteInvoiceModal: React.FC<SalesOrderCompleteInvoiceM
               tone="brand"
             />
 
-            <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-[11px] leading-relaxed text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-slate-300">
-              <div className="mb-1 flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-100">
-                <Truck className="h-3.5 w-3.5 text-emerald-600" />
+            <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-slate-300">
+              <div className="mb-1 flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
+                <Truck className="h-3.5 w-3.5 text-emerald-700" />
                 Single-Click Atomic Posting
               </div>
               <ul className="list-disc space-y-1 pl-4">

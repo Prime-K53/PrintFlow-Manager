@@ -52,8 +52,8 @@ function alertTargetView(key: string): string {
 const SEVERITY_TILE: Record<string, string> = {
   critical: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
   urgent: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
-  warning: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
-  high: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+  warning: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  high: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   info: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300',
   normal: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300',
   low: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300',
@@ -328,7 +328,7 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
       {[0, 1, 2, 3].map(row => (
         <div key={row} className="flex items-start gap-[9px] px-2 py-2">
           <span className="h-7 w-7 flex-none rounded-lg bg-slate-200 dark:bg-white/10" />
-          <span className="flex flex-1 flex-col gap-1.5 pt-0.5">
+          <span className="flex flex-1 flex-col gap-2 pt-0.5">
             <span className="h-2.5 w-3/4 rounded bg-slate-200 dark:bg-white/10" />
             <span className="h-2.5 w-1/2 rounded bg-slate-200 dark:bg-white/10" />
           </span>
@@ -387,7 +387,7 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
             {canReadNotifications && counts.unread > 0 && (
               <button
                 type="button"
-                className="inline-flex items-center gap-1 text-2xs font-medium text-brand-600 hover:underline disabled:opacity-60 dark:text-brand-400"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline disabled:opacity-50 dark:text-brand-400"
                 onClick={() => void handleMarkAllRead()}
                 disabled={markAllBusy}
               >

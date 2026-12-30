@@ -35,7 +35,7 @@ export const TableSelectionBar: React.FC<TableSelectionBarProps> = ({
         </span>
         {children}
       </div>
-      <div className="flex w-full min-[600px]:w-auto flex-wrap items-center justify-end gap-1.5">
+      <div className="flex w-full min-[600px]:w-auto flex-wrap items-center justify-end gap-2">
         {onExportCsv && (
           <Button
             type="button"

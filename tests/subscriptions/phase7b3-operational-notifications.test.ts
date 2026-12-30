@@ -49,6 +49,7 @@ import {
   verifyManualPayment,
 } from '../../src/server/services/subscriptionService.ts';
 import { upsertPlatformSellerProfile } from '../../src/server/services/platformSellerProfileService.ts';
+import { recordPriceVersion } from '../../src/server/services/subscriptionPricingService.ts';
 
 function wrapClient(client: CookieClient, initialCsrf: string | null = null) {
   let csrf: string | null = initialCsrf;
@@ -103,6 +104,31 @@ function makeFakeSender(
 
 async function seedPlanPriceAndSeller(db: any) {
   await db.withSystemDb(async (tx: any) => {
+    const silverRes = await tx.query(`SELECT id FROM subscription_plans WHERE slug = 'silver' LIMIT 1`);
+    const goldRes = await tx.query(`SELECT id FROM subscription_plans WHERE slug = 'gold' LIMIT 1`);
+    const silverId = Number(silverRes.rows[0].id);
+    const goldId = Number(goldRes.rows[0].id);
+    const baseTime = new Date();
+    for (const row of [
+      { planId: silverId, itemKey: 'silver', billingCycle: 'monthly' as const, unitPrice: '50000.00' },
+      { planId: silverId, itemKey: 'silver', billingCycle: 'annual' as const, unitPrice: '500000.00' },
+      { planId: goldId, itemKey: 'gold', billingCycle: 'monthly' as const, unitPrice: '120000.00' },
+      { planId: goldId, itemKey: 'gold', billingCycle: 'annual' as const, unitPrice: '1200000.00' },
+    ]) {
+      await recordPriceVersion(tx, {
+        itemType: 'plan',
+        itemKey: row.itemKey,
+        planId: row.planId,
+        billingCycle: row.billingCycle,
+        unitPrice: row.unitPrice,
+        currency: 'MWK',
+        effectiveFrom: baseTime,
+        notifyTenants: false,
+        reason: 'Phase 7B.3 test price seed',
+        actor: { userId: 1, username: 'system' },
+        now: baseTime,
+      });
+    }
     await tx.query(
       `UPDATE subscription_plans
           SET monthly_price = 50000.00, annual_price = 500000.00, currency = 'MWK', is_active = TRUE

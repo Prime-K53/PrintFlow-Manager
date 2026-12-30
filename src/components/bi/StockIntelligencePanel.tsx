@@ -130,7 +130,7 @@ export const StockIntelligencePanel: React.FC = () => {
       </div>
 
       {data && data.expiringLots.length > 0 && (
-        <Panel title="Expiring FIFO Lots (Next 90 Days)" icon={<AlertTriangle className="h-4 w-4 text-amber-600" />}>
+        <Panel title="Expiring FIFO Lots (Next 90 Days)" icon={<AlertTriangle className="h-4 w-4 text-amber-700" />}>
           <div className="overflow-x-auto">
             <table className="data-table">
               <thead>
@@ -209,7 +209,7 @@ export const StockIntelligencePanel: React.FC = () => {
                       <a href={it.drilldownRoute} className="font-medium hover:underline">
                         {it.name}
                       </a>
-                      <div className="font-mono text-[10px] text-slate-400">
+                      <div className="font-mono text-xs text-slate-500">
                         {it.sku} · {it.categoryName}
                       </div>
                     </td>
@@ -219,7 +219,7 @@ export const StockIntelligencePanel: React.FC = () => {
                     <td className="text-right font-mono text-xs text-slate-500">
                       {it.reorderPoint} / +{it.incomingPoQty}
                     </td>
-                    <td className="text-right font-mono font-semibold tabular-nums text-[#0f4c4a] dark:text-teal-300">
+                    <td className="text-right font-mono font-semibold tabular-nums text-brand-600 dark:text-teal-300">
                       {it.suggestedReorderQty > 0 ? it.suggestedReorderQty : '—'}
                     </td>
                     <td className="text-right font-mono font-semibold tabular-nums">

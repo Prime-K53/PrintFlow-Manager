@@ -156,13 +156,13 @@ export const CustomerTrendsPanel: React.FC<CustomerTrendsPanelProps> = ({
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium capitalize">
                     {seg.segment}{' '}
-                    <span className="text-2xs text-slate-400">
+                    <span className="text-xs text-slate-500">
                       ({seg.activeBuyers}/{seg.customerCount} active)
                     </span>
                   </span>
                   <span className="font-mono tabular-nums">
                     {formatCurrency(Number(seg.totalRevenue), currency)} ·{' '}
-                    <span className="text-emerald-600">{seg.marginPct}% GM</span>
+                    <span className="text-emerald-700">{seg.marginPct}% GM</span>
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.06]">
@@ -202,7 +202,7 @@ export const CustomerTrendsPanel: React.FC<CustomerTrendsPanelProps> = ({
                     <tr key={m.month}>
                       <td className="font-mono text-xs">{m.month}</td>
                       <td className="text-right font-mono tabular-nums">{m.activeCustomers}</td>
-                      <td className="text-right font-mono tabular-nums text-emerald-600">
+                      <td className="text-right font-mono tabular-nums text-emerald-700">
                         {m.repeatCustomers}
                       </td>
                       <td className="text-right font-mono font-semibold tabular-nums">
@@ -314,25 +314,25 @@ export const CustomerTrendsPanel: React.FC<CustomerTrendsPanelProps> = ({
                           {c.customerName}
                         </a>
                         {!c.costCoverageComplete && (
-                          <div className="text-[10px] text-amber-600">Partial cost attribution</div>
+                          <div className="text-xs text-amber-700">Partial cost attribution</div>
                         )}
                       </td>
                       <td className="text-right font-mono tabular-nums">{formatCurrency(c.invoicedRevenue, currency)}</td>
                       <td className="text-right font-mono tabular-nums">{formatCurrency(c.actualCogs, currency)}</td>
                       <td className="text-right font-mono font-semibold tabular-nums">
                         {formatCurrency(c.grossProfit, currency)}{' '}
-                        <span className="text-[10px] text-slate-400">({c.grossMarginPct}%)</span>
+                        <span className="text-xs text-slate-500">({c.grossMarginPct}%)</span>
                       </td>
                       <td className="text-right font-mono text-xs tabular-nums text-slate-500">
                         {formatCurrency(c.creditNotes + c.discounts, currency)}
                       </td>
-                      <td className="text-right font-mono text-xs tabular-nums text-[#0f4c4a] dark:text-teal-300">
+                      <td className="text-right font-mono text-xs tabular-nums text-brand-600 dark:text-teal-300">
                         {formatCurrency(c.customerAdvances, currency)}
                       </td>
                       <td className="text-right font-mono text-xs tabular-nums">
                         {formatCurrency(c.outstandingBalance, currency)}
                         {c.overdueAmount > 0 && (
-                          <div className="text-[10px] text-rose-600">
+                          <div className="text-xs text-rose-600">
                             {formatCurrency(c.overdueAmount, currency)} overdue
                           </div>
                         )}

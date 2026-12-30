@@ -709,7 +709,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               ref={tasksTriggerRef}
               id="hdr-tasks-button"
               type="button"
-              className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-brand-600 px-3.5 text-[12.5px] font-semibold text-white shadow-[0_1px_2px_rgba(15,84,76,0.22)] transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-600/40"
+              className="inline-flex h-[34px] shrink-0 items-center gap-1 rounded-full bg-brand-600 px-3.5 text-[13px] font-semibold text-white shadow-[0_1px_2px_rgba(15,84,76,0.22)] transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-600/40"
               aria-haspopup="menu"
               aria-expanded={openMenuId === 'tasks'}
               aria-controls="hdr-tasks-menu"
@@ -746,7 +746,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           {/* Consistent top-bar Assistant button */}
           <button
             type="button"
-            className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[12.5px] font-medium text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-600/30 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            className="inline-flex h-[34px] shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-600/30 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white"
             aria-label="Open Assistant"
             title="Assistant"
             onClick={() => closeAndNavigate('ai-agent')}

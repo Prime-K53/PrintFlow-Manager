@@ -784,7 +784,7 @@ export const DeliveryNotesView: React.FC = () => {
               </div>
             </form>
           </ModalBody>
-          <footer className="modal-foot flex items-center justify-end gap-2.5">
+          <footer className="modal-foot flex items-center justify-end gap-2">
             <button type="button" onClick={() => setAssignModalNote(null)} className="btn btn-secondary modal-btn-secondary">Cancel</button>
             <button type="submit" form="assign-dn-form" disabled={assignSaving} className="btn modal-btn-primary">
               {assignSaving ? 'Saving…' : 'Save Assignment'}
@@ -855,7 +855,7 @@ export const DeliveryNotesView: React.FC = () => {
               </label>
             </form>
           </ModalBody>
-          <footer className="modal-foot flex items-center justify-end gap-2.5">
+          <footer className="modal-foot flex items-center justify-end gap-2">
             <button type="button" onClick={() => setDispatchModalNote(null)} className="btn btn-secondary modal-btn-secondary">Cancel</button>
             <button type="submit" form="dispatch-dn-form" disabled={dispatchSaving} className="btn modal-btn-primary">
               {dispatchSaving ? 'Dispatching…' : 'Confirm Dispatch'}
@@ -924,7 +924,7 @@ export const DeliveryNotesView: React.FC = () => {
               </label>
             </form>
           </ModalBody>
-          <footer className="modal-foot flex items-center justify-end gap-2.5">
+          <footer className="modal-foot flex items-center justify-end gap-2">
             <button type="button" onClick={() => setAttemptModalNote(null)} className="btn btn-secondary modal-btn-secondary">Cancel</button>
             <button type="submit" form="attempt-dn-form" disabled={attemptSaving} className="btn modal-btn-primary">
               {attemptSaving ? 'Recording…' : 'Log Delivery Attempt'}
@@ -967,7 +967,7 @@ export const DeliveryNotesView: React.FC = () => {
               </div>
             </form>
           </ModalBody>
-          <footer className="modal-foot flex items-center justify-end gap-2.5">
+          <footer className="modal-foot flex items-center justify-end gap-2">
             <button type="button" onClick={() => setCancelModalNote(null)} className="btn btn-secondary modal-btn-secondary">Back</button>
             <button type="submit" form="cancel-dn-form" disabled={cancelSaving} className="btn bg-rose-600 hover:bg-rose-500 text-white">
               {cancelSaving ? 'Cancelling…' : 'Confirm Cancellation'}
@@ -1057,14 +1057,14 @@ export const DeliveryNotesView: React.FC = () => {
               <>
                 <button
                   onClick={openFromInvoiceModal}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs shadow-sm transition-all whitespace-nowrap"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs shadow-sm transition-all whitespace-nowrap"
                 >
                   <FileText className="w-4 h-4" />
                   <span>From Invoice</span>
                 </button>
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-sm transition-all whitespace-nowrap"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-sm transition-all whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
                   <span>New Delivery Note</span>
@@ -1086,7 +1086,7 @@ export const DeliveryNotesView: React.FC = () => {
               : 'border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-200'
           }`}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {!isOnline ? <WifiOff className="h-4 w-4 shrink-0" /> : <CloudUpload className="h-4 w-4 shrink-0" />}
             <div>
               <div className="font-semibold">
@@ -1097,7 +1097,7 @@ export const DeliveryNotesView: React.FC = () => {
                   : `${pendingOps.length} delivery operation${pendingOps.length === 1 ? '' : 's'} awaiting server sync`}
               </div>
               {failedOps.length > 0 && (
-                <div className="mt-0.5 text-[11px] opacity-90">
+                <div className="mt-0.5 text-xs opacity-90">
                   Latest error: {failedOps[0].lastError}
                 </div>
               )}
@@ -1111,14 +1111,14 @@ export const DeliveryNotesView: React.FC = () => {
                   type="button"
                   onClick={() => void handleSyncPending(true)}
                   disabled={syncingQueue || !isOnline}
-                  className="rounded-lg bg-rose-600 px-3 py-1.5 text-2xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                  className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
                 >
                   Retry Failed
                 </button>
                 <button
                   type="button"
                   onClick={() => void Promise.all(failedOps.map(op => dismissFailedSyncOp(op.clientOpId)))}
-                  className="rounded-lg border border-rose-300 px-2.5 py-1.5 text-2xs font-semibold hover:bg-rose-100 dark:border-rose-800"
+                  className="rounded-lg border border-rose-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-rose-100 dark:border-rose-800"
                 >
                   Dismiss
                 </button>
@@ -1129,7 +1129,7 @@ export const DeliveryNotesView: React.FC = () => {
                 type="button"
                 onClick={() => void handleSyncPending(false)}
                 disabled={syncingQueue}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-2xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-500 disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncingQueue ? 'animate-spin' : ''}`} />
                 {syncingQueue ? 'Syncing…' : 'Sync Now'}
@@ -1155,7 +1155,7 @@ export const DeliveryNotesView: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveSection('disputes')}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors ${
+          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md transition-colors ${
             activeSection === 'disputes'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1163,7 +1163,7 @@ export const DeliveryNotesView: React.FC = () => {
         >
           <span>Disputes</span>
           {openDisputeCount > 0 && (
-            <span className="inline-flex items-center justify-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+            <span className="inline-flex items-center justify-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
               {openDisputeCount}
             </span>
           )}
@@ -1276,7 +1276,7 @@ export const DeliveryNotesView: React.FC = () => {
 
           <div className="flex w-full min-w-0 flex-col gap-2 min-[600px]:w-auto min-[600px]:flex-row min-[600px]:items-center">
             <div className="relative w-full min-[600px]:w-64">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
                 value={searchQuery}
@@ -1290,7 +1290,7 @@ export const DeliveryNotesView: React.FC = () => {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1328,11 +1328,11 @@ export const DeliveryNotesView: React.FC = () => {
                 const address = getCustomerAddress(note);
                 const pod = note.podSummary;
                 const actionButtons = (
-                  <div className="flex flex-wrap items-center gap-1.5" onClick={e => e.stopPropagation()}>
+                  <div className="flex flex-wrap items-center gap-2" onClick={e => e.stopPropagation()}>
                     {canAssign && note.status === 'prepared' && (
                       <button
                         onClick={() => openAssignModal(note)}
-                        className="px-2.5 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 text-2xs transition-colors"
+                        className="px-2.5 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 text-xs transition-colors"
                       >
                         Assign
                       </button>
@@ -1340,7 +1340,7 @@ export const DeliveryNotesView: React.FC = () => {
                     {canWrite && note.status === 'prepared' && (
                       <button
                         onClick={() => openDispatchModal(note)}
-                        className="px-2.5 py-1.5 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold hover:bg-blue-100 text-2xs transition-colors"
+                        className="px-2.5 py-1.5 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold hover:bg-blue-100 text-xs transition-colors"
                       >
                         Start Delivery
                       </button>
@@ -1349,13 +1349,13 @@ export const DeliveryNotesView: React.FC = () => {
                       <>
                         <button
                           onClick={() => setPodConfirmNote(note)}
-                          className="px-2.5 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-500 text-2xs transition-colors"
+                          className="px-2.5 py-1.5 rounded bg-brand-600 text-white font-semibold hover:bg-emerald-500 text-xs transition-colors"
                         >
                           Confirm Delivery
                         </button>
                         <button
                           onClick={() => openAttemptModal(note)}
-                          className="px-2.5 py-1.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-semibold hover:bg-amber-100 text-2xs transition-colors"
+                          className="px-2.5 py-1.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-semibold hover:bg-amber-100 text-xs transition-colors"
                         >
                           Failed Attempt
                         </button>
@@ -1371,7 +1371,7 @@ export const DeliveryNotesView: React.FC = () => {
                     {note.status === 'delivered' && (
                       <button
                         onClick={() => void openDocumentPreviewFor('delivery_note', note.id, 'Unable to load POD preview')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 text-2xs transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 text-xs transition-colors"
                       >
                         <Printer className="h-3 w-3" />
                         Print POD
@@ -1382,7 +1382,7 @@ export const DeliveryNotesView: React.FC = () => {
                         (note.status === 'in_transit' && canCancelInTransit)) && (
                         <button
                           onClick={() => openCancelModal(note)}
-                          className="px-2.5 py-1.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 font-semibold text-2xs transition-colors"
+                          className="px-2.5 py-1.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 font-semibold text-xs transition-colors"
                         >
                           Cancel
                         </button>
@@ -1399,7 +1399,7 @@ export const DeliveryNotesView: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-1">
                         {renderStatusBadge(note.status)}
                         {note.localPendingSync || note.syncStatus === 'pending_offline_sync' ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             <WifiOff className="h-2.5 w-2.5" /> Pending Sync
                           </span>
                         ) : null}
@@ -1461,13 +1461,13 @@ export const DeliveryNotesView: React.FC = () => {
                       onClick={() => openNoteWorkspace(note.id)}
                       className="cursor-pointer"
                     >
-                      <td className="font-mono font-bold text-blue-600 dark:text-blue-400 align-top">
+                      <td className="font-mono font-semibold text-blue-600 dark:text-blue-400 align-top">
                         <div>{note.deliveryNumber}</div>
                         {note.invoiceNumber && (
-                          <div className="text-2xs font-medium text-slate-400">Inv {note.invoiceNumber}</div>
+                          <div className="text-xs font-medium text-slate-500">Inv {note.invoiceNumber}</div>
                         )}
                         {note.salesOrderNumber && (
-                          <div className="text-2xs font-medium text-slate-400">SO {note.salesOrderNumber}</div>
+                          <div className="text-xs font-medium text-slate-500">SO {note.salesOrderNumber}</div>
                         )}
                       </td>
 
@@ -1476,8 +1476,8 @@ export const DeliveryNotesView: React.FC = () => {
                           {getCustomerName(note.customerId, note.customerName)}
                         </div>
                         {address && (
-                          <div className="mt-0.5 flex items-start gap-1 text-2xs text-slate-500 max-w-xs">
-                            <MapPin className="h-3 w-3 mt-0.5 shrink-0 text-slate-400" />
+                          <div className="mt-0.5 flex items-start gap-1 text-xs text-slate-500 max-w-xs">
+                            <MapPin className="h-3 w-3 mt-0.5 shrink-0 text-slate-500" />
                             <span className="line-clamp-2">{address}</span>
                           </div>
                         )}
@@ -1486,12 +1486,12 @@ export const DeliveryNotesView: React.FC = () => {
                       <td className="text-slate-600 dark:text-slate-300 font-mono align-top">
                         <div>{note.dispatchDate}</div>
                         {note.dispatchedAt && (
-                          <div className="text-2xs text-blue-600 dark:text-blue-400">
+                          <div className="text-xs text-blue-600 dark:text-blue-400">
                             Out {new Date(note.dispatchedAt).toLocaleString()}
                           </div>
                         )}
                         {Number(note.attemptCount || 0) > 0 && (
-                          <div className="mt-1 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <div className="mt-1 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-sans font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             {note.attemptCount} failed attempt{note.attemptCount === 1 ? '' : 's'}
                           </div>
                         )}
@@ -1499,9 +1499,9 @@ export const DeliveryNotesView: React.FC = () => {
 
                       <td className="text-slate-600 dark:text-slate-300 align-top">
                         <div className="font-medium text-slate-800 dark:text-slate-200">
-                          {note.driverName || <span className="text-slate-400 italic">Unassigned driver</span>}
+                          {note.driverName || <span className="text-slate-500 italic">Unassigned driver</span>}
                         </div>
-                        <div className="font-mono text-2xs text-slate-400">{note.vehicleReg || '—'}</div>
+                        <div className="font-mono text-xs text-slate-500">{note.vehicleReg || '—'}</div>
                       </td>
 
                       <td className="align-top">
@@ -1511,7 +1511,7 @@ export const DeliveryNotesView: React.FC = () => {
                               <CheckSquare className="w-3.5 h-3.5 shrink-0" />
                               <span>{note.recipientName || pod?.recipientName || 'Signed'}</span>
                             </div>
-                            <div className="font-mono text-2xs text-slate-500">
+                            <div className="font-mono text-xs text-slate-500">
                               {note.deliveredAt ? new Date(note.deliveredAt).toLocaleString() : ''}
                             </div>
                             {pod?.gpsLatitude != null && pod?.gpsLongitude != null ? (
@@ -1520,54 +1520,54 @@ export const DeliveryNotesView: React.FC = () => {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={e => e.stopPropagation()}
-                                className="inline-flex items-center gap-1 font-mono text-[11px] text-blue-600 hover:underline dark:text-blue-400"
+                                className="inline-flex items-center gap-1 font-mono text-xs text-blue-600 hover:underline dark:text-blue-400"
                               >
                                 <MapPin className="h-3 w-3" />
                                 {pod.gpsLatitude.toFixed(4)}, {pod.gpsLongitude.toFixed(4)}
                                 {pod.gpsAccuracyMeters != null ? ` (±${Math.round(pod.gpsAccuracyMeters)}m)` : ''}
                               </a>
                             ) : pod?.confirmationMode === 'gps_exception' ? (
-                              <div className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                              <div className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
                                 <ShieldAlert className="h-3 w-3" />
                                 GPS Exception
                               </div>
                             ) : null}
                           </div>
                         ) : note.status === 'cancelled' ? (
-                          <div className="space-y-0.5 text-2xs">
+                          <div className="space-y-0.5 text-xs">
                             <div className="font-medium text-rose-700 dark:text-rose-400">
                               {note.cancellationReason || 'Cancelled'}
                             </div>
-                            <div className="text-slate-400">
+                            <div className="text-slate-500">
                               {note.cancelledByUsername ? `By ${note.cancelledByUsername}` : ''}
                               {note.cancelledAt ? ` · ${new Date(note.cancelledAt).toLocaleString()}` : ''}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-400 italic">Awaiting POD confirmation</span>
+                          <span className="text-slate-500 italic">Awaiting POD confirmation</span>
                         )}
                       </td>
 
                       <td className="align-top space-y-1">
                         <div>{renderStatusBadge(note.status)}</div>
                         {note.localPendingSync || note.syncStatus === 'pending_offline_sync' ? (
-                          <div className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <div className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             <WifiOff className="h-2.5 w-2.5" />
                             Pending Offline Sync
                           </div>
                         ) : note.status === 'delivered' ? (
-                          <div className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                          <div className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                             Server Verified
                           </div>
                         ) : null}
                       </td>
 
                       <td className="text-right align-top" onClick={e => e.stopPropagation()}>
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           {canAssign && note.status === 'prepared' && (
                             <button
                               onClick={() => openAssignModal(note)}
-                              className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 text-2xs transition-colors"
+                              className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 text-xs transition-colors"
                             >
                               Assign
                             </button>
@@ -1575,7 +1575,7 @@ export const DeliveryNotesView: React.FC = () => {
                           {canWrite && note.status === 'prepared' && (
                             <button
                               onClick={() => openDispatchModal(note)}
-                              className="px-2.5 py-1 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold hover:bg-blue-100 text-2xs transition-colors"
+                              className="px-2.5 py-1 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold hover:bg-blue-100 text-xs transition-colors"
                             >
                               Start Delivery
                             </button>
@@ -1584,13 +1584,13 @@ export const DeliveryNotesView: React.FC = () => {
                             <>
                               <button
                                 onClick={() => setPodConfirmNote(note)}
-                                className="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-500 text-2xs transition-colors"
+                                className="px-2.5 py-1 rounded bg-brand-600 text-white font-semibold hover:bg-emerald-500 text-xs transition-colors"
                               >
                                 Confirm Delivery
                               </button>
                               <button
                                 onClick={() => openAttemptModal(note)}
-                                className="px-2.5 py-1 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-semibold hover:bg-amber-100 text-2xs transition-colors"
+                                className="px-2.5 py-1 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-semibold hover:bg-amber-100 text-xs transition-colors"
                               >
                                 Failed Attempt
                               </button>
@@ -1606,7 +1606,7 @@ export const DeliveryNotesView: React.FC = () => {
                           {note.status === 'delivered' && (
                             <button
                               onClick={() => void openDocumentPreviewFor('delivery_note', note.id, 'Unable to load POD preview')}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 text-2xs transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-200 text-xs transition-colors"
                             >
                               <Printer className="h-3 w-3" />
                               Print POD
@@ -1617,7 +1617,7 @@ export const DeliveryNotesView: React.FC = () => {
                               (note.status === 'in_transit' && canCancelInTransit)) && (
                               <button
                                 onClick={() => openCancelModal(note)}
-                                className="px-2.5 py-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 font-semibold text-2xs transition-colors"
+                                className="px-2.5 py-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 font-semibold text-xs transition-colors"
                               >
                                 Cancel
                               </button>
@@ -1739,7 +1739,7 @@ export const DeliveryNotesView: React.FC = () => {
                   <button
                     type="button"
                     onClick={addLine}
-                    className="text-blue-600 font-semibold hover:underline text-2xs"
+                    className="text-blue-600 font-semibold hover:underline text-xs"
                   >
                     + Add Item
                   </button>
@@ -1793,7 +1793,7 @@ export const DeliveryNotesView: React.FC = () => {
           </ModalBody>
           <footer className="modal-foot flex flex-wrap items-center justify-between gap-3">
             <span className="modal-status">{newNote.lines.length} line{newNote.lines.length === 1 ? '' : 's'} to dispatch</span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
@@ -1865,7 +1865,7 @@ export const DeliveryNotesView: React.FC = () => {
           </ModalBody>
           <footer className="modal-foot flex flex-wrap items-center justify-between gap-3">
             <span className="modal-status">Invoice lines will be copied to the delivery note</span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button type="button" onClick={() => setShowFromInvoiceModal(false)} className="btn btn-secondary modal-btn-secondary">Cancel</button>
               <button type="submit" form="from-inv-dn-form" className="btn modal-btn-primary">Generate Delivery Note</button>
             </div>

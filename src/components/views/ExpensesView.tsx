@@ -718,7 +718,7 @@ export const ExpensesView: React.FC = () => {
                   <div className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100" title={cat.name}>
                     {cat.name}
                   </div>
-                  <div className="mt-1 font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                  <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
                     {formatCurrency(cat.total, currency)}
                   </div>
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
@@ -727,7 +727,7 @@ export const ExpensesView: React.FC = () => {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <div className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                  <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {cat.count} {cat.count === 1 ? 'entry' : 'entries'}
                   </div>
                 </button>
@@ -770,7 +770,7 @@ export const ExpensesView: React.FC = () => {
         {/* Filters Toolbar */}
         <div className="grid grid-cols-1 gap-2 border-b border-slate-200 px-4 py-3 dark:border-white/[0.08] min-[600px]:grid-cols-2 min-[1024px]:flex min-[1024px]:flex-wrap min-[1024px]:items-center">
           <div className="relative min-[600px]:col-span-2 min-[1024px]:min-w-44 min-[1024px]:flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
             <input
               type="search"
               value={searchQuery}
@@ -915,7 +915,7 @@ export const ExpensesView: React.FC = () => {
                           e.stopPropagation();
                           setSelectedDirectTx(row.rawDirect!);
                         }}
-                        className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                       >
                         Inspect
                       </button>
@@ -927,7 +927,7 @@ export const ExpensesView: React.FC = () => {
                           openBillRecord({ billId: row.recordId, tab: 'bills' });
                           setCurrentView('bills');
                         }}
-                        className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                       >
                         Bill <ExternalLink className="h-3 w-3" />
                       </button>
@@ -939,7 +939,7 @@ export const ExpensesView: React.FC = () => {
                           openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
                           setCurrentView('finance-controls', { tab: 'expenses' });
                         }}
-                        className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                       >
                         Claim <ExternalLink className="h-3 w-3" />
                       </button>
@@ -1015,7 +1015,7 @@ export const ExpensesView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedDirectTx(row.rawDirect!)}
-                          className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                         >
                           Inspect
                         </button>
@@ -1026,7 +1026,7 @@ export const ExpensesView: React.FC = () => {
                             openBillRecord({ billId: row.recordId, tab: 'bills' });
                             setCurrentView('bills');
                           }}
-                          className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                         >
                           Bill <ExternalLink className="h-3 w-3" />
                         </button>
@@ -1037,7 +1037,7 @@ export const ExpensesView: React.FC = () => {
                             openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
                             setCurrentView('finance-controls', { tab: 'expenses' });
                           }}
-                          className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                         >
                           Claim <ExternalLink className="h-3 w-3" />
                         </button>
@@ -1269,7 +1269,7 @@ export const ExpensesView: React.FC = () => {
                       onClick={() => handleRemoveLine(line.id)}
                       disabled={lines.length <= 1}
                       aria-label={`Remove split line ${idx + 1}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-950/40"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1280,7 +1280,7 @@ export const ExpensesView: React.FC = () => {
                 <span className="font-medium text-slate-600 dark:text-slate-300">
                   Total Expense Disbursement
                 </span>
-                <span className="font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                <span className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
                   {formatCurrency(splitTotal, currency)}
                 </span>
               </div>

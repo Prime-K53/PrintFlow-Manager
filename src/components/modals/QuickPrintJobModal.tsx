@@ -206,7 +206,7 @@ export const QuickPrintJobModal: React.FC<{
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4 min-[600px]:p-5">
         {rawMaterials.length === 0 ? (
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-body text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-body text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               No raw materials found. Add paper and toner raw materials before recording a copy or print job —
@@ -218,7 +218,7 @@ export const QuickPrintJobModal: React.FC<{
             <div className="space-y-3">
               <div>
                 <label className="app-label">Job type</label>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {(['quick_photocopy', 'type_and_printing'] as QuickPrintJobType[]).map(t => (
                     <button
                       key={t}
@@ -284,7 +284,7 @@ export const QuickPrintJobModal: React.FC<{
                 )}
               </div>
 
-              <p className="text-2xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Priced at{' '}
                 <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                   {fmt(defaultSheetPrice)}
@@ -348,7 +348,7 @@ export const QuickPrintJobModal: React.FC<{
             </div>
 
             <div className="modal-paper space-y-3 p-4 text-sm">
-              <div className="rounded-xl bg-[#0d3b33] p-3.5 text-white">
+              <div className="rounded-xl bg-[#0d3b33] p-4 text-white">
                 <div className="text-xs text-emerald-100/80">Total price</div>
                 <div className="mt-0.5 text-2xl font-bold tabular-nums">
                   {fmt(estimate.sellingPriceTotal)}
@@ -377,7 +377,7 @@ export const QuickPrintJobModal: React.FC<{
               {isRateUnset && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs font-medium text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+                  className="flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs font-medium text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                   <span>Set a price in Settings before adding this photocopy job.</span>
@@ -385,12 +385,12 @@ export const QuickPrintJobModal: React.FC<{
               )}
 
               {isLoss && (
-                <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                   <input
                     type="checkbox"
                     checked={confirmLoss}
                     onChange={e => setConfirmLoss(e.target.checked)}
-                    className="mt-0.5 rounded border-amber-400 text-amber-600"
+                    className="mt-0.5 rounded border-amber-400 text-amber-700"
                   />
                   <span>I confirm adding this job below cost ({fmt(estimate.realProfit)}).</span>
                 </label>
@@ -437,12 +437,12 @@ export const QuickPrintJobModal: React.FC<{
               </details>
 
               {estimate.isEstimated && (
-                <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                <p className="flex items-start gap-2 text-xs text-amber-700 dark:text-amber-400">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   Toner cost is estimated — this material has no rated yield yet.
                 </p>
               )}
-              <p className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <p className="flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 Stock leaves inventory when the document is saved.
               </p>
@@ -459,7 +459,7 @@ export const QuickPrintJobModal: React.FC<{
             `${fmt(estimate.sellingPriceTotal)} · ${estimate.sheetsUsed.toLocaleString()} sheets`
           )}
         </span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button type="button" onClick={onClose} className="btn btn-secondary modal-btn-secondary min-h-10">
             Cancel
           </button>

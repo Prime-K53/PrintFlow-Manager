@@ -20,9 +20,9 @@ export const ExamPaperPreview: React.FC<{ spec: ExamSpec }> = ({ spec }) => {
     <div className="rounded-lg border border-slate-300 bg-white p-5 text-slate-900 shadow-sm dark:border-white/15 dark:bg-slate-800 dark:text-slate-100">
       <div className="border-b-2 border-slate-900 pb-2 dark:border-white/70">
         <h4 className="text-base font-bold leading-tight">{spec.title}</h4>
-        {meta && <p className="text-2xs text-slate-600 dark:text-slate-300">{meta}</p>}
+        {meta && <p className="text-xs text-slate-600 dark:text-slate-300">{meta}</p>}
         {(spec.header.candidateName || spec.header.candidateNumber) && (
-          <p className="mt-1 text-2xs text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
             {spec.header.candidateName ? 'Name: ______________________' : ''}
             {spec.header.candidateName && spec.header.candidateNumber ? '    ' : ''}
             {spec.header.candidateNumber ? 'No: ____________' : ''}
@@ -32,8 +32,8 @@ export const ExamPaperPreview: React.FC<{ spec: ExamSpec }> = ({ spec }) => {
 
       {spec.instructions.length > 0 && (
         <div className="mt-2 border border-slate-300 p-2 dark:border-white/20">
-          <p className="text-2xs font-bold uppercase tracking-wide">Instructions</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-2xs">
+          <p className="text-xs font-bold uppercase tracking-wide">Instructions</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
             {spec.instructions.map((item, i) => (
               <li key={i}>{item}</li>
             ))}
@@ -48,10 +48,10 @@ export const ExamPaperPreview: React.FC<{ spec: ExamSpec }> = ({ spec }) => {
               <h5 className="text-caption font-bold">
                 {section.number}. {section.title}
               </h5>
-              <span className="text-2xs text-slate-600 dark:text-slate-300">[{section.marks}]</span>
+              <span className="text-xs text-slate-600 dark:text-slate-300">[{section.marks}]</span>
             </div>
             {section.instructions && (
-              <p className="mt-0.5 text-2xs italic text-slate-600 dark:text-slate-300">
+              <p className="mt-0.5 text-xs italic text-slate-600 dark:text-slate-300">
                 {section.instructions}
               </p>
             )}
@@ -84,14 +84,14 @@ export const ExamPaperPreview: React.FC<{ spec: ExamSpec }> = ({ spec }) => {
       </div>
 
       {spec.warnings.length > 0 && (
-        <div className="mt-3 rounded bg-amber-50 p-2 text-2xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+        <div className="mt-3 rounded bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
           {spec.warnings.map((w, i) => (
             <p key={i}>⚠ {w}</p>
           ))}
         </div>
       )}
       {spec.metadata.needsReview && (
-        <p className="mt-2 text-2xs font-semibold text-amber-700 dark:text-amber-300">
+        <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
           Needs review — verify content before printing.
         </p>
       )}

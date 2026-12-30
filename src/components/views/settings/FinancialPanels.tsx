@@ -345,7 +345,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                 return (
                   <div
                     key={fy.id}
-                    className={`rounded-lg border p-3.5 transition-colors ${
+                    className={`rounded-lg border p-4 transition-colors ${
                       isViewing
                         ? 'border-brand-500/60 bg-brand-50/40 dark:border-brand-400/50 dark:bg-brand-500/10'
                         : 'border-slate-200 bg-slate-50/50 dark:border-white/10 dark:bg-white/[0.02]'
@@ -353,14 +353,14 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-bold text-slate-900 dark:text-white">
                             {fy.label}
                           </span>
                           {fy.isCurrent && <StatusBadge tone="success">Current</StatusBadge>}
                           {isViewing && <StatusBadge tone="info">Viewing</StatusBadge>}
                         </div>
-                        <div className="mt-0.5 font-mono text-2xs text-slate-500 dark:text-slate-400">
+                        <div className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
                           {fy.code} · {fy.startDate} → {fy.endDate}
                         </div>
                       </div>
@@ -377,25 +377,25 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                       </StatusBadge>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200/80 pt-2.5 text-2xs dark:border-white/10">
+                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200/80 pt-2.5 text-xs dark:border-white/10">
                       <div>
-                        <div className="text-slate-400">Revenue</div>
-                        <div className="font-mono font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                        <div className="text-slate-500">Revenue</div>
+                        <div className="font-mono font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                           {formatCurrency(fy.stats.revenueTotal, currency)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-slate-400">Expenses</div>
-                        <div className="font-mono font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                        <div className="text-slate-500">Expenses</div>
+                        <div className="font-mono font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                           {formatCurrency(fy.stats.expenseTotal, currency)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-slate-400">Net Income</div>
+                        <div className="text-slate-500">Net Income</div>
                         <div
-                          className={`font-mono font-bold tabular-nums ${
+                          className={`font-mono font-semibold tabular-nums ${
                             fy.stats.netIncome >= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
+                              ? 'text-emerald-700 dark:text-emerald-400'
                               : 'text-rose-600 dark:text-rose-400'
                           }`}
                         >
@@ -405,7 +405,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-2xs text-slate-500 dark:text-slate-400 tabular-nums">
+                      <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                         {fy.stats.invoiceCount} inv · {fy.stats.billCount} bills · {fy.stats.journalCount} JEs
                       </span>
                       {!isViewing && (
@@ -444,7 +444,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                 <tbody>
                   {financialYears.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-4 text-center text-slate-400">
+                      <td colSpan={6} className="py-4 text-center text-slate-500">
                         No financial years defined yet. Create Year 1 or Year 2 above.
                       </td>
                     </tr>
@@ -455,13 +455,13 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                       return (
                         <tr key={fy.id}>
                           <td>
-                            <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100">
+                            <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
                               <span>{fy.label}</span>
                               {fy.isCurrent && <StatusBadge tone="success">Current</StatusBadge>}
                               {isViewing && <StatusBadge tone="info">Viewing</StatusBadge>}
                             </div>
                             {fy.notes && (
-                              <div className="text-2xs text-slate-500 dark:text-slate-400">{fy.notes}</div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400">{fy.notes}</div>
                             )}
                           </td>
                           <td className="font-mono font-semibold text-slate-700 dark:text-slate-200">
@@ -734,7 +734,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
               {!editingFy && financialYears.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/[0.03]">
                   <span className="text-slate-600 dark:text-slate-300">Quick date preset:</span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <Button
                       type="button"
                       variant="secondary"
@@ -941,7 +941,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
     return (
       <div className="space-y-5">
         <InlineAlert tone="warning">
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             <span>
               <strong className="font-semibold">Ledger integrity guard:</strong> Base currency and accounting method are locked once journal transactions exist on the ledger to protect trial-balance integrity.
@@ -1053,7 +1053,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
           title="Exchange Rates Registry"
           subtitle={`Manage effective exchange rates into base currency (${curForm.baseCurrency}).`}
           actions={
-            <span className="inline-flex items-center gap-1 text-2xs font-mono text-slate-500">
+            <span className="inline-flex items-center gap-1 text-xs font-mono text-slate-500">
               <Coins className="h-3.5 w-3.5" /> {fxRates.length} rate(s)
             </span>
           }
@@ -1107,7 +1107,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                 <tbody>
                   {fxRates.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="py-4 text-center text-slate-400">
+                      <td colSpan={4} className="py-4 text-center text-slate-500">
                         No foreign exchange rates configured yet.
                       </td>
                     </tr>
@@ -1294,7 +1294,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
           </FieldRow>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-3">
           {(
             [
               ['cash', 'Cash Counter'],
@@ -1334,7 +1334,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
         subtitle="Displayed on invoices, receipts, and POS tender selection."
       >
         {canEdit && (
-          <form onSubmit={createPaymentAccount} className="grid gap-3 sm:grid-cols-4 items-end rounded-md border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.02]">
+          <form onSubmit={createPaymentAccount} className="grid gap-3 sm:grid-cols-4 items-end rounded-md border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.02]">
             <FieldRow label="Channel">
               <select
                 className="app-input w-full"
@@ -1403,7 +1403,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
               />
             </FieldRow>
             <div className="flex items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-1.5 text-2xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   checked={acctDefault}
@@ -1435,14 +1435,14 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
               <tbody>
                 {payload.tables.paymentAccounts.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-4 text-center text-slate-400">
+                    <td colSpan={7} className="py-4 text-center text-slate-500">
                       No bank or mobile money accounts configured yet.
                     </td>
                   </tr>
                 ) : (
                   payload.tables.paymentAccounts.map(pa => (
                     <tr key={pa.id}>
-                      <td className="font-mono uppercase text-2xs text-slate-600 dark:text-slate-300">
+                      <td className="font-mono uppercase text-xs text-slate-600 dark:text-slate-300">
                         {pa.accountKind.replace('_', ' ')}
                       </td>
                       <td className="font-semibold text-slate-900 dark:text-slate-100">
@@ -1454,7 +1454,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                       </td>
                       <td className="font-mono">{pa.currencyCode}</td>
                       <td>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <StatusBadge tone={pa.isActive ? 'success' : 'neutral'}>
                             {pa.isActive ? 'Active' : 'Inactive'}
                           </StatusBadge>
@@ -1463,7 +1463,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                       </td>
                       {canEdit && (
                         <td className="text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-2">
                             {!pa.isDefault && pa.isActive && (
                               <Button
                                 variant="ghost"

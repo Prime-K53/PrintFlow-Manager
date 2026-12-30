@@ -158,7 +158,7 @@ export const ReleaseManager: React.FC = () => {
       <Panel
         title="Subscriptions"
         description="Local billing — plans are invoiced manually. No external payment provider."
-        icon={<CreditCard className="h-4 w-4 text-emerald-600" />}
+        icon={<CreditCard className="h-4 w-4 text-emerald-700" />}
       >
         {subscriptions.length === 0 ? (
           <InlineAlert tone="info">

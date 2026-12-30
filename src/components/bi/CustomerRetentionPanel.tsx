@@ -55,7 +55,7 @@ export const CustomerRetentionPanel: React.FC<Props> = ({ currency, branchId }) 
           type="button"
           onClick={load}
           disabled={loading}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          className="inline-flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -83,13 +83,13 @@ export const CustomerRetentionPanel: React.FC<Props> = ({ currency, branchId }) 
               label="Avg Order Value"
               value={formatCurrency(data.summary.averageOrderValue, currency)}
               hint={`Net lifetime rev ${formatCurrency(data.summary.totalLifetimeRevenue, currency)}`}
-              icon={<Sparkles className="h-4 w-4 text-amber-600" />}
+              icon={<Sparkles className="h-4 w-4 text-amber-700" />}
             />
             <StatCard
               label="Open Quote Opps"
               value={String(data.summary.openQuoteOpportunitiesCount)}
               hint={formatCurrency(data.summary.openQuoteOpportunitiesValue, currency)}
-              icon={<TrendingDown className="h-4 w-4 text-amber-600" />}
+              icon={<TrendingDown className="h-4 w-4 text-amber-700" />}
             />
           </div>
 
@@ -106,13 +106,13 @@ export const CustomerRetentionPanel: React.FC<Props> = ({ currency, branchId }) 
                     key={c.itemType}
                     className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/50"
                   >
-                    <div className="text-[11px] font-semibold text-slate-500 uppercase">
+                    <div className="text-xs font-semibold text-slate-500 uppercase">
                       {c.itemType.replace(/_/g, ' ')}
                     </div>
-                    <div className="mt-1 font-mono text-sm font-bold text-slate-900 tabular-nums dark:text-white">
+                    <div className="mt-1 font-mono text-sm font-semibold text-slate-900 tabular-nums dark:text-white">
                       {formatCurrency(c.revenue, currency)}
                     </div>
-                    <div className="text-[11px] text-slate-500">{c.invoiceLines} invoice line(s)</div>
+                    <div className="text-xs text-slate-500">{c.invoiceLines} invoice line(s)</div>
                   </div>
                 ))}
               </div>
@@ -177,7 +177,7 @@ export const CustomerRetentionPanel: React.FC<Props> = ({ currency, branchId }) 
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-[11px] text-slate-500">{data.governanceNote}</p>
+            <p className="mt-3 text-xs text-slate-500">{data.governanceNote}</p>
           </Panel>
         </>
       )}

@@ -227,7 +227,7 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({
                         }
                         disabled={lines.length === 1}
                         aria-label="Remove line"
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40 dark:hover:bg-rose-500/10"
+                        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-500/10"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -271,12 +271,12 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({
                       </select>
                     </div>
                     {item && (
-                      <div className="text-right font-mono text-2xs text-slate-400">
+                      <div className="text-right font-mono text-xs text-slate-500">
                         {formatCurrency((Number(line.quantity) || 0) * (Number(item.avgCost) || 0))}
                       </div>
                     )}
                     {overdraw && (
-                      <p className="text-2xs font-semibold text-rose-600 dark:text-rose-400">
+                      <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
                         Exceeds {item?.onHand} at the source location.
                       </p>
                     )}
@@ -287,7 +287,7 @@ export const StockTransferModal: React.FC<StockTransferModalProps> = ({
             <button
               type="button"
               onClick={() => setLines(prev => [...prev, newLine()])}
-              className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-2xs"
+              className="btn-secondary inline-flex items-center gap-2 px-3 py-1.5 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
               Add line

@@ -208,7 +208,7 @@ export const EditAssessmentModal: React.FC<{
 
         <div className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3 dark:border-white/10">
           <span className="modal-status">Reschedules the assessment and recomputes costing</span>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onClose()}
@@ -453,7 +453,7 @@ export const CompleteAssessmentModal: React.FC<{
               className="app-input app-input-mono mt-1 text-right tabular-nums"
               required
             />
-            <p className="mt-1 text-2xs text-ink-3">
+            <p className="mt-1 text-xs text-ink-3">
               Calculates exact toner impressions ({copies.toLocaleString()} learners).
             </p>
           </div>
@@ -471,7 +471,7 @@ export const CompleteAssessmentModal: React.FC<{
               className="app-input app-input-mono mt-1 text-right tabular-nums"
               required
             />
-            <p className="mt-1 text-2xs text-ink-3">
+            <p className="mt-1 text-xs text-ink-3">
               Calculates exact physical sheets deducted from paper inventory.
             </p>
           </div>
@@ -489,7 +489,7 @@ export const CompleteAssessmentModal: React.FC<{
               className="app-input app-input-mono mt-1 text-right tabular-nums"
               required
             />
-            <p className="mt-1 text-2xs text-ink-3">
+            <p className="mt-1 text-xs text-ink-3">
               Spoiled or jammed sheets added to total paper deduction.
             </p>
           </div>
@@ -507,7 +507,7 @@ export const CompleteAssessmentModal: React.FC<{
               className="app-input app-input-mono mt-1 text-right tabular-nums"
               required
             />
-            <p className="mt-1 text-2xs text-ink-3">
+            <p className="mt-1 text-xs text-ink-3">
               Spoiled printed impressions added to total toner deduction.
             </p>
           </div>
@@ -528,14 +528,14 @@ export const CompleteAssessmentModal: React.FC<{
         </div>
 
         <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-3">
-          <div className="rounded-xl border border-hairline bg-paper-subtle p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-ink-3">
+          <div className="rounded-xl border border-hairline bg-paper-subtle p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="text-xs font-semibold text-ink-3">
               Paper Inventory Deduction
             </div>
-            <div className="mt-1 font-mono text-lg font-bold text-ink-heading">
+            <div className="mt-1 font-mono text-lg font-semibold text-ink-heading">
               {preview.totalSheets.toLocaleString()} sheets
             </div>
-            <div className="mt-1 space-y-0.5 font-mono text-2xs text-ink-3">
+            <div className="mt-1 space-y-0.5 font-mono text-xs text-ink-3">
               <div>Item: {paperItem ? paperItem.name : 'Not linked (usage tracked)'}</div>
               <div>Good: {preview.goodSheets.toLocaleString()} sh ({preview.sheetsPerLearner} × {copies})</div>
               <div>Wastage: +{preview.wasteSheets.toLocaleString()} sh</div>
@@ -543,14 +543,14 @@ export const CompleteAssessmentModal: React.FC<{
             </div>
           </div>
 
-          <div className="rounded-xl border border-hairline bg-paper-subtle p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-ink-3">
+          <div className="rounded-xl border border-hairline bg-paper-subtle p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="text-xs font-semibold text-ink-3">
               Toner Inventory Deduction
             </div>
-            <div className="mt-1 font-mono text-lg font-bold text-ink-heading">
+            <div className="mt-1 font-mono text-lg font-semibold text-ink-heading">
               {preview.totalPrintedPages.toLocaleString()} pages
             </div>
-            <div className="mt-1 space-y-0.5 font-mono text-2xs text-ink-3">
+            <div className="mt-1 space-y-0.5 font-mono text-xs text-ink-3">
               <div>Item: {tonerItem ? tonerItem.name : 'Not linked (usage tracked)'}</div>
               <div>Good: {preview.goodPages.toLocaleString()} pp ({preview.pagesPerLearner} × {copies})</div>
               <div>Wastage: +{preview.wastePages.toLocaleString()} pp</div>
@@ -558,14 +558,14 @@ export const CompleteAssessmentModal: React.FC<{
             </div>
           </div>
 
-          <div className="rounded-xl border border-success/30 bg-success/5 p-3.5 dark:border-success/20 dark:bg-success/10">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-success">
+          <div className="rounded-xl border border-success/30 bg-success/5 p-4 dark:border-success/20 dark:bg-success/10">
+            <div className="text-xs font-semibold text-success">
               Retainer &amp; Wastage Summary
             </div>
-            <div className="mt-1 font-mono text-lg font-bold text-success tabular-nums">
+            <div className="mt-1 font-mono text-lg font-semibold text-success tabular-nums">
               -{formatCurrency(target.milestone.agreedAmount, currency)}
             </div>
-            <div className="mt-1 space-y-0.5 font-mono text-2xs text-ink-2">
+            <div className="mt-1 space-y-0.5 font-mono text-xs text-ink-2">
               <div>Waste Cost: {formatCurrency(preview.wasteCost, currency)}</div>
               <div>Total Material Cost: {formatCurrency(preview.totalMatCost, currency)}</div>
               <div className="font-semibold text-success">
@@ -575,13 +575,13 @@ export const CompleteAssessmentModal: React.FC<{
           </div>
         </div>
 
-        <div className="text-2xs text-ink-3">
+        <div className="text-xs text-ink-3">
           Deducts paper &amp; toner from inventory, recognises unearned contract revenue, and issues a Completion Receipt (no invoice).
         </div>
 
         <div className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3 dark:border-white/10">
           <span className="modal-status">Generates Completion Receipt (CR)</span>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onClose()}
@@ -705,7 +705,7 @@ export const AttachContractModal: React.FC<{
 
       <div className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3 dark:border-white/10">
         <span className="modal-status">{contract.contractNumber}</span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => onClose()}

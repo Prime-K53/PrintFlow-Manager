@@ -360,37 +360,37 @@ export const StockCountWorkspace: React.FC = () => {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                        <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
                           {c.countNumber}
                         </span>
                         <StatusBadge tone={statusTone(c.status)}>
                           {c.status}
                         </StatusBadge>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
                         <span>{c.countDate}</span>
                         <span>· {c.location || 'All locations'}</span>
                         <span>· {c.lineCount} item{c.lineCount === 1 ? '' : 's'}</span>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
                         {c.blindCount && (
-                          <span className="inline-flex items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                             <EyeOff className="h-2.5 w-2.5" />
                             Blind
                           </span>
                         )}
                         {c.recountRequested && (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                             <RotateCcw className="h-2.5 w-2.5" />
                             Recount
                           </span>
                         )}
                         {c.approvalRequest && (
-                          <span className="inline-flex items-center gap-1 rounded bg-indigo-100 dark:bg-indigo-950/60 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:text-indigo-300">
+                          <span className="inline-flex items-center gap-1 rounded bg-indigo-100 dark:bg-indigo-950/60 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">
                             Approval: {c.approvalRequest.status}
                           </span>
                         )}
-                        <span className="ml-auto font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                        <span className="ml-auto font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
                           {c.blindRedacted || c.netVariance === null
                             ? 'Redacted'
                             : formatCurrency(Number(c.netVariance), currency)}
@@ -422,7 +422,7 @@ export const StockCountWorkspace: React.FC = () => {
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-mono text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="font-mono text-base font-semibold text-slate-900 dark:text-white">
                       {detail.countNumber}
                     </h3>
                     <StatusBadge tone={statusTone(detail.status)} showIcon>
@@ -473,7 +473,7 @@ export const StockCountWorkspace: React.FC = () => {
               {actionMessage && <InlineAlert tone="success">{actionMessage}</InlineAlert>}
 
               {/* Attribution / Segregation-of-duties trail */}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-[11px] bg-slate-50 dark:bg-slate-800/40 rounded-lg p-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs bg-slate-50 dark:bg-slate-800/40 rounded-lg p-3">
                 <div>
                   <div className="text-slate-500">Counted By</div>
                   <div className="font-semibold text-slate-800 dark:text-slate-200">
@@ -498,7 +498,7 @@ export const StockCountWorkspace: React.FC = () => {
                     {detail.postedByName || '—'}
                   </div>
                   {detail.postedAt && (
-                    <div className="text-[10px] text-slate-500">{fmtDateTime(detail.postedAt)}</div>
+                    <div className="text-xs text-slate-500">{fmtDateTime(detail.postedAt)}</div>
                   )}
                 </div>
               </div>
@@ -507,17 +507,17 @@ export const StockCountWorkspace: React.FC = () => {
               {!detail.blindRedacted && detail.approvalPolicy && detail.status !== 'posted' && (
                 <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                    <span className="inline-flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
                       <ShieldCheck className="h-4 w-4 text-blue-600" />
                       Write-off Approval Policy
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-xs text-slate-500">
                       {detail.approvalPolicy.isEnabled
                         ? `Enabled · Threshold ${formatCurrency(Number(detail.approvalPolicy.thresholdAmount), currency)}`
                         : 'Disabled (small-business direct posting with attribution)'}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-4 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
                     <span>
                       Net Variance:{' '}
                       <strong className="font-mono">
@@ -542,7 +542,7 @@ export const StockCountWorkspace: React.FC = () => {
               {detail.approvalRequest && (
                 <div className="rounded-lg border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/20 p-3 text-xs space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-900 dark:text-indigo-200">
+                    <span className="inline-flex items-center gap-2 font-semibold text-indigo-900 dark:text-indigo-200">
                       <ShieldAlert className="h-4 w-4" />
                       Write-off Approval Request #{detail.approvalRequest.id}
                     </span>
@@ -558,7 +558,7 @@ export const StockCountWorkspace: React.FC = () => {
                       {detail.approvalRequest.status}
                     </StatusBadge>
                   </div>
-                  <div className="text-[11px] text-slate-700 dark:text-slate-300 space-y-0.5">
+                  <div className="text-xs text-slate-700 dark:text-slate-300 space-y-0.5">
                     <div>
                       Requested by: <strong>{detail.approvalRequest.requestedByName || `User #${detail.approvalRequest.requestedBy}`}</strong>
                       {detail.approvalRequest.amount !== null && (
@@ -578,7 +578,7 @@ export const StockCountWorkspace: React.FC = () => {
                   </div>
                   {detail.approvalRequest.status === 'pending' && canDecideApproval && (
                     isSelfApprover ? (
-                      <div className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                      <div className="text-xs font-medium text-amber-800 dark:text-amber-300">
                         Segregation of duties: you cannot approve a write-off for a count you created, submitted, or requested. An independent authorised approver must decide.
                       </div>
                     ) : (
@@ -608,7 +608,7 @@ export const StockCountWorkspace: React.FC = () => {
               {/* Notes */}
               {detail.status === 'draft' && canCount ? (
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                     Count Notes
                   </label>
                   <textarea
@@ -648,7 +648,7 @@ export const StockCountWorkspace: React.FC = () => {
                             <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
                               {l.sku}
                             </div>
-                            <div className="text-[11px] text-slate-500">{l.name}</div>
+                            <div className="text-xs text-slate-500">{l.name}</div>
                           </td>
                           <td className="text-right font-mono">
                             {detail.status === 'draft' && canCount ? (
@@ -665,7 +665,7 @@ export const StockCountWorkspace: React.FC = () => {
                             ) : (
                               <>
                                 {Number(l.countedQty).toLocaleString()}{' '}
-                                <span className="text-[10px] text-slate-400">{l.usageUnit}</span>
+                                <span className="text-xs text-slate-500">{l.usageUnit}</span>
                               </>
                             )}
                           </td>
@@ -678,9 +678,9 @@ export const StockCountWorkspace: React.FC = () => {
                             <td
                               className={`text-right font-mono text-xs font-semibold ${
                                 varQty === 0
-                                  ? 'text-slate-400'
+                                  ? 'text-slate-500'
                                   : varQty && varQty > 0
-                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
                                   : 'text-rose-600 dark:text-rose-400'
                               }`}
                             >
@@ -696,9 +696,9 @@ export const StockCountWorkspace: React.FC = () => {
                             <td
                               className={`text-right font-mono text-xs font-semibold ${
                                 varVal === 0
-                                  ? 'text-slate-400'
+                                  ? 'text-slate-500'
                                   : varVal && varVal > 0
-                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
                                   : 'text-rose-600 dark:text-rose-400'
                               }`}
                             >
@@ -715,7 +715,7 @@ export const StockCountWorkspace: React.FC = () => {
               {/* Review note input (submitted + reviewer) */}
               {detail.status === 'submitted' && canReview && (
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                     Reviewer Verification Note
                   </label>
                   <input
@@ -731,7 +731,7 @@ export const StockCountWorkspace: React.FC = () => {
               {/* Recount form */}
               {showRecountForm && (detail.status === 'draft' || detail.status === 'submitted') && (
                 <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3 space-y-2">
-                  <label className="block text-xs font-semibold text-amber-900 dark:text-amber-200">
+                  <label className="block text-xs font-medium text-amber-900 dark:text-amber-200">
                     Reason for Recount
                   </label>
                   <input

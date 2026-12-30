@@ -129,10 +129,10 @@ function FilePill({
   onRemove?: () => void;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-2xs text-slate-700 shadow-sm dark:border-white/10 dark:bg-slate-800 dark:text-slate-200">
+    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 shadow-sm dark:border-white/10 dark:bg-slate-800 dark:text-slate-200">
       <FileText className="h-3 w-3 text-brand-500" />
       <span className="max-w-[160px] truncate font-semibold">{attachment.name}</span>
-      <span className="text-slate-400">{formatSize(attachment.size)}</span>
+      <span className="text-slate-500">{formatSize(attachment.size)}</span>
       {onToggleRole ? (
         <button
           type="button"
@@ -158,7 +158,7 @@ function FilePill({
         </span>
       )}
       {onRemove && (
-        <button type="button" onClick={onRemove} aria-label={`Remove ${attachment.name}`} className="text-slate-400 hover:text-rose-500">
+        <button type="button" onClick={onRemove} aria-label={`Remove ${attachment.name}`} className="text-slate-500 hover:text-rose-500">
           <X className="h-3 w-3" />
         </button>
       )}
@@ -172,7 +172,7 @@ function TranscriptionCardView({ data }: { data: TranscriptionOutcome }) {
     <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-2xs font-bold ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
             needsReview
               ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
               : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
@@ -181,7 +181,7 @@ function TranscriptionCardView({ data }: { data: TranscriptionOutcome }) {
           {needsReview ? <AlertTriangle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
           {needsReview ? 'Needs review' : 'Transcribed'}
         </span>
-        <span className="text-2xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           {data.result.metadata.detectedFormat.toUpperCase()} · {Math.round(data.result.confidence * 100)}% ·{' '}
           {data.result.blocks.length} blocks
         </span>
@@ -189,14 +189,14 @@ function TranscriptionCardView({ data }: { data: TranscriptionOutcome }) {
       {data.result.warnings.length > 0 && (
         <ul className="mt-2 space-y-1">
           {data.result.warnings.map((w, i) => (
-            <li key={i} className="flex items-start gap-1.5 rounded-md bg-amber-50 px-2 py-1 text-2xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+            <li key={i} className="flex items-start gap-2 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
               <span>{w}</span>
             </li>
           ))}
         </ul>
       )}
-      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-2xs text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200">
+      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-xs text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200">
         {data.result.rawText}
       </pre>
     </div>
@@ -230,7 +230,7 @@ function RedesignCardView({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h4 className="text-sm font-bold text-slate-900 dark:text-white">{spec.title}</h4>
-          <p className="text-2xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {spec.totalMarks} marks · {spec.sections.length} sections · {card.data.status}
             {card.acknowledged ? ' · acknowledged' : ''}
             {spec.metadata.reference
@@ -238,7 +238,7 @@ function RedesignCardView({
               : ''}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {!card.editing && (
             <button type="button" onClick={onEdit} className="btn btn-secondary btn-sm">
               <Wand2 className="h-3.5 w-3.5" /> Edit / Review
@@ -265,7 +265,7 @@ function RedesignCardView({
       {spec.warnings.length > 0 && (
         <ul className="mt-2 space-y-1">
           {spec.warnings.map((w, i) => (
-            <li key={i} className="flex items-start gap-1.5 rounded-md bg-amber-50 px-2 py-1 text-2xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+            <li key={i} className="flex items-start gap-2 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
               <span>{w}</span>
             </li>
@@ -277,7 +277,7 @@ function RedesignCardView({
         <button
           type="button"
           onClick={onAcknowledge}
-          className="mt-2 inline-flex items-center gap-1 rounded-md border border-amber-400 px-2 py-1 text-2xs font-bold text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10"
+          className="mt-2 inline-flex items-center gap-1 rounded-md border border-amber-400 px-2 py-1 text-xs font-bold text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10"
         >
           <Check className="h-3 w-3" /> Acknowledge needs_review
         </button>
@@ -555,7 +555,7 @@ export const TranscriptionChatWorkspace: React.FC<TranscriptionChatWorkspaceProp
                 <div className="rounded-2xl rounded-br-sm bg-brand-600 px-3 py-2 text-xs text-white">
                   {turn.text && <p className="whitespace-pre-wrap">{turn.text}</p>}
                   {turn.attachments && turn.attachments.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <div className="mt-1.5 flex flex-wrap gap-2">
                       {turn.attachments.map(a => (
                         <FilePill key={a.id} attachment={a} />
                       ))}
@@ -598,7 +598,7 @@ export const TranscriptionChatWorkspace: React.FC<TranscriptionChatWorkspaceProp
           </div>
         ))}
         {busy && (
-          <div className="flex items-center gap-2 text-2xs text-slate-500">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Working…
           </div>
         )}
@@ -614,7 +614,7 @@ export const TranscriptionChatWorkspace: React.FC<TranscriptionChatWorkspaceProp
         )}
 
         {pending.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
+          <div className="mb-2 flex flex-wrap gap-2">
             {pending.map(a => (
               <FilePill
                 key={a.id}

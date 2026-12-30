@@ -397,14 +397,14 @@ export const LifecycleActionDialog: React.FC<LifecycleActionDialogProps> = ({
           {(requiresPlanSelect || optionalPlanSelect) && isQuoteOnlySelected && (
             <label
               htmlFor={quoteCheckId}
-              className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-caption text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+              className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-caption text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
             >
               <input
                 id={quoteCheckId}
                 type="checkbox"
                 checked={allowQuoteOnly}
                 onChange={e => setAllowQuoteOnly(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                className="mt-0.5 h-4 w-4 rounded border-amber-400 text-amber-700 focus:ring-amber-500"
               />
               <span>
                 Authorize assigning quote-only plan <strong>{selectedPlan?.displayName}</strong> under an approved platform exception.
@@ -415,7 +415,7 @@ export const LifecycleActionDialog: React.FC<LifecycleActionDialogProps> = ({
           {action === 'cancel' && (
             <label
               htmlFor={immediateCheckId}
-              className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-caption text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
+              className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-caption text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
             >
               <input
                 id={immediateCheckId}
@@ -434,7 +434,7 @@ export const LifecycleActionDialog: React.FC<LifecycleActionDialogProps> = ({
             <div className="space-y-4">
               <label
                 htmlFor={clearOverrideCheckId}
-                className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-caption font-medium text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200"
+                className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-caption font-medium text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200"
               >
                 <input
                   id={clearOverrideCheckId}
@@ -486,7 +486,7 @@ export const LifecycleActionDialog: React.FC<LifecycleActionDialogProps> = ({
                   </div>
 
                   <div>
-                    <div className="mb-2 text-2xs font-semibold text-slate-600 dark:text-slate-300">
+                    <div className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                       Custom allowance overrides (optional — leave blank to inherit plan limit)
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -529,7 +529,7 @@ export const LifecycleActionDialog: React.FC<LifecycleActionDialogProps> = ({
 
           <label
             htmlFor={confirmCheckId}
-            className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-caption text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200"
+            className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-caption text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200"
           >
             <input
               id={confirmCheckId}
@@ -553,7 +553,7 @@ export const LifecycleActionDialog: React.FC<LifecycleActionDialogProps> = ({
           busy={submitting}
           disabled={submitting || !confirmed || reason.trim().length < 3}
           left={
-            <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
               Idempotency key: {idempotencyKey.slice(0, 24)}…
             </span>
           }

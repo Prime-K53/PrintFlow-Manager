@@ -292,7 +292,7 @@ export const AppDialogHost: React.FC = () => {
 
   const content = (
     <div
-      className="fixed inset-0 z-[10050] flex items-end min-[600px]:items-center justify-center bg-slate-950/60 p-2 min-[600px]:p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[10050] flex items-end min-[600px]:items-center justify-center bg-[var(--color-backdrop)] p-2 min-[600px]:p-4 backdrop-blur-xs"
       onMouseDown={e => {
         if (e.target === e.currentTarget) dismiss();
       }}
@@ -396,7 +396,7 @@ export const AppDialogHost: React.FC = () => {
                 />
               )}
               {validationError && (
-                <p role="alert" className="mt-1.5 text-2xs font-medium text-rose-600 dark:text-rose-400">
+                <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
                   {validationError}
                 </p>
               )}

@@ -605,7 +605,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
           )}
         </div>
 
-        <div className="flex w-full min-[600px]:w-auto shrink-0 flex-wrap items-center justify-between min-[600px]:justify-end gap-2.5 min-[600px]:gap-4">
+        <div className="flex w-full min-[600px]:w-auto shrink-0 flex-wrap items-center justify-between min-[600px]:justify-end gap-2 min-[600px]:gap-4">
           <div className="chart-legend" role="group" aria-label="Chart series">
             <button
               type="button"
@@ -705,7 +705,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
             <span className="font-semibold text-slate-700 dark:text-slate-200">
               {isFixedSeries ? 'No GL revenue or expenses in this period' : 'No posted invoices in this period'}
             </span>
-            <span className="text-2xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               {isFixedSeries
                 ? 'Post revenue or expense journals for this financial year to see the trend.'
                 : 'Post a customer invoice or switch timeframe to inspect historical performance.'}
@@ -730,7 +730,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
               </span>
             </span>
             {effectiveLoading && (
-              <span className="inline-flex items-center gap-1 text-slate-400">
+              <span className="inline-flex items-center gap-1 text-slate-500">
                 <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                 Updating…
               </span>
@@ -752,7 +752,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
                     {activeDatum.label}
                     {activeDatum.isPartialMonth ? ' (partial)' : ''}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-2xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  <span className="inline-flex items-center gap-1 font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     {pinnedIdx === activeIdx && (
                       <Pin className="h-3 w-3 text-brand-600 dark:text-brand-400" aria-hidden="true" />
                     )}
@@ -762,7 +762,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
                 <div className="space-y-1 font-mono tabular-nums">
                   {showIncome && (
                     <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-1.5 font-sans text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-2 font-sans text-slate-600 dark:text-slate-300">
                         <span className="chart-legend-swatch is-revenue" aria-hidden="true" />
                         Income
                       </span>
@@ -773,7 +773,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
                   )}
                   {showExpenses && (
                     <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-1.5 font-sans text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-2 font-sans text-slate-600 dark:text-slate-300">
                         <span className="chart-legend-swatch is-cost" aria-hidden="true" />
                         Expenses
                       </span>
@@ -787,7 +787,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
                     <span
                       className={`font-semibold ${
                         activeDatum.margin >= 0
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-emerald-700 dark:text-emerald-400'
                           : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
@@ -841,7 +841,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
                       x={padLeft - 10}
                       y={y + 3.5}
                       textAnchor="end"
-                      className="fill-slate-400 dark:fill-slate-500 font-sans text-[11px] font-medium tabular-nums"
+                      className="fill-slate-400 dark:fill-slate-500 font-sans text-xs font-medium tabular-nums"
                     >
                       {tickLabels[idx]}
                     </text>
@@ -974,7 +974,7 @@ export const SalesOverviewChart: React.FC<SalesOverviewChartProps> = ({
                     x={labelX}
                     y={chartHeight - 8}
                     textAnchor="middle"
-                    className={`font-sans text-[11px] ${
+                    className={`font-sans text-xs ${
                       isActive
                         ? 'fill-slate-900 dark:fill-white font-semibold'
                         : 'fill-slate-400 dark:fill-slate-500 font-medium'

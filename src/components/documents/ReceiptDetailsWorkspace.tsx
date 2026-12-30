@@ -209,7 +209,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            className="inline-flex items-center gap-2 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Receipts
@@ -218,7 +218,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-300"
+            className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-300"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -229,7 +229,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Receipt className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              <h1 className="font-mono text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="font-mono text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 {receipt.receiptNumber}
               </h1>
               <StatusBadge tone={docStatusTone(receipt.status)}>
@@ -265,7 +265,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
               )}
             </div>
 
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {receipt.receivedBy ? `Received by ${receipt.receivedBy}` : 'Posted receipt'}
               {receipt.createdAt ? ` · Recorded ${fmtDateTime(receipt.createdAt)}` : ''}
             </p>
@@ -353,8 +353,8 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
           {/* Customer Account Card */}
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/70">
             <div className="mb-2.5 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                <Building2 className="h-3.5 w-3.5 text-slate-400" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <Building2 className="h-3.5 w-3.5 text-slate-500" />
                 Customer Account
               </div>
               <button
@@ -386,8 +386,8 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
 
           {/* Payment Information Card (method-aware, never fabricates references) */}
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/70">
-            <div className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-              <CreditCard className="h-3.5 w-3.5 text-slate-400" />
+            <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <CreditCard className="h-3.5 w-3.5 text-slate-500" />
               Payment Information
             </div>
             <dl className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -447,7 +447,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
                 <WorkspaceSpecRow label="Reversed Amount" value={fmtMoney(totals.reversedAmount)} mono strong />
               )}
             </dl>
-            <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
               Posted receipts are immutable evidence of payment. Reprinting generates a copy without creating another payment.
             </p>
           </div>
@@ -498,7 +498,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
                                 }}
                               />
                               {a.otherPaymentsCount > 0 && (
-                                <span className="ml-1.5 text-[10px] text-slate-400">
+                                <span className="ml-1.5 text-xs text-slate-500">
                                   (+{a.otherPaymentsCount} pmt)
                                 </span>
                               )}
@@ -506,7 +506,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
                             <td className="whitespace-nowrap text-slate-600 dark:text-slate-300">
                               <span>{a.targetBranchName || 'Head Office'}</span>
                               {a.isCrossBranch && (
-                                <span className="ml-1.5 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                                <span className="ml-1.5 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                                   Cross-branch{a.confirmedByUsername ? ` · ${a.confirmedByUsername}` : ''}
                                 </span>
                               )}
@@ -540,7 +540,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
                           <td className="whitespace-nowrap text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                             {fmtMoney(totals.allocatedTotal)}
                           </td>
-                          <td className="text-right text-[11px] font-normal text-slate-500">
+                          <td className="text-right text-xs font-normal text-slate-500">
                             Unalloc: {fmtMoney(totals.unallocatedAmount)}
                           </td>
                         </tr>
@@ -584,7 +584,7 @@ export const ReceiptDetailsWorkspace: React.FC<ReceiptDetailsWorkspaceProps> = (
 
           {activeTab === 'activity' && (
             <div>
-              <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <History className="h-3.5 w-3.5" />
                 Receipt Activity Timeline
               </div>

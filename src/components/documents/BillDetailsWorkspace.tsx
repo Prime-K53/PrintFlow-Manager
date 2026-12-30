@@ -199,12 +199,12 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Supplier Bills
         </button>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {permissions.canPay && onRecordPayment && (
             <Button size="sm" variant="primary" onClick={() => onRecordPayment(bill.id)}>
               <CreditCard className="h-3.5 w-3.5" />
@@ -254,7 +254,7 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Supplier Bill</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Supplier Bill</span>
               <StatusBadge tone={docStatusTone(bill.status)}>{humanizeStatus(bill.status)}</StatusBadge>
               <StatusBadge tone={docStatusTone(threeWayMatch?.status)}>
                 Match: {humanizeStatus(threeWayMatch?.status)}
@@ -262,12 +262,12 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
               {bill.paymentHold && <StatusBadge tone="warning">Payment Hold</StatusBadge>}
               {bill.awaitingReceipt && <StatusBadge tone="warning">Awaiting GRN</StatusBadge>}
               {bill.immutable && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                   <Lock className="h-3 w-3" /> Locked
                 </span>
               )}
             </div>
-            <h1 className="font-mono text-xl font-bold text-slate-900 dark:text-white">{bill.billNumber}</h1>
+            <h1 className="font-mono text-xl font-semibold text-slate-900 dark:text-white">{bill.billNumber}</h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
               <button
                 type="button"
@@ -298,14 +298,14 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
               )}
             </div>
           </div>
-          <div className="text-right text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="text-right text-xs text-slate-500 dark:text-slate-400">
             <div>Created by {bill.createdBy || '—'}</div>
             <div>{fmtDateTime(bill.createdAt)}</div>
             {bill.updatedAt && <div>Updated {fmtDateTime(bill.updatedAt)}</div>}
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <WorkspaceKpiTile label="Bill Total" value={fmtMoney(totals.total)} sub={`Subtotal ${fmtMoney(totals.subtotal)}`} />
           <WorkspaceKpiTile label="Payments Applied" value={fmtMoney(totals.paymentsApplied)} tone={Number(totals.paymentsApplied) > 0 ? 'success' : 'default'} />
           <WorkspaceKpiTile label="Credits Applied" value={fmtMoney(totals.creditsApplied)} />
@@ -363,7 +363,7 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
                                     openInventoryRecord({ recordId: l.itemId, recordNumber: l.itemSku });
                                     setCurrentView('inventory');
                                   }}
-                                  className="font-mono text-[11px] text-blue-700 hover:underline dark:text-blue-400"
+                                  className="font-mono text-xs text-blue-700 hover:underline dark:text-blue-400"
                                 >
                                   {l.itemSku}
                                 </button>
@@ -395,7 +395,7 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
                 <div className="space-y-3">
                   {discrepancies.length === 0 ? (
                     <EmptyState
-                      icon={<CheckCircle2 className="h-6 w-6 text-emerald-600" />}
+                      icon={<CheckCircle2 className="h-6 w-6 text-emerald-700" />}
                       title="No 3-way match discrepancies"
                       description={
                         bill.purchaseOrderId
@@ -408,18 +408,18 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
                       {discrepancies.map((d: any, idx: number) => (
                         <div
                           key={idx}
-                          className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs dark:border-amber-500/30 dark:bg-amber-950/20"
+                          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs dark:border-amber-500/30 dark:bg-amber-950/20"
                         >
                           {d.type === 'excess_billing' ? (
                             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                           ) : (
-                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                           )}
                           <div>
                             <div className="font-semibold text-slate-900 dark:text-white">
                               {humanizeStatus(d.type)} · {d.description}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">{d.message}</div>
+                            <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{d.message}</div>
                           </div>
                         </div>
                       ))}
@@ -437,12 +437,12 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onOpenGoodsReceipt(g.id)}
-                                  className="font-mono font-bold text-blue-700 hover:underline dark:text-blue-400"
+                                  className="font-mono font-semibold text-blue-700 hover:underline dark:text-blue-400"
                                 >
                                   {g.receiptNumber}
                                 </button>
                               ) : (
-                                <span className="font-mono font-bold">{g.receiptNumber}</span>
+                                <span className="font-mono font-semibold">{g.receiptNumber}</span>
                               )}
                               <StatusBadge tone={docStatusTone(g.status)}>{humanizeStatus(g.status)}</StatusBadge>
                             </div>
@@ -628,8 +628,8 @@ export const BillDetailsWorkspace: React.FC<BillDetailsWorkspaceProps> = ({
               <WorkspaceSpecRow label="Balance Due" value={fmtMoney(totals.balanceDue)} mono strong />
             </dl>
             {bill.memo && (
-              <div className="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
-                <div className="mb-0.5 text-[11px] font-semibold text-slate-500">Memo</div>
+              <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
+                <div className="mb-0.5 text-xs font-semibold text-slate-500">Memo</div>
                 {bill.memo}
               </div>
             )}

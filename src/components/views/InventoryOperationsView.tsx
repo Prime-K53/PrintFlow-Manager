@@ -234,7 +234,7 @@ export const InventoryOperationsView: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {tab !== 'counts' ? (
           <div className="flex w-full min-[600px]:w-auto flex-wrap items-center gap-2">
-            <label htmlFor="inv-ops-item" className="text-xs font-semibold text-slate-600 dark:text-slate-300">Item:</label>
+            <label htmlFor="inv-ops-item" className="text-xs font-medium text-slate-600 dark:text-slate-300">Item:</label>
             <select
               id="inv-ops-item"
               value={selectedId}
@@ -420,7 +420,7 @@ export const InventoryOperationsView: React.FC = () => {
                 (tab === 'bom' && (data?.components || []).length === 0) ||
                 (tab === 'consumption' && (data?.jobs || []).length === 0) ||
                 (tab === 'suppliers' && (data?.vendors || []).length === 0)) && (
-                <div className="px-4 py-8 text-center text-slate-400 text-xs">
+                <div className="px-4 py-8 text-center text-slate-500 text-xs">
                   <Package className="w-6 h-6 mx-auto mb-1" />
                   No records for this item.
                 </div>
@@ -527,7 +527,7 @@ export const InventoryOperationsView: React.FC = () => {
                     (tab === 'consumption' && (data?.jobs || []).length === 0) ||
                     (tab === 'suppliers' && (data?.vendors || []).length === 0)) && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                      <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                         <Package className="w-6 h-6 mx-auto mb-1" />
                         No records for this item.
                       </td>

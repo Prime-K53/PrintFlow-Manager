@@ -394,12 +394,12 @@ export const PromotionsTab: React.FC<PromotionsTabProps> = ({ onDataChanged }) =
                   <tr key={p.id}>
                     <td>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-brand-600 dark:text-brand-400">
+                        <span className="font-mono text-xs font-semibold text-brand-600 dark:text-brand-400">
                           {p.code}
                         </span>
                         <span className="font-semibold text-slate-900 dark:text-white">{p.name}</span>
                       </div>
-                      <div className="mt-0.5 text-2xs text-slate-500">
+                      <div className="mt-0.5 text-xs text-slate-500">
                         Scope: {p.applicableItemType.replace(/_/g, ' ')} · Min{' '}
                         {formatCurrency(p.minOrderAmount, currency)}
                         {p.endsAt ? ` · Ends ${p.endsAt}` : ''}
@@ -417,7 +417,7 @@ export const PromotionsTab: React.FC<PromotionsTabProps> = ({ onDataChanged }) =
                       {p.usageCount}
                       {p.usageLimit ? ` / ${p.usageLimit}` : ''}
                     </td>
-                    <td className="text-right font-mono font-bold tabular-nums text-amber-700 dark:text-amber-400">
+                    <td className="text-right font-mono font-semibold tabular-nums text-amber-700 dark:text-amber-400">
                       {formatCurrency(p.totalDiscountGiven, currency)}
                     </td>
                     <td>
@@ -425,7 +425,7 @@ export const PromotionsTab: React.FC<PromotionsTabProps> = ({ onDataChanged }) =
                         type="button"
                         onClick={() => handleToggle(p, 'showOnPriceCard')}
                         className={`text-xs font-semibold ${
-                          p.showOnPriceCard ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'
+                          p.showOnPriceCard ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'
                         }`}
                       >
                         {p.showOnPriceCard ? 'Shown' : 'Hidden'}
@@ -436,7 +436,7 @@ export const PromotionsTab: React.FC<PromotionsTabProps> = ({ onDataChanged }) =
                         type="button"
                         onClick={() => handleToggle(p, 'isActive')}
                         className={`text-xs font-bold ${
-                          p.isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
+                          p.isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500'
                         }`}
                       >
                         {p.isActive ? 'Active' : 'Paused'}
@@ -495,7 +495,7 @@ export const PromotionsTab: React.FC<PromotionsTabProps> = ({ onDataChanged }) =
                     <td className="font-mono text-xs text-slate-500">
                       {new Date(r.redeemedAt).toLocaleDateString()}
                     </td>
-                    <td className="font-mono text-xs font-bold text-brand-600 dark:text-brand-400">
+                    <td className="font-mono text-xs font-semibold text-brand-600 dark:text-brand-400">
                       {r.promoCode}
                     </td>
                     <td className="text-xs font-medium text-slate-800 dark:text-slate-200">
@@ -504,7 +504,7 @@ export const PromotionsTab: React.FC<PromotionsTabProps> = ({ onDataChanged }) =
                     <td className="text-right font-mono tabular-nums">
                       {formatCurrency(r.orderSubtotal, currency)}
                     </td>
-                    <td className="text-right font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <td className="text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                       -{formatCurrency(r.discountAmount, currency)}
                     </td>
                   </tr>

@@ -335,7 +335,7 @@ function buildJournalSections(
                   <td className="text-right tabular-nums text-blue-600 dark:text-blue-400">
                     {l.debitNum > 0 ? formatCurrency(l.debitNum, currency) : ''}
                   </td>
-                  <td className="text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <td className="text-right tabular-nums text-emerald-700 dark:text-emerald-400">
                     {l.creditNum > 0 ? formatCurrency(l.creditNum, currency) : ''}
                   </td>
                   <td className="text-slate-500">{l.basis}</td>
@@ -348,7 +348,7 @@ function buildJournalSections(
                 <td className="text-right tabular-nums">{formatCurrency(totalDebit, currency)}</td>
                 <td className="text-right tabular-nums">{formatCurrency(totalCredit, currency)}</td>
                 <td>
-                  <span className={balanced ? 'text-emerald-600' : 'text-rose-600'}>
+                  <span className={balanced ? 'text-emerald-700' : 'text-rose-600'}>
                     {balanced ? 'Balanced' : 'Out of balance'}
                   </span>
                 </td>
@@ -363,7 +363,7 @@ function buildJournalSections(
       title: 'Related transactions',
       content:
         relatedReversal || relatedOriginal ? (
-          <div className="flex flex-wrap gap-2 text-2xs">
+          <div className="flex flex-wrap gap-2 text-xs">
             {relatedOriginal && (
               <Button variant="secondary" size="sm" onClick={() => onOpenRelated(relatedOriginal)}>
                 Reverses {relatedOriginal.entryNumber}
@@ -376,7 +376,7 @@ function buildJournalSections(
             )}
           </div>
         ) : (
-          <p className="text-2xs text-slate-400">No related transactions.</p>
+          <p className="text-xs text-slate-500">No related transactions.</p>
         ),
     },
   ];
@@ -573,7 +573,7 @@ function JournalLedgerInner({
         <div className="space-y-2.5">
           {journals.length > 0 && (
             <div className="surface px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
-              <label className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <label className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
                 <input
                   type="checkbox"
                   aria-label="Select all journals"
@@ -585,7 +585,7 @@ function JournalLedgerInner({
             </div>
           )}
           {journals.length === 0 ? (
-            <div className="surface px-4 py-8 text-center text-xs text-slate-400">
+            <div className="surface px-4 py-8 text-center text-xs text-slate-500">
               No journal transactions posted yet.
             </div>
           ) : (
@@ -670,7 +670,7 @@ function JournalLedgerInner({
               <tbody>
                 {journals.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                       No journal transactions posted yet.
                     </td>
                   </tr>
@@ -708,7 +708,7 @@ function JournalLedgerInner({
                             onChange={(e) => selection.toggle(je.id, { shiftKey: (e.nativeEvent as MouseEvent).shiftKey })}
                           />
                         </td>
-                        <td className="font-mono font-bold text-slate-900 dark:text-white align-top whitespace-nowrap">
+                        <td className="font-mono font-semibold text-slate-900 dark:text-white align-top whitespace-nowrap">
                           <div>
                             <RecordNumberLink
                               number={je.entryNumber}
@@ -716,7 +716,7 @@ function JournalLedgerInner({
                               onClick={() => (onOpenWorkspace ? onOpenWorkspace(je.id) : setDetail(je))}
                             />
                           </div>
-                          <div className="text-2xs font-normal text-slate-500">
+                          <div className="text-xs font-normal text-slate-500">
                             {je.status.toUpperCase()}
                             {je.isAdjusting ? ' · ADJ' : ''}
                           </div>
@@ -724,7 +724,7 @@ function JournalLedgerInner({
                         <td className="text-slate-600 dark:text-slate-300 align-top whitespace-nowrap tabular-nums">
                           <div>{je.txnDate}</div>
                           {je.reference && (
-                            <div className="text-2xs text-slate-400">
+                            <div className="text-xs text-slate-500">
                               Ref:{' '}
                               {onOpenReference ? (
                                 <RecordNumberLink
@@ -739,13 +739,13 @@ function JournalLedgerInner({
                         </td>
                         <td className="align-top max-w-xs">
                           <div className="font-semibold text-slate-900 dark:text-white">{je.description || '—'}</div>
-                          <div className="text-2xs text-slate-500 mt-0.5">
+                          <div className="text-xs text-slate-500 mt-0.5">
                             Source: {je.sourceType}
                             {je.postedByUsername ? ` · Posted by ${je.postedByUsername}` : ''}
                           </div>
                         </td>
                         <td className="align-top">
-                          <div className="space-y-1 text-2xs">
+                          <div className="space-y-1 text-xs">
                             {je.lines.map((l) => (
                               <div key={l.id} className="flex items-center justify-between gap-4">
                                 <span className="font-sans text-slate-700 dark:text-slate-300">
@@ -756,7 +756,7 @@ function JournalLedgerInner({
                                   {l.debitNum > 0 ? (
                                     <span className="text-blue-600 dark:text-blue-400">Dr {formatCurrency(l.debitNum, currency)}</span>
                                   ) : (
-                                    <span className="text-emerald-600 dark:text-emerald-400">Cr {formatCurrency(l.creditNum, currency)}</span>
+                                    <span className="text-emerald-700 dark:text-emerald-400">Cr {formatCurrency(l.creditNum, currency)}</span>
                                   )}
                                 </span>
                               </div>
@@ -797,7 +797,7 @@ function JournalLedgerInner({
         statusBadge={
           detail ? (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold ${
                 detail.status === 'posted'
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                   : detail.status === 'voided'
@@ -837,7 +837,7 @@ function JournalLedgerInner({
               notice={audit.notice}
             />
           ) : (
-            <p className="text-2xs text-slate-500">
+            <p className="text-xs text-slate-500">
               You need the <span className="font-mono">audit:read</span> permission to view audit history.
             </p>
           )
@@ -1457,14 +1457,14 @@ export const ChartOfAccountsView: React.FC = () => {
       { id: 'inspect', label: 'Inspect GL Register', icon: <Eye className="w-3.5 h-3.5 text-blue-600" />, group: 'view', groupLabel: 'Account', requiredPermission: 'accounts:read', execute: async () => setSelectedAccountId(acc.id) },
     ];
     if (canWriteAccounts) defs.push({ id: 'edit', label: 'Edit Account', icon: <Pencil className="w-3.5 h-3.5 text-slate-600" />, group: 'admin', groupLabel: 'Master data', requiredPermission: 'accounts:write', execute: async () => openEditAccountModal(acc) });
-    if (canWriteJournals) defs.push({ id: 'journal-entry', label: 'Post Journal Entry', icon: <Scale className="w-3.5 h-3.5 text-emerald-600" />, group: 'process', groupLabel: 'Account', requiredPermission: 'journals:write', execute: async () => setIsJournalEntryOpen(true) });
-    if (canWriteAccounts && !acc.is_system && !acc.is_control) defs.push({ id: 'toggle-active', label: acc.is_active ? 'Deactivate Account' : 'Reactivate Account', icon: <Lock className="w-3.5 h-3.5 text-amber-600" />, group: 'admin', groupLabel: 'Master data', requiredPermission: 'accounts:write', execute: async () => handleToggleAccountActive(acc) });
+    if (canWriteJournals) defs.push({ id: 'journal-entry', label: 'Post Journal Entry', icon: <Scale className="w-3.5 h-3.5 text-emerald-700" />, group: 'process', groupLabel: 'Account', requiredPermission: 'journals:write', execute: async () => setIsJournalEntryOpen(true) });
+    if (canWriteAccounts && !acc.is_system && !acc.is_control) defs.push({ id: 'toggle-active', label: acc.is_active ? 'Deactivate Account' : 'Reactivate Account', icon: <Lock className="w-3.5 h-3.5 text-amber-700" />, group: 'admin', groupLabel: 'Master data', requiredPermission: 'accounts:write', execute: async () => handleToggleAccountActive(acc) });
     defs.push({ id: 'copy-code', label: 'Copy Account Label', icon: <Copy className="w-3.5 h-3.5" />, group: 'admin', groupLabel: 'Other', requiredPermission: 'accounts:read', execute: async () => { await navigator.clipboard?.writeText(`${acc.code || ''} - ${acc.name}`.trim()); triggerShortcutNotice(`Copied ${acc.code || ''} ${acc.name}`); } });
     const ctx = buildCoaActionContext(acc, null);
     const resolved = resolveActions(defs, ctx);
     if (resolved.length === 0) return null;
     return (
-      <div className="inline-flex items-center justify-end gap-1.5">
+      <div className="inline-flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={() => setSelectedAccountId(acc.id)}
@@ -1505,7 +1505,7 @@ export const ChartOfAccountsView: React.FC = () => {
       defs.push({
         id: 'soft-close',
         label: 'Soft-Close (Adjusting Only)',
-        icon: <Lock className="w-3.5 h-3.5 text-amber-600" />,
+        icon: <Lock className="w-3.5 h-3.5 text-amber-700" />,
         group: 'process',
         groupLabel: 'Period',
         requiredPermission: 'periods:close',
@@ -1605,7 +1605,7 @@ export const ChartOfAccountsView: React.FC = () => {
                         setHeaderMenuOpen(false);
                         setIsJournalEntryOpen(true);
                       }}
-                      className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2.5"
+                      className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2"
                     >
                       <Scale className="h-4 w-4 text-slate-500" />
                       <span>New journal entry</span>
@@ -1620,7 +1620,7 @@ export const ChartOfAccountsView: React.FC = () => {
                         setImportExcelEntity(activeTab === 'journals' ? 'journals' : 'accounts');
                         setImportExcelOpen(true);
                       }}
-                      className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2.5"
+                      className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2"
                     >
                       <Upload className="h-4 w-4 text-slate-500" />
                       <span>Import Excel</span>
@@ -1634,7 +1634,7 @@ export const ChartOfAccountsView: React.FC = () => {
                       setHeaderMenuOpen(false);
                       void handleExportExcel();
                     }}
-                    className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 disabled:opacity-50 flex items-center gap-2.5"
+                    className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 disabled:opacity-50 flex items-center gap-2"
                   >
                     {exportingExcel ? (
                       <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
@@ -1653,7 +1653,7 @@ export const ChartOfAccountsView: React.FC = () => {
                           setHeaderMenuOpen(false);
                           void handleRebuildBalances();
                         }}
-                        className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2.5"
+                        className="w-full px-3.5 py-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2"
                       >
                         <RefreshCw className="h-4 w-4 text-slate-500" />
                         <span>Rebuild balances</span>
@@ -1691,7 +1691,7 @@ export const ChartOfAccountsView: React.FC = () => {
           <div className={`${selectedAccount ? 'min-[900px]:col-span-7' : 'min-[900px]:col-span-12'} surface overflow-hidden`}>
             <div className="surface-header flex-wrap gap-2">
               <div className="relative w-full min-[600px]:flex-1 min-[600px]:min-w-[180px]">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -1714,7 +1714,7 @@ export const ChartOfAccountsView: React.FC = () => {
                 ))}
               </select>
 
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={showInactive}
@@ -1728,9 +1728,9 @@ export const ChartOfAccountsView: React.FC = () => {
             {isMobileLayout ? (
               <div className="p-3 space-y-3 max-h-[640px] overflow-y-auto">
                 {loading ? (
-                  <div className="px-4 py-8 text-center text-xs text-slate-400">Loading accounts…</div>
+                  <div className="px-4 py-8 text-center text-xs text-slate-500">Loading accounts…</div>
                 ) : groupedAccounts.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-xs text-slate-400">No accounts match your filter.</div>
+                  <div className="px-4 py-8 text-center text-xs text-slate-500">No accounts match your filter.</div>
                 ) : (
                   groupedAccounts.map(group => (
                     <div key={group.key} className="space-y-2">
@@ -1751,27 +1751,27 @@ export const ChartOfAccountsView: React.FC = () => {
                                 setSelectedAccountId(acc.id);
                               }
                             }}
-                            className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                               isSelected
                                 ? 'border-[var(--brand)] bg-[var(--brand-tint)]/60'
                                 : 'border-[var(--border)] bg-[var(--surface)] active:bg-[var(--surface-inset)]'
                             } ${!acc.is_active ? 'opacity-65' : ''}`}
                           >
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="truncate text-[13.5px] font-semibold text-[var(--text)]">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="truncate text-sm font-semibold text-[var(--text)]">
                                   {acc.parent_id ? '↳ ' : ''}{acc.name}
                                 </span>
                                 {acc.is_control && (
                                   <span
                                     title="Control account — updated automatically by transactions"
-                                    className="inline-flex shrink-0 items-center text-amber-600 dark:text-amber-400"
+                                    className="inline-flex shrink-0 items-center text-amber-700 dark:text-amber-400"
                                   >
                                     <ShieldCheck className="h-3.5 w-3.5" aria-label="Control account" />
                                   </span>
                                 )}
                                 {!acc.is_active && (
-                                  <span className="shrink-0 text-[11px] font-medium text-[var(--text-3)]">
+                                  <span className="shrink-0 text-xs font-medium text-[var(--text-3)]">
                                     Inactive
                                   </span>
                                 )}
@@ -1783,11 +1783,11 @@ export const ChartOfAccountsView: React.FC = () => {
                             </div>
 
                             <div
-                              className="flex shrink-0 items-center gap-1.5"
+                              className="flex shrink-0 items-center gap-2"
                               onClick={e => e.stopPropagation()}
                               onKeyDown={e => e.stopPropagation()}
                             >
-                              <span className="text-[13.5px] font-semibold tabular-nums text-[var(--text)]">
+                              <span className="text-sm font-semibold tabular-nums text-[var(--text)]">
                                 {formatCurrency(acc.balanceNum, currency)}
                               </span>
                               {renderAccountActions(acc)}
@@ -1814,13 +1814,13 @@ export const ChartOfAccountsView: React.FC = () => {
                   <tbody>
                     {loading ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                           Loading accounts…
                         </td>
                       </tr>
                     ) : groupedAccounts.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                           No accounts match your filter.
                         </td>
                       </tr>
@@ -1833,7 +1833,7 @@ export const ChartOfAccountsView: React.FC = () => {
                               className="px-4 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 border-y border-slate-100 dark:border-white/[0.06]"
                             >
                               {group.key}{' '}
-                              <span className="font-normal text-slate-400 tabular-nums">
+                              <span className="font-normal text-slate-500 tabular-nums">
                                 ({group.accounts.length})
                               </span>
                             </td>
@@ -1854,19 +1854,19 @@ export const ChartOfAccountsView: React.FC = () => {
                                   {acc.code || '—'}
                                 </td>
                                 <td>
-                                  <div className="font-medium text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    {acc.parent_id ? <span className="text-slate-400">↳</span> : null}
+                                  <div className="font-medium text-slate-900 dark:text-white flex items-center gap-2">
+                                    {acc.parent_id ? <span className="text-slate-500">↳</span> : null}
                                     <span>{acc.name}</span>
                                     {acc.is_control && (
                                       <span
                                         title="Control account — managed automatically by transactions"
-                                        className="inline-flex shrink-0 items-center text-amber-600 dark:text-amber-400"
+                                        className="inline-flex shrink-0 items-center text-amber-700 dark:text-amber-400"
                                       >
                                         <ShieldCheck className="h-3.5 w-3.5" aria-label="Control account" />
                                       </span>
                                     )}
                                     {!acc.is_active && (
-                                      <span className="text-xs font-normal text-slate-400">Inactive</span>
+                                      <span className="text-xs font-normal text-slate-500">Inactive</span>
                                     )}
                                   </div>
                                 </td>
@@ -1901,7 +1901,7 @@ export const ChartOfAccountsView: React.FC = () => {
               <div className="surface p-5 space-y-4">
                 <div className="border-b border-slate-200 dark:border-white/[0.08] pb-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
+                    <div className="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
                       <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">
                         {selectedAccount.code || 'No code'}
                       </span>
@@ -1910,12 +1910,12 @@ export const ChartOfAccountsView: React.FC = () => {
                       <span>·</span>
                       <span className="capitalize">Normal {selectedAccount.normal_balance}</span>
                     </div>
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 flex items-center gap-1.5">
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 flex items-center gap-2">
                       <span className="truncate">{selectedAccount.name}</span>
                       {selectedAccount.is_control && (
                         <span
                           title="Control account — managed automatically by transactions"
-                          className="inline-flex shrink-0 text-amber-600 dark:text-amber-400"
+                          className="inline-flex shrink-0 text-amber-700 dark:text-amber-400"
                         >
                           <ShieldCheck className="h-4 w-4" aria-label="Control account" />
                         </span>
@@ -1929,7 +1929,7 @@ export const ChartOfAccountsView: React.FC = () => {
                     type="button"
                     onClick={() => setSelectedAccountId(null)}
                     aria-label="Close account details"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1990,7 +1990,7 @@ export const ChartOfAccountsView: React.FC = () => {
                             <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                               {line.description}
                             </div>
-                            <div className="text-xs text-slate-400 tabular-nums mt-0.5">
+                            <div className="text-xs text-slate-500 tabular-nums mt-0.5">
                               {line.txnDate} ·{' '}
                               <span className="font-mono">
                                 <RecordNumberLink
@@ -2008,11 +2008,11 @@ export const ChartOfAccountsView: React.FC = () => {
                                 Dr {formatCurrency(line.debitNum, currency)}
                               </div>
                             ) : (
-                              <div className="font-semibold text-emerald-600 dark:text-emerald-400">
+                              <div className="font-semibold text-emerald-700 dark:text-emerald-400">
                                 Cr {formatCurrency(line.creditNum, currency)}
                               </div>
                             )}
-                            <div className="text-2xs text-slate-500">
+                            <div className="text-xs text-slate-500">
                               Bal {formatCurrency(line.runningBalanceNum, currency)}
                             </div>
                           </div>
@@ -2035,7 +2035,7 @@ export const ChartOfAccountsView: React.FC = () => {
               <span className="text-slate-600 dark:text-slate-300">
                 Showing journal entries for{' '}
                 <strong className="text-slate-900 dark:text-white">{activeFinancialYear.label}</strong>{' '}
-                <span className="text-2xs text-slate-500 tabular-nums">
+                <span className="text-xs text-slate-500 tabular-nums">
                   ({activeFinancialYear.startDate} to {activeFinancialYear.endDate})
                 </span>
               </span>
@@ -2106,7 +2106,7 @@ export const ChartOfAccountsView: React.FC = () => {
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">As-Of Date</label>
+                <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">As-Of Date</label>
                 <input
                   type="date"
                   value={obDate}
@@ -2116,7 +2116,7 @@ export const ChartOfAccountsView: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Description</label>
+                <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">Description</label>
                 <input
                   type="text"
                   value={obDesc}
@@ -2198,7 +2198,7 @@ export const ChartOfAccountsView: React.FC = () => {
               <span>Credits: <strong>{formatCurrency(obTotals.credit, currency)}</strong></span>
               <span>
                 Difference:{' '}
-                <strong className={obTotals.diff === 0 ? 'text-emerald-600' : 'text-amber-600'}>
+                <strong className={obTotals.diff === 0 ? 'text-emerald-700' : 'text-amber-700'}>
                   {formatCurrency(Math.abs(obTotals.diff), currency)}
                 </strong>
               </span>
@@ -2206,7 +2206,7 @@ export const ChartOfAccountsView: React.FC = () => {
 
             {obTotals.diff !== 0 && (
               <div className="flex items-center gap-2">
-                <label className="text-slate-600 dark:text-slate-300 font-semibold">Auto-Balance Equity Account:</label>
+                <label className="text-slate-600 dark:text-slate-300 font-medium">Auto-Balance Equity Account:</label>
                 <select
                   value={obAutoEquityId}
                   onChange={e => setObAutoEquityId(e.target.value)}
@@ -2241,11 +2241,11 @@ export const ChartOfAccountsView: React.FC = () => {
               <div className="text-xs font-bold text-slate-900 dark:text-white">
                 Financial Years &amp; Historical Switching
               </div>
-              <div className="text-2xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Switch active workspace year or configure Financial Year start/end boundaries, closing locks, and new years.
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {financialYears.map(fy => {
                 const selected = activeFinancialYearId !== 'all' && activeFinancialYear?.id === fy.id;
                 return (
@@ -2300,7 +2300,7 @@ export const ChartOfAccountsView: React.FC = () => {
               className="surface p-4 grid grid-cols-1 min-[600px]:grid-cols-2 min-[900px]:grid-cols-[minmax(0,1fr)_auto_auto_auto] items-end gap-3 text-xs"
             >
               <div className="min-[600px]:col-span-2 min-[900px]:col-span-1 space-y-1">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">Period Name</label>
+                <label className="font-medium text-slate-700 dark:text-slate-300">Period Name</label>
                 <input
                   type="text"
                   value={newPeriodName}
@@ -2311,7 +2311,7 @@ export const ChartOfAccountsView: React.FC = () => {
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">Start Date</label>
+                <label className="font-medium text-slate-700 dark:text-slate-300">Start Date</label>
                 <input
                   type="date"
                   value={newPeriodStart}
@@ -2321,7 +2321,7 @@ export const ChartOfAccountsView: React.FC = () => {
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">End Date</label>
+                <label className="font-medium text-slate-700 dark:text-slate-300">End Date</label>
                 <input
                   type="date"
                   value={newPeriodEnd}
@@ -2339,7 +2339,7 @@ export const ChartOfAccountsView: React.FC = () => {
           {isMobileLayout ? (
             <div className="space-y-2.5">
               {periods.length === 0 ? (
-                <div className="surface px-4 py-8 text-center text-xs text-slate-400">
+                <div className="surface px-4 py-8 text-center text-xs text-slate-500">
                   No fiscal periods defined yet. Create a period above to enforce soft-close or hard-close accounting locks.
                 </div>
               ) : (
@@ -2378,7 +2378,7 @@ export const ChartOfAccountsView: React.FC = () => {
                 <tbody>
                   {periods.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                         No fiscal periods defined yet. Create a period above to enforce soft-close or hard-close accounting locks.
                       </td>
                     </tr>
@@ -2570,7 +2570,7 @@ export const ChartOfAccountsView: React.FC = () => {
                           <td className="text-right tabular-nums text-brand-600 dark:text-brand-400">
                             {l.debitNum > 0 ? formatCurrency(l.debitNum, currency) : ''}
                           </td>
-                          <td className="text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                          <td className="text-right tabular-nums text-emerald-700 dark:text-emerald-400">
                             {l.creditNum > 0 ? formatCurrency(l.creditNum, currency) : ''}
                           </td>
                         </tr>

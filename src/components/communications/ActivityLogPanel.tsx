@@ -156,7 +156,7 @@ export const ActivityLogPanel: React.FC<ActivityLogPanelProps> = ({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {SOURCE_FILTERS.map(f => (
               <button
                 key={f.id}
@@ -173,7 +173,7 @@ export const ActivityLogPanel: React.FC<ActivityLogPanelProps> = ({
             ))}
           </div>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -199,7 +199,7 @@ export const ActivityLogPanel: React.FC<ActivityLogPanelProps> = ({
               return (
                 <li
                   key={item.id}
-                  className={`surface flex flex-wrap items-start justify-between gap-3 p-3.5 ${
+                  className={`surface flex flex-wrap items-start justify-between gap-3 p-4 ${
                     item.isAiGenerated
                       ? 'border-l-4 border-l-amber-400 dark:border-l-amber-500'
                       : ''
@@ -226,14 +226,14 @@ export const ActivityLogPanel: React.FC<ActivityLogPanelProps> = ({
                       <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap">
                         {item.description}
                       </p>
-                      <div className="mt-1 flex flex-wrap gap-3 text-2xs text-slate-400">
+                      <div className="mt-1 flex flex-wrap gap-3 text-xs text-slate-500">
                         <span>Origin: {item.originTable}#{item.originId}</span>
                         {item.actor && <span>Actor: {item.actor}</span>}
                         {item.outcome && <span>Outcome: {item.outcome}</span>}
                       </div>
                     </div>
                   </div>
-                  <div className="shrink-0 text-right font-mono text-2xs text-slate-400">
+                  <div className="shrink-0 text-right font-mono text-xs text-slate-500">
                     {new Date(item.timestamp).toLocaleString()}
                   </div>
                 </li>

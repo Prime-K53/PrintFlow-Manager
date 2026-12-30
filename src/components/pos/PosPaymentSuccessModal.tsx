@@ -81,7 +81,7 @@ export const PosPaymentSuccessModal: React.FC<PosPaymentSuccessModalProps> = ({
         className="w-full max-w-[392px] rounded-2xl border border-hairline bg-paper px-7 pb-6 pt-8 text-center shadow-2xl"
       >
         {/* Success Emblem */}
-        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-600 text-white ring-[10px] ring-emerald-50 dark:bg-emerald-500 dark:ring-emerald-500/15">
+        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-brand-600 text-white ring-[10px] ring-emerald-50 dark:bg-emerald-500 dark:ring-emerald-500/15">
           <Check className="h-10 w-10 stroke-[3]" aria-hidden="true" />
         </div>
 
@@ -92,7 +92,7 @@ export const PosPaymentSuccessModal: React.FC<PosPaymentSuccessModalProps> = ({
           Payment Success!
         </h2>
 
-        <div className="mt-1.5 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+        <div className="mt-1.5 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
           {formatCurrency(order.total, currency)}
         </div>
 
@@ -137,7 +137,7 @@ export const PosPaymentSuccessModal: React.FC<PosPaymentSuccessModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowWhatsapp(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3 transition hover:text-brand-700 dark:hover:text-brand-300"
+                className="inline-flex items-center gap-2 text-xs font-medium text-ink-3 transition hover:text-brand-700 dark:hover:text-brand-300"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 Send receipt via WhatsApp
@@ -164,19 +164,19 @@ export const PosPaymentSuccessModal: React.FC<PosPaymentSuccessModalProps> = ({
                   </button>
                 </div>
                 {whatsappError && (
-                  <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                  <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
                     {whatsappError}
                   </p>
                 )}
                 {whatsappState === 'whatsapp_opened' && onConfirmWhatsAppSent && (
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-brand-700 dark:text-brand-300">
+                  <div className="flex items-center justify-between gap-2 text-xs text-brand-700 dark:text-brand-300">
                     <span>Confirm once sent:</span>
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-2">
                       <button
                         type="button"
                         disabled={whatsappBusy}
                         onClick={onConfirmWhatsAppSent}
-                        className="btn btn-primary btn-sm text-[11px]"
+                        className="btn btn-primary btn-sm text-xs"
                       >
                         Confirm
                       </button>
@@ -185,7 +185,7 @@ export const PosPaymentSuccessModal: React.FC<PosPaymentSuccessModalProps> = ({
                           type="button"
                           disabled={whatsappBusy}
                           onClick={onCancelWhatsApp}
-                          className="btn btn-secondary btn-sm text-[11px]"
+                          className="btn btn-secondary btn-sm text-xs"
                         >
                           Cancel
                         </button>
@@ -212,7 +212,7 @@ export const PosPaymentSuccessModal: React.FC<PosPaymentSuccessModalProps> = ({
         <button
           type="button"
           onClick={onNewOrder}
-          className="mt-6 flex h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="mt-6 flex h-11 w-full items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
         >
           New Order
         </button>
@@ -223,7 +223,7 @@ export const PosPaymentSuccessModal: React.FC<PosPaymentSuccessModalProps> = ({
           onClick={() => onPrintReceipt(order)}
           className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold text-ink-heading transition hover:bg-paper-subtle hover:text-emerald-700 dark:hover:text-emerald-400"
         >
-          <Printer className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <Printer className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
           Print Receipt
         </button>
       </div>

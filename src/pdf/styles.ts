@@ -243,14 +243,14 @@ return StyleSheet.create({
     marginTop: 6,
   },
   securityQrLabel: {
-    fontSize: 7,
+    fontSize: 8,
     fontWeight: 'bold',
     textTransform: 'uppercase',
     color: monoText(mode, '#0f172a'),
     marginBottom: 1,
   },
   securityQrMeta: {
-    fontSize: 5.8,
+    fontSize: 8,
     color: monoText(mode, '#475569'),
     textAlign: 'center',
     lineHeight: 1.15,

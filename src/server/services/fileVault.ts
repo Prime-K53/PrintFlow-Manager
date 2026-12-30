@@ -875,6 +875,275 @@ export async function evaluateStorageReadiness(
   };
 }
 
+export interface StorageRoundTripReport {
+  evaluatedAt: string;
+  ok: boolean;
+  mode: 'supabase' | 'local';
+  bucket: string | null;
+  objectPath: string | null;
+  steps: {
+    configured: boolean;
+    bucketPrivate: boolean;
+    upload: boolean;
+    download: boolean;
+    integrity: boolean;
+    publicBlocked: boolean;
+    deleted: boolean;
+  };
+  publicHttpStatus: number | null;
+  detail: string;
+  errorCode: string | null;
+}
+
+export interface StorageRoundTripAdapter {
+  getBucket(
+    bucketName: string
+  ): Promise<{ data: { public?: boolean; name?: string } | null; error: { message?: string; status?: number; statusCode?: string | number } | null }>;
+  upload(
+    objectPath: string,
+    buffer: Buffer,
+    options: { contentType: string; upsert?: boolean }
+  ): Promise<{ error: { message?: string; status?: number; statusCode?: string | number } | null }>;
+  download(
+    objectPath: string
+  ): Promise<{ data: Blob | ArrayBuffer | Buffer | Uint8Array | null; error: { message?: string; status?: number; statusCode?: string | number } | null }>;
+  remove(
+    objectPaths: string[]
+  ): Promise<{ error: { message?: string; status?: number; statusCode?: string | number } | null }>;
+}
+
+/**
+ * Performs a safe live upload -> download -> SHA-256 verify -> unauthenticated
+ * public-URL refusal check -> delete cycle against the private payment-evidence bucket.
+ * Always attempts cleanup in `finally` so no probe objects remain.
+ */
+export async function runStorageRoundTripProbe(
+  config: ServerConfig,
+  opts: {
+    adapter?: StorageRoundTripAdapter;
+    fetchImpl?: typeof fetch;
+    timeoutMs?: number;
+    now?: Date;
+  } = {}
+): Promise<StorageRoundTripReport> {
+  const now = opts.now ?? new Date();
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_STORAGE_TIMEOUT_MS;
+  const steps = {
+    configured: false,
+    bucketPrivate: false,
+    upload: false,
+    download: false,
+    integrity: false,
+    publicBlocked: false,
+    deleted: false,
+  };
+
+  const baseFail = (detail: string, errorCode: string, objectPath: string | null = null, publicHttpStatus: number | null = null): StorageRoundTripReport => ({
+    evaluatedAt: now.toISOString(),
+    ok: false,
+    mode: config.supabaseUrl || config.supabaseSecretKey || config.supabaseStorageBucket ? 'supabase' : 'local',
+    bucket: config.supabaseStorageBucket || null,
+    objectPath,
+    steps,
+    publicHttpStatus,
+    detail,
+    errorCode,
+  });
+
+  if (
+    config.supabaseStorageBucket &&
+    config.supabasePublicCatalogBucket &&
+    config.supabaseStorageBucket === config.supabasePublicCatalogBucket
+  ) {
+    return baseFail(
+      'Private payment evidence bucket must be distinct from SUPABASE_PUBLIC_CATALOG_BUCKET.',
+      'BUCKET_NOT_DISTINCT'
+    );
+  }
+
+  const hasAll = Boolean(config.supabaseUrl && config.supabaseSecretKey && config.supabaseStorageBucket);
+  if (!opts.adapter && !hasAll) {
+    const missing: string[] = [];
+    if (!config.supabaseUrl) missing.push('SUPABASE_URL');
+    if (!config.supabaseSecretKey) missing.push('SUPABASE_SECRET_KEY');
+    if (!config.supabaseStorageBucket) missing.push('SUPABASE_STORAGE_BUCKET');
+    return baseFail(
+      `Private Supabase Storage is not fully configured. Missing: ${missing.join(', ')}.`,
+      'STORAGE_NOT_CONFIGURED'
+    );
+  }
+
+  if (!opts.adapter && !isValidHttpUrl(config.supabaseUrl)) {
+    return baseFail('SUPABASE_URL must be a valid HTTP(S) origin.', 'INVALID_SUPABASE_URL');
+  }
+
+  steps.configured = true;
+
+  let adapter: StorageRoundTripAdapter | null = opts.adapter ?? null;
+  if (!adapter) {
+    const supabase = createSupabaseStorageClient(config);
+    if (!supabase || !config.supabaseStorageBucket) {
+      return baseFail('Unable to initialize Supabase Storage client.', 'STORAGE_CLIENT_INIT_FAILED');
+    }
+    const bucketClient = supabase.storage.from(config.supabaseStorageBucket);
+    adapter = {
+      getBucket: name => supabase.storage.getBucket(name),
+      upload: (objectPath, buffer, options) => bucketClient.upload(objectPath, buffer, options),
+      download: objectPath => bucketClient.download(objectPath),
+      remove: objectPaths => bucketClient.remove(objectPaths),
+    };
+  }
+
+  const bucketName = config.supabaseStorageBucket || 'private-evidence';
+  const probePayload = Buffer.from(`%PDF-1.4\n%printflow-readiness-probe:${crypto.randomUUID()}\n%%EOF\n`, 'utf8');
+  const expectedSha = crypto.createHash('sha256').update(probePayload).digest('hex');
+  const objectPath = `__readiness_probe/${crypto.randomUUID()}.pdf`;
+  let uploaded = false;
+  let publicHttpStatus: number | null = null;
+  let failureDetail: string | null = null;
+  let failureCode: string | null = null;
+
+  try {
+    // 1. Verify bucket exists and is private (public === false)
+    const bucketRes = await withStorageTimeout(adapter.getBucket(bucketName), timeoutMs, 'readiness_get_bucket');
+    if (bucketRes.error || !bucketRes.data) {
+      return baseFail(
+        'Private object storage bucket could not be verified with current credentials.',
+        'BUCKET_LOOKUP_FAILED',
+        objectPath
+      );
+    }
+    if (bucketRes.data.public === true) {
+      return baseFail(
+        'Payment evidence bucket is marked public. Set public=false before accepting payment proofs.',
+        'BUCKET_IS_PUBLIC',
+        objectPath
+      );
+    }
+    steps.bucketPrivate = true;
+
+    // 2. Upload probe PDF
+    const upRes = await withStorageTimeout(
+      adapter.upload(objectPath, probePayload, { contentType: 'application/pdf', upsert: false }),
+      timeoutMs,
+      'readiness_upload'
+    );
+    if (upRes.error) {
+      return baseFail('Probe upload to private storage failed.', 'PROBE_UPLOAD_FAILED', objectPath);
+    }
+    uploaded = true;
+    steps.upload = true;
+
+    // 3. Download probe PDF and verify SHA-256 integrity
+    const dlRes = await withStorageTimeout(adapter.download(objectPath), timeoutMs, 'readiness_download');
+    if (dlRes.error || !dlRes.data) {
+      failureDetail = 'Probe download from private storage failed.';
+      failureCode = 'PROBE_DOWNLOAD_FAILED';
+    } else {
+      steps.download = true;
+      let downloadedBuf: Buffer;
+      if (Buffer.isBuffer(dlRes.data)) {
+        downloadedBuf = dlRes.data;
+      } else if (dlRes.data instanceof ArrayBuffer) {
+        downloadedBuf = Buffer.from(dlRes.data);
+      } else if (dlRes.data instanceof Uint8Array) {
+        downloadedBuf = Buffer.from(dlRes.data);
+      } else {
+        downloadedBuf = Buffer.from(await (dlRes.data as Blob).arrayBuffer());
+      }
+      const actualSha = crypto.createHash('sha256').update(downloadedBuf).digest('hex');
+      if (actualSha === expectedSha && downloadedBuf.length === probePayload.length) {
+        steps.integrity = true;
+      } else {
+        failureDetail = 'Downloaded probe bytes did not match uploaded SHA-256 checksum.';
+        failureCode = 'PROBE_INTEGRITY_MISMATCH';
+      }
+    }
+
+    // 4. Confirm unauthenticated public URL cannot read the uploaded object
+    const fetchFn = opts.fetchImpl ?? globalThis.fetch;
+    if (config.supabaseUrl && isValidHttpUrl(config.supabaseUrl) && typeof fetchFn === 'function') {
+      const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+      const publicUrl = `${config.supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/public/${encodeURIComponent(bucketName)}/${encodedPath}`;
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, 8_000));
+        try {
+          const pubRes = await fetchFn(publicUrl, { method: 'GET', signal: controller.signal });
+          publicHttpStatus = pubRes.status;
+          if (pubRes.status >= 200 && pubRes.status < 300) {
+            steps.publicBlocked = false;
+            failureDetail = failureDetail ?? `Probe object was publicly readable (HTTP ${pubRes.status}). Bucket must be private.`;
+            failureCode = failureCode ?? 'PUBLIC_ACCESS_EXPOSED';
+          } else {
+            steps.publicBlocked = true;
+          }
+        } finally {
+          clearTimeout(timer);
+        }
+      } catch {
+        // Network abort/error during unauthenticated fetch does not mean public access succeeded;
+        // report explicitly as not confirmed if we could not reach the public endpoint.
+        steps.publicBlocked = false;
+        failureDetail = failureDetail ?? 'Could not confirm public URL refusal (unauthenticated request errored).';
+        failureCode = failureCode ?? 'PUBLIC_CHECK_INCONCLUSIVE';
+      }
+    } else if (steps.bucketPrivate) {
+      steps.publicBlocked = true;
+    }
+  } finally {
+    // 5. Always delete probe object if upload succeeded
+    if (uploaded) {
+      try {
+        const rmRes = await withStorageTimeout(adapter.remove([objectPath]), timeoutMs, 'readiness_delete');
+        steps.deleted = !rmRes.error;
+        if (!steps.deleted && !failureCode) {
+          failureDetail = 'Probe object delete failed; remove __readiness_probe object manually.';
+          failureCode = 'PROBE_DELETE_FAILED';
+        }
+      } catch {
+        steps.deleted = false;
+        if (!failureCode) {
+          failureDetail = 'Probe object delete timed out or threw an error.';
+          failureCode = 'PROBE_DELETE_FAILED';
+        }
+      }
+    }
+  }
+
+  const ok =
+    steps.configured &&
+    steps.bucketPrivate &&
+    steps.upload &&
+    steps.download &&
+    steps.integrity &&
+    steps.publicBlocked &&
+    steps.deleted;
+
+  if (ok && !opts.adapter) {
+    lastVerifiedProbe = {
+      fingerprint: configFingerprint(config),
+      at: now.toISOString(),
+      state: 'verified_operational',
+      detail: 'Private object storage verified: public=false, upload/download/SHA-256/public-refusal/delete all passed.',
+    };
+  }
+
+  return {
+    evaluatedAt: now.toISOString(),
+    ok,
+    mode: 'supabase',
+    bucket: bucketName,
+    objectPath,
+    steps,
+    publicHttpStatus,
+    detail: ok
+      ? 'All private storage checks passed (bucket private, upload, download, SHA-256 integrity, public URL blocked, delete cleanup).'
+      : failureDetail || 'Private storage round-trip probe failed.',
+    errorCode: ok ? null : failureCode || 'PROBE_FAILED',
+  };
+}
+
 export function resetStorageProbeCacheForTests(): void {
   lastVerifiedProbe = null;
 }

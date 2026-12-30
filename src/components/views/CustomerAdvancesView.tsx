@@ -1786,12 +1786,12 @@ const CustomerAdvancesViewInner: React.FC = () => {
                           <div className="font-mono font-medium">{a.advanceNumber}</div>
                           {a.referenceNumber && <div className="text-text-muted">{a.referenceNumber}</div>}
                           {a.externalPaymentReference && (
-                            <div className="font-mono text-[10px] text-text-muted">Ext: {a.externalPaymentReference}</div>
+                            <div className="font-mono text-xs text-text-muted">Ext: {a.externalPaymentReference}</div>
                           )}
                         </td>
                         <td>
                           <div>{a.customerName}</div>
-                          {a.receivingBranchName && <div className="text-[10px] text-text-muted">{a.receivingBranchName}</div>}
+                          {a.receivingBranchName && <div className="text-xs text-text-muted">{a.receivingBranchName}</div>}
                         </td>
                         <td>{a.paymentMethod}</td>
                         <td>
@@ -1800,7 +1800,7 @@ const CustomerAdvancesViewInner: React.FC = () => {
                               {a.sourceType === 'quote' ? 'Quote' : a.sourceType === 'printing_contract' ? 'Contract' : 'SO'}: <span className="font-mono">{a.sourceNumber}</span>
                             </span>
                           ) : a.relatedQuoteNumber || a.relatedSalesOrderNumber || a.relatedContractNumber || a.relatedInvoiceNumber ? (
-                            <span className="font-mono text-[11px] text-text-muted">
+                            <span className="font-mono text-xs text-text-muted">
                               {a.relatedQuoteNumber || a.relatedSalesOrderNumber || a.relatedContractNumber || a.relatedInvoiceNumber}
                             </span>
                           ) : (

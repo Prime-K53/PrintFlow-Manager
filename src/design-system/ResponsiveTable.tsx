@@ -159,11 +159,11 @@ export const ResponsiveCardSortBar: React.FC<ResponsiveCardSortBarProps> = ({
           <span>Select all</span>
         </label>
       ) : (
-        <span className="text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Sort
         </span>
       )}
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex items-center gap-2">
         <label htmlFor={selectId} className="sr-only">
           {sortLabel}
         </label>
@@ -239,7 +239,7 @@ export const ResponsiveDetailSheet: React.FC<ResponsiveDetailSheetProps> = ({
       role="presentation"
     >
       <div
-        className="rt-sheet-backdrop fixed inset-0 bg-slate-950/45 backdrop-blur-[1px]"
+        className="rt-sheet-backdrop fixed inset-0 bg-[var(--color-backdrop)] backdrop-blur-[1px]"
         aria-hidden="true"
         onClick={onClose}
       />
@@ -279,7 +279,7 @@ export const ResponsiveDetailSheet: React.FC<ResponsiveDetailSheetProps> = ({
               </div>
             )}
           </div>
-          <div className="flex shrink-0 items-start gap-2.5">
+          <div className="flex shrink-0 items-start gap-2">
             {details.amount != null && (
               <div className="pt-0.5 text-right font-sans text-base font-semibold tabular-nums whitespace-nowrap text-slate-900 dark:text-slate-50">
                 {details.amount}
@@ -323,7 +323,7 @@ export const ResponsiveDetailSheet: React.FC<ResponsiveDetailSheetProps> = ({
 
           {details.notes && (
             <div className="mt-4 border-t border-slate-200/80 pt-3.5 dark:border-slate-800">
-              <div className="mb-1 text-2xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Notes
               </div>
               <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-300">
@@ -481,7 +481,7 @@ export function ResponsiveTableCard<T>({
             )}
           </div>
           {interactive && (
-            <span className="shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true">
+            <span className="shrink-0 text-slate-500 dark:text-slate-500" aria-hidden="true">
               {inlineMode ? (
                 <ChevronDown
                   className={`h-4 w-4 transition-transform duration-150 ${
@@ -506,7 +506,7 @@ export function ResponsiveTableCard<T>({
         >
           {details.fields.map((field, idx) => (
             <div key={`${field.label}-${idx}`} className="min-w-0">
-              <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">
+              <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {field.label}
               </dt>
               <dd

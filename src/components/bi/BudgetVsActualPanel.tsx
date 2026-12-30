@@ -112,7 +112,7 @@ export const BudgetVsActualPanel: React.FC = () => {
       </div>
 
       {data && data.exceptions.length > 0 && (
-        <Panel title="Budget Exception Flags" icon={<AlertTriangle className="h-4 w-4 text-amber-600" />}>
+        <Panel title="Budget Exception Flags" icon={<AlertTriangle className="h-4 w-4 text-amber-700" />}>
           <div className="space-y-2 text-xs">
             {data.exceptions.map((ex, i) => (
               <div key={`${ex.code}-${ex.accountName}-${i}`} className="flex flex-wrap items-center justify-between gap-2 rounded bg-amber-50 px-3 py-2 dark:bg-amber-950/30">

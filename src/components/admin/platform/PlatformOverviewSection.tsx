@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   platformSubscriptionsApi,
   type EvidenceConsistencyReport,
   type PlatformOverviewResponse,
+  type PlatformRenewalFlagRow,
   type StorageReadinessReport,
   type StorageReadinessState,
+  type StorageRoundTripReport,
 } from '../../../services/platformSubscriptionsApi';
 import {
   Button,
@@ -69,8 +71,64 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
 }) => {
   const [storageReadiness, setStorageReadiness] = useState<StorageReadinessReport | null>(null);
   const [storageConsistency, setStorageConsistency] = useState<EvidenceConsistencyReport | null>(null);
+  const [storageRoundTrip, setStorageRoundTrip] = useState<StorageRoundTripReport | null>(null);
   const [storageBusy, setStorageBusy] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
+  const [renewalFlags, setRenewalFlags] = useState<PlatformRenewalFlagRow[]>([]);
+  const [renewalFlagsError, setRenewalFlagsError] = useState<string | null>(null);
+  const [renewalBusy, setRenewalBusy] = useState(false);
+  const [renewalMessage, setRenewalMessage] = useState<string | null>(null);
+
+  const loadRenewalFlags = useCallback(async () => {
+    setRenewalFlagsError(null);
+    try {
+      const res = await platformSubscriptionsApi.listRenewalFlags({ status: 'open' });
+      setRenewalFlags(Array.isArray(res.flags) ? res.flags : []);
+    } catch {
+      /* keep overview resilient when renewal flags endpoint is unavailable in older mocks */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRenewalFlags();
+  }, [loadRenewalFlags]);
+
+  const handleRunRenewals = async () => {
+    setRenewalBusy(true);
+    setRenewalFlagsError(null);
+    setRenewalMessage(null);
+    try {
+      const res = await platformSubscriptionsApi.runScheduledRenewals();
+      setRenewalMessage(
+        `Evaluated ${res.evaluated}: ${res.created} invoice(s) created, ${res.flagged} flagged for review, ${res.skipped} skipped.`
+      );
+      await loadRenewalFlags();
+      onRetry();
+    } catch (err: any) {
+      setRenewalFlagsError(err?.message || 'Unable to run scheduled renewal sweep.');
+    } finally {
+      setRenewalBusy(false);
+    }
+  };
+
+  const handleResolveFlag = async (flagId: number, status: 'resolved' | 'dismissed') => {
+    setRenewalBusy(true);
+    setRenewalFlagsError(null);
+    try {
+      await platformSubscriptionsApi.resolveRenewalFlag(flagId, {
+        status,
+        resolutionNotes:
+          status === 'resolved'
+            ? 'Handled manually by platform admin.'
+            : 'Dismissed after platform admin review.',
+      });
+      await loadRenewalFlags();
+    } catch (err: any) {
+      setRenewalFlagsError(err?.message || 'Unable to update renewal flag.');
+    } finally {
+      setRenewalBusy(false);
+    }
+  };
 
   const storageStateLabel = (state: StorageReadinessState): string => {
     switch (state) {
@@ -92,12 +150,19 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
     }
   };
 
-  const handleCheckStorage = async (probeLive: boolean) => {
+  const handleCheckStorage = async (mode: 'inspect' | 'probe' | 'roundTrip') => {
     setStorageBusy(true);
     setStorageError(null);
+    if (mode !== 'roundTrip') {
+      setStorageRoundTrip(null);
+    }
     try {
-      if (probeLive) {
-        const res = await platformSubscriptionsApi.probeStorageReadiness();
+      if (mode === 'roundTrip') {
+        const res = await platformSubscriptionsApi.probeStorageReadiness({ roundTrip: true });
+        setStorageReadiness(res.readiness);
+        setStorageRoundTrip(res.roundTrip ?? null);
+      } else if (mode === 'probe') {
+        const res = await platformSubscriptionsApi.probeStorageReadiness({ roundTrip: false });
         setStorageReadiness(res.readiness);
       } else {
         const res = await platformSubscriptionsApi.getStorageReadiness({ includeConsistency: true });
@@ -226,7 +291,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
         <div
           role="region"
           aria-label="Launch readiness and billing alerts"
-          className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-500/30 dark:bg-amber-500/10"
+          className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-500/10"
         >
           <div className="text-caption font-semibold text-amber-950 dark:text-amber-100">
             Launch readiness &amp; action alerts
@@ -348,7 +413,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
                       </span>
                       <StatusBadge tone={badgeTone}>{badgeLabel}</StatusBadge>
                     </div>
-                    <p className="mt-0.5 text-2xs text-slate-600 dark:text-slate-400">
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                       {check.detail}
                     </p>
                   </div>
@@ -363,7 +428,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
                         variant="ghost"
                         size="sm"
                         disabled={storageBusy}
-                        onClick={() => handleCheckStorage(false)}
+                        onClick={() => handleCheckStorage('inspect')}
                       >
                         Check storage
                       </Button>
@@ -371,9 +436,17 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
                         variant="secondary"
                         size="sm"
                         disabled={storageBusy}
-                        onClick={() => handleCheckStorage(true)}
+                        onClick={() => handleCheckStorage('probe')}
                       >
                         Verify bucket access
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={storageBusy}
+                        onClick={() => handleCheckStorage('roundTrip')}
+                      >
+                        Verify upload/download/delete
                       </Button>
                     </div>
                   )}
@@ -382,7 +455,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
             })}
           </ul>
           {(storageReadiness || storageError) && (
-            <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-2xs dark:border-white/[0.06] dark:bg-slate-800/40">
+            <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-xs dark:border-white/[0.06] dark:bg-slate-800/40">
               {storageError && (
                 <p className="text-rose-700 dark:text-rose-300" role="alert">
                   {storageError}
@@ -419,6 +492,35 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
                   )}
                 </div>
               )}
+              {storageRoundTrip && (
+                <div className="mt-2 space-y-1.5 border-t border-slate-200/80 pt-2 dark:border-white/[0.06]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      Round-trip probe:
+                    </span>
+                    <StatusBadge tone={storageRoundTrip.ok ? 'success' : 'warning'}>
+                      {storageRoundTrip.ok ? 'Pass' : `Fail${storageRoundTrip.errorCode ? ` (${storageRoundTrip.errorCode})` : ''}`}
+                    </StatusBadge>
+                    <span className="text-slate-600 dark:text-slate-400">{storageRoundTrip.detail}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        ['Bucket private', storageRoundTrip.steps.bucketPrivate],
+                        ['Upload', storageRoundTrip.steps.upload],
+                        ['Download', storageRoundTrip.steps.download],
+                        ['Integrity', storageRoundTrip.steps.integrity],
+                        ['Public blocked', storageRoundTrip.steps.publicBlocked],
+                        ['Deleted', storageRoundTrip.steps.deleted],
+                      ] as const
+                    ).map(([label, passed]) => (
+                      <StatusBadge key={label} tone={passed ? 'success' : 'neutral'}>
+                        {label}: {passed ? 'Pass' : 'Fail'}
+                      </StatusBadge>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </Panel>
@@ -428,7 +530,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
       <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10 dark:bg-white/10">
         {kpis.map(item => {
           const content = (
-            <div className="flex h-full flex-col justify-between gap-1.5 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/80 dark:bg-slate-900 dark:hover:bg-slate-800/70">
+            <div className="flex h-full flex-col justify-between gap-2 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/80 dark:bg-slate-900 dark:hover:bg-slate-800/70">
               <div className="text-caption font-medium text-slate-600 dark:text-slate-400">
                 {item.label}
               </div>
@@ -437,7 +539,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
               >
                 {item.value}
               </div>
-              <div className="text-2xs text-slate-500 tabular-nums dark:text-slate-400">
+              <div className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
                 {item.detail}
               </div>
             </div>
@@ -498,7 +600,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
                       <tr key={plan.planId}>
                         <td className="font-medium text-slate-900 dark:text-slate-100">
                           <div>{plan.displayName}</div>
-                          <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                          <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                             {plan.planSlug}
                             {plan.isQuoteOnly ? ' · Quote only' : ''}
                           </div>
@@ -531,13 +633,13 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
           title="Approaching expiration"
           description="Active and trial subscriptions expiring within the selected window."
           actions={
-            <label className="flex items-center gap-1.5 text-2xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
               <span className="sr-only">Expiration window</span>
               <select
                 aria-label="Expiration window"
                 value={expiringWindowDays}
                 onChange={e => onExpiringWindowChange(Number(e.target.value))}
-                className="h-8 rounded-md border border-slate-200 bg-white px-2 text-2xs font-medium text-slate-800 dark:border-white/15 dark:bg-slate-900 dark:text-slate-100"
+                className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 dark:border-white/15 dark:bg-slate-900 dark:text-slate-100"
               >
                 <option value={7}>7 days</option>
                 <option value={14}>14 days</option>
@@ -572,7 +674,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
                           {meta.label}
                         </StatusBadge>
                       </div>
-                      <div className="mt-0.5 text-2xs text-slate-500 tabular-nums dark:text-slate-400">
+                      <div className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
                         {item.planSlug || 'No plan'} · Ends {formatShortDate(item.expiresAt)}
                       </div>
                     </div>
@@ -590,6 +692,79 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
           )}
         </Panel>
       </div>
+
+      {/* Flagged Renewals Needing Admin Review (Diamond / Custom / Unpriced) */}
+      {(renewalFlags.length > 0 || renewalMessage || renewalFlagsError) && (
+        <Panel
+          title="Renewals needing admin review"
+          description="Quote-only (Diamond), custom-priced, unpriced, or ineligible downgrade renewals are flagged here instead of guessing an amount."
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={renewalBusy}
+              onClick={() => void handleRunRenewals()}
+            >
+              Run renewal sweep
+            </Button>
+          }
+          bodyClassName="p-0"
+        >
+          {renewalMessage && (
+            <div className="border-b border-slate-100 px-4 py-2 text-xs text-emerald-700 dark:border-white/[0.06] dark:text-emerald-300">
+              {renewalMessage}
+            </div>
+          )}
+          {renewalFlagsError && (
+            <div className="border-b border-slate-100 px-4 py-2 text-xs text-rose-700 dark:border-white/[0.06] dark:text-rose-300">
+              {renewalFlagsError}
+            </div>
+          )}
+          {renewalFlags.length > 0 && (
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+              {renewalFlags.map(flag => (
+                <li
+                  key={flag.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        {flag.companyName || `Tenant #${flag.companyId}`}
+                      </span>
+                      <StatusBadge tone="warning">{flag.flagReason.replace(/_/g, ' ')}</StatusBadge>
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                      {flag.planDisplayName || 'Plan'} ({flag.billingCycle}) · Period {formatShortDate(flag.targetPeriodStart)} to {formatShortDate(flag.targetPeriodEnd)}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="secondary" size="sm" onClick={() => onInspectCompany(flag.companyId)}>
+                      Inspect
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={renewalBusy}
+                      onClick={() => void handleResolveFlag(flag.id, 'resolved')}
+                    >
+                      Mark resolved
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={renewalBusy}
+                      onClick={() => void handleResolveFlag(flag.id, 'dismissed')}
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      )}
 
       {/* Payment Queue Summary Footnote */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-caption text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">

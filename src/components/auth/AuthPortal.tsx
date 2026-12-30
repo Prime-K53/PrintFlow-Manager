@@ -166,7 +166,7 @@ export const AuthPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchTab('signin')}
-                className="mb-5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                className="mb-5 inline-flex items-center gap-2 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Back to sign in
@@ -176,7 +176,7 @@ export const AuthPortal: React.FC = () => {
             {authError && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
+                className="mb-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
               >
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{authError}</span>
@@ -186,7 +186,7 @@ export const AuthPortal: React.FC = () => {
             {notice && (
               <div
                 role="status"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300"
+                className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300"
               >
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{notice}</span>
@@ -259,7 +259,7 @@ export const AuthPortal: React.FC = () => {
                       placeholder="Enter the 6-digit code from your authenticator"
                       className={inputClass}
                     />
-                    <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       You can also use one of your saved backup codes.
                     </p>
                   </div>
@@ -302,10 +302,10 @@ export const AuthPortal: React.FC = () => {
                     (see src/config/featureFlags.ts). */}
                 {DEMO_MODE && (
                   <div className="border-t border-slate-200/80 pt-5 dark:border-white/[0.06]">
-                    <div className="mb-2.5 text-2xs font-bold tracking-[0.09em] text-slate-500 uppercase dark:text-slate-400">
+                    <div className="mb-2.5 text-xs font-bold tracking-[0.09em] text-slate-500 uppercase dark:text-slate-400">
                       Evaluate Role-Based Access (fills login fields)
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {[
                         { label: 'Administrator', user: 'admin' },
                         { label: 'Bookkeeper', user: 'bookkeeper' },
@@ -341,7 +341,7 @@ export const AuthPortal: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
                     <label className={labelClass} htmlFor="reg-company">
                       Company Name
@@ -372,7 +372,7 @@ export const AuthPortal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
                     <label className={labelClass} htmlFor="reg-username">
                       Username

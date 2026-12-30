@@ -240,7 +240,7 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
             }}
             className={`rounded-md px-3 py-1 font-semibold transition-colors ${
               annualSwitchDisabled
-                ? 'cursor-not-allowed text-slate-400 dark:text-slate-600'
+                ? 'cursor-not-allowed text-slate-500 dark:text-slate-600'
                 : effectiveCycle === 'annual'
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -286,7 +286,7 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                     {plan.displayName}
                   </h4>
                   {plan.description && (
-                    <p className="mt-0.5 text-2xs text-slate-600 dark:text-slate-400">
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                       {plan.description}
                     </p>
                   )}
@@ -308,18 +308,18 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                   {priceInfo.text}
                 </div>
                 {!priceInfo.configured && !priceInfo.quoteOnly && (
-                  <div className="mt-0.5 text-2xs text-amber-700 dark:text-amber-400">
+                  <div className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">
                     Not a free plan — self-service checkout disabled until pricing is set.
                   </div>
                 )}
                 {priceInfo.quoteOnly && (
-                  <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+                  <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Contact sales for a custom quotation.
                   </div>
                 )}
               </div>
 
-              <dl className="mt-3 flex-1 space-y-1.5 text-2xs">
+              <dl className="mt-3 flex-1 space-y-1.5 text-xs">
                 <div className="flex justify-between">
                   <dt className="text-slate-500 dark:text-slate-400">Active seats</dt>
                   <dd className="font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
@@ -413,7 +413,7 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                 )}
 
                 {option.reason && (
-                  <p className="text-2xs leading-snug text-slate-500 dark:text-slate-400">
+                  <p className="text-xs leading-snug text-slate-500 dark:text-slate-400">
                     {option.reason}
                   </p>
                 )}
@@ -449,7 +449,7 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                       <div className="font-medium text-slate-800 dark:text-slate-200">
                         {formatEntitlementLabel(key)}
                       </div>
-                      <div className="font-mono text-2xs text-slate-400">{key}</div>
+                      <div className="font-mono text-xs text-slate-500">{key}</div>
                     </td>
                     {activePlans.map(plan => {
                       const included = Boolean(plan.features?.[key]);
@@ -521,14 +521,14 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                 </InlineAlert>
 
                 {pendingAction.mode === 'upgrade_proration' && (
-                  <div className="rounded-lg border border-slate-200 p-3.5 text-xs dark:border-white/10">
+                  <div className="rounded-lg border border-slate-200 p-4 text-xs dark:border-white/10">
                     {quoteLoading ? (
                       <div className="text-slate-500">Calculating prorated quote from server…</div>
                     ) : quoteError ? (
                       <InlineAlert tone={quoteError.includes('PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW') ? 'warning' : 'error'}>
                         <div>{quoteError}</div>
                         {quoteError.includes('PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW') && (
-                          <div className="mt-1 text-2xs">
+                          <div className="mt-1 text-xs">
                             Your prepaid renewal period is fully protected and has not been shortened. Contact Platform Administration to review an upgrade across stacked prepaid periods.
                           </div>
                         )}
@@ -582,7 +582,7 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
 
                 <label
                   htmlFor={confirmCheckId}
-                  className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-caption text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200"
+                  className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-caption text-slate-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-200"
                 >
                   <input
                     id={confirmCheckId}

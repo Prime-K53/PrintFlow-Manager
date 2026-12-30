@@ -42,11 +42,15 @@
     "migrate:slowbooks": "tsx scripts/migrate-slowbooks.ts",
     "verify:quoted": "tsx scripts/verify-quoted.tsx",
     "supabase:check": "tsx scripts/check-supabase.ts",
-    "supabase:migrate": "tsx scripts/supabase-migrate.ts"
+    "supabase:migrate": "tsx scripts/supabase-migrate.ts",
+    "configure:subscription": "tsx scripts/configure-subscription.ts",
+    "readiness:payments": "tsx scripts/check-payment-readiness.ts"
   },
   "dependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.5.16",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
     "@google/genai": "^2.4.0",
     "@playwright/test": "^1.65.1",
     "@react-pdf/renderer": "^4.9.2",

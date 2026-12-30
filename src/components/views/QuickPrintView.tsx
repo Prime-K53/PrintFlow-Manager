@@ -424,7 +424,7 @@ export const QuickPrintView: React.FC = () => {
       defs.push({
         id: 'job.generate-invoice',
         label: 'Generate & Preview Invoice',
-        icon: <FileText className="w-3.5 h-3.5 text-emerald-600" />,
+        icon: <FileText className="w-3.5 h-3.5 text-emerald-700" />,
         group: 'process',
         groupLabel: 'Actions',
         requiredPermission: 'invoices:write',
@@ -435,7 +435,7 @@ export const QuickPrintView: React.FC = () => {
       defs.push({
         id: 'job.view-linked-invoice',
         label: `Preview Linked Invoice${job.linkedInvoiceNumber ? ` (${job.linkedInvoiceNumber})` : ''}`,
-        icon: <FileText className="w-3.5 h-3.5 text-emerald-600" />,
+        icon: <FileText className="w-3.5 h-3.5 text-emerald-700" />,
         group: 'view',
         groupLabel: 'Document',
         requiredPermission: 'invoices:read',
@@ -472,11 +472,11 @@ export const QuickPrintView: React.FC = () => {
     const resolved = resolveActions(defs, ctx);
     if (resolved.length === 0) return null;
     return (
-      <div className="inline-flex items-center justify-end gap-1.5">
+      <div className="inline-flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={() => openQuickPrintReceiptPreview(job)}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-brand-500 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-400"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-brand-500 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-400"
         >
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Receipt</span>
@@ -520,7 +520,7 @@ export const QuickPrintView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCounterMode(true)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                   counterMode
                     ? 'bg-white text-brand-700 shadow-xs dark:bg-slate-900 dark:text-brand-300'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -532,7 +532,7 @@ export const QuickPrintView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCounterMode(false)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                   !counterMode
                     ? 'bg-white text-brand-700 shadow-xs dark:bg-slate-900 dark:text-brand-300'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -560,7 +560,7 @@ export const QuickPrintView: React.FC = () => {
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-200"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
             <div>
               <p className="font-semibold">
@@ -587,8 +587,8 @@ export const QuickPrintView: React.FC = () => {
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 dark:border-amber-800/80 dark:bg-amber-950/40 dark:text-amber-200"
         >
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
             <div>
               <p className="font-semibold">
                 {canReadCosts
@@ -650,7 +650,7 @@ export const QuickPrintView: React.FC = () => {
             <>
               <div className={`grid grid-cols-1 gap-4 ${jobType === 'type_and_printing' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                     {jobType === 'type_and_printing' ? 'Pages' : 'Pages per copy'}
                   </label>
                   <input
@@ -684,8 +684,8 @@ export const QuickPrintView: React.FC = () => {
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Sides</label>
-                  <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Sides</label>
+                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
                     {(['Duplex', 'Single-Sided'] as const).map(side => (
                       <button
                         key={side}
@@ -709,7 +709,7 @@ export const QuickPrintView: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Job description</label>
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Job description</label>
                   <input
                     type="text"
                     value={title}
@@ -720,7 +720,7 @@ export const QuickPrintView: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Customer</label>
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Customer</label>
                   <select
                     value={customerId}
                     onChange={e => {
@@ -741,7 +741,7 @@ export const QuickPrintView: React.FC = () => {
 
               {customerId && (
                 <div className="flex flex-wrap items-center gap-4">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                     <input
                       type="checkbox"
                       checked={createInvoice}
@@ -781,7 +781,7 @@ export const QuickPrintView: React.FC = () => {
             <>
               <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-3">
                 <div className="space-y-1 min-[600px]:col-span-2">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">Job title / description</label>
+                  <label className="font-medium text-slate-700 dark:text-slate-300">Job title / description</label>
                   <input
                     type="text"
                     value={title}
@@ -793,7 +793,7 @@ export const QuickPrintView: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">Job date</label>
+                  <label className="font-medium text-slate-700 dark:text-slate-300">Job date</label>
                   <input
                     type="date"
                     value={date}
@@ -806,7 +806,7 @@ export const QuickPrintView: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">Account customer</label>
+                  <label className="font-medium text-slate-700 dark:text-slate-300">Account customer</label>
                   <select
                     value={customerId}
                     onChange={e => {
@@ -826,7 +826,7 @@ export const QuickPrintView: React.FC = () => {
 
                 {!customerId ? (
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 dark:text-slate-300">Walk-in name</label>
+                    <label className="font-medium text-slate-700 dark:text-slate-300">Walk-in name</label>
                     <input
                       type="text"
                       value={walkInName}
@@ -836,7 +836,7 @@ export const QuickPrintView: React.FC = () => {
                   </div>
                 ) : (
                   <div className="flex items-end pb-1.5">
-                    <label className="flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700 dark:text-slate-300">
                       <input
                         type="checkbox"
                         checked={createInvoice}
@@ -849,7 +849,7 @@ export const QuickPrintView: React.FC = () => {
                 )}
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 dark:text-slate-300">Print side</label>
+                  <label className="font-medium text-slate-700 dark:text-slate-300">Print side</label>
                   <select
                     value={printSide}
                     onChange={e => setPrintSide(e.target.value as any)}
@@ -951,7 +951,7 @@ export const QuickPrintView: React.FC = () => {
 
             {canReadCosts && (
               <div
-                className={`flex items-center justify-between rounded-xl border p-3.5 ${
+                className={`flex items-center justify-between rounded-xl border p-4 ${
                   isRateUnset
                     ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300'
                     : realProfit >= 0
@@ -1050,7 +1050,7 @@ export const QuickPrintView: React.FC = () => {
                   type="checkbox"
                   checked={allowLossOverride}
                   onChange={e => setAllowLossOverride(e.target.checked)}
-                  className="mt-0.5 rounded border-amber-400 text-amber-600"
+                  className="mt-0.5 rounded border-amber-400 text-amber-700"
                 />
                 <span>
                   I confirm posting this job below cost{canReadCosts ? ` (${formatCurrency(realProfit, currency)})` : ''}.
@@ -1093,7 +1093,7 @@ export const QuickPrintView: React.FC = () => {
 
       {/* Slim Totals Strip — placed after the job form so operators start typing immediately */}
       <div className="surface grid grid-cols-2 gap-x-4 gap-y-2 px-3.5 py-2.5 text-xs tabular-nums min-[600px]:flex min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:gap-x-6">
-        <div className="flex items-baseline gap-1.5 min-w-0">
+        <div className="flex items-baseline gap-2 min-w-0">
           <span className="text-[var(--text-3)]">Revenue</span>
           <span className="font-semibold text-[var(--text)] truncate">
             {formatCurrency(totalRevenue, currency)}
@@ -1103,16 +1103,16 @@ export const QuickPrintView: React.FC = () => {
         {canReadCosts && (
           <>
             <span className="hidden h-3.5 w-px bg-[var(--border)] min-[600px]:inline" aria-hidden="true" />
-            <div className="flex items-baseline gap-1.5 min-w-0">
+            <div className="flex items-baseline gap-2 min-w-0">
               <span className="text-[var(--text-3)]">Cost</span>
               <span className="font-semibold text-[var(--text)] truncate">
                 {formatCurrency(totalMaterialAndExtra, currency)}
               </span>
             </div>
             <span className="hidden h-3.5 w-px bg-[var(--border)] min-[600px]:inline" aria-hidden="true" />
-            <div className="flex items-baseline gap-1.5 min-w-0">
+            <div className="flex items-baseline gap-2 min-w-0">
               <span className="text-[var(--text-3)]">Profit</span>
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400 truncate">
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400 truncate">
                 {formatCurrency(totalRealProfit, currency)}
               </span>
               <span className="text-[var(--text-3)]">
@@ -1122,7 +1122,7 @@ export const QuickPrintView: React.FC = () => {
           </>
         )}
         <span className="hidden h-3.5 w-px bg-[var(--border)] min-[600px]:inline" aria-hidden="true" />
-        <div className="flex items-baseline gap-1.5 min-w-0">
+        <div className="flex items-baseline gap-2 min-w-0">
           <span className="text-[var(--text-3)]">Sheets</span>
           <span className="font-semibold text-[var(--text)]">
             {totalSheetsConsumed.toLocaleString()}
@@ -1150,7 +1150,7 @@ export const QuickPrintView: React.FC = () => {
         {isMobileLayout ? (
           <div className="record-card-list p-3">
             {filteredJobs.length === 0 ? (
-              <div className="py-8 text-center text-body text-slate-400">No quick print jobs recorded yet.</div>
+              <div className="py-8 text-center text-body text-slate-500">No quick print jobs recorded yet.</div>
             ) : (
               filteredJobs.map(job => {
                 const margin =
@@ -1161,7 +1161,7 @@ export const QuickPrintView: React.FC = () => {
                     title={job.title}
                     subtitle={`${job.jobNumber} · ${job.date} · ${job.customerName}`}
                     badge={
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
                         {JOB_TYPE_LABELS[job.jobType]}
                       </span>
                     }
@@ -1205,17 +1205,17 @@ export const QuickPrintView: React.FC = () => {
                     <tr key={job.id}>
                       <td className="whitespace-nowrap">
                         <div className="font-mono font-semibold text-slate-900 dark:text-white">{job.jobNumber}</div>
-                        <div className="text-2xs tabular-nums text-slate-500">{job.date}</div>
+                        <div className="text-xs tabular-nums text-slate-500">{job.date}</div>
                       </td>
                       <td className="font-sans">
                         <div className="font-semibold text-slate-900 dark:text-white">{job.title}</div>
-                        <div className="text-2xs text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {JOB_TYPE_LABELS[job.jobType]} · {job.pages}pp × {job.copies} copies ({job.printSide})
                         </div>
                       </td>
                       <td className="font-sans text-slate-700 dark:text-slate-300">
                         <div>{job.customerName}</div>
-                        <div className="text-2xs text-slate-400">
+                        <div className="text-xs text-slate-500">
                           {job.invoiceId || job.backendInvoiceId
                             ? `Invoiced${job.linkedInvoiceNumber ? ` · ${job.linkedInvoiceNumber}` : ''}`
                             : 'Cash counter'}
@@ -1223,14 +1223,14 @@ export const QuickPrintView: React.FC = () => {
                       </td>
                       <td className="hidden text-right tabular-nums text-slate-600 dark:text-slate-400 min-[900px]:table-cell">
                         <div>{job.sheetsUsed.toLocaleString()} shts</div>
-                        <div className="text-2xs text-slate-400">
+                        <div className="text-xs text-slate-500">
                           {job.impressionsUsed.toLocaleString()} imp
                         </div>
                       </td>
                       {canReadCosts && (
                         <td className="hidden text-right tabular-nums text-amber-700 dark:text-amber-400 min-[900px]:table-cell">
                           <div className="font-semibold">{formatCurrency(job.totalCost, currency)}</div>
-                          <div className="text-2xs text-slate-400">
+                          <div className="text-xs text-slate-500">
                             P:{formatCurrency(job.paperCost, currency)} · T:{formatCurrency(job.tonerCost, currency)}
                             {(job.typingFee || 0) + (job.extraCost || 0) > 0
                               ? ` · Fin:${formatCurrency((job.typingFee || 0) + (job.extraCost || 0), currency)}`
@@ -1240,7 +1240,7 @@ export const QuickPrintView: React.FC = () => {
                       )}
                       <td className="text-right font-bold tabular-nums text-slate-900 dark:text-white">
                         <div>{formatCurrency(job.sellingPriceTotal, currency)}</div>
-                        <div className="text-2xs font-normal text-slate-400">
+                        <div className="text-xs font-normal text-slate-500">
                           {currencySymbol}
                           {(
                             job.sellingPricePerSheet ??
@@ -1254,13 +1254,13 @@ export const QuickPrintView: React.FC = () => {
                           <div
                             className={
                               job.profit >= 0
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : 'text-rose-600 dark:text-rose-400'
                             }
                           >
                             {formatCurrency(job.profit, currency)}
                           </div>
-                          <div className="text-2xs text-slate-500">{margin.toFixed(1)}%</div>
+                          <div className="text-xs text-slate-500">{margin.toFixed(1)}%</div>
                         </td>
                       )}
                       <td className="text-right font-sans">

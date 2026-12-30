@@ -50,7 +50,7 @@ const CARD_THEMES: Record<
     accentText: '#0f172a',
     cardBg: 'rgba(255,255,255,0.06)',
     textMain: '#f8fafc',
-    textMuted: '#94a3b8',
+    textMuted: '#758783',
     border: 'rgba(251,191,36,0.25)',
   },
   slate: {
@@ -476,7 +476,7 @@ export const PriceCardsTab: React.FC<{ onDataChanged?: () => void | Promise<void
           <Panel
             title="Live POS Price Card Designer"
             description="Auto-pulls real-time selling prices & variants directly from Inventory & POS."
-            icon={<Tag className="h-4 w-4 text-emerald-600" />}
+            icon={<Tag className="h-4 w-4 text-emerald-700" />}
             actions={
               <button
                 type="button"
@@ -569,7 +569,7 @@ export const PriceCardsTab: React.FC<{ onDataChanged?: () => void | Promise<void
 
               <div className="border-t border-slate-200/70 pt-3 dark:border-white/[0.06]">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="text-2xs font-bold tracking-wider text-slate-500 uppercase">
+                  <span className="text-xs font-bold text-slate-500">
                     Live POS Items ({selectedItemIds.length} selected)
                   </span>
                   <select
@@ -596,7 +596,7 @@ export const PriceCardsTab: React.FC<{ onDataChanged?: () => void | Promise<void
                             : 'border-slate-200/80 hover:bg-slate-50 dark:border-white/[0.06] dark:hover:bg-white/[0.04]'
                         }`}
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex min-w-0 items-center gap-2">
                           <input
                             type="checkbox"
                             checked={checked}
@@ -607,12 +607,12 @@ export const PriceCardsTab: React.FC<{ onDataChanged?: () => void | Promise<void
                             <div className="truncate font-semibold text-slate-900 dark:text-white">
                               {item.name}
                             </div>
-                            <div className="font-mono text-2xs text-slate-500">
+                            <div className="font-mono text-xs text-slate-500">
                               {item.sku} · {item.variants.length > 0 ? `${item.variants.length} variants` : item.unitLabel}
                             </div>
                           </div>
                         </div>
-                        <span className="shrink-0 font-mono font-bold tabular-nums text-slate-700 dark:text-slate-200">
+                        <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                           {curr} {item.salesPrice.toFixed(2)}
                         </span>
                       </label>
@@ -644,7 +644,7 @@ export const PriceCardsTab: React.FC<{ onDataChanged?: () => void | Promise<void
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={handleCopyImage} className="btn btn-secondary">
-                {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? 'Copied Image' : 'Copy PNG'}
               </button>
               <button
@@ -653,7 +653,7 @@ export const PriceCardsTab: React.FC<{ onDataChanged?: () => void | Promise<void
                 disabled={sharingList}
                 className="btn btn-secondary disabled:opacity-50"
               >
-                <ExternalLink className="h-3.5 w-3.5 text-emerald-600" />
+                <ExternalLink className="h-3.5 w-3.5 text-emerald-700" />
                 Share Price List
               </button>
               <button type="button" onClick={handleDownloadPng} className="btn btn-emerald">

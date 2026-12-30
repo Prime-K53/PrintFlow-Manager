@@ -208,7 +208,7 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({
                 delay: prefersReducedMotion ? 0 : 0.14,
                 ease: [0.16, 1, 0.3, 1],
               }}
-              className="my-3.5 flex items-center gap-2.5"
+              className="my-3.5 flex items-center gap-2"
             >
               <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#f0c472]/70" />
               <span className="h-1.5 w-1.5 rotate-45 bg-[#f0c472]" />
@@ -224,7 +224,7 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({
                 delay: prefersReducedMotion ? 0 : 0.18,
                 ease: [0.16, 1, 0.3, 1],
               }}
-              className="text-[13px] font-medium tracking-[0.06em] text-[#cbe0dc] sm:text-[13.5px]"
+              className="text-[13px] font-medium tracking-[0.06em] text-[#cbe0dc] sm:text-sm"
             >
               Print Production &amp; Financial Management
             </motion.p>
@@ -237,7 +237,7 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({
                 duration: prefersReducedMotion ? 0.01 : 0.3,
                 delay: prefersReducedMotion ? 0 : 0.22,
               }}
-              className="mt-8 flex w-56 flex-col items-center gap-2.5 sm:w-64"
+              className="mt-8 flex w-56 flex-col items-center gap-2 sm:w-64"
             >
               <div
                 className="h-[3px] w-full overflow-hidden rounded-full bg-white/12"
@@ -256,7 +256,7 @@ export const AppSplashScreen: React.FC<AppSplashScreenProps> = ({
                   }}
                 />
               </div>
-              <span className="text-[11.5px] font-medium tracking-[0.04em] text-[#9ec0ba]">
+              <span className="text-xs font-medium tracking-[0.04em] text-[#9ec0ba]">
                 {ready ? 'Opening workspace…' : 'Preparing PrintFlow Manager…'}
               </span>
             </motion.div>

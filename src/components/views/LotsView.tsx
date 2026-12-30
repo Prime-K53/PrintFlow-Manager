@@ -243,7 +243,7 @@ export const LotsView: React.FC = () => {
             {filteredLots.length} of {lots.length} lot{lots.length === 1 ? '' : 's'}
           </div>
           <div className="relative w-full min-[600px]:w-64">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
               value={searchQuery}
@@ -257,7 +257,7 @@ export const LotsView: React.FC = () => {
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -374,7 +374,7 @@ export const LotsView: React.FC = () => {
                       <td className="text-xs hidden min-[900px]:table-cell">{l.location || 'Main'}</td>
                       <td className="text-right font-mono tabular-nums text-slate-500 hidden min-[900px]:table-cell">{orig}</td>
                       <td className="text-right font-mono font-semibold tabular-nums">{remaining}</td>
-                      <td className="text-right font-mono tabular-nums text-amber-600 hidden min-[900px]:table-cell">{reserved > 0 ? reserved : '—'}</td>
+                      <td className="text-right font-mono tabular-nums text-amber-700 hidden min-[900px]:table-cell">{reserved > 0 ? reserved : '—'}</td>
                       <td className="text-right font-mono tabular-nums hidden min-[900px]:table-cell">
                         {unitCost != null ? `${currency} ${Number(unitCost).toFixed(4)}` : '—'}
                       </td>

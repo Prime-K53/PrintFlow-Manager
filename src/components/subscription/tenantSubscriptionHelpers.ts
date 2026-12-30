@@ -204,10 +204,14 @@ export function getInvoiceStatusMeta(status: string): { label: string; tone: Ton
   switch (status) {
     case 'open':
       return { label: 'Pending payment', tone: 'warning' };
+    case 'partially_paid':
+      return { label: 'Partially paid', tone: 'warning' };
     case 'pending_verification':
       return { label: 'Submitted for verification', tone: 'info' };
     case 'paid':
       return { label: 'Paid invoice', tone: 'success' };
+    case 'reversed':
+      return { label: 'Payment reversed', tone: 'danger' };
     case 'rejected':
       return { label: 'Payment rejected', tone: 'danger' };
     case 'void':
@@ -229,6 +233,67 @@ export function getPaymentSubmissionStatusMeta(status: string): { label: string;
       return { label: 'Rejected payment', tone: 'danger' };
     default:
       return { label: status.replace(/_/g, ' '), tone: 'neutral' };
+  }
+}
+
+export function getReversalStatusMeta(status: string): { label: string; tone: Tone } {
+  switch (status) {
+    case 'pending_approval':
+      return { label: 'Pending approval', tone: 'warning' };
+    case 'approved':
+      return { label: 'Reversed', tone: 'danger' };
+    case 'rejected':
+      return { label: 'Rejected', tone: 'neutral' };
+    default:
+      return { label: status.replace(/_/g, ' '), tone: 'neutral' };
+  }
+}
+
+export function getRefundStatusMeta(status: string): { label: string; tone: Tone } {
+  switch (status) {
+    case 'requested':
+      return { label: 'Requested', tone: 'warning' };
+    case 'approved':
+      return { label: 'Approved (awaiting payout)', tone: 'info' };
+    case 'paid':
+      return { label: 'Paid', tone: 'success' };
+    case 'rejected':
+      return { label: 'Rejected', tone: 'neutral' };
+    default:
+      return { label: status.replace(/_/g, ' '), tone: 'neutral' };
+  }
+}
+
+export function formatReversalReasonCode(code: string): string {
+  switch (code) {
+    case 'entered_in_error':
+      return 'Entered in error';
+    case 'bounced':
+      return 'Bounced / dishonoured';
+    case 'fraudulent':
+      return 'Fraudulent';
+    case 'duplicate':
+      return 'Duplicate payment';
+    case 'other':
+    default:
+      return code ? code.replace(/_/g, ' ') : 'Other';
+  }
+}
+
+export function formatCreditEntryTypeLabel(entryType: string): string {
+  switch (entryType) {
+    case 'overpayment_credit':
+      return 'Overpayment credit';
+    case 'underpayment_receipt':
+      return 'Partial payment received';
+    case 'credit_applied':
+      return 'Applied to invoice';
+    case 'credit_refunded':
+      return 'Refunded payout';
+    case 'credit_reversed':
+      return 'Credit reversed';
+    default:
+      return entryType.replace(/_/g, ' ');
   }
 }
 

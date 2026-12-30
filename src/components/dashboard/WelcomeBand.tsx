@@ -75,7 +75,7 @@ export const WelcomeBand: React.FC<WelcomeBandProps> = ({
           <span>{greeting},</span>
           <span className="welcome-band-name">{greetingName}</span>
           <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-          <span className="tabular-nums text-2xs font-medium text-slate-500 dark:text-slate-400">{timeLabel}</span>
+          <span className="tabular-nums text-xs font-medium text-slate-500 dark:text-slate-400">{timeLabel}</span>
         </div>
         <h1 className="welcome-band-title">{fullDateLabel}</h1>
         <p className="welcome-band-subtitle">
@@ -100,7 +100,7 @@ export const WelcomeBand: React.FC<WelcomeBandProps> = ({
             <>
               <span className="welcome-divider" aria-hidden="true" />
               <span className="welcome-synced tabular-nums" title={`Last successful financial load at ${syncedLabel}`}>
-                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <CheckCircle2 className="h-3 w-3 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                 Synced {syncedLabel}
               </span>
             </>

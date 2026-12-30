@@ -252,7 +252,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
 
   if (loading && !data) {
     return (
-      <div className="mx-auto max-w-7xl p-6">
+      <div className="mx-auto max-w-[1440px] p-6">
         <WorkspaceLoadingState backLabel="Delivery Notes" onBack={onBack} label="Loading delivery note workspace…" />
       </div>
     );
@@ -260,7 +260,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
 
   if (error || !dn) {
     return (
-      <div className="mx-auto max-w-7xl p-6">
+      <div className="mx-auto max-w-[1440px] p-6">
         <WorkspaceErrorState
           backLabel="Delivery Notes"
           onBack={onBack}
@@ -274,13 +274,13 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
   const isPendingOffline = Boolean(dn.localPendingSync || dn.syncStatus === 'pending_offline_sync');
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-6">
+    <div className="mx-auto max-w-[1440px] space-y-5 p-6">
       {/* Top breadcrumb / back bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Delivery Notes
@@ -349,7 +349,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
               variant="secondary"
               onClick={() => onRecordAttempt({ id: dn.id, deliveryNumber: dn.deliveryNumber })}
             >
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
               Failed Attempt
             </Button>
           )}
@@ -422,31 +422,31 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Delivery Note
                 </span>
                 <StatusBadge tone={docStatusTone(dn.status)} showIcon>
                   {humanizeStatus(dn.status)}
                 </StatusBadge>
                 {isPendingOffline ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                     <WifiOff className="h-3 w-3" />
                     Pending Offline Sync
                   </span>
                 ) : dn.status === 'delivered' ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
                     <CheckCircle2 className="h-3 w-3" />
                     Server Verified
                   </span>
                 ) : null}
                 {dn.immutable && (
-                  <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
                     <Lock className="h-3 w-3" />
                     Locked
                   </span>
                 )}
               </div>
-              <h1 className="mt-0.5 font-mono text-xl font-bold text-slate-900 dark:text-white">
+              <h1 className="mt-0.5 font-mono text-xl font-semibold text-slate-900 dark:text-white">
                 {dn.deliveryNumber}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
@@ -499,7 +499,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <WorkspaceKpiTile
               label="Total Qty Dispatched"
               value={fmtQty(totals?.totalQuantityDispatched)}
@@ -538,7 +538,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
         {/* Summary Two-Column Metadata */}
         <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-2 dark:border-white/[0.06]">
           <div>
-            <h2 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="mb-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
               Customer &amp; Destination
             </h2>
             <dl className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -552,7 +552,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
             </dl>
           </div>
           <div>
-            <h2 className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="mb-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
               Dispatch &amp; Logistics
             </h2>
             <dl className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -609,7 +609,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                     <tbody>
                       {lines.map((line, idx) => (
                         <tr key={line.id}>
-                          <td className="font-mono text-slate-400">{idx + 1}</td>
+                          <td className="font-mono text-slate-500">{idx + 1}</td>
                           <td className="font-medium text-slate-900 dark:text-slate-100">
                             {line.description}
                           </td>
@@ -626,7 +626,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                                       setCurrentView,
                                     })
                                   }
-                                  className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                                  className="inline-flex items-center gap-0.5 font-mono text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
                                 >
                                   {line.salesOrderNumber}
                                   <ArrowUpRight className="h-3 w-3 print:hidden" />
@@ -643,19 +643,19 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                                       setCurrentView,
                                     })
                                   }
-                                  className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                                  className="inline-flex items-center gap-0.5 font-mono text-xs font-semibold text-blue-700 hover:underline dark:text-blue-400"
                                 >
                                   {line.workOrderNumber}
                                   <ArrowUpRight className="h-3 w-3 print:hidden" />
                                 </button>
                               )}
                               {line.printingJobNumber && (
-                                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                                   Job {line.printingJobNumber}
                                 </span>
                               )}
                               {!line.salesOrderNumber && !line.workOrderNumber && !line.printingJobNumber && (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-slate-500">—</span>
                               )}
                             </div>
                           </td>
@@ -685,7 +685,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
             <div className="space-y-5">
               {/* Failed Delivery Attempts */}
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                <h3 className="text-xs font-bold text-slate-500 mb-2 flex items-center gap-2">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                   Delivery Attempt History ({attempts.length})
                 </h3>
@@ -710,16 +710,16 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                         <tbody>
                           {attempts.map(a => (
                             <tr key={a.id}>
-                              <td className="font-mono font-bold">#{a.attemptNumber}</td>
+                              <td className="font-mono font-semibold">#{a.attemptNumber}</td>
                               <td className="font-mono">{fmtDateTime(a.attemptedAt)}</td>
                               <td>
                                 <StatusBadge tone="warning">{humanizeStatus(a.outcome)}</StatusBadge>
                               </td>
                               <td>
                                 <div className="font-medium text-slate-900 dark:text-white">{a.reason}</div>
-                                {a.notes && <div className="text-2xs text-slate-500">{a.notes}</div>}
+                                {a.notes && <div className="text-xs text-slate-500">{a.notes}</div>}
                               </td>
-                              <td className="font-mono text-2xs">
+                              <td className="font-mono text-xs">
                                 {a.gpsLatitude != null && a.gpsLongitude != null ? (
                                   <a
                                     href={safeOsmUrl(a.gpsLatitude, a.gpsLongitude)}
@@ -746,7 +746,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
 
               {/* GPS Telemetry Log */}
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                <h3 className="text-xs font-bold text-slate-500 mb-2 flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-blue-500" />
                   GPS Location Telemetry ({gpsLogs.length})
                 </h3>
@@ -782,7 +782,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                                 </a>
                                 {g.accuracyMeters != null ? ` (±${Math.round(g.accuracyMeters)}m)` : ''}
                               </td>
-                              <td className="text-2xs text-slate-500">{g.deviceInfo || '—'}</td>
+                              <td className="text-xs text-slate-500">{g.deviceInfo || '—'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -794,7 +794,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
 
               {/* Status Lifecycle History */}
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                <h3 className="text-xs font-bold text-slate-500 mb-2 flex items-center gap-2">
                   <History className="h-3.5 w-3.5 text-slate-500" />
                   Lifecycle Transition Ledger ({statusHistory.length})
                 </h3>
@@ -813,16 +813,16 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                           <span className="font-semibold text-slate-900 dark:text-white capitalize">
                             {h.eventType.replace(/_/g, ' ')}
                           </span>
-                          <span className="mx-1.5 text-slate-400">·</span>
-                          <span className="font-mono text-2xs text-slate-600 dark:text-slate-300">
+                          <span className="mx-1.5 text-slate-500">·</span>
+                          <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
                             {h.fromStatus ? `${h.fromStatus} → ` : ''}
                             {h.toStatus}
                           </span>
                           {h.reason && (
-                            <div className="mt-0.5 text-2xs text-slate-500">{h.reason}</div>
+                            <div className="mt-0.5 text-xs text-slate-500">{h.reason}</div>
                           )}
                         </div>
-                        <div className="text-right font-mono text-2xs text-slate-500">
+                        <div className="text-right font-mono text-xs text-slate-500">
                           <div>{fmtDateTime(h.occurredAt)}</div>
                           {h.actorUsername && <div className="font-sans">by {h.actorUsername}</div>}
                         </div>
@@ -920,7 +920,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
       {/* Immutable Proof of Delivery (POD) & Signature Record */}
       <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-white/[0.08] dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400">
             Proof of Delivery (POD) Record &amp; Digital Signature
           </h2>
           {proof && (
@@ -938,17 +938,17 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
           <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-3">
             <div className="space-y-3">
               <div>
-                <div className="text-[11px] font-semibold text-slate-500">Recipient&apos;s Full Name</div>
+                <div className="text-xs font-semibold text-slate-500">Recipient&apos;s Full Name</div>
                 <div className="text-sm font-bold text-slate-900 dark:text-white">{proof.recipientName}</div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-slate-500">Actual Delivery Timestamp</div>
+                <div className="text-xs font-semibold text-slate-500">Actual Delivery Timestamp</div>
                 <div className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
                   {fmtDateTime(proof.deliveredAt)}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-slate-500">Driver / Vehicle</div>
+                <div className="text-xs font-semibold text-slate-500">Driver / Vehicle</div>
                 <div className="text-xs text-slate-700 dark:text-slate-300">
                   {proof.driverName || dn.driverName || '—'}
                   {proof.vehicleReg || dn.vehicleReg ? ` (${proof.vehicleReg || dn.vehicleReg})` : ''}
@@ -956,7 +956,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
               </div>
               {proof.remarks && (
                 <div>
-                  <div className="text-[11px] font-semibold text-slate-500">Delivery Remarks</div>
+                  <div className="text-xs font-semibold text-slate-500">Delivery Remarks</div>
                   <div className="text-xs text-slate-700 dark:text-slate-300">{proof.remarks}</div>
                 </div>
               )}
@@ -964,7 +964,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
 
             <div className="space-y-3">
               <div>
-                <div className="text-[11px] font-semibold text-slate-500">Delivery GPS Location</div>
+                <div className="text-xs font-semibold text-slate-500">Delivery GPS Location</div>
                 {proof.gpsLatitude != null && proof.gpsLongitude != null ? (
                   <div className="mt-1 space-y-1">
                     <a
@@ -976,36 +976,36 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                       <MapPin className="h-3.5 w-3.5" />
                       {proof.gpsLatitude.toFixed(6)}, {proof.gpsLongitude.toFixed(6)}
                     </a>
-                    <div className="font-mono text-[11px] text-slate-500">
+                    <div className="font-mono text-xs text-slate-500">
                       Accuracy: ±{proof.gpsAccuracyMeters != null ? Math.round(proof.gpsAccuracyMeters) : '—'}m
                       {proof.gpsCapturedAt ? ` · Captured ${fmtDateTime(proof.gpsCapturedAt)}` : ''}
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-1 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                  <div className="mt-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
                     <div className="font-semibold flex items-center gap-1">
                       <ShieldAlert className="h-3.5 w-3.5" />
                       Authorised GPS Exception
                     </div>
-                    <div className="mt-0.5 text-2xs">{proof.exceptionReason || 'No coordinates recorded'}</div>
+                    <div className="mt-0.5 text-xs">{proof.exceptionReason || 'No coordinates recorded'}</div>
                   </div>
                 )}
               </div>
               {proof.dispatchGpsLatitude != null && proof.dispatchGpsLongitude != null && (
                 <div>
-                  <div className="text-[11px] font-semibold text-slate-500">Dispatch Departure GPS</div>
+                  <div className="text-xs font-semibold text-slate-500">Dispatch Departure GPS</div>
                   <a
                     href={safeOsmUrl(proof.dispatchGpsLatitude, proof.dispatchGpsLongitude)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-[11px] text-slate-600 hover:underline dark:text-slate-300"
+                    className="font-mono text-xs text-slate-600 hover:underline dark:text-slate-300"
                   >
                     {proof.dispatchGpsLatitude.toFixed(6)}, {proof.dispatchGpsLongitude.toFixed(6)}
                   </a>
                 </div>
               )}
               {proof.serverVerifiedAt && (
-                <div className="text-[11px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   Server verified: <span className="font-mono">{fmtDateTime(proof.serverVerifiedAt)}</span>
                 </div>
               )}
@@ -1013,7 +1013,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
 
             <div className="space-y-3">
               <div>
-                <div className="text-[11px] font-semibold text-slate-500 mb-1">Captured Digital Signature</div>
+                <div className="text-xs font-semibold text-slate-500 mb-1">Captured Digital Signature</div>
                 <div className="rounded-lg border border-slate-200 bg-white p-2 flex items-center justify-center dark:border-slate-700">
                   <img
                     src={proof.signatureDataUrl}
@@ -1024,7 +1024,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
               </div>
               {proof.photoDataUrl && (
                 <div>
-                  <div className="text-[11px] font-semibold text-slate-500 mb-1">Delivery Photograph</div>
+                  <div className="text-xs font-semibold text-slate-500 mb-1">Delivery Photograph</div>
                   <img
                     src={proof.photoDataUrl}
                     alt="Delivery proof photograph"
@@ -1046,7 +1046,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                 <div className="border-b border-slate-300 pb-2 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:text-white">
                   {dn.driverName || '\u00A0'}
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   Assigned Driver{dn.vehicleReg ? ` · ${dn.vehicleReg}` : ''}
                 </div>
               </div>
@@ -1054,7 +1054,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                 <div className="border-b border-slate-300 pb-2 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:text-white">
                   {dn.recipientName || '\u00A0'}
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   Received &amp; signed by (Customer)
                 </div>
               </div>
@@ -1062,7 +1062,7 @@ export const DeliveryNoteDetailsWorkspace: React.FC<DeliveryNoteWorkspaceProps> 
                 <div className="border-b border-slate-300 pb-2 font-mono text-xs font-semibold text-slate-900 dark:border-slate-700 dark:text-white">
                   {dn.deliveredAt ? fmtDateTime(dn.deliveredAt) : '\u00A0'}
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   Date &amp; time received
                 </div>
               </div>

@@ -276,15 +276,15 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7 text-xs">
           {[
             { label: 'Critical', val: counts.critical, cls: counts.critical > 0 ? 'text-rose-600' : '' },
-            { label: 'High Priority', val: counts.high, cls: counts.high > 0 ? 'text-amber-600' : '' },
+            { label: 'High Priority', val: counts.high, cls: counts.high > 0 ? 'text-amber-700' : '' },
             { label: 'Open', val: counts.open, cls: '' },
             { label: 'Investigating', val: counts.investigating, cls: '' },
-            { label: 'Awaiting Approval', val: counts.awaitingApproval, cls: counts.awaitingApproval > 0 ? 'text-amber-600' : '' },
-            { label: 'Executed', val: counts.executed, cls: 'text-emerald-600' },
+            { label: 'Awaiting Approval', val: counts.awaitingApproval, cls: counts.awaitingApproval > 0 ? 'text-amber-700' : '' },
+            { label: 'Executed', val: counts.executed, cls: 'text-emerald-700' },
             { label: 'Failed', val: counts.failed, cls: counts.failed > 0 ? 'text-rose-600' : '' },
           ].map((c) => (
             <div key={c.label} className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)] px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[var(--color-text-muted)]">{c.label}</div>
+              <div className="text-xs uppercase tracking-wide text-[var(--color-text-muted)]">{c.label}</div>
               <div className={`mt-0.5 text-lg font-semibold ${c.cls}`}>{c.val}</div>
             </div>
           ))}
@@ -360,11 +360,11 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
           </select>
         </div>
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-          <label className="flex items-center gap-1.5 text-[var(--color-text-muted)]">
+          <label className="flex items-center gap-2 text-[var(--color-text-muted)]">
             From:
             <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] px-2 py-1 text-xs" />
           </label>
-          <label className="flex items-center gap-1.5 text-[var(--color-text-muted)]">
+          <label className="flex items-center gap-2 text-[var(--color-text-muted)]">
             To:
             <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] px-2 py-1 text-xs" />
           </label>
@@ -399,7 +399,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
             <div className={`overflow-x-auto ${selectedFindingId ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
               {data && data.findings.length > 0 ? (
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[var(--color-border-subtle)] text-[11px] text-[var(--color-text-muted)]">
+                  <thead className="border-b border-[var(--color-border-subtle)] text-xs text-[var(--color-text-muted)]">
                     <tr>
                       <th className="py-2 pr-2 font-medium">Priority</th>
                       <th className="py-2 pr-2 font-medium">Hub</th>
@@ -423,7 +423,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                         <td className="py-2 pr-2 capitalize whitespace-nowrap">{f.findingCategory}</td>
                         <td className="py-2 pr-2">
                           <div className="font-medium text-[var(--color-text-primary)]">{f.description}</div>
-                          <div className="text-[11px] text-[var(--color-text-muted)]">
+                          <div className="text-xs text-[var(--color-text-muted)]">
                             {f.sourceModule || f.anomalyType} &middot; {f.authorityLevel}
                             {f.confidencePct != null ? ` · ${f.confidencePct}% conf` : ''}
                           </div>
@@ -431,8 +431,8 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                         <td className="py-2 pr-2 whitespace-nowrap">
                           <StatusBadge tone={statusTone(f.status)}>{f.status}</StatusBadge>
                         </td>
-                        <td className="py-2 pr-2 whitespace-nowrap text-[11px]">{f.assignedToName || 'Unassigned'}</td>
-                        <td className="py-2 pr-2 whitespace-nowrap text-[11px] text-[var(--color-text-muted)]">
+                        <td className="py-2 pr-2 whitespace-nowrap text-xs">{f.assignedToName || 'Unassigned'}</td>
+                        <td className="py-2 pr-2 whitespace-nowrap text-xs text-[var(--color-text-muted)]">
                           {f.occurrenceCount > 1 ? `${f.occurrenceCount}× · ` : ''}
                           {new Date(f.lastSeenAt).toLocaleDateString()}
                         </td>
@@ -454,10 +454,10 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
 
             {/* Detail Drawer */}
             {selectedFindingId && (
-              <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3.5 text-xs space-y-3">
+              <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-4 text-xs space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-[11px] font-medium uppercase text-[var(--color-text-muted)]">Finding #{selectedFindingId}</div>
+                    <div className="text-xs font-medium uppercase text-[var(--color-text-muted)]">Finding #{selectedFindingId}</div>
                     <h4 className="font-semibold text-[var(--color-text-primary)]">{detail?.finding.description || 'Loading...'}</h4>
                   </div>
                   <button type="button" onClick={() => { setSelectedFindingId(null); setDetail(null); }} className="p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]">
@@ -471,7 +471,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       <StatusBadge tone={priorityTone(detail.finding.priority)}>{detail.finding.priority}</StatusBadge>
                       <StatusBadge tone={statusTone(detail.finding.status)}>{detail.finding.status}</StatusBadge>
                       <StatusBadge tone="info">{detail.finding.authorityLevel}</StatusBadge>
@@ -494,7 +494,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                     {detail.finding.sourceRefs.length > 0 && (
                       <div>
                         <div className="mb-1 font-medium text-[var(--color-text-primary)]">Linked ERP Records</div>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-2">
                           {detail.finding.sourceRefs.map((ref, idx) => (
                             <button
                               key={idx}
@@ -513,7 +513,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                     {detail.finding.evidence != null && (
                       <details className="rounded border border-[var(--color-border-subtle)] p-2">
                         <summary className="cursor-pointer font-medium">Evidence Payload</summary>
-                        <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap text-[10px] text-[var(--color-text-muted)]">
+                        <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap text-xs text-[var(--color-text-muted)]">
                           {formatEvidence(detail.finding.evidence)}
                         </pre>
                       </details>
@@ -548,7 +548,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                         placeholder="Add investigation or resolution note..."
                         className="w-full rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)] p-2 text-xs"
                       />
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="secondary" disabled={updatingFinding} onClick={() => handleLifecycle('acknowledged')}>
                           Acknowledge
                         </Button>
@@ -559,7 +559,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                           Resolve
                         </Button>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <input
                           type="text"
                           value={dismissReason}
@@ -610,7 +610,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                         Prepare Draft for Human Approval
                       </Button>
                       {monitoringConfig?.defaultAuthorityMode === 'observe' && (
-                        <p className="text-[11px] text-amber-600">Action preparation is disabled while company authority mode is Observe Only.</p>
+                        <p className="text-xs text-amber-700">Action preparation is disabled while company authority mode is Observe Only.</p>
                       )}
                     </div>
 
@@ -619,12 +619,12 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                       <div className="flex items-center gap-1 font-medium text-[var(--color-text-primary)]">
                         <History className="h-3.5 w-3.5" /> Lifecycle History ({detail.history.length})
                       </div>
-                      <ul className="max-h-40 space-y-1.5 overflow-y-auto text-[11px]">
+                      <ul className="max-h-40 space-y-1.5 overflow-y-auto text-xs">
                         {detail.history.map((h) => (
                           <li key={h.id} className="rounded border border-[var(--color-border-subtle)] px-2 py-1">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-medium">{h.eventType}</span>
-                              <span className="text-[10px] text-[var(--color-text-muted)]">{new Date(h.createdAt).toLocaleString()}</span>
+                              <span className="text-xs text-[var(--color-text-muted)]">{new Date(h.createdAt).toLocaleString()}</span>
                             </div>
                             <div className="text-[var(--color-text-muted)]">
                               {h.actorName}
@@ -653,10 +653,10 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
             icon={<Settings2 className="h-4 w-4" />}
           >
             <div className="space-y-3 text-xs">
-              <label className="flex items-center justify-between rounded border border-[var(--color-border-subtle)] p-2.5">
+              <label className="flex items-center justify-between rounded border border-[var(--color-border-subtle)] p-3">
                 <div>
                   <div className="font-medium">Proactive Monitoring Enabled</div>
-                  <div className="text-[11px] text-[var(--color-text-muted)]">Master kill switch for scheduled &amp; standard manual sweeps.</div>
+                  <div className="text-xs text-[var(--color-text-muted)]">Master kill switch for scheduled &amp; standard manual sweeps.</div>
                 </div>
                 <input
                   type="checkbox"
@@ -666,9 +666,9 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                 />
               </label>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--color-text-muted)]">Default Authority Mode</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">Default Authority Mode</span>
                   <select
                     value={configDraft.defaultAuthorityMode || 'recommend'}
                     onChange={(e) => setConfigDraft((d) => ({ ...d, defaultAuthorityMode: e.target.value as any }))}
@@ -680,7 +680,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                   </select>
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--color-text-muted)]">Frequency</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">Frequency</span>
                   <select
                     value={configDraft.monitoringFrequency || 'daily'}
                     onChange={(e) => setConfigDraft((d) => ({ ...d, monitoringFrequency: e.target.value as any }))}
@@ -693,7 +693,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                   </select>
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--color-text-muted)]">Cost Overrun %</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">Cost Overrun %</span>
                   <input
                     type="number"
                     value={configDraft.costOverrunPctThreshold ?? 15}
@@ -702,7 +702,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--color-text-muted)]">Shortage Horizon (days)</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">Shortage Horizon (days)</span>
                   <input
                     type="number"
                     value={configDraft.shortageHorizonDays ?? 30}
@@ -711,7 +711,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--color-text-muted)]">Waste % Threshold</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">Waste % Threshold</span>
                   <input
                     type="number"
                     value={configDraft.wastePctThreshold ?? 10}
@@ -720,7 +720,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--color-text-muted)]">Supplier Price Increase %</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">Supplier Price Increase %</span>
                   <input
                     type="number"
                     value={configDraft.priceIncreasePctThreshold ?? 10}
@@ -748,13 +748,13 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                 <div className="grid grid-cols-2 gap-2">
                   {policy.levels.map((l) => (
                     <div key={l.level} className="rounded border border-[var(--color-border-subtle)] p-2">
-                      <div className="font-semibold uppercase text-[10px] text-[var(--color-text-primary)]">{l.level}</div>
-                      <div className="text-[11px] text-[var(--color-text-muted)]">{l.description}</div>
+                      <div className="font-semibold uppercase text-xs text-[var(--color-text-primary)]">{l.level}</div>
+                      <div className="text-xs text-[var(--color-text-muted)]">{l.description}</div>
                     </div>
                   ))}
                 </div>
                 <div className="max-h-48 overflow-y-auto">
-                  <table className="w-full text-left text-[11px]">
+                  <table className="w-full text-left text-xs">
                     <thead className="border-b border-[var(--color-border-subtle)] text-[var(--color-text-muted)]">
                       <tr>
                         <th className="py-1 pr-2 font-medium">Action</th>
@@ -766,7 +766,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                       {policy.policies.map((p) => (
                         <tr key={p.actionType}>
                           <td className="py-1 pr-2">{p.label}</td>
-                          <td className="py-1 pr-2 uppercase text-[10px]">{p.maxAuthorityLevel}</td>
+                          <td className="py-1 pr-2 uppercase text-xs">{p.maxAuthorityLevel}</td>
                           <td className="py-1">{p.requiresHumanApproval ? 'Human Required' : 'Auto'}</td>
                         </tr>
                       ))}
@@ -798,14 +798,14 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="font-medium text-[var(--color-text-primary)]">{a.description}</div>
-                        <div className="text-[11px] text-[var(--color-text-muted)]">
+                        <div className="text-xs text-[var(--color-text-muted)]">
                           #{a.id} &middot; {a.actionType} &middot; {a.authorityLevel}
                           {a.sourceFindingId ? ` · Finding #${a.sourceFindingId}` : ''}
                         </div>
                       </div>
                       <StatusBadge tone={a.status === 'approved' ? 'info' : 'warning'}>{a.status}</StatusBadge>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {a.status === 'pending' && (
                         <>
                           <Button size="sm" variant="primary" disabled={busyActionId === a.id} onClick={() => handleActionDecision(a, 'approved')}>
@@ -847,10 +847,10 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
                   <li key={a.id} className="flex items-start justify-between gap-2 py-2">
                     <div>
                       <div className="font-medium text-[var(--color-text-primary)]">{a.description}</div>
-                      <div className="text-[11px] text-[var(--color-text-muted)]">
+                      <div className="text-xs text-[var(--color-text-muted)]">
                         #{a.id} &middot; {a.actionType} &middot; {new Date(a.executedAt || a.updatedAt).toLocaleString()}
                       </div>
-                      {a.lastError && <div className="mt-0.5 text-[11px] text-rose-600">{a.lastError}</div>}
+                      {a.lastError && <div className="mt-0.5 text-xs text-rose-600">{a.lastError}</div>}
                     </div>
                     <StatusBadge tone={a.status === 'executed' ? 'success' : 'danger'}>{a.status}</StatusBadge>
                   </li>

@@ -126,7 +126,7 @@ export const ApplyCustomerDepositModal: React.FC<ApplyCustomerDepositModalProps>
 
           <div className="modal-paper flex items-center justify-between gap-2 p-3 text-caption">
             <span className="text-slate-600 dark:text-slate-500">Remaining invoice balance</span>
-            <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-500">
+            <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-500">
               {formatCurrency(remainingAfter, currency)}
             </span>
           </div>

@@ -408,7 +408,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
             </FormField>
 
             {item.type === 'printed_product' && (
-              <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs dark:border-white/10 dark:bg-white/[0.03]">
+              <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-white/10 dark:bg-white/[0.03]">
                 <input
                   type="checkbox"
                   checked={isStockManaged}
@@ -419,7 +419,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                   <span className="block font-semibold text-slate-800 dark:text-slate-100">
                     Hold in stock (FIFO Finished Goods)
                   </span>
-                  <span className="block text-2xs text-slate-500">
+                  <span className="block text-xs text-slate-500">
                     Tracks manufactured production lots when completed to stock.
                   </span>
                 </span>
@@ -442,8 +442,8 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
               <>
                 {isStationery && (
                   <div className="flex items-center justify-between gap-2 pb-1">
-                    <span className="text-2xs font-medium text-slate-500">Enter cost per:</span>
-                    <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-2xs dark:border-white/10 dark:bg-slate-900">
+                    <span className="text-xs font-medium text-slate-500">Enter cost per:</span>
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs dark:border-white/10 dark:bg-slate-900">
                       <button
                         type="button"
                         onClick={() => setCostBasis('usage')}
@@ -525,12 +525,12 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                   />
                 </FormField>
                 {conversionInvalid && (
-                  <p className="text-2xs font-semibold text-rose-600 dark:text-rose-400">
+                  <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
                     Conversion factor must be greater than zero.
                   </p>
                 )}
 
-                <div className="rounded-lg border border-blue-200/70 bg-blue-50/70 p-3 font-mono text-2xs text-blue-900 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-200">
+                <div className="rounded-lg border border-blue-200/70 bg-blue-50/70 p-3 font-mono text-xs text-blue-900 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-200">
                   <div>
                     1 {purchaseUnit || 'unit'} = {numericConv.toLocaleString()} {usageUnit || 'unit'}s
                   </div>
@@ -555,7 +555,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                     />
                   </FormField>
                 ) : (
-                  <p className="rounded-lg bg-slate-50 p-3 text-2xs leading-relaxed text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                  <p className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-500 dark:bg-white/5 dark:text-slate-400">
                     Raw materials are never sold directly, so they carry no selling price.
                   </p>
                 )}
@@ -584,7 +584,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                     className="app-input font-mono"
                   />
                 </FormField>
-                <p className="rounded-lg bg-slate-50 p-3 text-2xs leading-relaxed text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                <p className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-500 dark:bg-white/5 dark:text-slate-400">
                   Selling price does not affect stock quantity or valuation.
                 </p>
               </>
@@ -599,12 +599,12 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                 ) : (
                   <div className="space-y-3">
                     {item.type === 'printed_product' && itemVariants.length > 0 && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => setSelectedBomTarget('base')}
-                            className={`rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors ${
+                            className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                               selectedBomTarget === 'base'
                                 ? 'bg-brand-600 text-white'
                                 : 'bg-white text-slate-600 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-300'
@@ -619,7 +619,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                                 key={v.id}
                                 type="button"
                                 onClick={() => setSelectedBomTarget(v.id)}
-                                className={`rounded-md px-2.5 py-1 text-2xs font-semibold transition-colors ${
+                                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                                   selectedBomTarget === v.id
                                     ? 'bg-brand-600 text-white'
                                     : 'bg-white text-slate-600 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-300'
@@ -634,7 +634,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                           <button
                             type="button"
                             onClick={copyBaseBomToActiveVariant}
-                            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-2xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+                            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
                           >
                             Copy Base BOM
                           </button>
@@ -643,7 +643,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                     )}
 
                     {activeBomLines.length === 0 && (
-                      <p className="text-2xs text-slate-500">
+                      <p className="text-xs text-slate-500">
                         {selectedBomTarget === 'base'
                           ? 'No base raw materials yet. Add the components consumed per unit.'
                           : 'No variant-specific materials set yet — this variant uses the Base BOM until materials are added.'}
@@ -654,7 +654,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                       const rmUnitCost = rm ? getRawUsageUnitCost(rm.id) : 0;
                       const extCost = rmUnitCost * (Number(line.quantityPerUnit) || 0);
                       return (
-                        <div key={i} className="grid grid-cols-1 items-end gap-2 rounded-lg border border-slate-200/70 p-2.5 min-[600px]:grid-cols-12 min-[600px]:border-0 min-[600px]:p-0 dark:border-white/[0.06]">
+                        <div key={i} className="grid grid-cols-1 items-end gap-2 rounded-lg border border-slate-200/70 p-3 min-[600px]:grid-cols-12 min-[600px]:border-0 min-[600px]:p-0 dark:border-white/[0.06]">
                           <div className="min-[600px]:col-span-5">
                             <select
                               value={line.rawMaterialId}
@@ -669,7 +669,7 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                               ))}
                             </select>
                           </div>
-                          <div className="flex items-center gap-1.5 min-[600px]:col-span-3">
+                          <div className="flex items-center gap-2 min-[600px]:col-span-3">
                             <input
                               type="number"
                               min="0.0001"
@@ -679,14 +679,14 @@ export const EditItemModal: React.FC<EditItemModalProps> = ({
                               className="app-input font-mono text-right"
                               aria-label={`Quantity per unit for line ${i + 1}`}
                             />
-                            <span className="whitespace-nowrap text-2xs text-slate-500 dark:text-slate-400">
+                            <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
                               {rm?.usageUnit || 'Unit'}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2 min-[600px]:col-span-4">
                             <div className="text-left font-mono text-xs text-slate-700 min-[600px]:flex-1 min-[600px]:text-right dark:text-slate-200">
                               <div>K{extCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                              <div className="text-[10px] text-slate-400">
+                              <div className="text-xs text-slate-500">
                                 @ K{rmUnitCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
                               </div>
                             </div>

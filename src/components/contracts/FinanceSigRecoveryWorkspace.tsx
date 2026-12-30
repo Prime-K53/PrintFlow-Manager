@@ -104,9 +104,9 @@ export const FinanceSigRecoveryWorkspace: React.FC = () => {
             key={id}
             type="button"
             onClick={() => setSubTab(id)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               subTab === id
-                ? 'bg-[#0f4c81] text-white'
+                ? 'bg-brand-600 text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'
             }`}
           >

@@ -536,7 +536,7 @@ export const SalesExchangeView: React.FC = () => {
             <Panel title="Sales Exchange Register">
               <div className="mb-4 grid grid-cols-1 gap-2 md:grid-cols-4">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
                   <Input
                     value={search}
                     onChange={e => setSearch(e.target.value)}
@@ -592,7 +592,7 @@ export const SalesExchangeView: React.FC = () => {
                 <DataTableShell>
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-2xs uppercase text-slate-500 dark:border-white/10">
+                      <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-white/10">
                         <th className="px-3 py-2">Exchange Ref</th>
                         <th className="px-3 py-2">Customer / School</th>
                         <th className="px-3 py-2">Invoice / Delivery</th>
@@ -613,13 +613,13 @@ export const SalesExchangeView: React.FC = () => {
                             {row.exchangeNumber}
                           </td>
                           <td className="px-3 py-2.5">{row.customerName}</td>
-                          <td className="px-3 py-2.5 font-mono text-2xs">
+                          <td className="px-3 py-2.5 font-mono text-xs">
                             <div>{row.invoiceNumber}</div>
-                            <div className="text-slate-400">{row.deliveryNumber}</div>
+                            <div className="text-slate-500">{row.deliveryNumber}</div>
                           </td>
                           <td className="px-3 py-2.5">
                             <div className="font-medium">{row.productName}</div>
-                            <div className="text-2xs text-slate-500">{row.reasonLabel}</div>
+                            <div className="text-xs text-slate-500">{row.reasonLabel}</div>
                           </td>
                           <td className="px-3 py-2.5">
                             <StatusBadge tone={row.productCategory === 'printed_product' ? 'purple' : 'info'}>
@@ -710,7 +710,7 @@ export const SalesExchangeView: React.FC = () => {
                     <DataTableShell>
                       <table className="w-full text-left text-xs">
                         <thead>
-                          <tr className="border-b border-slate-200 text-2xs uppercase text-slate-500 dark:border-white/10">
+                          <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-white/10">
                             {reportData.columns.map(col => (
                               <th key={col.key} className="px-3 py-2">
                                 {col.label}
@@ -774,7 +774,7 @@ export const SalesExchangeView: React.FC = () => {
               <DataTableShell>
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-2xs uppercase text-slate-500 dark:border-white/10">
+                    <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-white/10">
                       <th className="px-3 py-2">Reason</th>
                       <th className="px-3 py-2">Applies To</th>
                       <th className="px-3 py-2">Usage</th>
@@ -787,7 +787,7 @@ export const SalesExchangeView: React.FC = () => {
                       <tr key={r.id}>
                         <td className="px-3 py-2">
                           <div className="font-medium">{r.label}</div>
-                          {r.description && <div className="text-2xs text-slate-500">{r.description}</div>}
+                          {r.description && <div className="text-xs text-slate-500">{r.description}</div>}
                         </td>
                         <td className="px-3 py-2">{labelStatus(r.appliesTo)}</td>
                         <td className="px-3 py-2 font-mono">{r.usageCount}</td>
@@ -916,7 +916,7 @@ export const SalesExchangeView: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-slate-500">Remaining Eligible:</span>{' '}
-                  <strong className="text-emerald-600">{selectedLine.remainingEligibleQty}</strong>
+                  <strong className="text-emerald-700">{selectedLine.remainingEligibleQty}</strong>
                 </div>
               </div>
             )}
@@ -1152,7 +1152,7 @@ export const SalesExchangeView: React.FC = () => {
                           <input type="checkbox" checked={destConfirmed} onChange={e => setDestConfirmed(e.target.checked)} />
                           I confirm these defective printed products were permanently destroyed.
                         </label>
-                        <label className="text-2xs text-slate-500">
+                        <label className="text-xs text-slate-500">
                           Optional photo (not required):{' '}
                           <input type="file" accept="image/*,.pdf" onChange={e => setDestPhotoFile(e.target.files?.[0] || null)} />
                         </label>
@@ -1168,7 +1168,7 @@ export const SalesExchangeView: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-purple-200 p-3 dark:border-purple-500/30">
                       <div>
                         <div className="font-semibold">Replacement Production ({detail.productionRun.productionRef})</div>
-                        <div className="text-2xs text-slate-500">Same product, same quantity ({detail.productionRun.quantity}). Status: {labelStatus(detail.productionRun.status)}</div>
+                        <div className="text-xs text-slate-500">Same product, same quantity ({detail.productionRun.quantity}). Status: {labelStatus(detail.productionRun.status)}</div>
                       </div>
                       {detail.productionRun.status === 'awaiting_production' ? (
                         <Button size="sm" variant="primary" loading={actionBusy} onClick={() => void runAction(() => salesExchangeApi.startProduction(ex.id), 'Replacement production started.')}>
@@ -1249,7 +1249,7 @@ export const SalesExchangeView: React.FC = () => {
                   <span className="font-mono font-semibold">{formatCurrency(ex.internalTransportCostTotal, currency)}</span>
                 </div>
                 {detail.transportCosts.length > 0 && (
-                  <div className="space-y-1 text-2xs">
+                  <div className="space-y-1 text-xs">
                     {detail.transportCosts.map(tc => (
                       <div key={tc.id} className="flex items-center justify-between border-b border-slate-100 py-1 dark:border-white/5">
                         <span>{tc.expenseDate} · {labelStatus(tc.costType)} — {tc.description}</span>
@@ -1334,17 +1334,17 @@ export const SalesExchangeView: React.FC = () => {
 
               {/* Audit History */}
               <div className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-white/10">
-                <div className="flex items-center gap-1.5 font-semibold">
+                <div className="flex items-center gap-2 font-semibold">
                   <History className="h-4 w-4" /> Audit History
                 </div>
-                <div className="max-h-48 space-y-1 overflow-y-auto text-2xs">
+                <div className="max-h-48 space-y-1 overflow-y-auto text-xs">
                   {detail.auditLog.map(a => (
                     <div key={a.id} className="flex items-start justify-between gap-2 border-b border-slate-100 py-1 dark:border-white/5">
                       <div>
                         <strong className="uppercase">{a.action.replace(/_/g, ' ')}</strong> by {a.actorUsername || 'system'}
                         {a.notes ? ` — ${a.notes}` : ''}
                       </div>
-                      <span className="shrink-0 font-mono text-slate-400">{new Date(a.createdAt).toLocaleString()}</span>
+                      <span className="shrink-0 font-mono text-slate-500">{new Date(a.createdAt).toLocaleString()}</span>
                     </div>
                   ))}
                 </div>

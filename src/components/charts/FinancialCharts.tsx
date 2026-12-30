@@ -71,31 +71,31 @@ export const MonthlyCashflowChart: React.FC<MonthlyCashflowChartProps> = ({
     <div className="space-y-3">
       {/* Legend & Hovered Readout */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-4 text-2xs font-medium text-slate-600 dark:text-slate-400">
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-blue-600 inline-block" />
+        <div className="flex items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
+          <span className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-xs bg-brand-600 inline-block" />
             <span>Revenue</span>
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-xs bg-slate-400 dark:bg-slate-600 inline-block" />
             <span>COGS & OpEx</span>
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             <span className="w-3 h-0.5 bg-emerald-500 inline-block" />
             <span>Net Income</span>
           </span>
         </div>
 
-        <div className="font-mono text-2xs tabular-nums text-slate-700 dark:text-slate-300 min-h-4">
+        <div className="font-mono text-xs tabular-nums text-slate-700 dark:text-slate-300 min-h-4">
           {hoveredIdx !== null ? (
             <span>
               <strong className="text-slate-900 dark:text-white">{data[hoveredIdx].month} 2026:</strong>{' '}
               Rev <span className="text-blue-600 dark:text-blue-400 font-semibold">{sym}{data[hoveredIdx].revenue.toLocaleString()}</span> ·{' '}
               Exp <span className="text-slate-500 font-semibold">{sym}{data[hoveredIdx].expenses.toLocaleString()}</span> ·{' '}
-              Net <span className="text-emerald-600 dark:text-emerald-400 font-bold">{sym}{data[hoveredIdx].net.toLocaleString()}</span>
+              Net <span className="text-emerald-700 dark:text-emerald-400 font-bold">{sym}{data[hoveredIdx].net.toLocaleString()}</span>
             </span>
           ) : (
-            <span className="text-slate-400">Hover any month bar for detailed ledger breakdown</span>
+            <span className="text-slate-500">Hover any month bar for detailed ledger breakdown</span>
           )}
         </div>
       </div>
@@ -127,7 +127,7 @@ export const MonthlyCashflowChart: React.FC<MonthlyCashflowChartProps> = ({
                   x={padLeft - 8}
                   y={y + 3}
                   textAnchor="end"
-                  className="fill-slate-400 dark:fill-slate-500 font-mono text-2xs"
+                  className="fill-slate-400 dark:fill-slate-500 font-mono text-xs"
                 >
                   {sym}{Math.round(val / 1000)}k
                 </text>
@@ -193,7 +193,7 @@ export const MonthlyCashflowChart: React.FC<MonthlyCashflowChartProps> = ({
                     x={cx}
                     y={chartHeight - 8}
                     textAnchor="middle"
-                    className={`font-sans text-2xs ${
+                    className={`font-sans text-xs ${
                       isHovered
                         ? 'fill-slate-900 dark:fill-white font-bold'
                         : 'fill-slate-500 dark:fill-slate-400'
@@ -312,7 +312,7 @@ export const ExpenseBreakdownDonut: React.FC<ExpenseBreakdownDonutProps> = ({
   // Long amounts shrink a step so the text never spills onto the ring.
   const centreAmount = safeActiveSlice !== null ? slices[safeActiveSlice].amount : total;
   const centreAmountLen = `${sym}${Math.round(centreAmount).toLocaleString('en-US', { maximumFractionDigits: 0 })}`.length;
-  const centreAmountClass = centreAmountLen > 11 ? 'text-[11px]' : centreAmountLen > 9 ? 'text-xs' : 'text-sm';
+  const centreAmountClass = centreAmountLen > 11 ? 'text-xs' : centreAmountLen > 9 ? 'text-xs' : 'text-sm';
 
   if (slices.length === 0) {
     return (
@@ -403,12 +403,12 @@ export const ExpenseBreakdownDonut: React.FC<ExpenseBreakdownDonutProps> = ({
 
         {/* Center Readout */}
         <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center pointer-events-none">
-          <span className={`${isCompactDonut ? 'max-w-[72px]' : 'max-w-[84px]'} text-2xs font-semibold leading-tight text-slate-400 uppercase`}>
+          <span className={`${isCompactDonut ? 'max-w-[72px]' : 'max-w-[84px]'} text-xs font-semibold leading-tight text-slate-500 uppercase`}>
             {safeActiveSlice !== null
               ? (slices[safeActiveSlice].shortLabel ?? slices[safeActiveSlice].label.split(' ')[0])
               : 'Total Outflow'}
           </span>
-          <span className={`mt-0.5 ${isCompactDonut ? 'max-w-[80px]' : 'max-w-[92px]'} font-mono ${centreAmountClass} font-bold leading-tight text-slate-900 dark:text-white tabular-nums`}>
+          <span className={`mt-0.5 ${isCompactDonut ? 'max-w-[80px]' : 'max-w-[92px]'} font-mono ${centreAmountClass} font-semibold leading-tight text-slate-900 dark:text-white tabular-nums`}>
             <AnimatedCounter
               value={centreAmount}
               durationMs={450}
@@ -421,7 +421,7 @@ export const ExpenseBreakdownDonut: React.FC<ExpenseBreakdownDonutProps> = ({
             />
           </span>
           {safeActiveSlice !== null && (
-            <span className={`${isCompactDonut ? 'max-w-[72px]' : 'max-w-[84px]'} font-mono text-2xs text-blue-600 dark:text-blue-400 font-semibold`}>
+            <span className={`${isCompactDonut ? 'max-w-[72px]' : 'max-w-[84px]'} font-mono text-xs text-blue-600 dark:text-blue-400 font-semibold`}>
               {((slices[safeActiveSlice].amount / total) * 100).toFixed(1)}%
             </span>
           )}
@@ -454,7 +454,7 @@ export const ExpenseBreakdownDonut: React.FC<ExpenseBreakdownDonutProps> = ({
                 </span>
               </div>
               <div className="flex items-center gap-3 font-mono tabular-nums shrink-0 ml-2">
-                <span className="text-2xs text-slate-400">{pct.toFixed(1)}%</span>
+                <span className="text-xs text-slate-500">{pct.toFixed(1)}%</span>
                 <span className="font-bold text-slate-900 dark:text-white">
                   {sym}{slice.amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                 </span>

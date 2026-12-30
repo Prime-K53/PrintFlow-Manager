@@ -166,7 +166,7 @@ export const MobileQuickCreateSheet: React.FC<MobileQuickCreateSheetProps> = ({
   const accentTileClass = (accent: QuickSheetAction['accent']) => {
     switch (accent) {
       case 'teal':
-        return 'bg-[#0b3e39] text-white dark:bg-[#146b60]';
+        return 'bg-[#0b3e39] text-white dark:bg-brand-600';
       case 'gold':
         return 'bg-[#fbf0d3] text-[#92580a] dark:bg-[#d99a3f]/20 dark:text-[#f0b35c]';
       case 'emerald':
@@ -254,10 +254,10 @@ export const MobileQuickCreateSheet: React.FC<MobileQuickCreateSheetProps> = ({
         <div className="max-h-[68dvh] space-y-4 overflow-y-auto pb-1">
           {mostUsedActions.length > 0 && (
             <div className="space-y-1.5">
-              <div className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-3)]">
+              <div className="px-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">
                 Most used
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 {mostUsedActions.map(action => renderActionRow(action, true))}
               </div>
             </div>
@@ -265,10 +265,10 @@ export const MobileQuickCreateSheet: React.FC<MobileQuickCreateSheetProps> = ({
 
           {otherActions.length > 0 && (
             <div className="space-y-1.5">
-              <div className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-3)]">
+              <div className="px-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">
                 More actions
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 {otherActions.map(action => renderActionRow(action, false))}
               </div>
             </div>

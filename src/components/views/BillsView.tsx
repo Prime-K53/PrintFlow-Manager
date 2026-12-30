@@ -1216,7 +1216,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
             {
               id: 'bill.pay',
               label: 'Pay Bill',
-              icon: <DollarSign className="w-3.5 h-3.5 text-emerald-600" />,
+              icon: <DollarSign className="w-3.5 h-3.5 text-emerald-700" />,
               group: 'process',
               groupLabel: 'Payments',
               requiredPermission: 'bills:write',
@@ -1270,7 +1270,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
             {
               id: 'bill.approve-match-override',
               label: 'Approve Match Override',
-              icon: <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" />,
+              icon: <CheckCircle2 className="w-3.5 h-3.5 text-amber-700" />,
               group: 'process',
               groupLabel: 'AP Controls',
               requiredPermission: 'bills:write',
@@ -1299,7 +1299,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
             {
               id: 'bill.payment-hold',
               label: bill.paymentHold ? 'Release Payment Hold' : 'Place Payment Hold',
-              icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />,
+              icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />,
               group: 'process',
               groupLabel: 'AP Controls',
               requiredPermission: 'bills:write',
@@ -2212,7 +2212,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
               toolbar={
                 <div className="register-toolbar register-toolbar-nowrap justify-between gap-3">
                   <div className="relative w-64 min-w-44 shrink-0">
-                    <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                    <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
                     <input
                       type="text"
                       value={searchQuery}
@@ -2395,7 +2395,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                       }}
                     />
                     {bill.currencyCode !== baseCurrency && (
-                      <span className="ml-1.5 text-2xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      <span className="ml-1.5 text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                         {bill.currencyCode}
                       </span>
                     )}
@@ -2404,7 +2404,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <td className={`${cellPad} text-slate-500 whitespace-nowrap`}>{formatDisplayDate(bill.billDate)}</td>
                   <td className={`${cellPad} text-slate-500 whitespace-nowrap`}>{formatDisplayDate(bill.dueDate)}</td>
                   <td className={`${cellPad} text-right font-bold text-slate-900 dark:text-white tabular-nums`}>{formatCurrency(bill.total, currency)}</td>
-                  <td className={`${cellPad} text-right text-emerald-600 dark:text-emerald-400 tabular-nums`}>{formatCurrency(bill.amountPaid, currency)}</td>
+                  <td className={`${cellPad} text-right text-emerald-700 dark:text-emerald-400 tabular-nums`}>{formatCurrency(bill.amountPaid, currency)}</td>
                   <td className={`${cellPad} text-right font-bold text-rose-600 dark:text-rose-400 tabular-nums`}>{formatCurrency(bill.balanceDue, currency)}</td>
                   <td className={`${cellPad} text-center font-sans`}>{getBillStatusBadge(bill)}</td>
                   <td className={`${cellPad} text-right font-sans whitespace-nowrap`} onClick={e => e.stopPropagation()}>
@@ -2475,7 +2475,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <span className="section-title min-w-0 truncate whitespace-nowrap">Supplier Purchase Orders</span>
                   <div className="grid grid-cols-1 min-[600px]:flex w-full min-[900px]:w-auto min-w-0 min-[600px]:flex-wrap min-[900px]:flex-nowrap items-center gap-2">
                     <div className="relative w-full min-[600px]:w-64 min-[600px]:min-w-44">
-                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
                       <input
                         type="text"
                         value={poSearch}
@@ -2728,7 +2728,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                       </Button>
                     )}
                     {canWrite && po.status !== 'draft' && po.status !== 'closed' && po.status !== 'cancelled' && (
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-2">
                         <Button
                           variant="primary"
                           size="sm"
@@ -2841,7 +2841,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <div className="flex w-full min-[900px]:w-auto min-w-0 flex-col min-[600px]:flex-row min-[600px]:flex-wrap min-[600px]:items-center gap-2">
                     <span className="section-title min-w-0 truncate whitespace-nowrap">Purchase Requisitions</span>
                     <div className="relative w-full min-[600px]:w-56 min-[600px]:min-w-40">
-                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
                       <input
                         type="text"
                         value={reqSearch}
@@ -3086,14 +3086,14 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                     <td className={`${cellPad} font-sans text-slate-600 dark:text-slate-300`}>
                       {(req.lines || []).length} line(s)
                       {(req.lines || [])[0] && (
-                        <span className="block text-2xs text-slate-400 truncate max-w-[220px]">
+                        <span className="block text-xs text-slate-500 truncate max-w-[220px]">
                           {(req.lines || [])[0].description}
                         </span>
                       )}
                     </td>
                     <td className={`${cellPad} text-center font-sans`}>{getReqStatusBadge(req.status)}</td>
                     <td className={`${cellPad} text-right font-sans`} onClick={(e) => e.stopPropagation()}>
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-2">
                         {canWrite && canApprove && (
                           <Button
                             variant="primary"
@@ -3171,7 +3171,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <span className="section-title min-w-0 truncate whitespace-nowrap">Goods Receipts</span>
                   <div className="flex w-full min-[900px]:w-auto min-w-0 flex-col min-[600px]:flex-row min-[600px]:flex-wrap min-[900px]:flex-nowrap items-stretch min-[600px]:items-center gap-2">
                     <div className="relative w-full min-[600px]:w-64 min-[600px]:min-w-44">
-                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
                       <input
                         type="text"
                         value={grSearch}
@@ -3274,7 +3274,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <td className={`${cellPad} font-sans text-slate-600 dark:text-slate-300`}>
                     {(gr.lines || []).length} line(s)
                     {(gr.lines || [])[0] && (
-                      <span className="block text-2xs text-slate-400 truncate max-w-[240px]">
+                      <span className="block text-xs text-slate-500 truncate max-w-[240px]">
                         {(gr.lines || [])[0].description} · {Number((gr.lines || [])[0].quantityReceived || 0)}
                       </span>
                     )}
@@ -3321,7 +3321,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <span className="section-title min-w-0 truncate whitespace-nowrap">Supplier Payments &amp; Allocations</span>
                   <div className="flex w-full min-[900px]:w-auto min-w-0 flex-col min-[600px]:flex-row min-[600px]:flex-wrap min-[900px]:flex-nowrap items-stretch min-[600px]:items-center gap-2">
                     <div className="relative w-full min-[600px]:w-64 min-[600px]:min-w-44">
-                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
                       <input
                         type="text"
                         value={bpSearch}
@@ -3454,13 +3454,13 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <td className={`${cellPad} font-sans text-slate-600 dark:text-slate-300`}>
                     <span>{bp.paymentMethod || (bp.checkNumber ? 'Check' : 'Bank Transfer')}</span>
                     {(bp.referenceNumber || bp.checkNumber) && (
-                      <span className="ml-1.5 font-mono text-2xs text-slate-500">
+                      <span className="ml-1.5 font-mono text-xs text-slate-500">
                         · {bp.referenceNumber || bp.checkNumber}
                       </span>
                     )}
                   </td>
                   <td className={`${cellPad} font-sans text-slate-600 dark:text-slate-300`}>{bp.bankAccountName}</td>
-                  <td className={`${cellPad} text-right font-bold tabular-nums text-emerald-600 dark:text-emerald-400`}>{formatCurrency(bp.amount, currency)}</td>
+                  <td className={`${cellPad} text-right font-bold tabular-nums text-emerald-700 dark:text-emerald-400`}>{formatCurrency(bp.amount, currency)}</td>
                   <td className={`${cellPad} text-center font-sans`}>
                     <StatusBadge tone={bp.isVoided ? 'neutral' : 'success'}>
                       {bp.isVoided ? 'Voided' : 'Posted'}
@@ -3513,7 +3513,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <span className="section-title min-w-0 truncate whitespace-nowrap">Supplier Vendor Credits</span>
                   <div className="flex w-full min-[900px]:w-auto min-w-0 flex-col min-[600px]:flex-row min-[600px]:flex-wrap min-[900px]:flex-nowrap items-stretch min-[600px]:items-center gap-2">
                     <div className="relative w-full min-[600px]:w-64 min-[600px]:min-w-44">
-                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
                       <input
                         type="text"
                         value={vcSearch}
@@ -3631,7 +3631,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <td className={`${cellPad} font-sans font-semibold text-slate-900 dark:text-white`}>{vc.vendorName}</td>
                   <td className={`${cellPad} text-slate-500 whitespace-nowrap`}>{vc.creditDate}</td>
                   <td className={`${cellPad} text-right font-bold tabular-nums`}>{formatCurrency(vc.total, currency)}</td>
-                  <td className={`${cellPad} text-right font-bold tabular-nums text-emerald-600 dark:text-emerald-400`}>
+                  <td className={`${cellPad} text-right font-bold tabular-nums text-emerald-700 dark:text-emerald-400`}>
                     {formatCurrency(vc.remainingCredit, currency)}
                   </td>
                   <td className={`${cellPad} text-center font-sans`}>{getVcStatusBadge(vc)}</td>
@@ -3711,7 +3711,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                             className="app-input app-input-mono"
                           />
                           {billNumberPreview && (
-                            <p className="mt-1 text-2xs font-mono text-brand-700 dark:text-brand-300">
+                            <p className="mt-1 text-xs font-mono text-brand-700 dark:text-brand-300">
                               Auto-generated number if blank: {billNumberPreview}
                             </p>
                           )}
@@ -3767,7 +3767,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                         </div>
                         <div className="space-y-2">
                           {billLines.map((l, idx) => (
-                            <div key={idx} className="grid grid-cols-2 min-[768px]:grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                            <div key={idx} className="grid grid-cols-2 min-[768px]:grid-cols-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
                               <div className="col-span-2 min-[600px]:col-span-1 min-[768px]:col-span-3">
                                 <select
                                   value={l.itemId}
@@ -3825,15 +3825,15 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                         </div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-slate-500 dark:text-slate-400">Bill #</span>
-                          <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{billNumberInput || billNumberPreview || 'Auto'}</span>
+                          <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{billNumberInput || billNumberPreview || 'Auto'}</span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-slate-500 dark:text-slate-400">Date</span>
-                          <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{billDate}</span>
+                          <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{billDate}</span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-slate-500 dark:text-slate-400">Currency</span>
-                          <span className="font-mono text-2xs font-semibold text-slate-800 dark:text-slate-100">{billCurrency}</span>
+                          <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-100">{billCurrency}</span>
                         </div>
                       </div>
                       <div className="space-y-1.5 border-t border-slate-200 pt-3 text-caption dark:border-white/10">
@@ -3849,7 +3849,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                         )}
                         <div className="flex items-baseline justify-between border-t border-dashed border-slate-200 pt-2 dark:border-white/10">
                           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Payable</span>
-                          <span className="font-mono text-lg font-bold tabular-nums text-brand-700 dark:text-brand-400">{formatCurrency(billGrandTotal, billCurrency)}</span>
+                          <span className="font-mono text-lg font-semibold tabular-nums text-brand-700 dark:text-brand-400">{formatCurrency(billGrandTotal, billCurrency)}</span>
                         </div>
                       </div>
                     </aside>
@@ -3859,7 +3859,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   <span className="modal-status">
                     {activeBillVendor?.companyName || 'Select vendor'} · {billLines.length} line{billLines.length === 1 ? '' : 's'}
                   </span>
-                  <div className="flex w-full min-[600px]:w-auto items-center gap-2.5">
+                  <div className="flex w-full min-[600px]:w-auto items-center gap-2">
                     <button type="button" onClick={() => setIsBillModalOpen(false)} className="btn btn-secondary modal-btn-secondary flex-1 min-[600px]:flex-initial">Cancel</button>
                     <button type="submit" disabled={busy} className="btn modal-btn-primary flex-1 min-[600px]:flex-initial">
                       {busy ? 'Posting...' : 'Post Bill to AP'}
@@ -4053,7 +4053,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                   ))}
                 </select>
               </FormField>
-              <p className="text-2xs text-slate-500">
+              <p className="text-xs text-slate-500">
                 The approved requisition lines are copied onto a new open purchase order. Rates fall back to each line&apos;s estimated unit cost.
               </p>
             </ModalBody>
@@ -4096,7 +4096,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
             <FormField label="Receipt Notes">
               <input type="text" value={grNotes} onChange={e => setGrNotes(e.target.value)} className="app-input" placeholder="Delivery note, condition, short-shipped lines…" />
             </FormField>
-            <p className="text-2xs text-slate-500">
+            <p className="text-xs text-slate-500">
               Remaining open quantities are received into stock with no journal entry. The supplier bill is posted separately.
             </p>
           </ModalBody>
@@ -4164,7 +4164,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
         }
         statusBadge={
           detailBill ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
               {detailBill.status}
             </span>
           ) : null
@@ -4172,7 +4172,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
         sections={detailBill ? buildBillSections(detailBill, currency) : []}
         actions={detailBill ? renderBillActions(detailBill) : null}
         audit={
-          <p className="text-2xs text-slate-500">
+          <p className="text-xs text-slate-500">
             Record-scoped audit requires a backend enhancement (see Phase 3A.1); no client-side filtering of the
             company-wide log is performed.
           </p>
@@ -4211,7 +4211,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
         statusBadge={
           detailBillPayment ? (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold ${
                 detailBillPayment.isVoided
                   ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
@@ -4224,7 +4224,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
         sections={detailBillPayment ? buildBillPaymentSections(detailBillPayment, currency) : []}
         actions={detailBillPayment ? renderBillPaymentActions(detailBillPayment) : null}
         audit={
-          <p className="text-2xs text-slate-500">
+          <p className="text-xs text-slate-500">
             Record-scoped audit requires a backend enhancement (see Phase 3A.1).
           </p>
         }
@@ -4266,7 +4266,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
         }
         statusBadge={
           detailPo ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-2xs font-bold uppercase text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold uppercase text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
               {detailPo.status}
             </span>
           ) : null

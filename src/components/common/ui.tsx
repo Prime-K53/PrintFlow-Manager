@@ -192,7 +192,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ) : (
         icon
       )}
-      <span className="inline-flex items-center gap-1.5">{loading && loadingLabel ? loadingLabel : children}</span>
+      <span className="inline-flex items-center gap-2">{loading && loadingLabel ? loadingLabel : children}</span>
       {!loading && iconRight}
     </button>
   )
@@ -398,11 +398,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         }}
         className={`app-input flex w-full items-center justify-between gap-2 text-left ${mono ? 'font-mono text-xs' : ''}`}
       >
-        <span className={`min-w-0 flex-1 truncate ${displayLabel ? '' : 'text-slate-400 dark:text-slate-500'}`}>
+        <span className={`min-w-0 flex-1 truncate ${displayLabel ? '' : 'text-slate-500 dark:text-slate-500'}`}>
           {displayLabel || placeholder}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}
           strokeWidth={1.75}
           aria-hidden="true"
         />
@@ -411,7 +411,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       {open && (
         <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-white/10 dark:bg-slate-900">
           <div className="flex items-center gap-2 border-b border-slate-100 px-2.5 py-2 dark:border-white/[0.06]">
-            <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+            <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
             <input
               ref={searchRef}
               type="text"
@@ -447,7 +447,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   >
                     <span className="min-w-0 truncate">
                       <span className={mono ? 'font-mono' : ''}>{o.label ?? o.value}</span>
-                      {o.hint && <span className="ml-1.5 text-2xs text-slate-400">{o.hint}</span>}
+                      {o.hint && <span className="ml-1.5 text-xs text-slate-500">{o.hint}</span>}
                     </span>
                     {isSelected && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />}
                   </button>
@@ -455,7 +455,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               );
             })}
             {filtered.length === 0 && !showCustom && (
-              <li className="px-2.5 py-2 text-2xs text-slate-400">{emptyLabel}</li>
+              <li className="px-2.5 py-2 text-xs text-slate-500">{emptyLabel}</li>
             )}
           </ul>
           {showCustom && (
@@ -619,18 +619,18 @@ export function Tabs<T extends string>({
               disabled={tab.disabled}
               onClick={() => onChange(tab.id)}
               onKeyDown={onKeyDown}
-              className={`relative inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 text-caption font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+              className={`relative inline-flex min-h-[38px] shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2 text-caption font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
                 selected
                   ? 'text-[var(--brand)]'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
-              <span className="relative z-10 inline-flex items-center gap-1.5">
+              <span className="relative z-10 inline-flex items-center gap-2">
                 {tab.icon}
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && (
                   <span
-                    className={`rounded px-1.5 py-0.5 font-mono text-2xs font-semibold tabular-nums ${
+                    className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                       selected
                         ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300'
                         : 'bg-slate-200/70 text-slate-700 dark:bg-white/10 dark:text-slate-300'
@@ -662,7 +662,7 @@ export const PageShell: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ children, className = '' }) => (
-  <div className={`page-shell mx-auto w-full space-y-4 min-[600px]:space-y-6 px-3 py-3 min-[600px]:px-5 min-[600px]:py-5 min-[1200px]:px-8 ${className}`}>
+  <div className={`page-shell w-full ${className}`}>
     {children}
   </div>
 );
@@ -810,16 +810,16 @@ export const PageHeader: React.FC<{
 const TONE_ICON_TILE: Record<'neutral' | 'blue' | 'emerald' | 'amber' | 'rose', string> = {
   neutral: 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
   blue: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300',
-  emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
-  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
 };
 
 const TONE_TEXT: Record<'neutral' | 'blue' | 'emerald' | 'amber' | 'rose', string> = {
   neutral: 'text-slate-500 dark:text-slate-400',
   blue: 'text-brand-600 dark:text-brand-400',
-  emerald: 'text-emerald-600 dark:text-emerald-400',
-  amber: 'text-amber-600 dark:text-amber-400',
+  emerald: 'text-emerald-700 dark:text-emerald-400',
+  amber: 'text-amber-700 dark:text-amber-400',
   rose: 'text-rose-600 dark:text-rose-400',
 };
 
@@ -972,7 +972,7 @@ export const MetricTile: React.FC<{
           {(hint || trend) && (
             <div className="mt-0.5 flex items-center justify-between gap-2">
               {hint && (
-                <p className="min-w-0 truncate text-2xs text-[var(--color-fg-subtle)]">{hint}</p>
+                <p className="min-w-0 truncate text-xs text-[var(--color-fg-subtle)]">{hint}</p>
               )}
               {trend && <span className="shrink-0">{trend}</span>}
             </div>
@@ -1120,7 +1120,7 @@ export const StatCard: React.FC<{
         {!loading && sparkData && sparkData.length > 1 && <KpiSparkline data={sparkData} tone={tone} />}
 
         {(hint || trend) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] leading-snug text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs leading-snug text-slate-600 dark:text-slate-400">
             {hint && <span className="min-w-0 truncate">{hint}</span>}
             {trend && trend.direction !== 'neutral' && (
               <span className={trendClass}>
@@ -1231,7 +1231,7 @@ export const EmptyState: React.FC<{
 }> = ({ title, description, action, icon }) => (
   <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
     <div
-      className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed border-slate-300/80 bg-slate-50 text-slate-400 dark:border-white/15 dark:bg-white/[0.03] dark:text-slate-500"
+      className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed border-slate-300/80 bg-slate-50 text-slate-500 dark:border-white/15 dark:bg-white/[0.03] dark:text-slate-500"
       aria-hidden="true"
     >
       {icon || <Inbox className="h-5 w-5" strokeWidth={1.75} />}
@@ -1339,7 +1339,7 @@ export const InlineAlert: React.FC<{
       role={tone === 'error' ? 'alert' : 'status'}
       className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-body leading-snug ${styles}`}
     >
-      <span className="flex items-start gap-2.5">
+      <span className="flex items-start gap-2">
         <Icon className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span className="min-w-0">{children}</span>
       </span>
@@ -1349,7 +1349,7 @@ export const InlineAlert: React.FC<{
           <button
             type="button"
             onClick={onAction}
-            className="rounded-md px-2 py-1 text-2xs font-semibold underline underline-offset-2 opacity-90 transition-opacity hover:opacity-100"
+            className="rounded-md px-2 py-1 text-xs font-semibold underline underline-offset-2 opacity-90 transition-opacity hover:opacity-100"
           >
             {actionLabel}
           </button>
@@ -1358,7 +1358,7 @@ export const InlineAlert: React.FC<{
           <button
             type="button"
             onClick={onDismiss}
-            className="rounded-md px-2 py-1 text-2xs font-semibold underline underline-offset-2 opacity-80 transition-opacity hover:opacity-100"
+            className="rounded-md px-2 py-1 text-xs font-semibold underline underline-offset-2 opacity-80 transition-opacity hover:opacity-100"
           >
             Dismiss
           </button>
@@ -1520,7 +1520,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       ? 'bg-slate-950/40'
       : backdrop === 'none'
         ? ''
-        : 'bg-slate-950/60 backdrop-blur-sm';
+        : 'bg-[var(--color-backdrop)] backdrop-blur-sm';
 
   const mobilePanelModeClass =
     variant === 'sheet'
@@ -1578,14 +1578,14 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
 }) => {
   const toneClass: Record<string, string> = {
     brand: 'bg-brand-50 text-brand-600 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20',
-    emerald: 'bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
-    amber: 'bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20',
+    emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
+    amber: 'bg-amber-50 text-amber-700 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20',
     rose: 'bg-rose-50 text-rose-600 ring-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20',
     slate: 'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-white/[0.06] dark:text-slate-300 dark:ring-white/10',
   };
   return (
     <div className="modal-head flex shrink-0 items-start justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3.5 min-[600px]:px-5 min-[600px]:py-4 dark:border-white/[0.06] dark:bg-slate-900">
-      <div className="flex min-w-0 items-start gap-2.5 min-[600px]:gap-3">
+      <div className="flex min-w-0 items-start gap-2 min-[600px]:gap-3">
         {icon && (
           <span
             className={`head-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ${toneClass[tone]}`}
@@ -1650,7 +1650,7 @@ export const ModalFooter: React.FC<ModalFooterProps> = ({
   };
   const showDefaultActions = Boolean(onCancel);
   return (
-    <div className="modal-foot flex shrink-0 flex-col-reverse items-stretch gap-2.5 border-t border-slate-200/70 bg-slate-50/60 px-4 py-3 min-[600px]:flex-row min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:justify-between min-[600px]:gap-3 min-[600px]:px-5 min-[600px]:py-3.5 dark:border-white/[0.06] dark:bg-white/[0.02]">
+    <div className="modal-foot flex shrink-0 flex-col-reverse items-stretch gap-2 border-t border-slate-200/70 bg-slate-50/60 px-4 py-3 min-[600px]:flex-row min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:justify-between min-[600px]:gap-3 min-[600px]:px-5 min-[600px]:py-3.5 dark:border-white/[0.06] dark:bg-white/[0.02]">
       {left ? <div className="min-w-0 text-center min-[600px]:text-left">{left}</div> : <div className="hidden min-[600px]:block" />}
       <div className="flex w-full flex-wrap items-center justify-end gap-2 min-[600px]:w-auto">
         {right}
@@ -1705,7 +1705,7 @@ export const ModalBody: React.FC<ModalBodyProps> = ({ children, className = '', 
       : '';
   return (
     <div className={`flex-1 overflow-y-auto overscroll-contain ${className}`}>
-      <div className={`grid gap-4 p-3.5 min-[600px]:gap-5 min-[600px]:p-5 ${colClass}`}>{children}</div>
+      <div className={`grid gap-4 p-4 min-[600px]:gap-5 min-[600px]:p-5 ${colClass}`}>{children}</div>
     </div>
   );
 };
@@ -1752,7 +1752,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
   <section className={aside ? `surface p-4 ${className}` : `space-y-3 ${className}`}>
     {title && (
       <h3
-        className={`flex items-center gap-1.5 text-2xs font-bold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300 ${
+        className={`flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300 ${
           aside ? 'mb-2.5' : ''
         }`}
       >
@@ -1810,11 +1810,11 @@ export const FormField: React.FC<FormFieldProps> = ({
       </label>
       {control}
       {error ? (
-        <p id={hintId} className="mt-1 text-2xs font-medium text-rose-600 dark:text-rose-400">
+        <p id={hintId} className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="mt-1 text-2xs text-slate-600 dark:text-slate-400">
+        <p id={hintId} className="mt-1 text-xs text-slate-600 dark:text-slate-400">
           {hint}
         </p>
       ) : null}
@@ -1978,7 +1978,7 @@ export const MobileRecordCard: React.FC<MobileRecordCardProps> = ({
             />
           )}
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="record-card-title">{title}</div>
               {badge}
             </div>
@@ -2015,7 +2015,7 @@ export const MobileRecordCard: React.FC<MobileRecordCardProps> = ({
             type="button"
             onClick={() => setExpanded(v => !v)}
             aria-expanded={expanded}
-            className="inline-flex min-h-[32px] items-center gap-1 text-2xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
+            className="inline-flex min-h-[32px] items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
           >
             <ChevronRight
               className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-90' : ''}`}
@@ -2024,7 +2024,7 @@ export const MobileRecordCard: React.FC<MobileRecordCardProps> = ({
             <span>{expanded ? `Hide ${detailsLabel.toLowerCase()}` : detailsLabel}</span>
           </button>
           {expanded && (
-            <div className="mt-2 rounded-lg border border-slate-200/80 bg-slate-50/70 p-2.5 text-caption text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
+            <div className="mt-2 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-caption text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
               {details}
             </div>
           )}
@@ -2033,8 +2033,8 @@ export const MobileRecordCard: React.FC<MobileRecordCardProps> = ({
 
       {(footerMeta || actions) && (
         <div className="record-card-footer" onClick={e => e.stopPropagation()}>
-          <div className="min-w-0 text-2xs text-slate-500 dark:text-slate-400">{footerMeta}</div>
-          {actions && <div className="flex flex-wrap items-center justify-end gap-1.5">{actions}</div>}
+          <div className="min-w-0 text-xs text-slate-500 dark:text-slate-400">{footerMeta}</div>
+          {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
         </div>
       )}
     </article>
@@ -2141,7 +2141,7 @@ export const CompactStatusPill: React.FC<{
   className?: string;
 }> = ({ tone = 'neutral', children, className = '' }) => (
   <span
-    className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-medium leading-4 ${COMPACT_STATUS_PILL_CLASSES[tone]} ${className}`}
+    className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium leading-4 ${COMPACT_STATUS_PILL_CLASSES[tone]} ${className}`}
   >
     {children}
   </span>
@@ -2226,7 +2226,7 @@ export const CompactTransactionCard: React.FC<CompactTransactionCardProps> = ({
         </span>
         {badge}
         {currencyTag && (
-          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-2xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
             {currencyTag}
           </span>
         )}
@@ -2243,7 +2243,7 @@ export const CompactTransactionCard: React.FC<CompactTransactionCardProps> = ({
 
     {/* Row 3: Date · Cost · Profit / secondary metrics (left) | ··· Actions (right) */}
     <div className="mt-1.5 flex items-center justify-between gap-2">
-      <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 text-[12.5px] leading-5 text-[#5a6468] dark:text-slate-400 tabular-nums">
+      <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-5 text-[#5a6468] dark:text-slate-400 tabular-nums">
         {meta}
       </div>
       {actions && (
@@ -2330,7 +2330,7 @@ export const CompactEntityCard: React.FC<CompactEntityCardProps> = ({
         {titleAccessory}
         {badge}
         {currencyTag && (
-          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-2xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
             {currencyTag}
           </span>
         )}
@@ -2347,7 +2347,7 @@ export const CompactEntityCard: React.FC<CompactEntityCardProps> = ({
 
     {/* Row 3: Count · terms meta (left) | Contact actions (right) */}
     <div className="mt-2 flex items-center justify-between gap-2">
-      <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 text-[12.5px] leading-5 text-[#5a6468] dark:text-slate-400 tabular-nums">
+      <div className="min-w-0 flex flex-wrap items-center gap-x-1.5 text-[13px] leading-5 text-[#5a6468] dark:text-slate-400 tabular-nums">
         {meta}
       </div>
       {actions && (

@@ -210,7 +210,7 @@ function StatusBadge({ status }: { status: string }) {
       ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-semibold ${tone}`}>
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
       {status}
     </span>
   );
@@ -699,7 +699,7 @@ export const FinanceControlsView: React.FC = () => {
           <button
             type="button"
             onClick={() => openSettingsDestination('approvals_workflows')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <Settings size={13} />
             Edit Thresholds in Master Settings (#30)
@@ -823,22 +823,22 @@ export const FinanceControlsView: React.FC = () => {
                   }
                   actions={
                     r.status === 'pending' ? (
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-2">
                         {isOwnApprovalRequest(r) ? (
-                          <span className="text-2xs text-slate-500 dark:text-slate-400">
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
                             Requested by you — awaiting another approver
                           </span>
                         ) : (
                           canDecideApprovals && (
                             <>
                               <button
-                                className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-2xs font-semibold text-white"
+                                className="inline-flex items-center gap-1 rounded bg-brand-600 px-2 py-1 text-xs font-semibold text-white"
                                 onClick={() => void decide(r, 'approve')}
                               >
                                 <CheckCircle2 size={12} /> Approve
                               </button>
                               <button
-                                className="inline-flex items-center gap-1 rounded bg-rose-600 px-2 py-1 text-2xs font-semibold text-white"
+                                className="inline-flex items-center gap-1 rounded bg-rose-600 px-2 py-1 text-xs font-semibold text-white"
                                 onClick={() => void decide(r, 'reject')}
                               >
                                 <XCircle size={12} /> Reject
@@ -848,7 +848,7 @@ export const FinanceControlsView: React.FC = () => {
                         )}
                         {isOwnApprovalRequest(r) && (
                           <button
-                            className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-2xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
                             onClick={() => void cancelApproval(r)}
                             title="Cancel this approval request"
                           >
@@ -892,20 +892,20 @@ export const FinanceControlsView: React.FC = () => {
                         {r.status === 'pending' && (
                           <div className="flex justify-end gap-1">
                             {isOwnApprovalRequest(r) ? (
-                              <span className="text-2xs text-slate-500 dark:text-slate-400">
+                              <span className="text-xs text-slate-500 dark:text-slate-400">
                                 Requested by you — awaiting another approver
                               </span>
                             ) : (
                               canDecideApprovals && (
                                 <>
                                   <button
-                                    className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-2xs font-semibold text-white"
+                                    className="inline-flex items-center gap-1 rounded bg-brand-600 px-2 py-1 text-xs font-semibold text-white"
                                     onClick={() => void decide(r, 'approve')}
                                   >
                                     <CheckCircle2 size={12} /> Approve
                                   </button>
                                   <button
-                                    className="inline-flex items-center gap-1 rounded bg-rose-600 px-2 py-1 text-2xs font-semibold text-white"
+                                    className="inline-flex items-center gap-1 rounded bg-rose-600 px-2 py-1 text-xs font-semibold text-white"
                                     onClick={() => void decide(r, 'reject')}
                                   >
                                     <XCircle size={12} /> Reject
@@ -915,7 +915,7 @@ export const FinanceControlsView: React.FC = () => {
                             )}
                             {isOwnApprovalRequest(r) && (
                               <button
-                                className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-2xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                                className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
                                 onClick={() => void cancelApproval(r)}
                                 title="Cancel this approval request"
                               >
@@ -986,10 +986,10 @@ export const FinanceControlsView: React.FC = () => {
             )}
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <StatusBadge status={checklist.period.status} />
-              <span className={checklist.allRequiredComplete ? 'text-emerald-600' : 'text-amber-600'}>
+              <span className={checklist.allRequiredComplete ? 'text-emerald-700' : 'text-amber-700'}>
                 {checklist.allRequiredComplete ? 'All required tasks complete' : 'Required tasks incomplete'}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+              <span className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300">
                 Close gate:
                 <StatusBadge status={checklist.enforced ? 'complete' : 'waived'} />
                 <span>{checklist.enforced ? 'Checklist enforced before close' : 'Checklist advisory only'}</span>
@@ -997,7 +997,7 @@ export const FinanceControlsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openSettingsDestination('financial_years')}
-                className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-2xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <Settings size={11} />
                 Configure Period Rules (#04)
@@ -1010,15 +1010,15 @@ export const FinanceControlsView: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">{task.label}</span>
                       <StatusBadge status={task.status} />
-                      {task.is_required && <span className="text-2xs font-bold uppercase text-rose-500">Required</span>}
-                      {task.is_manual && <span className="text-2xs font-bold uppercase text-slate-400">Manual</span>}
+                      {task.is_required && <span className="text-xs font-bold uppercase text-rose-500">Required</span>}
+                      {task.is_manual && <span className="text-xs font-bold uppercase text-slate-500">Manual</span>}
                     </div>
                     {Object.keys(task.evidence_json || {}).length > 0 && (
-                      <pre className="mt-1 max-w-full overflow-x-auto text-2xs text-slate-500 dark:text-slate-400">
+                      <pre className="mt-1 max-w-full overflow-x-auto text-xs text-slate-500 dark:text-slate-400">
                         {JSON.stringify(task.evidence_json)}
                       </pre>
                     )}
-                    {task.notes && <p className="mt-1 text-2xs text-slate-500">{task.notes}</p>}
+                    {task.notes && <p className="mt-1 text-xs text-slate-500">{task.notes}</p>}
                   </div>
                   {!checklist.historicalReadOnly && task.is_manual && task.status === 'pending' && selectedPeriodId && canClosePeriods && (
                     <button
@@ -1114,7 +1114,7 @@ export const FinanceControlsView: React.FC = () => {
               >
                 Apply range
               </button>
-              <span className="text-2xs text-slate-500">
+              <span className="text-xs text-slate-500">
                 Blank = current year to date. WIP aging &amp; inventory valuation are as-of today.
               </span>
             </div>
@@ -1133,7 +1133,7 @@ export const FinanceControlsView: React.FC = () => {
                 {REPORT_OPTIONS.find(o => o.key === reportKey)?.label}
                 {report.totals && report.totals.reconciled !== undefined && (
                   <span
-                    className={`rounded-full px-2 py-0.5 text-2xs font-bold ${
+                    className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                       report.totals.reconciled
                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
                         : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
@@ -1143,7 +1143,7 @@ export const FinanceControlsView: React.FC = () => {
                   </span>
                 )}
               </h3>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs dark:border-slate-700"
@@ -1173,11 +1173,11 @@ export const FinanceControlsView: React.FC = () => {
               <div className="mb-3 grid grid-cols-2 gap-2 min-[600px]:grid-cols-4" aria-label="Report totals">
                 {Object.entries(report.totals).map(([k, v]) => (
                   <div key={k} className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-950">
-                    <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       {humanizeReportKey(k)}
                     </div>
                     <div
-                      className={`font-mono text-sm font-bold tabular-nums ${
+                      className={`font-mono text-sm font-semibold tabular-nums ${
                         k === 'reconciled' || k.startsWith('reconciled')
                           ? v
                             ? 'text-emerald-700 dark:text-emerald-300'
@@ -1195,16 +1195,16 @@ export const FinanceControlsView: React.FC = () => {
               <div className="mb-3 grid grid-cols-2 gap-2 min-[600px]:grid-cols-5" aria-label="WIP aging buckets">
                 {Object.entries(report.buckets).map(([bucket, amount]) => (
                   <div key={bucket} className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-950">
-                    <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500">{bucket} days</div>
-                    <div className="font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{bucket} days</div>
+                    <div className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
                       {formatCurrency(Number(amount), currency)}
                     </div>
                   </div>
                 ))}
                 {report.totalWip !== undefined && (
                   <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-950">
-                    <div className="text-2xs font-semibold uppercase tracking-wide text-slate-500">Total WIP</div>
-                    <div className="font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total WIP</div>
+                    <div className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
                       {formatCurrency(Number(report.totalWip), currency)}
                     </div>
                   </div>
@@ -1242,7 +1242,7 @@ export const FinanceControlsView: React.FC = () => {
             )}
             {rows.length > 0 ? (
               <>
-                <p className="mb-2 text-2xs text-slate-500">
+                <p className="mb-2 text-xs text-slate-500">
                   {rows.length} row{rows.length === 1 ? '' : 's'}
                   {report.startDate && report.endDate ? ` · ${report.startDate} to ${report.endDate}` : ''}
                 </p>
@@ -1372,14 +1372,14 @@ export const FinanceControlsView: React.FC = () => {
             <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div>
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">{s.name}</p>
-                <p className="text-2xs text-slate-500">
+                <p className="text-xs text-slate-500">
                   {s.report_key} · {s.frequency} · next {new Date(s.next_run_at).toLocaleString()} · {s.recipients.length} recipient(s)
                 </p>
               </div>
               {canScheduleReports && (
                 <div className="flex items-center gap-1">
                   <button
-                    className="inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-1 text-2xs font-semibold text-white dark:bg-slate-100 dark:text-slate-900"
+                    className="inline-flex items-center gap-1 rounded bg-slate-900 px-2 py-1 text-xs font-semibold text-white dark:bg-slate-100 dark:text-slate-900"
                     onClick={() =>
                       void run(async () => {
                         const res = await financeControlsApi.runSchedule(s.id);
@@ -1392,7 +1392,7 @@ export const FinanceControlsView: React.FC = () => {
                     <Play size={11} /> Run now
                   </button>
                   <button
-                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-2xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
                     onClick={() => void toggleScheduleActive(s)}
                     title={s.is_active ? 'Pause this schedule' : 'Resume this schedule'}
                   >
@@ -1400,7 +1400,7 @@ export const FinanceControlsView: React.FC = () => {
                     {s.is_active ? 'Pause' : 'Resume'}
                   </button>
                   <button
-                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-2xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
                     onClick={() => {
                       setEditingSchedule(s);
                       setEditScheduleName(s.name);
@@ -1413,7 +1413,7 @@ export const FinanceControlsView: React.FC = () => {
                     <Pencil size={11} /> Edit
                   </button>
                   <button
-                    className="inline-flex items-center gap-1 rounded border border-rose-300 px-2 py-1 text-2xs font-semibold text-rose-700 dark:border-rose-900 dark:text-rose-300"
+                    className="inline-flex items-center gap-1 rounded border border-rose-300 px-2 py-1 text-xs font-semibold text-rose-700 dark:border-rose-900 dark:text-rose-300"
                     onClick={() => void deleteSchedule(s)}
                     title="Delete this schedule"
                   >
@@ -1539,7 +1539,7 @@ export const FinanceControlsView: React.FC = () => {
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
               Staff Expense Claims &amp; Reimbursements
             </h3>
-            <p className="text-2xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Pending settlement: <span className="font-mono tabular-nums font-semibold">{formatCurrency(pendingTotal, currency)}</span>
               {' · '}
               Reimbursed: <span className="font-mono tabular-nums font-semibold">{formatCurrency(reimbursedTotal, currency)}</span>
@@ -1548,7 +1548,7 @@ export const FinanceControlsView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="btn-secondary px-2.5 py-1.5 text-2xs whitespace-nowrap"
+              className="btn-secondary px-2.5 py-1.5 text-xs whitespace-nowrap"
               onClick={() => void run(async () => loadExpenseClaimsData())}
             >
               <RefreshCw size={12} className="inline mr-1" />
@@ -1565,7 +1565,7 @@ export const FinanceControlsView: React.FC = () => {
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="relative min-w-[220px] flex-1 max-w-sm">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
             <input
               type="search"
               value={expenseSearch}
@@ -1580,7 +1580,7 @@ export const FinanceControlsView: React.FC = () => {
                 key={st}
                 type="button"
                 onClick={() => setExpenseStatusFilter(st)}
-                className={`rounded-md px-2.5 py-1 text-2xs font-medium capitalize transition-colors whitespace-nowrap ${
+                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap ${
                   expenseStatusFilter === st
                     ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -1595,7 +1595,7 @@ export const FinanceControlsView: React.FC = () => {
         {isMobileLayout ? (
           <div className="compact-txn-list">
             {filteredClaims.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-400">
+              <div className="py-6 text-center text-xs text-slate-500">
                 {expenseClaims.length === 0
                   ? 'No expense claims submitted yet. Create a new claim to get started.'
                   : 'No expense claims match your current filter.'}
@@ -1750,7 +1750,7 @@ export const FinanceControlsView: React.FC = () => {
                 <tbody>
                   {filteredClaims.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-6 text-center text-slate-400">
+                      <td colSpan={8} className="py-6 text-center text-slate-500">
                         {expenseClaims.length === 0
                           ? 'No expense claims submitted yet. Create a new claim to get started.'
                           : 'No expense claims match your current filter.'}
@@ -1780,7 +1780,7 @@ export const FinanceControlsView: React.FC = () => {
                           <td className="font-medium text-slate-900 dark:text-slate-100">{claimant}</td>
                           <td>
                             <div className="capitalize text-slate-800 dark:text-slate-200">{c.category || 'general'}</div>
-                            <div className="text-2xs text-slate-500 dark:text-slate-400">{expAccountLabel}</div>
+                            <div className="text-xs text-slate-500 dark:text-slate-400">{expAccountLabel}</div>
                           </td>
                           <td className="max-w-[220px] truncate text-slate-600 dark:text-slate-300" title={c.description || ''}>
                             {c.description || '—'}
@@ -1793,7 +1793,7 @@ export const FinanceControlsView: React.FC = () => {
                             {c.status === 'draft' && canWriteExpenses && (
                               <button
                                 type="button"
-                                className="text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                                className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                                 onClick={() =>
                                   void run(async () => {
                                     await commercialApi.submitExpenseClaim(Number(c.id));
@@ -1809,7 +1809,7 @@ export const FinanceControlsView: React.FC = () => {
                               <>
                                 <button
                                   type="button"
-                                  className="text-2xs font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+                                  className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                                   onClick={() =>
                                     void run(async () => {
                                       const acctId = c.expenseAccountId || expenseAccounts[0]?.id;
@@ -1826,7 +1826,7 @@ export const FinanceControlsView: React.FC = () => {
                                 </button>
                                 <button
                                   type="button"
-                                  className="text-2xs font-semibold text-rose-600 hover:underline dark:text-rose-400"
+                                  className="text-xs font-semibold text-rose-600 hover:underline dark:text-rose-400"
                                   onClick={() =>
                                     void run(async () => {
                                       const reason = await appDialog.prompt({
@@ -1851,7 +1851,7 @@ export const FinanceControlsView: React.FC = () => {
                             {c.status === 'approved' && canReimburseExpenses && (
                               <button
                                 type="button"
-                                className="text-2xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                                className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                                 onClick={() => openReimburseModal(c)}
                               >
                                 Reimburse
@@ -1875,12 +1875,12 @@ export const FinanceControlsView: React.FC = () => {
     <div className={panelClass()}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Accounting Control Events</h3>
-        <button className="btn-secondary px-2 py-1 text-2xs" onClick={() => void run(async () => setControlEvents(await commercialApi.listAccountingControlEvents(100)))}><RefreshCw size={12} className="inline mr-1" />Refresh</button>
+        <button className="btn-secondary px-2 py-1 text-xs" onClick={() => void run(async () => setControlEvents(await commercialApi.listAccountingControlEvents(100)))}><RefreshCw size={12} className="inline mr-1" />Refresh</button>
       </div>
       {isMobileLayout ? (
         <div className="space-y-2 max-h-[460px] overflow-y-auto">
           {controlEvents.length === 0 ? (
-            <div className="py-4 text-center text-xs text-slate-400">No control events.</div>
+            <div className="py-4 text-center text-xs text-slate-500">No control events.</div>
           ) : (
             controlEvents.map((e: any) => (
               <MobileRecordCard
@@ -1911,12 +1911,12 @@ export const FinanceControlsView: React.FC = () => {
               <tbody>
                 {controlEvents.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-4 text-center text-slate-400">No control events.</td>
+                    <td colSpan={5} className="py-4 text-center text-slate-500">No control events.</td>
                   </tr>
                 ) : (
                   controlEvents.map((e: any) => (
                     <tr key={e.id}>
-                      <td className="font-mono text-2xs whitespace-nowrap">{String(e.created_at || e.createdAt || '').slice(0, 19).replace('T', ' ')}</td>
+                      <td className="font-mono text-xs whitespace-nowrap">{String(e.created_at || e.createdAt || '').slice(0, 19).replace('T', ' ')}</td>
                       <td>{e.event_type || e.eventType}</td>
                       <td className="font-mono">{e.entity_type || e.entityType} #{e.entity_id || e.entityId || '-'}</td>
                       <td>{e.actor_username || e.actorUsername || '-'}</td>
@@ -1937,7 +1937,7 @@ export const FinanceControlsView: React.FC = () => {
       {!alerts && <p className="text-xs text-slate-500">Loading alerts…</p>}
       {alerts && alerts.alerts.length === 0 && (
         <div className={panelClass()}>
-          <p className="text-sm font-semibold text-emerald-600">No active alerts.</p>
+          <p className="text-sm font-semibold text-emerald-700">No active alerts.</p>
         </div>
       )}
       {alerts?.alerts.map(a => (
@@ -1958,7 +1958,7 @@ export const FinanceControlsView: React.FC = () => {
                 {a.detail ? ` · ${a.detail}` : ''}
               </p>
               {Array.isArray(a.items) && a.items.length > 0 && (
-                <pre className="mt-2 max-h-40 overflow-auto rounded bg-slate-50 p-2 text-2xs text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+                <pre className="mt-2 max-h-40 overflow-auto rounded bg-slate-50 p-2 text-xs text-slate-600 dark:bg-slate-950 dark:text-slate-300">
                   {JSON.stringify(a.items, null, 2)}
                 </pre>
               )}
@@ -1978,8 +1978,8 @@ export const FinanceControlsView: React.FC = () => {
           icon={<FileText className="h-5 w-5" />}
         />
         <div className="flex items-center gap-2">
-          {loading && <RefreshCw className="animate-spin text-slate-400" size={16} />}
-          <span className="text-2xs text-slate-500">Company-scoped · server-enforced</span>
+          {loading && <RefreshCw className="animate-spin text-slate-500" size={16} />}
+          <span className="text-xs text-slate-500">Company-scoped · server-enforced</span>
           <button
             type="button"
             onClick={() => openSettingsDestination('approvals_workflows')}
@@ -2082,7 +2082,7 @@ export const FinanceControlsView: React.FC = () => {
             <ModalFooter
               left={<span className="modal-status">Recipients receive the report automatically</span>}
               right={
-                <div className="flex w-full min-[600px]:w-auto items-center gap-2.5">
+                <div className="flex w-full min-[600px]:w-auto items-center gap-2">
                   <Button
                     variant="secondary"
                     onClick={() => setEditingSchedule(null)}

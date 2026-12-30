@@ -137,7 +137,7 @@ export const ToggleRow: React.FC<{
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-50 ${
         checked
           ? 'border-brand-600 bg-brand-600 dark:border-brand-500 dark:bg-brand-500'
           : 'border-slate-300 bg-slate-200 dark:border-white/20 dark:bg-slate-700'

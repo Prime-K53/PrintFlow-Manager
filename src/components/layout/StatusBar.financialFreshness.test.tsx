@@ -36,6 +36,20 @@ vi.mock('../../services/accountingApi', () => ({
   accountingApi: { getTrialBalance: vi.fn().mockResolvedValue({ rows: [], isBalanced: true, difference: 0 }) },
 }));
 
+vi.mock('../../hooks/useOfflineSync', () => ({
+  useOfflineSync: () => ({
+    state: 'synced',
+    pendingCount: 0,
+    failedCount: 0,
+    deadLetterCount: 0,
+    conflictCount: 0,
+    isOnline: true,
+    isSyncing: false,
+    lastSyncAt: null,
+    syncNow: vi.fn(),
+  }),
+}));
+
 import { StatusBar } from './StatusBar';
 
 const domain = (over: Record<string, unknown> = {}) => ({
@@ -59,14 +73,15 @@ describe('StatusBar financial freshness', () => {
   it('reports current data only after a successful load', () => {
     setFinancialData({ invoices: domain(), bills: domain() });
     render(<StatusBar />);
-    expect(screen.getByText('Financial data current')).toBeInTheDocument();
+    expect(screen.getByText(/Synced/)).toBeInTheDocument();
     expect(screen.queryByText(/unavailable/i)).not.toBeInTheDocument();
   });
 
   it('reports unavailable data and offers a retry when the initial load failed', () => {
     setFinancialData({ invoices: domain({ status: 'error', loadedAt: null, error: 'network down' }) });
     render(<StatusBar />);
-    const retry = screen.getByRole('button', { name: /Financial data unavailable/i });
+    expect(screen.getByText(/Data unavailable/i)).toBeInTheDocument();
+    const retry = screen.getByRole('button', { name: /^Retry$/i });
     expect(retry).toBeInTheDocument();
     fireEvent.click(retry);
     expect(refreshFinancialData).toHaveBeenCalledTimes(1);
@@ -75,15 +90,15 @@ describe('StatusBar financial freshness', () => {
   it('reports stale data after a failed refresh instead of claiming success', () => {
     setFinancialData({ invoices: domain({ stale: true, error: 'timeout' }) });
     render(<StatusBar />);
-    expect(screen.getByText(/Some financial data stale/i)).toBeInTheDocument();
-    expect(screen.queryByText('Financial data current')).not.toBeInTheDocument();
+    expect(screen.getByText(/Data stale/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^Synced/)).not.toBeInTheDocument();
   });
 
   it('does not claim current data while a refresh is in flight with nothing loaded', () => {
     setFinancialData({ invoices: domain({ status: 'loading', refreshing: true, loadedAt: null }) });
     render(<StatusBar />);
-    expect(screen.getByText(/Loading financial data/i)).toBeInTheDocument();
-    expect(screen.queryByText('Financial data current')).not.toBeInTheDocument();
+    expect(screen.getByText(/Syncing…/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Synced/)).not.toBeInTheDocument();
   });
 });
 
@@ -96,7 +111,7 @@ describe('StatusBar freshness on small screens', () => {
     // The indicator must not be display:none below the md breakpoint.
     expect(region?.className).not.toMatch(/\bhidden\b/);
     expect(region?.className).toMatch(/\bflex\b/);
-    // A concise mobile label is rendered alongside the full one.
+    // A concise mobile label is rendered alongside the retry control.
     expect(screen.getByText('Retry')).toBeInTheDocument();
   });
 

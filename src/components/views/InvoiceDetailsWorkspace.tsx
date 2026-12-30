@@ -447,7 +447,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
       {/* Top Bar: Back + Breadcrumb + Primary Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-2xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <button
               type="button"
               onClick={onBack}
@@ -466,7 +466,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               {inv.isSalesReceipt ? 'Sales Receipt' : 'Invoice'} {inv.invoiceNumber}
             </h1>
@@ -480,7 +480,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
               <StatusBadge tone="info">Credited</StatusBadge>
             )}
             {inv.poNumber && (
-              <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-2xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 inline-flex items-center gap-1">
+              <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 inline-flex items-center gap-1">
                 <span>PO #</span>
                 <RecordNumberLink
                   number={inv.poNumber}
@@ -495,7 +495,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
               </span>
             )}
           </div>
-          <p className="text-2xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             <button
               type="button"
               onClick={handleGoToCustomer}
@@ -677,7 +677,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
         <InlineAlert tone="error">
           <span className="font-semibold">Payment Overdue ({inv.daysOverdue} days):</span>{' '}
           Due on <span className="font-mono">{shortDate(inv.dueDate)}</span> with{' '}
-          <span className="font-mono font-bold tabular-nums">{fmt(outstandingBalance)}</span> remaining.
+          <span className="font-mono font-semibold tabular-nums">{fmt(outstandingBalance)}</span> remaining.
         </InlineAlert>
       )}
 
@@ -693,7 +693,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
           role="region"
           aria-label="Customer advance payments summary"
         >
-          <div className="flex min-w-0 items-start gap-2.5">
+          <div className="flex min-w-0 items-start gap-2">
             <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300">
               <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -705,7 +705,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                     ? `${linkedAdvances.length} Unallocated Advance Payment${linkedAdvances.length === 1 ? '' : 's'} Found on Quote / Sales Order`
                     : `${allocatedAdvances.length} Customer Advance${allocatedAdvances.length === 1 ? '' : 's'} Applied to This Invoice`}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-emerald-800 dark:text-emerald-200/90">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-emerald-800 dark:text-emerald-200/90">
                 {allocatedAdvancesTotal > 0 && (
                   <span>
                     Applied: <strong className="font-mono tabular-nums">{fmt(allocatedAdvancesTotal)}</strong>
@@ -755,7 +755,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">Invoice Details</h2>
               </div>
               {inv.journalTxnId && (
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-2xs font-semibold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
                   JE #{inv.journalTxnId}
                 </span>
               )}
@@ -763,13 +763,13 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
 
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
               <div>
-                <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Invoice Date</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Invoice Date</dt>
                 <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white">
                   {shortDate(inv.invoiceDate)}
                 </dd>
               </div>
               <div>
-                <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Due Date</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Due Date</dt>
                 <dd
                   className={`mt-0.5 font-mono font-semibold ${
                     inv.isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
@@ -779,13 +779,13 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 </dd>
               </div>
               <div>
-                <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Payment Terms</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Payment Terms</dt>
                 <dd className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">
                   {inv.terms || customer.terms || 'Net 30'}
                 </dd>
               </div>
               <div>
-                <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Currency</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Currency</dt>
                 <dd className="mt-0.5 font-mono font-semibold text-slate-800 dark:text-slate-200">
                   {currency}
                   {toNum(inv.exchangeRate) && toNum(inv.exchangeRate) !== 1
@@ -794,19 +794,19 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 </dd>
               </div>
               <div>
-                <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Created By</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Created By</dt>
                 <dd className="mt-0.5 truncate font-semibold text-slate-800 dark:text-slate-200">
                   {inv.createdByUsername || inv.createdBy || 'System'}
                 </dd>
               </div>
               <div>
-                <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Tax Rate</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Tax Rate</dt>
                 <dd className="mt-0.5 font-mono font-semibold text-slate-800 dark:text-slate-200">
                   {toNum(inv.taxRate).toFixed(1)}%
                 </dd>
               </div>
               <div>
-                <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Production</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Production</dt>
                 <dd className="mt-1">
                   <StatusBadge tone={inv.productionStatus === 'in_production' ? 'info' : 'neutral'}>
                     {inv.productionStatus === 'in_production' ? 'Linked Jobs' : 'None'}
@@ -814,7 +814,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 </dd>
               </div>
               <div>
-                <dt className="text-2xs font-medium text-slate-500 dark:text-slate-400">Delivery</dt>
+                <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Delivery</dt>
                 <dd className="mt-1">
                   <StatusBadge tone={inv.deliveryStatus === 'has_delivery' ? 'success' : 'neutral'}>
                     {inv.deliveryStatus === 'has_delivery' ? 'Dispatched' : 'None'}
@@ -824,7 +824,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
             </dl>
 
             {toNum(inv.writeOffAmount) > 0 && (
-              <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-2xs text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
+              <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
                 <div className="font-semibold">
                   Write-off Applied: <span className="font-mono tabular-nums">{fmt(inv.writeOffAmount)}</span>
                 </div>
@@ -846,7 +846,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={handleGoToCustomer}
-                  className="inline-flex items-center gap-1 text-2xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300"
                 >
                   Open Profile
                   <ArrowUpRight className="h-3 w-3" />
@@ -860,7 +860,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 <div className="truncate text-sm font-bold text-slate-900 dark:text-white">
                   {billToDisplayName}
                 </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-2xs text-slate-500 dark:text-slate-400">
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                   {customer.customerCode && <span className="font-mono">{customer.customerCode}</span>}
                   {customer.accountRole && (
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 capitalize text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
@@ -872,34 +872,34 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
             </div>
 
             {hasBranchOrDepartment && (
-              <div className="mt-3.5 grid gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.03] sm:grid-cols-2">
+              <div className="mt-3.5 grid gap-2 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.03] sm:grid-cols-2">
                 <div>
-                  <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     Bill To
                   </div>
                   <div className="mt-0.5 font-semibold text-slate-900 dark:text-white">
                     {billToDisplayName}
                   </div>
                   {billToRegisteredAddress && (
-                    <div className="mt-0.5 text-2xs text-slate-600 dark:text-slate-300">
+                    <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                       {billToRegisteredAddress}
                     </div>
                   )}
                 </div>
                 <div>
-                  <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     Department
                   </div>
                   <div className="mt-0.5 font-semibold text-slate-900 dark:text-white">
                     {branchDepartmentName}
                   </div>
                   {branchAccountCode && (
-                    <div className="mt-0.5 font-mono text-2xs text-slate-600 dark:text-slate-300">
+                    <div className="mt-0.5 font-mono text-xs text-slate-600 dark:text-slate-300">
                       Branch Account: {branchAccountCode}
                     </div>
                   )}
                   {inv.branchAddress && inv.branchAddress !== billToRegisteredAddress && (
-                    <div className="mt-0.5 text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                       {inv.branchAddress}
                     </div>
                   )}
@@ -909,30 +909,30 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
 
             <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
               <div>
-                <dt className="text-2xs text-slate-500 dark:text-slate-400">Contact</dt>
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Contact</dt>
                 <dd className="mt-0.5 truncate font-medium text-slate-800 dark:text-slate-200">
                   {customer.contactName || '—'}
                 </dd>
               </div>
               <div>
-                <dt className="text-2xs text-slate-500 dark:text-slate-400">Account Balance</dt>
-                <dd className="mt-0.5 font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                <dt className="text-xs text-slate-500 dark:text-slate-400">Account Balance</dt>
+                <dd className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                   {formatCurrency(toNum(customer.balance), customer.currencyCode || currency)}
                 </dd>
               </div>
               <div className="col-span-2 flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <Mail className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                 <span className="truncate">{customer.email || 'No email on file'}</span>
               </div>
               <div className="col-span-2 flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <Phone className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                 <span className="font-mono">{inv.branchPhone || customer.phone || 'No phone on file'}</span>
               </div>
             </dl>
 
             <div className="mt-4 space-y-2">
               <div className="rounded-lg border border-slate-200/80 bg-slate-50/60 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]">
-                <div className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <MapPin className="h-3 w-3" />
                   {parentSchoolDisplayName ? 'Registered Parent Address' : 'Billing Address'}
                 </div>
@@ -942,7 +942,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
               </div>
               {customer.shippingAddress && (
                 <div className="rounded-lg border border-brand-200 bg-brand-50/50 p-3 dark:border-brand-500/30 dark:bg-brand-500/10">
-                  <div className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-300">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-brand-700 dark:text-brand-300">
                     <Truck className="h-3 w-3" />
                     Shipping Address
                   </div>
@@ -957,7 +957,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
           {/* Card 3: Financial Settlement Breakdown */}
           <section className="surface p-5">
             <div className="flex items-center gap-2 pb-3.5 border-b border-slate-100 dark:border-white/[0.06]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <Receipt className="h-3.5 w-3.5" />
               </span>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">Settlement Breakdown</h2>
@@ -1044,15 +1044,15 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
           <section className="surface p-4 min-[600px]:p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   Invoice Value & Collection Progress
                 </div>
                 <div className="mt-1 flex flex-wrap items-baseline gap-3">
-                  <span className="font-mono text-2xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
+                  <span className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">
                     {fmt(totalAmount)}
                   </span>
                   {perms.costDetailsIncluded && inv.grossProfit !== null && inv.grossProfit !== undefined && (
-                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-2xs font-semibold tabular-nums text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                       Gross Profit {fmt(inv.grossProfit)}
                     </span>
                   )}
@@ -1061,15 +1061,15 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
 
               <div className="flex flex-wrap items-center gap-6 text-left min-[600px]:text-right">
                 <div>
-                  <div className="text-2xs font-medium text-slate-500 dark:text-slate-400">Collected</div>
-                  <div className="font-mono text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Collected</div>
+                  <div className="font-mono text-base font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                     {fmt(totalSettled)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-2xs font-medium text-slate-500 dark:text-slate-400">Balance Due</div>
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Balance Due</div>
                   <div
-                    className={`font-mono text-base font-bold tabular-nums ${
+                    className={`font-mono text-base font-semibold tabular-nums ${
                       outstandingBalance <= 0
                         ? 'text-emerald-700 dark:text-emerald-300'
                         : inv.isOverdue
@@ -1111,21 +1111,21 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300">
               <div className="flex flex-wrap items-center gap-4">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   <span>Paid</span>
                   <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                     {fmt(postedPayments)}
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-brand-500" />
                   <span>Credits & Deposits</span>
                   <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                     {fmt(nonCashOffsets)}
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-full ${inv.isOverdue ? 'bg-rose-500' : 'bg-amber-400'}`} />
                   <span>{inv.isOverdue ? 'Overdue' : 'Remaining'}</span>
                   <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
@@ -1134,7 +1134,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 text-2xs text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
                 <span>
                   <strong className="font-mono text-slate-700 dark:text-slate-200">{lines.length}</strong> lines
                 </span>
@@ -1166,7 +1166,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
 
               {activeTab === 'lines' && lines.length > 4 && (
                 <div className="relative w-full sm:w-56">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
                   <input
                     type="search"
                     value={lineQuery}
@@ -1204,7 +1204,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                         }
                         subtitle={
                           (l.variantName || l.taxable) ? (
-                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex flex-wrap items-center gap-2">
                               {l.variantName && (
                                 <span className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/[0.06]">
                                   {l.variantName}
@@ -1234,7 +1234,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                     ))}
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold dark:border-white/[0.08] dark:bg-white/[0.03]">
                       <span>Subtotal {taxAmount > 0 ? `+ Tax (${fmt(taxAmount)})` : ''}</span>
-                      <span className="font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                      <span className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
                         {fmt(totalAmount)}
                       </span>
                     </div>
@@ -1260,13 +1260,13 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                       <tbody>
                         {filteredLines.map((l: any, idx: number) => (
                           <tr key={l.id || idx}>
-                            <td className="text-center font-mono text-2xs text-slate-400">
+                            <td className="text-center font-mono text-xs text-slate-500">
                               {l.lineOrder ?? idx + 1}
                             </td>
                             <td>
                               <div className="font-medium text-slate-900 dark:text-white">{l.description}</div>
                               {(l.variantName || l.taxable) && (
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-2xs text-slate-500 dark:text-slate-400">
+                                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                                   {l.variantName && (
                                     <span className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/[0.06]">
                                       {l.variantName}
@@ -1305,12 +1305,12 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                           <td colSpan={4} className="px-3 py-2.5 text-right text-xs text-slate-600 dark:text-slate-300">
                             Subtotal {taxAmount > 0 ? `+ Tax (${fmt(taxAmount)})` : ''}
                           </td>
-                          <td className="text-right font-mono text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                          <td className="text-right font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
                             {fmt(totalAmount)}
                           </td>
                           {perms.costDetailsIncluded && (
                             <>
-                              <td className="text-right text-2xs text-slate-400">Total Cost</td>
+                              <td className="text-right text-xs text-slate-500">Total Cost</td>
                               <td className="text-right font-mono text-xs tabular-nums text-slate-700 dark:text-slate-200">
                                 {fmt(inv.totalCost ?? lines.reduce((s: number, x: any) => s + toNum(x.totalCost), 0))}
                               </td>
@@ -1338,7 +1338,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                     {/* Posted Payments */}
                     <div className="p-4">
                       <div className="mb-3 flex items-center justify-between">
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400">
                           Payment Receipts ({payments.length})
                         </h3>
                         <span className="font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
@@ -1388,7 +1388,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                                   type="button"
                                   onClick={() => void handleOpenReceipt(p.id)}
                                   disabled={previewBusy === `receipt-${p.id}`}
-                                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-2xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/15"
+                                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/15"
                                 >
                                   {previewBusy === `receipt-${p.id}` ? (
                                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -1453,7 +1453,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                                       type="button"
                                       onClick={() => void handleOpenReceipt(p.id)}
                                       disabled={previewBusy === `receipt-${p.id}`}
-                                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-2xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/15"
+                                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/15"
                                     >
                                       {previewBusy === `receipt-${p.id}` ? (
                                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -1474,7 +1474,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                     {/* Credit Memos */}
                     {credits.length > 0 && (
                       <div className="p-4">
-                        <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <h3 className="mb-3 text-xs font-bold text-slate-500 dark:text-slate-400">
                           Credit Memos & Adjustments ({credits.length})
                         </h3>
                         {isMobileLayout ? (
@@ -1565,7 +1565,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                     {allocatedAdvances.length > 0 && (
                       <div className="p-4">
                         <div className="mb-3 flex items-center justify-between">
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400">
                             Applied Customer Advances ({allocatedAdvances.length})
                           </h3>
                           <span className="font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
@@ -1618,7 +1618,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                                       type="button"
                                       onClick={() => void handlePrintAdvanceReceipt(adv.advanceId)}
                                       disabled={previewBusy === `advance-${adv.advanceId}`}
-                                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-2xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/15"
+                                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/15"
                                     >
                                       {previewBusy === `advance-${adv.advanceId}` ? (
                                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -1640,7 +1640,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                     {linkedAdvances.length > 0 && (
                       <div className="p-4 bg-emerald-50/35 dark:bg-emerald-500/[0.04]">
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                          <h3 className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
                             Available Advances from Quote / Sales Order ({linkedAdvances.length})
                           </h3>
                           <span className="font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
@@ -1694,7 +1694,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                                       {fmt(avail)}
                                     </td>
                                     <td className="text-right">
-                                      <div className="inline-flex items-center justify-end gap-1.5">
+                                      <div className="inline-flex items-center justify-end gap-2">
                                         {canAllocateAdvance && outstandingBalance > 0 && inv.status !== 'voided' && (
                                           <>
                                             <input
@@ -1729,7 +1729,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                                           type="button"
                                           onClick={() => void handlePrintAdvanceReceipt(advId)}
                                           disabled={advId <= 0 || previewBusy === `advance-${advId}`}
-                                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-2xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/15"
+                                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/15"
                                           title="Print advance receipt"
                                         >
                                           <Printer className="h-3 w-3" />
@@ -1748,7 +1748,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                     {/* Deposits & Wallet Allocations */}
                     {deposits.length > 0 && (
                       <div className="p-4">
-                        <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <h3 className="mb-3 text-xs font-bold text-slate-500 dark:text-slate-400">
                           Deposits & Wallet Allocations ({deposits.length})
                         </h3>
                         {isMobileLayout ? (
@@ -1832,19 +1832,19 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
 
                       <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs text-slate-600 sm:grid-cols-4 dark:text-slate-300">
                         <div>
-                          <span className="text-2xs text-slate-400 block">Recipient</span>
+                          <span className="text-xs text-slate-500 block">Recipient</span>
                           <span className="font-medium">{dn.recipientName || '—'}</span>
                         </div>
                         <div>
-                          <span className="text-2xs text-slate-400 block">Driver</span>
+                          <span className="text-xs text-slate-500 block">Driver</span>
                           <span className="font-medium">{dn.driverName || '—'}</span>
                         </div>
                         <div>
-                          <span className="text-2xs text-slate-400 block">Vehicle</span>
+                          <span className="text-xs text-slate-500 block">Vehicle</span>
                           <span className="font-mono font-medium">{dn.vehicleReg || '—'}</span>
                         </div>
                         <div>
-                          <span className="text-2xs text-slate-400 block">Recorded By</span>
+                          <span className="text-xs text-slate-500 block">Recorded By</span>
                           <span className="font-medium">{dn.deliveredBy || '—'}</span>
                         </div>
                       </div>
@@ -1913,7 +1913,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                               {p.status}
                             </StatusBadge>
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-slate-500 dark:text-slate-400">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                             <span className="capitalize">{String(p.jobType || 'print').replace(/_/g, ' ')}</span>
                             <span>·</span>
                             <span className="font-mono">{p.pages} pp × {p.copies} copies ({p.printSide})</span>
@@ -1940,32 +1940,32 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
 
                       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
                         <div className="rounded-lg border border-slate-200/70 bg-white px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]">
-                          <div className="text-2xs text-slate-400">Ordered</div>
-                          <div className="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-white">
+                          <div className="text-xs text-slate-500">Ordered</div>
+                          <div className="font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
                             {toNum(p.orderedQty).toLocaleString()}
                           </div>
                         </div>
                         <div className="rounded-lg border border-slate-200/70 bg-white px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]">
-                          <div className="text-2xs text-slate-400">QC Approved</div>
-                          <div className="font-mono text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                          <div className="text-xs text-slate-500">QC Approved</div>
+                          <div className="font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                             {toNum(p.qcApprovedQty).toLocaleString()}
                           </div>
                         </div>
                         <div className="rounded-lg border border-slate-200/70 bg-white px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]">
-                          <div className="text-2xs text-slate-400">Delivered</div>
-                          <div className="font-mono text-xs font-bold tabular-nums text-brand-700 dark:text-brand-300">
+                          <div className="text-xs text-slate-500">Delivered</div>
+                          <div className="font-mono text-xs font-semibold tabular-nums text-brand-700 dark:text-brand-300">
                             {toNum(p.deliveredQty).toLocaleString()}
                           </div>
                         </div>
                         <div className="rounded-lg border border-slate-200/70 bg-white px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]">
-                          <div className="text-2xs text-slate-400">Outstanding</div>
-                          <div className="font-mono text-xs font-bold tabular-nums text-amber-700 dark:text-amber-300">
+                          <div className="text-xs text-slate-500">Outstanding</div>
+                          <div className="font-mono text-xs font-semibold tabular-nums text-amber-700 dark:text-amber-300">
                             {Math.max(0, toNum(p.orderedQty) - toNum(p.deliveredQty)).toLocaleString()}
                           </div>
                         </div>
                         <div className="rounded-lg border border-slate-200/70 bg-white px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]">
-                          <div className="text-2xs text-slate-400">Invoiced</div>
-                          <div className="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-white">
+                          <div className="text-xs text-slate-500">Invoiced</div>
+                          <div className="font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
                             {toNum(p.invoicedQty).toLocaleString()}
                           </div>
                         </div>
@@ -1984,7 +1984,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
             {activeTab === 'notes' && (
               <div id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" className="p-5 space-y-4">
                 <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     Invoice Memo & Customer Notes
                   </div>
                   <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-700 dark:text-slate-200">
@@ -1993,31 +1993,31 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 </div>
 
                 <div className="rounded-xl border border-slate-200/80 p-4 dark:border-white/[0.08]">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                     <ShieldAlert className="h-3.5 w-3.5" />
                     Audit & Posting Metadata
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
                     <div>
-                      <dt className="text-2xs text-slate-500 dark:text-slate-400">Created At</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Created At</dt>
                       <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white">
                         {shortDate(inv.createdAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs text-slate-500 dark:text-slate-400">Last Updated</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Last Updated</dt>
                       <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white">
                         {shortDate(inv.updatedAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs text-slate-500 dark:text-slate-400">Created By</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Created By</dt>
                       <dd className="mt-0.5 font-semibold text-slate-900 dark:text-white">
                         {inv.createdByUsername || inv.createdBy || 'System'}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-2xs text-slate-500 dark:text-slate-400">Journal Entry</dt>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Journal Entry</dt>
                       <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white">
                         {inv.journalTxnId ? (
                           <RecordNumberLink
@@ -2037,7 +2037,7 @@ export const InvoiceDetailsWorkspace: React.FC<InvoiceWorkspaceProps> = ({
                 </div>
 
                 <div className="rounded-xl border border-slate-200/80 p-4 dark:border-white/[0.08]">
-                  <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                     <History className="h-3.5 w-3.5" />
                     Activity Timeline
                   </div>

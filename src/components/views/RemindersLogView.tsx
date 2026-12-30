@@ -16,11 +16,11 @@ export const RemindersLogView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5 px-1">
+      <div className="flex flex-wrap gap-2 px-1">
         <button
           type="button"
           onClick={() => setTab('collections')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
             tab === 'collections'
               ? 'bg-brand-600 text-white'
               : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'
@@ -32,7 +32,7 @@ export const RemindersLogView: React.FC = () => {
         <button
           type="button"
           onClick={() => setTab('follow_ups')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
             tab === 'follow_ups'
               ? 'bg-brand-600 text-white'
               : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'
@@ -44,7 +44,7 @@ export const RemindersLogView: React.FC = () => {
         <button
           type="button"
           onClick={() => setTab('activity_log')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
             tab === 'activity_log'
               ? 'bg-brand-600 text-white'
               : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300'

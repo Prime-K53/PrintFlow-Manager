@@ -50,14 +50,14 @@ export const TransactionAuditTimeline: React.FC<TransactionAuditTimelineProps> =
   }
   if (notice) {
     return (
-      <div className="flex items-start gap-2 text-2xs text-slate-500">
+      <div className="flex items-start gap-2 text-xs text-slate-500">
         <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0" />
         <span>{notice}</span>
       </div>
     );
   }
   if (entries.length === 0) {
-    return <div className="text-xs text-slate-400">{emptyMessage}</div>;
+    return <div className="text-xs text-slate-500">{emptyMessage}</div>;
   }
   return (
     <ol className="relative space-y-2 border-l border-slate-200 dark:border-slate-700 pl-3">
@@ -68,9 +68,9 @@ export const TransactionAuditTimeline: React.FC<TransactionAuditTimelineProps> =
             <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
               {e.action}
             </span>
-            <span className="text-2xs text-slate-400">{formatTime(e.occurredAt)}</span>
+            <span className="text-xs text-slate-500">{formatTime(e.occurredAt)}</span>
           </div>
-          <div className="text-2xs text-slate-500 dark:text-slate-400">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {e.actorUsername || 'system'}
             {e.source ? ` · ${e.source}` : ''}
           </div>

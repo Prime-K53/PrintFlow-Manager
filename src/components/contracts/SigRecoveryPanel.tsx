@@ -408,13 +408,13 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
           onSubmit={handleRecordSig}
           className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-slate-800/40"
         >
-          <h4 className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
-            <CalendarClock className="h-4 w-4 text-[#0f4c81]" />
+          <h4 className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+            <CalendarClock className="h-4 w-4 text-brand-600" />
             Record School Improvement Grant (SIG) Authorisation
           </h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 Zone *
               </label>
               <select
@@ -432,7 +432,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                 ))}
               </select>
               {selectedZoneId && (
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {loadingZoneSchools
                     ? 'Checking schools in zone...'
                     : `${zoneSchools.filter(s => s.eligibleForSig).length} eligible school(s) in this zone`}
@@ -440,7 +440,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
               )}
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 SIG Reference Number
               </label>
               <input
@@ -451,7 +451,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 Ministry Issue Date (info only)
               </label>
               <input
@@ -462,7 +462,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 Actual Zone Receipt Date (starts 14d clock)
               </label>
               <input
@@ -504,7 +504,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
           className="space-y-3 rounded-xl border border-sky-300 bg-sky-50/70 p-4 dark:border-sky-500/40 dark:bg-sky-900/20"
         >
           <div className="flex items-center justify-between">
-            <h4 className="flex items-center gap-1.5 text-xs font-bold text-[#0f4c81] dark:text-sky-300">
+            <h4 className="flex items-center gap-2 text-xs font-bold text-brand-600 dark:text-sky-300">
               <ShieldAlert className="h-4 w-4" />
               {actionModal.label} (Maker-Checker Approval Required)
             </h4>
@@ -519,7 +519,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {(actionModal.kind === 'correct_date' || actionModal.kind === 'extend') && (
               <div>
-                <label className="text-[11px] font-semibold text-slate-600">
+                <label className="text-xs font-medium text-slate-600">
                   {actionModal.kind === 'correct_date'
                     ? 'Corrected Receipt Date *'
                     : 'Extended Deadline Date *'}
@@ -535,7 +535,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
             )}
             {(actionModal.kind === 'post_interest' || actionModal.kind === 'waive_interest') && (
               <div>
-                <label className="text-[11px] font-semibold text-slate-600">
+                <label className="text-xs font-medium text-slate-600">
                   Amount (MWK) {actionModal.kind === 'waive_interest' ? '*' : '(blank = full accrued)'}
                 </label>
                 <input
@@ -551,7 +551,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
               </div>
             )}
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-semibold text-slate-600">
+              <label className="text-xs font-medium text-slate-600">
                 Mandatory Justification *
               </label>
               <input
@@ -584,7 +584,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
           </div>
         ) : (
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500 dark:border-white/10 dark:bg-slate-800/50">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-white/10 dark:bg-slate-800/50">
               <tr>
                 <th className="px-3.5 py-2.5">School / Contract</th>
                 <th className="px-3.5 py-2.5">SIG &amp; Invoice</th>
@@ -601,28 +601,28 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                     <div className="font-semibold text-slate-900 dark:text-white">
                       {s.customerName}
                     </div>
-                    <div className="font-mono text-[10px] text-slate-500">
+                    <div className="font-mono text-xs text-slate-500">
                       {s.contractReference}
                       {s.branchName ? ` • ${s.branchName}` : ''}
                     </div>
                   </td>
                   <td className="px-3.5 py-2.5">
-                    <div className="font-mono text-[11px] text-slate-800 dark:text-slate-200">
+                    <div className="font-mono text-xs text-slate-800 dark:text-slate-200">
                       {s.sigReference || `SIG-${s.id}`}
                     </div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-xs text-slate-500">
                       {s.invoiceNumber ? `Inv ${s.invoiceNumber}` : 'No invoice linked'}
                     </div>
                   </td>
                   <td className="px-3.5 py-2.5">
                     <span
-                      className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                      className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-bold uppercase ${
                         SIG_STATUS_STYLES[s.liveStatus] || SIG_STATUS_STYLES.not_available
                       }`}
                     >
                       {s.liveStatus.replace(/_/g, ' ')}
                     </span>
-                    <div className="mt-0.5 text-[10px] text-slate-500">
+                    <div className="mt-0.5 text-xs text-slate-500">
                       {s.verificationStatus === 'verified' ? (
                         <span className="inline-flex items-center gap-0.5 text-emerald-700">
                           <CheckCircle2 className="h-3 w-3" /> Verified
@@ -632,7 +632,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                       )}
                     </div>
                   </td>
-                  <td className="px-3.5 py-2.5 text-[11px]">
+                  <td className="px-3.5 py-2.5 text-xs">
                     <div>Receipt: {s.actualReceiptDate || '—'}</div>
                     <div className="text-slate-500">
                       Due: {s.extendedDeadlineDate || s.paymentDeadlineDate || '—'}
@@ -643,15 +643,15 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                       )}
                     </div>
                   </td>
-                  <td className="px-3.5 py-2.5 text-right font-mono text-[11px]">
+                  <td className="px-3.5 py-2.5 text-right font-mono text-xs">
                     <div className="font-semibold text-slate-900 dark:text-white">
                       {fmtMwk(s.eligiblePrincipal)}
                     </div>
-                    <div className="text-[#0f4c81] dark:text-sky-300">
+                    <div className="text-brand-600 dark:text-sky-300">
                       Int: {fmtMwk(s.accruedInterest)}
                     </div>
                     {Number(s.postedInterest) > 0 && (
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         Posted: {fmtMwk(s.postedInterest)}
                       </div>
                     )}
@@ -662,7 +662,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => handleVerifySig(s.id)}
-                          className="btn btn-secondary py-0.5 text-[10px]"
+                          className="btn btn-secondary py-0.5 text-xs"
                         >
                           <ShieldCheck className="h-3 w-3" /> Verify
                         </button>
@@ -677,7 +677,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                           });
                           setActionDate(s.actualReceiptDate || '');
                         }}
-                        className="btn btn-secondary py-0.5 text-[10px]"
+                        className="btn btn-secondary py-0.5 text-xs"
                       >
                         Fix Date
                       </button>
@@ -691,7 +691,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                           });
                           setActionDate(s.extendedDeadlineDate || s.paymentDeadlineDate || '');
                         }}
-                        className="btn btn-secondary py-0.5 text-[10px]"
+                        className="btn btn-secondary py-0.5 text-xs"
                       >
                         Extend
                       </button>
@@ -707,7 +707,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                             });
                             setActionAmount('');
                           }}
-                          className="btn btn-primary py-0.5 text-[10px]"
+                          className="btn btn-primary py-0.5 text-xs"
                         >
                           Post Int
                         </button>
@@ -724,7 +724,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                             });
                             setActionAmount('');
                           }}
-                          className="btn btn-secondary py-0.5 text-[10px]"
+                          className="btn btn-secondary py-0.5 text-xs"
                         >
                           Waive
                         </button>
@@ -739,7 +739,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                               label: 'Credit Suspension (Permitted by Contract Only)',
                             })
                           }
-                          className="rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 hover:bg-rose-100"
+                          className="rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
                         >
                           Suspend
                         </button>
@@ -753,7 +753,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                             label: 'Reinstate Credit',
                           })
                         }
-                        className="btn btn-secondary py-0.5 text-[10px]"
+                        className="btn btn-secondary py-0.5 text-xs"
                       >
                         Reinstate
                       </button>
@@ -771,13 +771,13 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
         onSubmit={handlePreviewInterest}
         className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-900"
       >
-        <h4 className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
-          <Calculator className="h-4 w-4 text-[#0f4c81]" />
+        <h4 className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+          <Calculator className="h-4 w-4 text-brand-600" />
           Authoritative 10% p.a. Simple Interest Calculator (BigInt Backend Preview)
         </h4>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           <div>
-            <label className="text-[10px] font-semibold text-slate-500">Principal (MWK)</label>
+            <label className="text-xs font-medium text-slate-500">Principal (MWK)</label>
             <input
               type="number"
               step="0.01"
@@ -787,7 +787,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
             />
           </div>
           <div>
-            <label className="text-[10px] font-semibold text-slate-500">Annual Rate %</label>
+            <label className="text-xs font-medium text-slate-500">Annual Rate %</label>
             <input
               type="number"
               step="0.01"
@@ -797,7 +797,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
             />
           </div>
           <div>
-            <label className="text-[10px] font-semibold text-slate-500">Actual SIG Receipt</label>
+            <label className="text-xs font-medium text-slate-500">Actual SIG Receipt</label>
             <input
               type="date"
               value={calcReceiptDate}
@@ -806,7 +806,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
             />
           </div>
           <div>
-            <label className="text-[10px] font-semibold text-slate-500">As-Of Date</label>
+            <label className="text-xs font-medium text-slate-500">As-Of Date</label>
             <input
               type="date"
               value={calcAsOfDate}
@@ -828,11 +828,11 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                 <strong>{calcResult.interestStartDate || '—'}</strong> &bull; Overdue Days:{' '}
                 <strong>{calcResult.overdueDays}</strong>
               </span>
-              <span className="text-sm font-bold text-[#0f4c81] dark:text-sky-300">
+              <span className="text-sm font-bold text-brand-600 dark:text-sky-300">
                 Interest: {fmtMwk(calcResult.accruedInterest)} ({calcResult.accruedInterest4})
               </span>
             </div>
-            <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-300">
+            <div className="mt-1 text-xs text-slate-500 dark:text-slate-300">
               {calcResult.formula} &bull; Daily: {fmtMwk(calcResult.dailyInterest)}
             </div>
           </div>
@@ -857,18 +857,18 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs dark:border-white/5 dark:bg-slate-800/40"
               >
                 <div>
-                  <span className="font-bold uppercase text-[#0f4c81] dark:text-sky-300">
+                  <span className="font-bold uppercase text-brand-600 dark:text-sky-300">
                     {ev.stage.replace(/_/g, ' ')}
                   </span>{' '}
                   &mdash; <strong>{ev.customer_name}</strong> ({ev.contract_reference})
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-xs text-slate-500">
                     {ev.summary || ev.message || 'Milestone recorded'} &bull; Principal{' '}
                     {fmtMwk(ev.eligible_principal)} &bull; Interest {fmtMwk(ev.accrued_interest)} (
                     {ev.overdue_days ?? 0}d)
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                  <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-bold uppercase text-slate-700 dark:bg-slate-700 dark:text-slate-200">
                     {ev.status.replace(/_/g, ' ')}
                   </span>
                   {ev.stage === 'demand_day_30' &&
@@ -876,7 +876,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDispatchDemand(ev.id)}
-                        className="btn btn-primary py-0.5 text-[10px]"
+                        className="btn btn-primary py-0.5 text-xs"
                       >
                         Request Dispatch Approval
                       </button>
@@ -895,7 +895,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
             Monitoring Run History ({runs.length})
           </h4>
           <div className="max-h-48 overflow-y-auto">
-            <table className="w-full text-left text-[11px]">
+            <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 text-slate-500 dark:border-white/10">
                 <tr>
                   <th className="py-1.5">Date</th>

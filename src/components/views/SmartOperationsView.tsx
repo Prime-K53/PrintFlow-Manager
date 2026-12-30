@@ -286,7 +286,7 @@ export const SmartOperationsView: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsPosModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-500"
+          className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-500"
         >
           <ShoppingCart className="h-3.5 w-3.5" />
           Launch POS Checkout
@@ -373,12 +373,12 @@ export const SmartOperationsView: React.FC = () => {
                   <tbody>
                     {overview.linkedAccounts.map(acc => (
                       <tr key={acc.id}>
-                        <td className="font-mono font-bold text-brand-600 dark:text-brand-400">
+                        <td className="font-mono font-semibold text-brand-600 dark:text-brand-400">
                           {acc.code}
                         </td>
                         <td className="font-semibold text-slate-900 dark:text-white">{acc.name}</td>
                         <td className="text-xs text-slate-500">{acc.accountType}</td>
-                        <td className="text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                        <td className="text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                           {formatCurrency(acc.balance, currency)}
                         </td>
                       </tr>
@@ -389,7 +389,7 @@ export const SmartOperationsView: React.FC = () => {
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/80 p-4 dark:border-white/[0.08]">
                 <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                  <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                   <span>
                     Click <strong>Initialize Accounts & Starter Playbook</strong> to create dedicated
                     Smart Operations GL accounts (1030 Mobile Clearing, 1050 Cash Drawer, 2150

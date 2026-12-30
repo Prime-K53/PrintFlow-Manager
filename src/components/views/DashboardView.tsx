@@ -685,24 +685,24 @@ export const DashboardView: React.FC = () => {
   };
 
   return (
-    <PageShell className="dashboard-page-shell !max-w-none !space-y-3 min-[600px]:!space-y-3.5 !px-4 min-[600px]:!px-5 min-[1200px]:!px-6 !py-3 min-[600px]:!py-3.5">
+    <PageShell className="dashboard-page-shell">
       {/* Header Greeting & Primary Quick Actions */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="page-title !text-[26px] sm:!text-[29px] xl:!text-[31px] !font-bold !tracking-[-0.025em] text-[#085c44] dark:text-emerald-300">
+          <h1 className="page-title text-[var(--color-fg-heading)] dark:text-emerald-300">
             {greetingText}
           </h1>
-          <p className="mt-1 text-[13.5px] font-normal text-[#566b66] dark:text-slate-400">
+          <p className="mt-1 text-sm font-normal text-[var(--color-fg-subtle)]">
             {formatHeaderDate(now)} · {displayCompanyName} · {periodLabel}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap shrink-0">
           {canReceivePayment && (
             <button
               type="button"
               onClick={() => setIsReceivePaymentOpen(true)}
-              className="inline-flex h-[40px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13.5px] font-semibold text-[#172b27] dark:text-slate-100 shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:bg-[#f2f7f5] hover:border-[#b7cbc4] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
+              className="inline-flex h-[40px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-sm font-semibold text-[#172b27] dark:text-slate-100 shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:bg-[#f2f7f5] hover:border-[#b7cbc4] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
             >
               Receive payment
             </button>
@@ -711,7 +711,7 @@ export const DashboardView: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsEnterBillOpen(true)}
-              className="inline-flex h-[40px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13.5px] font-semibold text-[#172b27] dark:text-slate-100 shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:bg-[#f2f7f5] hover:border-[#b7cbc4] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
+              className="inline-flex h-[40px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-sm font-semibold text-[#172b27] dark:text-slate-100 shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:bg-[#f2f7f5] hover:border-[#b7cbc4] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
             >
               Enter bill
             </button>
@@ -720,7 +720,7 @@ export const DashboardView: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsNewInvoiceOpen(true)}
-              className="inline-flex h-[40px] items-center justify-center gap-2 rounded-full bg-[#087a5b] px-5 text-[13.5px] font-semibold text-white shadow-[0_2px_8px_rgba(8,122,91,0.3)] transition-colors hover:bg-[#06634a] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
+              className="inline-flex h-[40px] items-center justify-center gap-2 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,122,91,0.3)] transition-colors hover:bg-[#06634a] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
             >
               <FileText className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
               Create invoice
@@ -734,7 +734,7 @@ export const DashboardView: React.FC = () => {
         <InlineAlert
           tone="warning"
           action={
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {financialYears.find(fy => fy.isCurrent) && (
                 <Button
                   variant="secondary"
@@ -753,7 +753,7 @@ export const DashboardView: React.FC = () => {
             </div>
           }
         >
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <History className="h-3.5 w-3.5 shrink-0" />
             <span>
               <strong>Historical Year View:</strong> Showing figures for <strong>{activeFinancialYear.label}</strong> ({activeFinancialYear.startDate} to {activeFinancialYear.endDate}).
@@ -879,8 +879,8 @@ export const DashboardView: React.FC = () => {
                 </div>
               )}
 
-              <div className="mt-2 flex flex-wrap items-center gap-2.5 text-[13.5px]">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#107c57]/90 border border-white/12 px-3 py-0.5 text-[12px] font-semibold tabular-nums text-white">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#107c57]/90 border border-white/12 px-3 py-0.5 text-[12px] font-semibold tabular-nums text-white">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#52eba4]" strokeWidth={2.4} aria-hidden="true" />
                   {formatDeltaBadge(cashMoM)}
                 </span>
@@ -901,11 +901,11 @@ export const DashboardView: React.FC = () => {
               <div className="text-[13px] text-[#c3ddd5] group-hover/sub:text-white transition-colors">
                 Customers owe you
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="text-[20px] xl:text-[22px] font-bold tabular-nums text-[#f4c96d]">
                   {isInitialLoading ? '—' : formatCurrency(totalAr, currency)}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/14 px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums text-[#ecf6f2]">
+                <span className="inline-flex items-center rounded-full bg-white/14 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#ecf6f2]">
                   {formatDeltaBadge(arMoM)}
                 </span>
               </div>
@@ -920,11 +920,11 @@ export const DashboardView: React.FC = () => {
               <div className="text-[13px] text-[#c3ddd5] group-hover/sub:text-white transition-colors">
                 You owe suppliers
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="text-[20px] xl:text-[22px] font-bold tabular-nums text-white">
                   {isInitialLoading ? '—' : formatCurrency(totalAp, currency)}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/14 px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums text-[#ecf6f2]">
+                <span className="inline-flex items-center rounded-full bg-white/14 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#ecf6f2]">
                   {formatDeltaBadge(apMoM)}
                 </span>
               </div>
@@ -940,7 +940,7 @@ export const DashboardView: React.FC = () => {
             onClick={canReadReports ? () => setCurrentView('reports') : undefined}
             title={formatCurrency(totalIncome, currency)}
             aria-label={`Revenue, ${periodLabel}: ${formatCurrency(totalIncome, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 motion-reduce:transform-none ${
+            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
               canReadReports
                 ? 'hover:-translate-y-0.5 hover:border-[#a2c8bc] dark:hover:border-emerald-400/30 hover:shadow-[0_12px_24px_-12px_rgba(8,122,91,0.24)] cursor-pointer'
                 : 'cursor-default'
@@ -973,8 +973,8 @@ export const DashboardView: React.FC = () => {
                 </div>
               )}
 
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px]">
-                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold tabular-nums ${cardDeltaClasses(revenueDelta)}`}>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
+                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${cardDeltaClasses(revenueDelta)}`}>
                   {formatDeltaBadge(revenueDelta)}
                 </span>
                 <span className="text-[#566b66] dark:text-slate-400">
@@ -992,7 +992,7 @@ export const DashboardView: React.FC = () => {
             onClick={canReadReports ? () => setCurrentView('reports') : undefined}
             title={formatCurrency(grossProfit, currency)}
             aria-label={`Gross profit: ${formatCurrency(grossProfit, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 motion-reduce:transform-none ${
+            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
               canReadReports
                 ? 'hover:-translate-y-0.5 hover:border-[#9bc2dc] dark:hover:border-sky-400/30 hover:shadow-[0_12px_24px_-12px_rgba(39,135,199,0.24)] cursor-pointer'
                 : 'cursor-default'
@@ -1020,8 +1020,8 @@ export const DashboardView: React.FC = () => {
                 </div>
               )}
 
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px]">
-                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold tabular-nums ${cardDeltaClasses(grossProfitDelta)}`}>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
+                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${cardDeltaClasses(grossProfitDelta)}`}>
                   {formatDeltaBadge(grossProfitDelta)}
                 </span>
                 <span className="text-[#566b66] dark:text-slate-400 tabular-nums">
@@ -1039,7 +1039,7 @@ export const DashboardView: React.FC = () => {
             onClick={canReadReports ? () => setCurrentView('expenses') : undefined}
             title={formatCurrency(totalExpenses, currency)}
             aria-label={`Expenses: ${formatCurrency(totalExpenses, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 motion-reduce:transform-none ${
+            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
               canReadReports
                 ? 'hover:-translate-y-0.5 hover:border-[#e6c48c] dark:hover:border-amber-400/30 hover:shadow-[0_12px_24px_-12px_rgba(217,154,43,0.24)] cursor-pointer'
                 : 'cursor-default'
@@ -1067,8 +1067,8 @@ export const DashboardView: React.FC = () => {
                 </div>
               )}
 
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px]">
-                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-semibold tabular-nums ${cardDeltaClasses(expensesDelta, true)}`}>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
+                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${cardDeltaClasses(expensesDelta, true)}`}>
                   {formatDeltaBadge(expensesDelta)}
                 </span>
                 <span className="text-[#566b66] dark:text-slate-400">
@@ -1085,7 +1085,7 @@ export const DashboardView: React.FC = () => {
             type="button"
             onClick={canReadContracts ? () => setCurrentView('contracts') : undefined}
             aria-label={`Active print contracts: ${inForceContractsCount} (${activeContractsCount} active, ${suspendedContractsCount} suspended, ${draftContractsCount} draft), ${formatCurrency(activePrepaidBalance, currency)} prepaid`}
-            className={`group sm:col-span-3 flex items-center justify-between gap-4 rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] px-5 xl:px-6 py-2.5 text-left shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 motion-reduce:transform-none ${
+            className={`group sm:col-span-3 flex items-center justify-between gap-4 rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] px-5 xl:px-6 py-2.5 text-left shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
               canReadContracts
                 ? 'hover:-translate-y-0.5 hover:border-[#a2c8bc] dark:hover:border-emerald-400/30 hover:shadow-[0_10px_22px_-14px_rgba(8,122,91,0.26)] cursor-pointer'
                 : 'cursor-default'
@@ -1093,7 +1093,7 @@ export const DashboardView: React.FC = () => {
           >
             <div className="flex items-center gap-4 min-w-0">
               <span
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ee] text-[#087a5b] dark:bg-emerald-500/15 dark:text-emerald-300 ring-1 ring-[#087a5b]/10"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ee] text-brand-600 dark:bg-emerald-500/15 dark:text-emerald-300 ring-1 ring-[#146b60]/10"
                 aria-hidden="true"
               >
                 <FileCheck2 className="h-[22px] w-[22px]" strokeWidth={2} />
@@ -1114,7 +1114,7 @@ export const DashboardView: React.FC = () => {
                     {contractsBadgeText}
                   </span>
                   <span className="hidden sm:inline-block h-4 w-px bg-[#d6e2de] dark:bg-white/15" aria-hidden="true" />
-                  <span className="text-[13.5px] font-medium text-[#4a605b] dark:text-slate-300 tabular-nums whitespace-nowrap">
+                  <span className="text-sm font-medium text-[#4a605b] dark:text-slate-300 tabular-nums whitespace-nowrap">
                     {formatCompactMoney(activePrepaidBalance, currency)} prepaid
                   </span>
                 </div>
@@ -1122,7 +1122,7 @@ export const DashboardView: React.FC = () => {
             </div>
 
             <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#d6e2de] dark:border-white/15 bg-[#f6faf8] dark:bg-white/5 text-[#172b27] dark:text-slate-200 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:border-[#087a5b]/45 group-hover:text-[#087a5b] motion-reduce:transform-none"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#d6e2de] dark:border-white/15 bg-[#f6faf8] dark:bg-white/5 text-[#172b27] dark:text-slate-200 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:border-brand-600/45 group-hover:text-brand-600 motion-reduce:transform-none"
               aria-hidden="true"
             >
               <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
@@ -1137,7 +1137,7 @@ export const DashboardView: React.FC = () => {
         aria-label="Needs you today"
       >
         <div className="flex items-center justify-between gap-4 px-5 sm:px-6 py-2 border-b border-[#ebf1ef] dark:border-white/10">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <span
               className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full bg-[#0d9460] text-white"
               aria-hidden="true"
@@ -1151,7 +1151,7 @@ export const DashboardView: React.FC = () => {
           <button
             type="button"
             onClick={() => setCurrentView(canReadReports ? 'finance-controls' : 'notifications')}
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#087a5b] dark:text-[#4eb8a9] hover:text-[#064d3a] dark:hover:text-[#7ad1c5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 rounded"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-brand-600 dark:text-[#4eb8a9] hover:text-[#064d3a] dark:hover:text-[#7ad1c5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 rounded"
           >
             All tasks
             <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -1181,7 +1181,7 @@ export const DashboardView: React.FC = () => {
                   className="flex flex-col gap-2 px-5 sm:px-6 py-2 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f6faf8] dark:hover:bg-white/[0.02] transition-colors"
                 >
                   <div className="flex items-start sm:items-center gap-4 min-w-0">
-                    <span className="mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg bg-[#fce8e8] dark:bg-rose-500/15 px-3 py-1 text-[12.5px] font-semibold text-[#c23535] dark:text-rose-300">
+                    <span className="mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg bg-[#fce8e8] dark:bg-rose-500/15 px-3 py-1 text-[13px] font-semibold text-[#c23535] dark:text-rose-300">
                       Overdue
                     </span>
                     <div className="min-w-0">
@@ -1191,7 +1191,7 @@ export const DashboardView: React.FC = () => {
                           openInvoiceRecord({ invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, mode: 'workspace' });
                           setCurrentView('invoices');
                         }}
-                        className="block max-w-full truncate text-left text-[14.5px] font-semibold leading-tight text-[#172b27] dark:text-white hover:text-[#087a5b] dark:hover:text-[#4eb8a9] transition-colors"
+                        className="block max-w-full truncate text-left text-[14.5px] font-semibold leading-tight text-[#172b27] dark:text-white hover:text-brand-600 dark:hover:text-[#4eb8a9] transition-colors"
                       >
                         {inv.customerName}
                       </button>
@@ -1211,7 +1211,7 @@ export const DashboardView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openReminderForInvoice(inv)}
-                      className="inline-flex h-[36px] items-center justify-center gap-2 rounded-full bg-[#087a5b] px-4.5 text-[13px] font-semibold text-white shadow-[0_1px_4px_rgba(8,122,91,0.28)] transition-colors hover:bg-[#06634a] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
+                      className="inline-flex h-[36px] items-center justify-center gap-2 rounded-full bg-brand-600 px-4.5 text-[13px] font-semibold text-white shadow-[0_1px_4px_rgba(8,122,91,0.28)] transition-colors hover:bg-[#06634a] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
                     >
                       <Send className="h-3.5 w-3.5" strokeWidth={2.1} aria-hidden="true" />
                       Send reminder
@@ -1226,7 +1226,7 @@ export const DashboardView: React.FC = () => {
                   className="flex flex-col gap-2 px-5 sm:px-6 py-2 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f6faf8] dark:hover:bg-white/[0.02] transition-colors"
                 >
                   <div className="flex items-start sm:items-center gap-4 min-w-0">
-                    <span className="mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg bg-[#fef3dc] dark:bg-amber-500/15 px-3 py-1 text-[12.5px] font-semibold text-[#9a6309] dark:text-amber-300">
+                    <span className="mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg bg-[#fef3dc] dark:bg-amber-500/15 px-3 py-1 text-[13px] font-semibold text-[#9a6309] dark:text-amber-300">
                       Due soon
                     </span>
                     <div className="min-w-0">
@@ -1243,7 +1243,7 @@ export const DashboardView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setCurrentView('production-schedule')}
-                      className="inline-flex h-[36px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13px] font-semibold text-[#172b27] dark:text-slate-100 transition-colors hover:bg-[#f2f7f5] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
+                      className="inline-flex h-[36px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13px] font-semibold text-[#172b27] dark:text-slate-100 transition-colors hover:bg-[#f2f7f5] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
                     >
                       Open job
                     </button>
@@ -1258,7 +1258,7 @@ export const DashboardView: React.FC = () => {
                 >
                   <div className="flex items-start sm:items-center gap-4 min-w-0">
                     <span
-                      className={`mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg px-3 py-1 text-[12.5px] font-semibold ${
+                      className={`mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg px-3 py-1 text-[13px] font-semibold ${
                         alert.severity === 'critical'
                           ? 'bg-[#fce8e8] text-[#c23535] dark:bg-rose-500/15 dark:text-rose-300'
                           : 'bg-[#fef3dc] text-[#9a6309] dark:bg-amber-500/15 dark:text-amber-300'
@@ -1286,7 +1286,7 @@ export const DashboardView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setCurrentView(alertTargetView(alert.key))}
-                      className="inline-flex h-[36px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13px] font-semibold text-[#172b27] dark:text-slate-100 transition-colors hover:bg-[#f2f7f5] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40"
+                      className="inline-flex h-[36px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-[13px] font-semibold text-[#172b27] dark:text-slate-100 transition-colors hover:bg-[#f2f7f5] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
                     >
                       Open
                     </button>
@@ -1306,8 +1306,8 @@ export const DashboardView: React.FC = () => {
           aria-label="Print pipeline"
         >
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Printer className="h-[19px] w-[19px] shrink-0 text-[#087a5b] dark:text-[#4eb8a9]" strokeWidth={2} aria-hidden="true" />
+            <div className="flex items-center gap-2 min-w-0">
+              <Printer className="h-[19px] w-[19px] shrink-0 text-brand-600 dark:text-[#4eb8a9]" strokeWidth={2} aria-hidden="true" />
               <h2 className="text-[16px] font-semibold text-[#172b27] dark:text-white truncate">
                 Print pipeline
               </h2>
@@ -1315,7 +1315,7 @@ export const DashboardView: React.FC = () => {
             <button
               type="button"
               onClick={() => setCurrentView('production-schedule')}
-              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#087a5b] dark:text-[#4eb8a9] hover:text-[#064d3a] dark:hover:text-[#7ad1c5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 rounded"
+              className="inline-flex items-center gap-2 text-[13px] font-semibold text-brand-600 dark:text-[#4eb8a9] hover:text-[#064d3a] dark:hover:text-[#7ad1c5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 rounded"
             >
               View details
               <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -1332,7 +1332,7 @@ export const DashboardView: React.FC = () => {
                   type="button"
                   onClick={stage.onClick}
                   aria-label={`${stage.label}: ${stage.count} ${stage.caption}`}
-                  className="group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a5b]/40 rounded-lg transition-transform duration-200 ease-out hover:-translate-y-0.5 motion-reduce:transform-none flex flex-col justify-between"
+                  className="group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 rounded-lg transition-transform duration-200 ease-out hover:-translate-y-0.5 motion-reduce:transform-none flex flex-col justify-between"
                 >
                   <div>
                     {/* Stage circular icon + faint connecting track */}
@@ -1352,7 +1352,7 @@ export const DashboardView: React.FC = () => {
                     </div>
 
                     <div className="mt-1.5 flex items-center justify-between gap-1 pr-1">
-                      <span className="text-[13.5px] font-semibold text-[#172b27] dark:text-slate-200 group-hover:text-[#087a5b] dark:group-hover:text-emerald-300 transition-colors truncate">
+                      <span className="text-sm font-semibold text-[#172b27] dark:text-slate-200 group-hover:text-brand-600 dark:group-hover:text-emerald-300 transition-colors truncate">
                         {stage.label}
                       </span>
                       {!isLast && (
@@ -1371,7 +1371,7 @@ export const DashboardView: React.FC = () => {
                         {stage.count}
                       </div>
                     )}
-                    <div className="text-[12.5px] text-[#5a6f6a] dark:text-slate-400">
+                    <div className="text-[13px] text-[#5a6f6a] dark:text-slate-400">
                       {stage.caption}
                     </div>
                   </div>
@@ -1390,9 +1390,9 @@ export const DashboardView: React.FC = () => {
         >
           <div>
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e3f5ee] text-[#087a5b] dark:bg-emerald-500/15 dark:text-emerald-300"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e3f5ee] text-brand-600 dark:bg-emerald-500/15 dark:text-emerald-300"
                   aria-hidden="true"
                 >
                   <TrendingUp className="h-[18px] w-[18px]" strokeWidth={2.2} />
@@ -1407,7 +1407,7 @@ export const DashboardView: React.FC = () => {
                   aria-label="Select financial period"
                   value={activeFinancialYearId === 'all' ? 'all' : String(activeFinancialYear?.id ?? '')}
                   onChange={e => handlePeriodSelectChange(e.target.value)}
-                  className="h-[34px] shrink-0 rounded-full border border-[#d6e2de] dark:border-white/15 bg-white dark:bg-[#151b26] px-3.5 text-[12.5px] font-medium text-[#172b27] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#087a5b]/40 cursor-pointer"
+                  className="h-[34px] shrink-0 rounded-full border border-[#d6e2de] dark:border-white/15 bg-white dark:bg-[#151b26] px-3.5 text-[13px] font-medium text-[#172b27] dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#146b60]/40 cursor-pointer"
                 >
                   {financialYears.map(fy => (
                     <option key={fy.id} value={String(fy.id)}>
@@ -1420,8 +1420,8 @@ export const DashboardView: React.FC = () => {
             </div>
 
             <div className="mt-2.5 space-y-2">
-              <div className="grid grid-cols-[78px_1fr_auto] items-center gap-3.5">
-                <span className="text-[13.5px] font-medium text-[#425853] dark:text-slate-300">Income</span>
+              <div className="grid grid-cols-[78px_1fr_auto] items-center gap-4">
+                <span className="text-sm font-medium text-[#425853] dark:text-slate-300">Income</span>
                 <div className="h-3.5 w-full rounded-full bg-[#eef3f1] dark:bg-white/10 overflow-hidden" aria-hidden="true">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#0a6d51] to-[#118d67] transition-[width] duration-300"
@@ -1433,8 +1433,8 @@ export const DashboardView: React.FC = () => {
                 </span>
               </div>
 
-              <div className="grid grid-cols-[78px_1fr_auto] items-center gap-3.5">
-                <span className="text-[13.5px] font-medium text-[#425853] dark:text-slate-300">Expenses</span>
+              <div className="grid grid-cols-[78px_1fr_auto] items-center gap-4">
+                <span className="text-sm font-medium text-[#425853] dark:text-slate-300">Expenses</span>
                 <div className="h-3.5 w-full rounded-full bg-[#eef3f1] dark:bg-white/10 overflow-hidden" aria-hidden="true">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#d99521] to-[#f0b443] transition-[width] duration-300"
@@ -1448,7 +1448,7 @@ export const DashboardView: React.FC = () => {
             </div>
 
             {!isInitialLoading && totalIncome > 0 && (
-              <div className="mt-2 flex items-center justify-between text-[12.5px] text-[#5e736e] dark:text-slate-400 tabular-nums">
+              <div className="mt-2 flex items-center justify-between text-[13px] text-[#5e736e] dark:text-slate-400 tabular-nums">
                 <span>Expense ratio</span>
                 <span className="font-semibold text-[#314742] dark:text-slate-300">
                   {((totalExpenses / totalIncome) * 100).toFixed(1)}% of income
@@ -1458,7 +1458,7 @@ export const DashboardView: React.FC = () => {
           </div>
 
           <div
-            className={`mt-2.5 flex items-center gap-2.5 rounded-xl px-4 py-2 text-[13.5px] ${
+            className={`mt-2.5 flex items-center gap-2 rounded-xl px-4 py-2 text-sm ${
               isInitialLoading || netBalance === 0
                 ? 'bg-[#f2f6f5] text-[#465c57] dark:bg-white/5 dark:text-slate-300'
                 : netBalance > 0

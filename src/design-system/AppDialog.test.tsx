@@ -107,9 +107,10 @@ describe('AppDialogHost & appDialog', () => {
 
 describe('DESIGN_TOKENS standards', () => {
   it('defines canonical font families, 10 UI states, and accessibility minimums', () => {
-    expect(DESIGN_TOKENS.typography.fontFamily.sans).toContain('Plus Jakarta Sans');
-    expect(DESIGN_TOKENS.typography.fontFamily.display).toContain('DM Serif Display');
+    expect(DESIGN_TOKENS.typography.fontFamily.sans).toContain('Inter');
     expect(DESIGN_TOKENS.typography.fontFamily.mono).toContain('JetBrains Mono');
+    expect(DESIGN_TOKENS.accessibility.minContrastRatioText).toBeGreaterThanOrEqual(4.5);
+    expect(DESIGN_TOKENS.spacing.pageMaxWidthPx).toBe(1440);
     expect(DESIGN_TOKENS.iconography.family).toBe('lucide-react');
     expect(DESIGN_TOKENS.iconography.strokeWidth).toBe(1.75);
     expect(DESIGN_TOKENS.accessibility.minTouchTargetTouchPx).toBeGreaterThanOrEqual(44);

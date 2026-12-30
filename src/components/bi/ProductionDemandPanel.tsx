@@ -123,16 +123,16 @@ export const ProductionDemandPanel: React.FC = () => {
         ) : (
           <div className="space-y-2">
             <div className="flex flex-wrap gap-4 pb-1 text-xs text-slate-500">
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-sm bg-slate-500" /> Historical Actual
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-sm bg-brand-600" /> Forecasted Demand
               </span>
             </div>
             {timeline.map((pt, idx) => (
               <div key={`${pt.kind}-${pt.weekStart}`} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 font-mono text-2xs text-slate-500">{pt.weekStart}</span>
+                <span className="w-24 shrink-0 font-mono text-xs text-slate-500">{pt.weekStart}</span>
                 <span className="w-16 shrink-0">
                   <StatusBadge tone={pt.kind === 'forecast' ? 'info' : 'neutral'}>
                     {pt.kind === 'forecast' ? 'Forecast' : 'Actual'}
@@ -150,7 +150,7 @@ export const ProductionDemandPanel: React.FC = () => {
                 <span className="w-24 shrink-0 text-right font-mono text-xs tabular-nums">
                   {pt.impressions.toLocaleString()} imp
                 </span>
-                <span className="w-16 shrink-0 text-right font-mono text-2xs tabular-nums text-slate-500">
+                <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums text-slate-500">
                   {pt.jobs} jobs
                 </span>
               </div>
@@ -218,7 +218,7 @@ export const ProductionDemandPanel: React.FC = () => {
                   <tr key={m.itemId}>
                     <td>
                       <div className="font-medium">{m.name}</div>
-                      <div className="font-mono text-2xs text-slate-400">
+                      <div className="font-mono text-xs text-slate-500">
                         {m.sku} · {m.usageUnit}
                       </div>
                     </td>
@@ -230,7 +230,7 @@ export const ProductionDemandPanel: React.FC = () => {
                     </td>
                     <td
                       className={`text-right font-mono font-semibold tabular-nums ${
-                        Number(m.projectedGap) < 0 ? 'text-rose-600' : 'text-emerald-600'
+                        Number(m.projectedGap) < 0 ? 'text-rose-600' : 'text-emerald-700'
                       }`}
                     >
                       {Number(m.projectedGap).toLocaleString()}

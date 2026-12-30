@@ -98,7 +98,7 @@ export const SecureUploadModal: React.FC<SecureUploadModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-backdrop)] p-4 backdrop-blur-sm"
       onClick={close}
     >
       <div
@@ -194,7 +194,7 @@ export const SecureUploadModal: React.FC<SecureUploadModalProps> = ({
                 ? `${validated.length} file${validated.length === 1 ? '' : 's'} validated`
                 : 'Files are validated before storage'}
             </span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={close}

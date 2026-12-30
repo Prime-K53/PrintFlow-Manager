@@ -72,7 +72,7 @@ export const DamageQuantityControl: React.FC<DamageQuantityControlProps> = ({
       <button
         type="button"
         onClick={onSelectAll}
-        className="btn-secondary shrink-0 px-2 py-1.5 text-2xs"
+        className="btn-secondary shrink-0 px-2 py-1.5 text-xs"
       >
         All
       </button>
@@ -169,14 +169,14 @@ export const StockDamageModal: React.FC<StockDamageModalProps> = ({
           <FormSection title="Item">
             <div className="surface space-y-1 p-4 text-body">
               <div className="text-body font-bold text-slate-900 dark:text-white">{item.name}</div>
-              <div className="font-mono text-2xs text-slate-500">SKU {item.sku}</div>
+              <div className="font-mono text-xs text-slate-500">SKU {item.sku}</div>
               <div className="flex justify-between gap-3 pt-2 text-slate-600 dark:text-slate-300">
                 <span>On hand</span>
-                <span className="font-mono font-bold">{onHand}</span>
+                <span className="font-mono font-semibold">{onHand}</span>
               </div>
               <div className="flex justify-between gap-3 text-slate-600 dark:text-slate-300">
                 <span>Avg cost</span>
-                <span className="font-mono font-bold">{formatCurrency(unitCost)}</span>
+                <span className="font-mono font-semibold">{formatCurrency(unitCost)}</span>
               </div>
             </div>
 
@@ -190,7 +190,7 @@ export const StockDamageModal: React.FC<StockDamageModalProps> = ({
               />
             </FormField>
             {exceedsOnHand && (
-              <p className="text-2xs font-semibold text-rose-600 dark:text-rose-400">
+              <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
                 Quantity exceeds the {onHand} on hand.
               </p>
             )}
@@ -231,13 +231,13 @@ export const StockDamageModal: React.FC<StockDamageModalProps> = ({
             </FormField>
 
             <div className="surface p-4">
-              <div className="mb-1.5 text-2xs font-bold uppercase tracking-[0.09em] text-slate-500">
+              <div className="mb-1.5 text-xs font-bold uppercase tracking-[0.09em] text-slate-500">
                 Value to write off
               </div>
-              <div className="font-mono text-lg font-bold text-rose-600 dark:text-rose-400">
+              <div className="font-mono text-lg font-semibold text-rose-600 dark:text-rose-400">
                 {formatCurrency(estimatedValue)}
               </div>
-              <p className="mt-1 text-2xs text-slate-400">
+              <p className="mt-1 text-xs text-slate-500">
                 Preview only. The server recomputes this from the stored moving average when it posts.
               </p>
             </div>

@@ -207,7 +207,7 @@ export const SalaryAdvanceModal: React.FC<{ onClose?: () => void; embedded?: boo
               </FormField>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-2xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {Number(form.amount) > 0 && Number(form.repaymentMonths) > 0 ? (
                   <>
                     Instalment{' '}
@@ -269,7 +269,7 @@ export const SalaryAdvanceModal: React.FC<{ onClose?: () => void; embedded?: boo
                     onClick={() => remove(a)}
                     title="Cancel advance"
                     aria-label={`Cancel advance for ${empName(a.employeeId)}`}
-                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                    className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -313,7 +313,7 @@ export const SalaryAdvanceModal: React.FC<{ onClose?: () => void; embedded?: boo
                         type="button"
                         onClick={() => remove(a)}
                         title="Cancel advance"
-                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+                        className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -342,7 +342,7 @@ export const SalaryAdvanceModal: React.FC<{ onClose?: () => void; embedded?: boo
                 type="button"
                 onClick={onClose}
                 title="Close"
-                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.06] dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>

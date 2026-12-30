@@ -517,7 +517,7 @@ export const SidebarNavigator: React.FC = () => {
         title={variant === 'flyout' ? undefined : ariaLabel}
         className={className}
       >
-        <span className="flex min-w-0 items-center gap-2.5">
+        <span className="flex min-w-0 items-center gap-2">
           <Icon className="nav-icon" aria-hidden="true" />
           <span className="truncate">{label}</span>
         </span>
@@ -563,7 +563,7 @@ export const SidebarNavigator: React.FC = () => {
           isActive ? 'nav-item-active' : ''
         }`}
       >
-        <span className="flex min-w-0 items-center gap-2.5">
+        <span className="flex min-w-0 items-center gap-2">
           <Icon className="nav-icon" aria-hidden="true" />
           {!collapsed && <span className="truncate">{label}</span>}
         </span>
@@ -681,7 +681,7 @@ export const SidebarNavigator: React.FC = () => {
                   title={hubAriaLabel}
                   className={`nav-item${isHubLanding ? ' nav-item-active' : ''}`}
                 >
-                  <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex min-w-0 items-center gap-2">
                     <HubIcon className="nav-icon" aria-hidden="true" />
                     <span className="truncate">{label}</span>
                   </span>
@@ -795,7 +795,7 @@ export const SidebarNavigator: React.FC = () => {
                       title={hubAriaLabel}
                       className={`nav-item${isActive ? ' nav-item-active' : ''}`}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex min-w-0 items-center gap-2">
                         <HubIcon className="nav-icon" aria-hidden="true" />
                         <span className="truncate">{displayTitle}</span>
                       </span>
@@ -879,7 +879,7 @@ export const SidebarNavigator: React.FC = () => {
       {collapsed ? (
         <div className="sidebar-org-footer is-collapsed flex flex-col items-center">
           <span
-            className="text-[10px] font-medium tracking-tight text-white/50 whitespace-nowrap"
+            className="text-xs font-medium tracking-tight text-white/50 whitespace-nowrap"
             title="© 2026 Printing System"
           >
             © 2026
@@ -1062,7 +1062,7 @@ export const SidebarNavigator: React.FC = () => {
       {isMobileDrawerOpen && (
         <div className="no-print fixed inset-0 z-50 flex min-[1200px]:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm min-[600px]:bg-transparent min-[600px]:backdrop-blur-none"
+            className="fixed inset-0 bg-[var(--color-backdrop)] backdrop-blur-sm min-[600px]:bg-transparent min-[600px]:backdrop-blur-none"
             aria-hidden="true"
             onClick={() => setIsMobileDrawerOpen(false)}
           />

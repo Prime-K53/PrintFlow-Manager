@@ -349,7 +349,7 @@ export const PosPaymentView: React.FC<PosPaymentViewProps> = ({
 
         {/* Heading */}
         <div className="mb-5">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <div className="page-head-icon">
               <CreditCard className="h-5 w-5" />
             </div>
@@ -366,7 +366,7 @@ export const PosPaymentView: React.FC<PosPaymentViewProps> = ({
         </div>
 
         {/* Method Tabs */}
-        <div className="mb-5 flex flex-wrap gap-1.5">
+        <div className="mb-5 flex flex-wrap gap-2">
           {primaryTabs
             .filter(t => t.visible)
             .map(tab => {
@@ -797,7 +797,7 @@ export const PosPaymentView: React.FC<PosPaymentViewProps> = ({
                       onClick={() => removeSplitRow(row.key)}
                       disabled={splitTenders.length <= 2}
                       aria-label="Remove tender row"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 transition hover:bg-rose-50 hover:text-danger disabled:opacity-40 dark:hover:bg-rose-500/10"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 transition hover:bg-rose-50 hover:text-danger disabled:opacity-50 dark:hover:bg-rose-500/10"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -807,7 +807,7 @@ export const PosPaymentView: React.FC<PosPaymentViewProps> = ({
               <button
                 type="button"
                 onClick={addSplitRow}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-hairline-strong px-3.5 py-2 text-xs font-semibold text-ink-2 transition hover:border-brand-600 hover:text-brand-700 dark:hover:text-brand-300"
+                className="mt-3 inline-flex items-center gap-2 rounded-lg border border-dashed border-hairline-strong px-3.5 py-2 text-xs font-semibold text-ink-2 transition hover:border-brand-600 hover:text-brand-700 dark:hover:text-brand-300"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Payment Method
@@ -902,7 +902,7 @@ export const PosPaymentView: React.FC<PosPaymentViewProps> = ({
 
       {/* Right Sale Summary Panel */}
       <aside className="flex w-full shrink-0 flex-col border-t border-hairline bg-paper lg:w-[340px] lg:border-l lg:border-t-0">
-        <div className="flex items-center gap-2.5 border-b border-hairline bg-paper-subtle px-5 py-3.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-paper-subtle px-5 py-3.5">
           <ReceiptText className="h-4 w-4 text-brand-600 dark:text-brand-400" />
           <h2 className="text-sm font-bold text-ink-heading">Sale Summary</h2>
         </div>

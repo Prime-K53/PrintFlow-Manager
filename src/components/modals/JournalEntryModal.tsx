@@ -259,12 +259,12 @@ export const JournalEntryModal: React.FC = () => {
                     className="h-4 w-4 rounded border-slate-300 accent-brand-600"
                   />
                   <span className="font-semibold">Mark as adjusting entry</span>
-                  <span className="hidden text-2xs text-slate-500 min-[600px]:inline">
+                  <span className="hidden text-xs text-slate-500 min-[600px]:inline">
                     (permitted in soft-closed periods)
                   </span>
                 </label>
                 {loadingAccounts && (
-                  <span className="inline-flex items-center gap-1.5 text-2xs text-slate-500">
+                  <span className="inline-flex items-center gap-2 text-xs text-slate-500">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     Loading accounts…
                   </span>
@@ -278,14 +278,14 @@ export const JournalEntryModal: React.FC = () => {
                     {lines.map((line, index) => (
                       <div key={line.id} className="p-3 space-y-2.5 text-body">
                         <div className="flex items-center justify-between">
-                          <span className="text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             Line #{index + 1}
                           </span>
                           {lines.length > 2 && (
                             <button
                               type="button"
                               onClick={() => removeLine(line.id)}
-                              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-2xs text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
                               aria-label="Remove line"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -382,7 +382,7 @@ export const JournalEntryModal: React.FC = () => {
                 ) : (
                   <div className="overflow-x-auto">
                     <div className="min-w-[600px]">
-                      <div className="grid grid-cols-12 gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
+                      <div className="grid grid-cols-12 gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
                         <div className="col-span-4">Account</div>
                         <div className="col-span-3">Line memo</div>
                         <div className="col-span-1">Basis</div>
@@ -392,7 +392,7 @@ export const JournalEntryModal: React.FC = () => {
 
                       <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
                         {lines.map(line => (
-                          <div key={line.id} className="grid grid-cols-12 items-center gap-2 p-2.5 text-body">
+                          <div key={line.id} className="grid grid-cols-12 items-center gap-2 p-3 text-body">
                             <div className="col-span-4">
                               <select
                                 value={line.accountId}
@@ -425,7 +425,7 @@ export const JournalEntryModal: React.FC = () => {
                               <select
                                 value={line.basis}
                                 onChange={e => updateLine(line.id, { basis: e.target.value as 'both' | 'accrual' | 'cash' })}
-                                className="app-input !px-1 text-2xs"
+                                className="app-input !px-1 text-xs"
                                 aria-label="Accounting basis"
                               >
                                 <option value="both">Both</option>
@@ -474,7 +474,7 @@ export const JournalEntryModal: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => removeLine(line.id)}
-                                  className="shrink-0 rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                                  className="shrink-0 rounded-md p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
                                   aria-label="Remove line"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -492,12 +492,12 @@ export const JournalEntryModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={addLine}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                    className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add split line</span>
                   </button>
-                  <span className="font-mono text-2xs text-slate-500">{lines.length} lines</span>
+                  <span className="font-mono text-xs text-slate-500">{lines.length} lines</span>
                 </div>
               </div>
             </div>
@@ -509,17 +509,17 @@ export const JournalEntryModal: React.FC = () => {
               <div className="space-y-1.5 text-caption">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Entry Date</span>
-                  <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{date}</span>
+                  <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{date}</span>
                 </div>
                 {reference.trim() && (
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 dark:text-slate-400">Reference</span>
-                    <span className="font-mono text-2xs text-slate-800 dark:text-slate-100">{reference.trim()}</span>
+                    <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{reference.trim()}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Type</span>
-                  <span className="text-2xs font-semibold text-slate-700 dark:text-slate-200">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                     {isAdjusting ? 'Adjusting entry' : 'Standard journal'}
                   </span>
                 </div>
@@ -540,14 +540,14 @@ export const JournalEntryModal: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2 dark:border-white/10">
                   <span className="font-sans text-xs font-semibold text-slate-600 dark:text-slate-300">Difference</span>
-                  <span className={`font-bold ${difference === 0 && totalDebitCents > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  <span className={`font-bold ${difference === 0 && totalDebitCents > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                     {formatCurrency(difference, currency)}
                   </span>
                 </div>
               </div>
 
               <div
-                className={`flex items-start gap-2 rounded-lg p-2.5 text-2xs font-medium ${
+                className={`flex items-start gap-2 rounded-lg p-3 text-xs font-medium ${
                   isBalanced
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
                     : 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300'
@@ -581,7 +581,7 @@ export const JournalEntryModal: React.FC = () => {
               ? `Debits equal credits · ${formatCurrency(totalDebits, currency)}`
               : 'Entry is not balanced yet'}
           </span>
-          <div className="flex w-full min-[600px]:w-auto items-center gap-2.5">
+          <div className="flex w-full min-[600px]:w-auto items-center gap-2">
             <button
               type="button"
               onClick={() => setIsJournalEntryOpen(false)}

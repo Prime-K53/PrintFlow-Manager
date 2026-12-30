@@ -159,7 +159,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Business Performance</h3>
-          <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
+          <span className="text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
             As of {data.asOfDate} &middot; Posted Actuals
           </span>
         </div>
@@ -227,7 +227,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
             onClick={() => onOpenActionCentre()}
             className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-left transition hover:border-[var(--color-accent)]"
           >
-            <div className="text-[11px] text-[var(--color-text-muted)]">Active Findings</div>
+            <div className="text-xs text-[var(--color-text-muted)]">Active Findings</div>
             <div className="mt-1 text-xl font-semibold text-[var(--color-text-primary)]">{oh.totalActiveFindings}</div>
           </button>
           <button
@@ -235,7 +235,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
             onClick={() => onOpenActionCentre()}
             className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-left transition hover:border-[var(--color-accent)]"
           >
-            <div className="text-[11px] text-[var(--color-text-muted)]">Critical</div>
+            <div className="text-xs text-[var(--color-text-muted)]">Critical</div>
             <div className={`mt-1 text-xl font-semibold ${oh.criticalFindings > 0 ? 'text-rose-600' : 'text-[var(--color-text-primary)]'}`}>
               {oh.criticalFindings}
             </div>
@@ -245,8 +245,8 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
             onClick={() => onOpenActionCentre('production')}
             className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-left transition hover:border-[var(--color-accent)]"
           >
-            <div className="text-[11px] text-[var(--color-text-muted)]">Late-Risk Jobs</div>
-            <div className={`mt-1 text-xl font-semibold ${oh.productionDeadlineRisks > 0 ? 'text-amber-600' : 'text-[var(--color-text-primary)]'}`}>
+            <div className="text-xs text-[var(--color-text-muted)]">Late-Risk Jobs</div>
+            <div className={`mt-1 text-xl font-semibold ${oh.productionDeadlineRisks > 0 ? 'text-amber-700' : 'text-[var(--color-text-primary)]'}`}>
               {oh.productionDeadlineRisks}
             </div>
           </button>
@@ -255,8 +255,8 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
             onClick={() => onOpenActionCentre('inventory')}
             className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-left transition hover:border-[var(--color-accent)]"
           >
-            <div className="text-[11px] text-[var(--color-text-muted)]">Stock Shortages</div>
-            <div className={`mt-1 text-xl font-semibold ${oh.inventoryShortages > 0 ? 'text-amber-600' : 'text-[var(--color-text-primary)]'}`}>
+            <div className="text-xs text-[var(--color-text-muted)]">Stock Shortages</div>
+            <div className={`mt-1 text-xl font-semibold ${oh.inventoryShortages > 0 ? 'text-amber-700' : 'text-[var(--color-text-primary)]'}`}>
               {oh.inventoryShortages}
             </div>
           </button>
@@ -265,8 +265,8 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
             onClick={() => onOpenActionCentre('purchasing')}
             className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-left transition hover:border-[var(--color-accent)]"
           >
-            <div className="text-[11px] text-[var(--color-text-muted)]">Overdue POs</div>
-            <div className={`mt-1 text-xl font-semibold ${oh.procurementDelays > 0 ? 'text-amber-600' : 'text-[var(--color-text-primary)]'}`}>
+            <div className="text-xs text-[var(--color-text-muted)]">Overdue POs</div>
+            <div className={`mt-1 text-xl font-semibold ${oh.procurementDelays > 0 ? 'text-amber-700' : 'text-[var(--color-text-primary)]'}`}>
               {oh.procurementDelays}
             </div>
           </button>
@@ -275,7 +275,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
             onClick={() => onOpenActionCentre()}
             className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-surface-base)] p-3 text-left transition hover:border-[var(--color-accent)]"
           >
-            <div className="text-[11px] text-[var(--color-text-muted)]">Pending Approvals</div>
+            <div className="text-xs text-[var(--color-text-muted)]">Pending Approvals</div>
             <div className="mt-1 text-xl font-semibold text-[var(--color-text-primary)]">{oh.outstandingApprovals}</div>
           </button>
         </div>
@@ -290,7 +290,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
                 className="flex items-center justify-between rounded-md border border-[var(--color-border-subtle)] px-3 py-2 text-left text-xs transition hover:border-[var(--color-accent)]"
               >
                 <span className="font-medium text-[var(--color-text-primary)]">{fmtHubLabel(hub)}</span>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   <span className="text-[var(--color-text-muted)]">{counts.active} active</span>
                   {counts.critical > 0 && <StatusBadge tone="danger">{counts.critical} crit</StatusBadge>}
                   {counts.critical === 0 && counts.high > 0 && <StatusBadge tone="warning">{counts.high} high</StatusBadge>}
@@ -314,21 +314,21 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
           {pi.cashFlowOutlook ? (
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded border border-[var(--color-border-subtle)] p-2.5">
-                  <div className="text-[10px] uppercase text-[var(--color-text-muted)]">Opening Actual</div>
+                <div className="rounded border border-[var(--color-border-subtle)] p-3">
+                  <div className="text-xs uppercase text-[var(--color-text-muted)]">Opening Actual</div>
                   <div className="mt-0.5 text-sm font-semibold">{fmtMoney(pi.cashFlowOutlook.postedOpeningCash)}</div>
                 </div>
-                <div className="rounded border border-[var(--color-border-subtle)] p-2.5">
-                  <div className="text-[10px] uppercase text-[var(--color-text-muted)]">Lowest Projected</div>
+                <div className="rounded border border-[var(--color-border-subtle)] p-3">
+                  <div className="text-xs uppercase text-[var(--color-text-muted)]">Lowest Projected</div>
                   <div className={`mt-0.5 text-sm font-semibold ${pi.cashFlowOutlook.cashShortfallRisk ? 'text-rose-600' : ''}`}>
                     {fmtMoney(pi.cashFlowOutlook.lowestProjectedCash)}
                   </div>
                   {pi.cashFlowOutlook.lowestProjectedDate && (
-                    <div className="text-[10px] text-[var(--color-text-muted)]">{pi.cashFlowOutlook.lowestProjectedDate}</div>
+                    <div className="text-xs text-[var(--color-text-muted)]">{pi.cashFlowOutlook.lowestProjectedDate}</div>
                   )}
                 </div>
-                <div className="rounded border border-[var(--color-border-subtle)] p-2.5">
-                  <div className="text-[10px] uppercase text-[var(--color-text-muted)]">90d Projected End</div>
+                <div className="rounded border border-[var(--color-border-subtle)] p-3">
+                  <div className="text-xs uppercase text-[var(--color-text-muted)]">90d Projected End</div>
                   <div className="mt-0.5 text-sm font-semibold">{fmtMoney(pi.cashFlowOutlook.projectedEndingCash90d)}</div>
                 </div>
               </div>
@@ -338,7 +338,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
                 </InlineAlert>
               )}
               {pi.cashFlowOutlook.assumptions.length > 0 && (
-                <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-[var(--color-text-muted)]">
+                <ul className="list-disc space-y-0.5 pl-4 text-xs text-[var(--color-text-muted)]">
                   {pi.cashFlowOutlook.assumptions.slice(0, 4).map((a, idx) => (
                     <li key={idx}>{a}</li>
                   ))}
@@ -377,7 +377,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
 
             {pi.materialShortages && pi.materialShortages.topItems.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-[11px]">
+                <table className="w-full text-left text-xs">
                   <thead className="border-b border-[var(--color-border-subtle)] text-[var(--color-text-muted)]">
                     <tr>
                       <th className="py-1.5 pr-2 font-medium">Material</th>
@@ -403,13 +403,13 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
                 </table>
               </div>
             ) : (
-              <p className="text-[11px] text-[var(--color-text-muted)]">No material shortages projected inside the configured horizon.</p>
+              <p className="text-xs text-[var(--color-text-muted)]">No material shortages projected inside the configured horizon.</p>
             )}
 
             {pi.productionRisks && pi.productionRisks.topLateJobs.length > 0 && (
               <div className="pt-1">
-                <div className="mb-1 text-[11px] font-medium text-[var(--color-text-primary)]">Top Late / At-Risk Jobs</div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="mb-1 text-xs font-medium text-[var(--color-text-primary)]">Top Late / At-Risk Jobs</div>
+                <div className="flex flex-wrap gap-2">
                   {pi.productionRisks.topLateJobs.map((j, idx) => (
                     <button
                       key={idx}
@@ -448,7 +448,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
                 <li key={a.id} className="flex items-start justify-between gap-2 py-2">
                   <div>
                     <div className="font-medium text-[var(--color-text-primary)]">{a.description}</div>
-                    <div className="text-[11px] text-[var(--color-text-muted)]">
+                    <div className="text-xs text-[var(--color-text-muted)]">
                       {a.actionType} &middot; {fmtHubLabel(a.businessHub)} &middot; {new Date(a.createdAt).toLocaleString()}
                     </div>
                   </div>
@@ -472,10 +472,10 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
                 <li key={a.id} className="flex items-start justify-between gap-2 py-2">
                   <div>
                     <div className="font-medium text-[var(--color-text-primary)]">{a.description}</div>
-                    <div className="text-[11px] text-[var(--color-text-muted)]">
+                    <div className="text-xs text-[var(--color-text-muted)]">
                       {a.actionType} &middot; {new Date(a.executedAt || a.updatedAt).toLocaleString()}
                     </div>
-                    {a.lastError && <div className="mt-0.5 text-[11px] text-rose-600">{a.lastError}</div>}
+                    {a.lastError && <div className="mt-0.5 text-xs text-rose-600">{a.lastError}</div>}
                   </div>
                   <StatusBadge tone={a.status === 'executed' ? 'success' : 'danger'}>{a.status}</StatusBadge>
                 </li>
@@ -488,7 +488,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
       {/* Definitions & Authoritative Sources */}
       <Panel title="Metric Definitions & Authoritative ERP Sources" description="Every figure traces back to its authoritative Prime ERP engine.">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-[11px]">
+          <table className="w-full text-left text-xs">
             <thead className="border-b border-[var(--color-border-subtle)] text-[var(--color-text-muted)]">
               <tr>
                 <th className="py-1.5 pr-3 font-medium">Metric</th>
@@ -500,7 +500,7 @@ export const EnterpriseDashboardTab: React.FC<EnterpriseDashboardTabProps> = ({
               {data.definitions.map((d) => (
                 <tr key={d.metric}>
                   <td className="py-1.5 pr-3 font-medium text-[var(--color-text-primary)]">{d.metric}</td>
-                  <td className="py-1.5 pr-3 font-mono text-[10px] text-[var(--color-text-muted)]">{d.source}</td>
+                  <td className="py-1.5 pr-3 font-mono text-xs text-[var(--color-text-muted)]">{d.source}</td>
                   <td className="py-1.5">{d.nature}</td>
                 </tr>
               ))}

@@ -144,7 +144,7 @@ export const CashFlowForecastPanel: React.FC = () => {
               aria-label="Collection rate assumption"
               value={collectionRatePct}
               onChange={e => setCollectionRatePct(Number(e.target.value))}
-              className="h-8 w-full rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-[#0f4c4a] focus:ring-2 focus:ring-[#0f4c4a]/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
+              className="h-8 w-full rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
             >
               <option value={100}>100% Ageing-Weighted</option>
               <option value={85}>85% Conservative</option>
@@ -155,7 +155,7 @@ export const CashFlowForecastPanel: React.FC = () => {
               aria-label="Forecast horizon"
               value={horizonDays}
               onChange={e => setHorizonDays(Number(e.target.value))}
-              className="h-8 w-full rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-[#0f4c4a] focus:ring-2 focus:ring-[#0f4c4a]/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
+              className="h-8 w-full rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
             >
               <option value={30}>30 Days</option>
               <option value={60}>60 Days</option>
@@ -179,26 +179,26 @@ export const CashFlowForecastPanel: React.FC = () => {
             {data.liquidBreakdown && (
               <>
                 <div>
-                  <span className="text-[10px] font-semibold uppercase text-slate-500">Cash on Hand</span>
-                  <div className="font-mono font-bold tabular-nums">{formatCurrency(Number(data.liquidBreakdown.cash), currency)}</div>
+                  <span className="text-xs font-semibold uppercase text-slate-500">Cash on Hand</span>
+                  <div className="font-mono font-semibold tabular-nums">{formatCurrency(Number(data.liquidBreakdown.cash), currency)}</div>
                 </div>
                 <div>
-                  <span className="text-[10px] font-semibold uppercase text-slate-500">Bank Accounts</span>
-                  <div className="font-mono font-bold tabular-nums">{formatCurrency(Number(data.liquidBreakdown.bank), currency)}</div>
+                  <span className="text-xs font-semibold uppercase text-slate-500">Bank Accounts</span>
+                  <div className="font-mono font-semibold tabular-nums">{formatCurrency(Number(data.liquidBreakdown.bank), currency)}</div>
                 </div>
                 <div>
-                  <span className="text-[10px] font-semibold uppercase text-slate-500">Mobile Money</span>
-                  <div className="font-mono font-bold tabular-nums">{formatCurrency(Number(data.liquidBreakdown.mobileMoney), currency)}</div>
+                  <span className="text-xs font-semibold uppercase text-slate-500">Mobile Money</span>
+                  <div className="font-mono font-semibold tabular-nums">{formatCurrency(Number(data.liquidBreakdown.mobileMoney), currency)}</div>
                 </div>
               </>
             )}
             {data.customerAdvancesLiabilityDisclosure && (
               <div>
-                <span className="text-[10px] font-semibold uppercase text-slate-500">Advances Liability (2320)</span>
-                <div className="font-mono font-bold tabular-nums text-amber-700 dark:text-amber-400">
+                <span className="text-xs font-semibold uppercase text-slate-500">Advances Liability (2320)</span>
+                <div className="font-mono font-semibold tabular-nums text-amber-700 dark:text-amber-400">
                   {formatCurrency(Number(data.customerAdvancesLiabilityDisclosure.unallocatedBalance), currency)}
                 </div>
-                <div className="text-[10px] text-slate-500">Excluded from revenue & inflows</div>
+                <div className="text-xs text-slate-500">Excluded from revenue & inflows</div>
               </div>
             )}
           </div>
@@ -224,13 +224,13 @@ export const CashFlowForecastPanel: React.FC = () => {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <div className="flex flex-wrap items-center gap-4">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Weighted Inflows
                 </span>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> Expected Outflows
                 </span>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <span className="h-0.5 w-4 bg-brand-600" /> Projected Cash Balance
                 </span>
               </div>
@@ -287,7 +287,7 @@ export const CashFlowForecastPanel: React.FC = () => {
                           x={cx}
                           y={chartH - 6}
                           textAnchor="middle"
-                          className="fill-slate-400 text-[10px] font-mono"
+                          className="fill-slate-400 text-xs font-mono"
                         >
                           W{w.weekIndex}
                         </text>
@@ -341,17 +341,17 @@ export const CashFlowForecastPanel: React.FC = () => {
                   return (
                     <tr key={b.bucket}>
                       <td className="font-mono text-xs uppercase">{b.bucket}</td>
-                      <td className="text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <td className="text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                         {formatCurrency(Number(b.expectedReceiptsWeighted), currency)}{' '}
-                        <span className="text-2xs text-slate-400">({b.receiptCount})</span>
+                        <span className="text-xs text-slate-500">({b.receiptCount})</span>
                       </td>
                       <td className="text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
                         {formatCurrency(Number(b.expectedPayments), currency)}{' '}
-                        <span className="text-2xs text-slate-400">({b.paymentCount})</span>
+                        <span className="text-xs text-slate-500">({b.paymentCount})</span>
                       </td>
                       <td
                         className={`text-right font-mono font-semibold tabular-nums ${
-                          net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                          net >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                         }`}
                       >
                         {formatCurrency(net, currency)}
@@ -411,7 +411,7 @@ export const CashFlowForecastPanel: React.FC = () => {
             aria-label="Filter cash items"
             value={directionFilter}
             onChange={e => setDirectionFilter(e.target.value as any)}
-            className="h-8 w-full rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-[#0f4c4a] focus:ring-2 focus:ring-[#0f4c4a]/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
+            className="h-8 w-full rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:w-auto"
           >
             <option value="all">All items</option>
             <option value="inflow">Expected Receipts</option>
@@ -454,7 +454,7 @@ export const CashFlowForecastPanel: React.FC = () => {
                     <td
                       className={`text-right font-mono font-semibold tabular-nums ${
                         it.direction === 'inflow'
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-emerald-700 dark:text-emerald-400'
                           : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >

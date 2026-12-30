@@ -55,7 +55,7 @@ export const BarcodeScanner: React.FC = () => {
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="flex flex-col gap-2 min-[390px]:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               autoFocus
               type="text"
@@ -74,16 +74,16 @@ export const BarcodeScanner: React.FC = () => {
           <div className="rounded-xl border border-slate-200 p-4 dark:border-white/[0.07]">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                   <Package className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
                   <div className="font-semibold text-slate-900 dark:text-white">{result.name}</div>
-                  <div className="font-mono text-2xs text-slate-500">
+                  <div className="font-mono text-xs text-slate-500">
                     {result.sku}
                     {result.barcode ? ` · ${result.barcode}` : ''}
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-2 text-2xs text-slate-500">
+                  <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-500">
                     <StatusBadge tone="info">{result.itemType}</StatusBadge>
                     <span>
                       On hand: <strong className="tabular-nums">{(result as any).availableQty ?? ((result as any).onHand != null ? Number((result as any).onHand) - Number((result as any).reservedQty || 0) : '—')}</strong>{' '}
@@ -93,11 +93,11 @@ export const BarcodeScanner: React.FC = () => {
                 </div>
               </div>
               <div className="text-left min-[390px]:text-right">
-                <div className="text-2xs uppercase text-slate-400">Price</div>
-                <div className="font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                <div className="text-xs uppercase text-slate-500">Price</div>
+                <div className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                   {formatCurrency(Number(result.salesPrice), currency)}
                 </div>
-                <div className="text-2xs text-slate-500">
+                <div className="text-xs text-slate-500">
                   Cost {formatCurrency(Number(result.unitCost), currency)}
                 </div>
               </div>

@@ -163,7 +163,7 @@ const ViewLoadingFallback: React.FC = () => (
     aria-busy="true"
     aria-label="Loading workspace module"
   >
-    <div className="flex items-center gap-2.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+    <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
       <Loader2 className="h-4 w-4 animate-spin text-brand-600 dark:text-brand-400" />
       <span>Loading workspace module…</span>
     </div>
@@ -197,7 +197,7 @@ const ModalLoadingFallback: React.FC<{ label: string; onDismiss: () => void }> =
       aria-modal="true"
       aria-busy="true"
       aria-label={`Loading ${label}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-backdrop)] p-4 backdrop-blur-xs"
       onClick={onDismiss}
     >
       <div
@@ -209,7 +209,7 @@ const ModalLoadingFallback: React.FC<{ label: string; onDismiss: () => void }> =
         <button
           type="button"
           onClick={onDismiss}
-          className="ml-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+          className="ml-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
           aria-label={`Cancel loading ${label}`}
         >
           <X className="h-4 w-4" />
@@ -270,15 +270,15 @@ class ViewErrorBoundary extends React.Component<
                     : 'An unexpected rendering error interrupted this view. Your server data was not modified.'}
                 </p>
               </div>
-              <pre className="max-h-28 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-2xs leading-relaxed whitespace-pre-wrap text-rose-700 dark:border-white/10 dark:bg-slate-950 dark:text-rose-300">
+              <pre className="max-h-28 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-rose-700 dark:border-white/10 dark:bg-slate-950 dark:text-rose-300">
                 {this.state.error.message}
               </pre>
               {this.state.stack && (
                 <details className="rounded-xl border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-slate-950">
-                  <summary className="cursor-pointer px-3 py-2 text-2xs font-semibold text-slate-500">
+                  <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-slate-500">
                     Error details (component stack) — include this when reporting
                   </summary>
-                  <pre className="max-h-40 overflow-auto px-3 pb-3 font-mono text-2xs leading-relaxed whitespace-pre-wrap text-slate-500 dark:text-slate-400">
+                  <pre className="max-h-40 overflow-auto px-3 pb-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-500 dark:text-slate-400">
                     {`[${this.props.viewKey}] ${this.state.stack}`}
                   </pre>
                 </details>
@@ -340,7 +340,7 @@ class ModalErrorBoundary extends React.Component<
           role="alertdialog"
           aria-modal="true"
           aria-label={`${this.props.label} failed to load`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-backdrop)] p-4 backdrop-blur-xs"
         >
           <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-pop dark:border-rose-500/30 dark:bg-slate-900">
             <div className="flex items-start gap-3">
@@ -408,7 +408,7 @@ const AccessDeniedView: React.FC<{ viewId: string; onHome: () => void }> = ({ vi
       <div className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-pop dark:border-white/10 dark:bg-slate-900">
         <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-amber-300 to-slate-300" />
         <div className="space-y-4 p-7">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
             <AlertTriangle className="h-5 w-5" />
           </span>
           <div className="space-y-1.5">
@@ -420,7 +420,7 @@ const AccessDeniedView: React.FC<{ viewId: string; onHome: () => void }> = ({ vi
               {required ? (
                 <>
                   {' '}requires the{' '}
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-2xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     {required}
                   </span>{' '}
                   permission
@@ -771,7 +771,7 @@ const AppContent: React.FC = () => {
             <div
               role="status"
               aria-live="polite"
-              className="no-print mx-3 mt-3 sm:mx-4 flex items-center gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+              className="no-print mx-3 mt-3 sm:mx-4 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
             >
               <WifiOff className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
               <span>
@@ -867,7 +867,7 @@ const AppContent: React.FC = () => {
             ) : activeShortcutNotice.tone === 'info' ? (
               <Info className="h-4 w-4" strokeWidth={1.75} />
             ) : (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" strokeWidth={1.75} />
+              <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" strokeWidth={1.75} />
             )}
           </span>
           <span className="min-w-0 flex-1 leading-snug">{activeShortcutNotice.text}</span>
@@ -879,7 +879,7 @@ const AppContent: React.FC = () => {
                 dismissShortcutNotice();
                 action?.();
               }}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-2xs font-bold transition-colors ${
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
                 activeShortcutNotice.tone === 'error' || activeShortcutNotice.tone === 'info'
                   ? 'bg-white/20 text-white hover:bg-white/30'
                   : activeShortcutNotice.tone === 'warning'

@@ -151,45 +151,42 @@ describe('AdvanceDetailsWorkspace', () => {
     vi.clearAllMocks();
   });
 
-  it('renders the quotation-style stacked panels all at once (no tabs)', () => {
+  it('renders the tabbed workspace header, KPI strip, tabs, and overview panels', () => {
     renderWorkspace();
 
-    expect(screen.getByTestId('advance-details-workspace')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'ADV-1002' })).toBeInTheDocument();
     expect(screen.getByText('Posted')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /customer advances/i })).toBeInTheDocument();
 
-    // Left column ledgers
-    expect(screen.getByText('Balance buckets')).toBeInTheDocument();
-    expect(screen.getByText('Allocations & reversals')).toBeInTheDocument();
-    expect(screen.getByText('Accounting entries')).toBeInTheDocument();
-    expect(screen.getByText('Activity')).toBeInTheDocument();
+    // Tabs
+    expect(screen.getByRole('tab', { name: /overview/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /allocations/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /receipt & payment details/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /accounting entries/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /audit history/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /attachments/i })).toBeInTheDocument();
 
-    // Right column panels
-    expect(screen.getByText('Customer')).toBeInTheDocument();
-    expect(screen.getByText('Open Customer Centre')).toBeInTheDocument();
-    expect(screen.getByText('Receipt & accounting details')).toBeInTheDocument();
-    expect(screen.getByText('Linked documents')).toBeInTheDocument();
-    expect(screen.getByText('Transfers & refunds')).toBeInTheDocument();
-    expect(screen.getByText('Supporting evidence')).toBeInTheDocument();
+    // Overview panels
+    expect(screen.getByText('Per-Document Balance Buckets')).toBeInTheDocument();
+    expect(screen.getByText('Receipt & Accounting Details')).toBeInTheDocument();
 
     // Header lifecycle actions
     expect(screen.getByRole('button', { name: /^refresh$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^print$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^download$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /print/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /download/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /send receipt/i })).toBeInTheDocument();
   });
 
   it('shows the exact-money balance breakdown and navigates from the bucket', () => {
     renderWorkspace();
 
-    expect(screen.getByText('Original advance')).toBeInTheDocument();
-    expect(screen.getByText('Allocated to invoices')).toBeInTheDocument();
-    expect(screen.getByText('Available balance')).toBeInTheDocument();
+    expect(screen.getByText('Original Advance')).toBeInTheDocument();
+    expect(screen.getByText('Allocated to Invoices')).toBeInTheDocument();
+    expect(screen.getAllByText('Available Balance').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/K3,600\.00/).length).toBeGreaterThan(0);
 
     // Bucket document number is a navigable link to the quotation.
-    fireEvent.click(screen.getAllByText('EST-PEP-301')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'EST-PEP-301' }));
     expect(mocks.setCurrentView).toHaveBeenCalledWith('quotes');
   });
 
@@ -225,6 +222,8 @@ describe('AdvanceDetailsWorkspace', () => {
 
     renderWorkspace({ canReverseAllocation: true, onReverseAllocation, onReallocate }, detail);
 
+    fireEvent.click(screen.getByRole('tab', { name: /allocations/i }));
+
     fireEvent.click(screen.getByRole('button', { name: /reallocate/i }));
     expect(onReallocate).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
 
@@ -232,7 +231,7 @@ describe('AdvanceDetailsWorkspace', () => {
     expect(onReverseAllocation).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
   });
 
-  it('hides Send Receipt for a reversed advance and the Activity panel without audit permission', () => {
+  it('hides Send Receipt for a reversed advance and hides the Audit History tab without audit permission', () => {
     const detail = makeDetail({
       advance: makeAdvance({
         status: 'reversed',
@@ -245,8 +244,8 @@ describe('AdvanceDetailsWorkspace', () => {
     renderWorkspace({ canViewAudit: false }, detail);
 
     expect(screen.queryByRole('button', { name: /send receipt/i })).not.toBeInTheDocument();
-    expect(screen.queryByText('Activity')).not.toBeInTheDocument();
-    expect(screen.getByText('Reversal reason')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /audit history/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Reversal Reason')).toBeInTheDocument();
     expect(screen.getByText('Duplicate receipt')).toBeInTheDocument();
   });
 

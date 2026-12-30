@@ -414,7 +414,7 @@ export const TransactionCommunicationPrompt: React.FC<TransactionCommunicationPr
           <>
             {alreadySent && (
               <InlineAlert tone="warning">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Already recorded on {alreadySent.channel} (status:{' '}
                   <strong>{formatMessageStatusLabel(alreadySent.status)}</strong>, id #{alreadySent.id}).
@@ -489,7 +489,7 @@ export const TransactionCommunicationPrompt: React.FC<TransactionCommunicationPr
             )}
 
             {channel === 'email' && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-2xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                 <span>
                   <strong>Manual attachment required:</strong> mailto: links do not attach PDFs automatically. Download the PDF and attach it manually in your email app.
                 </span>
@@ -508,7 +508,7 @@ export const TransactionCommunicationPrompt: React.FC<TransactionCommunicationPr
             )}
 
             {channel === 'sms' && (smsStats && smsStats.segments > 1 || platform === 'desktop') && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-2xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                 {smsStats && smsStats.segments > 1 && (
                   <span>
                     Long SMS: {smsStats.chars} chars ≈ <strong>{smsStats.segments} segments</strong> ({smsStats.encoding.toUpperCase()}).{' '}
@@ -528,7 +528,7 @@ export const TransactionCommunicationPrompt: React.FC<TransactionCommunicationPr
                 <select
                   value={tone}
                   onChange={e => setTone(e.target.value)}
-                  className="app-input w-auto py-1 text-2xs"
+                  className="app-input w-auto py-1 text-xs"
                   aria-label="Draft tone"
                 >
                   <option value="professional">Professional</option>
@@ -574,7 +574,7 @@ export const TransactionCommunicationPrompt: React.FC<TransactionCommunicationPr
               </button>
               <StatusBadge tone="neutral">{category}</StatusBadge>
               {contacts.some(c => !c.eligibleForCategory) && (
-                <span className="inline-flex items-center gap-1 text-2xs text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
                   <AlertTriangle className="h-3 w-3" /> Restricted contacts filtered
                 </span>
               )}
@@ -591,7 +591,7 @@ export const TransactionCommunicationPrompt: React.FC<TransactionCommunicationPr
               </FormField>
             )}
 
-            <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-2xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+            <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
               <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
               <span>
                 Message content leaves Prime ERP and opens your device&apos;s {channel} app for manual review and sending. Nothing is sent automatically.
@@ -601,9 +601,9 @@ export const TransactionCommunicationPrompt: React.FC<TransactionCommunicationPr
             {handoff && handoffStatus === 'handed_off' && (
               <div
                 role="status"
-                className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-2xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
+                className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200"
               >
-                <div className="flex items-center gap-1.5 font-semibold">
+                <div className="flex items-center gap-2 font-semibold">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   Handed off to device {channel} app — please confirm after you press Send.
                 </div>

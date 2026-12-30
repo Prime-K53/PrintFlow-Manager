@@ -415,7 +415,7 @@ export const MobileNavigationOverlay: React.FC<MobileNavigationOverlayProps> = (
                           </span>
                           <span className="min-w-0 flex-1 text-left">
                             <span className="block truncate text-sm font-semibold">{title}</span>
-                            <span className="block truncate text-[11px] opacity-70">
+                            <span className="block truncate text-xs opacity-70">
                               {hub.modules.length} modules
                             </span>
                           </span>

@@ -443,7 +443,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
             </span>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+            <label className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={includeHealthy}
@@ -503,7 +503,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
         </p>
         {recommendations.length === 0 ? (
           <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
             <span className="shrink-0 font-semibold text-slate-900 dark:text-white">
               All stocked raw materials are healthy
             </span>
@@ -516,7 +516,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
           </div>
         ) : isMobileLayout ? (
           <div className="p-3 space-y-3">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 aria-label="Select all forecast items"
@@ -598,7 +598,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                               }
                               className="flex-1 text-right tabular-nums"
                             />
-                            <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                               = {Math.round((Number.isFinite(qtyNum) ? qtyNum : 0) * rec.conversionFactor).toLocaleString()} {rec.usageUnit}
                             </span>
                           </div>
@@ -629,7 +629,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                                 ))}
                               </Select>
                               {chosenVendor && (
-                                <p className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                   {chosenVendor.reasonSummary} · Est {formatCurrency(unitPrice, currency)}/{rec.purchaseUnit}
                                 </p>
                               )}
@@ -644,7 +644,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                           type="button"
                           onClick={() => openPolicyModal(rec)}
                           title="Configure lead time, MOQ, safety days & preferred supplier"
-                          className="inline-flex items-center gap-1 rounded px-2 py-1 text-2xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.08]"
+                          className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.08]"
                         >
                           <Settings2 className="h-3.5 w-3.5" /> Policy
                         </button>
@@ -705,7 +705,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="font-semibold text-slate-900 dark:text-white">{rec.name}</div>
-                            <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                            <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                               {rec.sku} · 1 {rec.purchaseUnit} = {rec.conversionFactor} {rec.usageUnit}
                             </div>
                           </div>
@@ -714,13 +714,13 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                               type="button"
                               onClick={() => openPolicyModal(rec)}
                               title="Configure lead time, MOQ, safety days & preferred supplier"
-                              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                              className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-white"
                             >
                               <Settings2 className="h-3.5 w-3.5" />
                             </button>
                           )}
                         </div>
-                        <div className="mt-1 flex flex-wrap gap-1.5 text-2xs text-slate-500 dark:text-slate-400">
+                        <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400">
                           <span>Lead: {rec.leadTimeDays}d</span>
                           <span>· Safety: {rec.safetyStockDays}d</span>
                           <span>· ROP: {rec.reorderPointUsage}</span>
@@ -731,19 +731,19 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                         <div className="font-semibold text-slate-900 dark:text-white">
                           Avail: {rec.availableUsage.toLocaleString()} {rec.usageUnit}
                         </div>
-                        <div className="text-2xs text-emerald-700 dark:text-emerald-400">
+                        <div className="text-xs text-emerald-700 dark:text-emerald-400">
                           + Open PO: {rec.incomingPoUsage.toLocaleString()}
                           {rec.pendingRequisitionUsage > 0 && ` · Req: ${rec.pendingRequisitionUsage.toLocaleString()}`}
                         </div>
-                        <div className="text-2xs text-amber-700 dark:text-amber-400">
+                        <div className="text-xs text-amber-700 dark:text-amber-400">
                           - Committed: {rec.totalCommittedDemandUsage.toLocaleString()}
                         </div>
-                        <div className="text-2xs text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
                           = Net: {rec.netSupplyPositionUsage.toLocaleString()}
                         </div>
                       </td>
                       <td>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           <StatusBadge tone={rec.shortageDetected ? URGENCY_TONE[rec.urgency] : 'success'}>
                             {rec.shortageDetected ? rec.urgency.toUpperCase() : 'HEALTHY'}
                           </StatusBadge>
@@ -754,19 +754,19 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                             <StatusBadge tone="info">Covered by Req</StatusBadge>
                           )}
                         </div>
-                        <div className="mt-1 font-mono text-2xs text-slate-700 dark:text-slate-300 tabular-nums">
+                        <div className="mt-1 font-mono text-xs text-slate-700 dark:text-slate-300 tabular-nums">
                           Burn: {rec.dailyBurnRateUsage}/day · Cover:{' '}
                           {rec.daysOfCover !== null ? `${rec.daysOfCover}d` : '—'}
                           {rec.projectedStockoutDate && ` (${rec.projectedStockoutDate})`}
                         </div>
                         {rec.shortageReasons[0] && (
-                          <p className="mt-1 max-w-xs text-2xs leading-snug text-slate-600 dark:text-slate-400">
+                          <p className="mt-1 max-w-xs text-xs leading-snug text-slate-600 dark:text-slate-400">
                             {rec.shortageReasons[0]}
                           </p>
                         )}
                       </td>
                       <td>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                           <Input
                             type="number"
                             min="0.01"
@@ -780,11 +780,11 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                             }
                             className="w-24 text-right tabular-nums"
                           />
-                          <span className="text-2xs text-slate-500 dark:text-slate-400">
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
                             {rec.purchaseUnit}
                           </span>
                         </div>
-                        <div className="mt-1 font-mono text-2xs text-slate-500 dark:text-slate-400 tabular-nums">
+                        <div className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                           = {Math.round((Number.isFinite(qtyNum) ? qtyNum : 0) * rec.conversionFactor).toLocaleString()}{' '}
                           {rec.usageUnit}
                         </div>
@@ -814,14 +814,14 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                               ))}
                             </Select>
                             {chosenVendor && (
-                              <div className="mt-1 text-2xs leading-snug text-slate-500 dark:text-slate-400">
+                              <div className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">
                                 {chosenVendor.reasonSummary} · Est {formatCurrency(unitPrice, currency)}/{rec.purchaseUnit}
                               </div>
                             )}
                           </>
                         )}
                       </td>
-                      <td className="text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                      <td className="text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                         {formatCurrency(rowTotal, currency)}
                       </td>
                     </tr>
@@ -837,7 +837,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
       <Panel
         title="Replenishment Runs, Approvals & Delivery Tracking"
         description="Tracks every replenishment batch through approval, PO issuance, expected arrival window, and physical goods receipt into inventory."
-        icon={<Truck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+        icon={<Truck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />}
         bodyClassName="space-y-4"
       >
         {runs.length === 0 ? (
@@ -859,7 +859,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                        <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
                           {run.runNumber}
                         </span>
                         <StatusBadge tone="warning">
@@ -869,12 +869,12 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                           {run.outputMode === 'draft_po' ? 'Draft POs' : 'Purchase Requisitions'}
                         </StatusBadge>
                         {run.approvalRequestId && (
-                          <span className="font-mono text-2xs text-slate-600 dark:text-slate-300">
+                          <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
                             Approval #{run.approvalRequestId} ({run.approvalStatus || 'pending'})
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-2xs text-slate-600 dark:text-slate-300">
+                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                         {run.itemCount} item(s) · Est. total{' '}
                         <strong className="font-mono">{formatCurrency(run.totalEstimated, currency)}</strong> ·{' '}
                         {run.notes}
@@ -1007,7 +1007,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                               </Button>
                             )}
                           {item.stage === 'delivered' && (
-                            <span className="inline-flex items-center gap-1 text-2xs font-semibold text-emerald-700 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                               <CheckCircle2 className="h-3.5 w-3.5" /> Fulfilled
                             </span>
                           )}
@@ -1034,17 +1034,17 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                       {trackingItems.map(item => (
                         <tr key={item.id}>
                           <td>
-                            <div className="font-mono text-2xs font-bold text-slate-500 dark:text-slate-400">
+                            <div className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
                               {item.runNumber}
                             </div>
                             <div className="font-semibold text-slate-900 dark:text-white">{item.itemName}</div>
-                            <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                            <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                               {item.itemSku} · {formatCurrency(item.estimatedTotal, currency)}
                             </div>
                           </td>
                           <td>
                             <div className="font-semibold text-slate-800 dark:text-slate-200">{item.vendorName}</div>
-                            <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                            <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                               Score: {item.supplierScore}/100
                             </div>
                           </td>
@@ -1069,7 +1069,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                                 </button>
                               )}
                               {!item.requisitionId && !item.purchaseOrderId && (
-                                <span className="text-2xs text-slate-400">—</span>
+                                <span className="text-xs text-slate-500">—</span>
                               )}
                             </div>
                           </td>
@@ -1079,7 +1079,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                             </StatusBadge>
                           </td>
                           <td className="min-w-[160px]">
-                            <div className="flex items-center justify-between font-mono text-2xs tabular-nums text-slate-700 dark:text-slate-300">
+                            <div className="flex items-center justify-between font-mono text-xs tabular-nums text-slate-700 dark:text-slate-300">
                               <span>
                                 {item.receivedPurchaseQty} / {item.orderedPurchaseQty} {item.purchaseUnit}
                               </span>
@@ -1098,7 +1098,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                               />
                             </div>
                             {item.lastReceiptDate && (
-                              <div className="mt-1 text-2xs text-slate-500 dark:text-slate-400">
+                              <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                 Last GR: {item.lastReceiptDate} ({item.receiptCount})
                               </div>
                             )}
@@ -1107,13 +1107,13 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                             <div className="font-mono text-xs text-slate-700 dark:text-slate-300">
                               {item.expectedDeliveryDate || '—'}
                             </div>
-                            <div className="mt-1 flex items-center gap-1.5">
+                            <div className="mt-1 flex items-center gap-2">
                               <StatusBadge tone={DELIVERY_HEALTH_TONE[item.deliveryHealth]}>
                                 {DELIVERY_HEALTH_LABEL[item.deliveryHealth]}
                               </StatusBadge>
                               {item.daysUntilExpected !== null &&
                                 ['on_track', 'due_soon', 'overdue'].includes(item.deliveryHealth) && (
-                                  <span className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                                     {item.daysUntilExpected < 0
                                       ? `${Math.abs(item.daysUntilExpected)}d late`
                                       : `${item.daysUntilExpected}d left`}
@@ -1148,7 +1148,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
                                 </Button>
                               )}
                             {item.stage === 'delivered' && (
-                              <span className="inline-flex items-center gap-1 text-2xs font-semibold text-emerald-700 dark:text-emerald-400">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                                 <CheckCircle2 className="h-3.5 w-3.5" /> Fulfilled
                               </span>
                             )}

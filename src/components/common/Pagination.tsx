@@ -38,15 +38,15 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 px-3 py-2.5 min-[600px]:px-4 min-[600px]:py-3 text-caption text-slate-600 dark:border-white/[0.08] dark:text-slate-300"
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-2.5 min-[600px]:px-4 min-[600px]:py-3 text-caption text-slate-600 dark:border-white/[0.08] dark:text-slate-300"
     >
-      <span className="font-mono text-2xs min-[600px]:text-caption tabular-nums">
+      <span className="font-mono text-xs min-[600px]:text-caption tabular-nums">
         Showing {first}–{last} of {total} {label}
       </span>
 
-      <div className="flex w-full min-[600px]:w-auto flex-wrap items-center justify-between min-[600px]:justify-end gap-2.5">
+      <div className="flex w-full min-[600px]:w-auto flex-wrap items-center justify-between min-[600px]:justify-end gap-2">
         {onPageSizeChange && (
-          <label className="flex items-center gap-1.5 text-2xs min-[600px]:text-caption">
+          <label className="flex items-center gap-2 text-xs min-[600px]:text-caption">
             <span>Rows</span>
             <select
               value={pageSize}
@@ -63,7 +63,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           </label>
         )}
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => onPageChange(safePage - 1)}

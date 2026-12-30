@@ -720,7 +720,7 @@ export const InboxView: React.FC = () => {
               {lastLaunchFallback && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                   <span className="min-w-[200px] flex-1">{lastLaunchFallback.reason}</span>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => openWhatsAppConversation(lastLaunchFallback.url)}
@@ -841,7 +841,7 @@ export const InboxView: React.FC = () => {
                     <option value="internal">Internal</option>
                   </select>
                   <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
-                    <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
                     <input
                       value={search}
                       onChange={e => setSearch(e.target.value)}
@@ -926,8 +926,8 @@ export const InboxView: React.FC = () => {
                       />
                       {phonePreview && sendForm.recipient.trim() && (
                         <span
-                          className={`mt-1 block text-2xs ${
-                            phonePreview.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                          className={`mt-1 block text-xs ${
+                            phonePreview.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
                           }`}
                         >
                           {phonePreview.ok ? `International: ${phonePreview.e164}` : phonePreview.reason}
@@ -956,7 +956,7 @@ export const InboxView: React.FC = () => {
                   {sendForm.channel === 'sms' && sendForm.body.trim().length > 0 && (() => {
                     const seg = estimateSmsSegments(sendForm.body);
                     return seg.segments > 1 ? (
-                      <div className="text-2xs text-amber-700 dark:text-amber-300">
+                      <div className="text-xs text-amber-700 dark:text-amber-300">
                         SMS estimate: {seg.chars} chars ≈ <strong>{seg.segments} segments</strong> ({seg.encoding.toUpperCase()}).
                       </div>
                     ) : null;
@@ -974,7 +974,7 @@ export const InboxView: React.FC = () => {
                       <select
                         value={aiScenario}
                         onChange={e => setAiScenario(e.target.value)}
-                        className="app-input w-auto py-1 text-2xs"
+                        className="app-input w-auto py-1 text-xs"
                       >
                         <option value="general_follow_up">Follow-up</option>
                         <option value="invoice_email">Invoice email</option>
@@ -986,7 +986,7 @@ export const InboxView: React.FC = () => {
                       <select
                         value={aiTone}
                         onChange={e => setAiTone(e.target.value)}
-                        className="app-input w-auto py-1 text-2xs"
+                        className="app-input w-auto py-1 text-xs"
                       >
                         <option value="professional">Professional</option>
                         <option value="friendly">Friendly</option>
@@ -1012,19 +1012,19 @@ export const InboxView: React.FC = () => {
                   )}
 
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <CalendarClock className="h-4 w-4 text-slate-400" />
+                    <div className="flex items-center gap-2">
+                      <CalendarClock className="h-4 w-4 text-slate-500" />
                       <input
                         type="datetime-local"
                         value={sendForm.scheduledFor}
                         onChange={e => setSendForm({ ...sendForm, scheduledFor: e.target.value })}
-                        className="app-input w-auto py-1 text-2xs"
+                        className="app-input w-auto py-1 text-xs"
                         aria-label="Schedule send time"
                       />
                     </div>
                     {policy.providerDeliveryEnabled &&
                       Boolean(providers.find(p => p.channel === sendForm.channel)?.configured) && (
-                        <label className="inline-flex items-center gap-1.5 text-2xs text-slate-600 dark:text-slate-300">
+                        <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                           <input
                             type="checkbox"
                             checked={useOptionalProvider}
@@ -1037,7 +1037,7 @@ export const InboxView: React.FC = () => {
                   </div>
 
                   {!sendForm.scheduledFor && policy.deviceAssistedEnabled && !useOptionalProvider && (
-                    <div className="text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
                       <span>Messages open in your {sendForm.channel} app for manual sending.</span>{' '}
                       <button
                         type="button"
@@ -1114,7 +1114,7 @@ export const InboxView: React.FC = () => {
                                 <StatusBadge tone="info">{m.channel}</StatusBadge>
                               </div>
                               {m.matchingStatus === 'ambiguous' && (
-                                <div className="mt-1 inline-flex items-center gap-1 text-2xs font-semibold text-amber-600">
+                                <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
                                   <AlertTriangle className="h-3 w-3" /> Ambiguous match
                                 </div>
                               )}
@@ -1123,19 +1123,19 @@ export const InboxView: React.FC = () => {
                               <div className="text-xs font-medium text-slate-900 dark:text-white">
                                 {m.customerName || '—'}
                               </div>
-                              <div className="font-mono text-2xs text-slate-500">
+                              <div className="font-mono text-xs text-slate-500">
                                 {m.direction === 'inbound' ? m.sender || m.recipient : m.recipient}
                               </div>
                             </td>
                             <td className="max-w-[320px] text-xs">
                               {m.subject && <div className="font-semibold truncate">{m.subject}</div>}
                               <div className="truncate text-slate-600 dark:text-slate-300">{m.body}</div>
-                              <div className="mt-0.5 flex flex-wrap gap-2 text-2xs text-slate-400">
+                              <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-slate-500">
                                 {m.category && <span>{m.category}</span>}
                                 {m.relatedEntityType && m.relatedEntityId && (
                                   <span>{m.relatedEntityType}#{m.relatedEntityId}</span>
                                 )}
-                                {m.aiGenerated && <span className="text-amber-600">AI-assisted draft</span>}
+                                {m.aiGenerated && <span className="text-amber-700">AI-assisted draft</span>}
                               </div>
                             </td>
                             <td>
@@ -1149,9 +1149,9 @@ export const InboxView: React.FC = () => {
                                   </StatusBadge>
                                 )}
                               </div>
-                              {m.error && <div className="text-2xs text-rose-500">{m.error}</div>}
+                              {m.error && <div className="text-xs text-rose-500">{m.error}</div>}
                               {m.scheduledFor && m.status === 'queued' && (
-                                <div className="text-2xs text-amber-600">
+                                <div className="text-xs text-amber-700">
                                   Scheduled {new Date(m.scheduledFor).toLocaleString()}
                                 </div>
                               )}
@@ -1160,14 +1160,14 @@ export const InboxView: React.FC = () => {
                               className="whitespace-nowrap text-right text-xs text-slate-500"
                               onClick={e => e.stopPropagation()}
                             >
-                              <div className="inline-flex items-center justify-end gap-1.5">
+                              <div className="inline-flex items-center justify-end gap-2">
                                 <span>{m.confirmedSentAt ? new Date(m.confirmedSentAt).toLocaleString() : m.sentAt ? new Date(m.sentAt).toLocaleString() : new Date(m.createdAt).toLocaleDateString()}</span>
                                 {(m.status === 'failed' || m.status === 'undelivered') && (
                                   <button
                                     type="button"
                                     disabled={rowBusyId === m.id}
                                     onClick={() => void handleRetry(m.id)}
-                                    className="btn btn-secondary px-2 py-1 text-2xs"
+                                    className="btn btn-secondary px-2 py-1 text-xs"
                                   >
                                     <RotateCcw className="h-3 w-3" /> Retry
                                   </button>
@@ -1178,7 +1178,7 @@ export const InboxView: React.FC = () => {
                                       type="button"
                                       disabled={rowBusyId === m.id}
                                       onClick={() => void handleRowState(m.id, 'user_confirmed_sent')}
-                                      className="btn btn-primary px-2 py-1 text-2xs"
+                                      className="btn btn-primary px-2 py-1 text-xs"
                                       title="Mark as sent by employee (not provider delivery evidence)"
                                     >
                                       <Check className="h-3 w-3" /> Confirm Sent
@@ -1187,7 +1187,7 @@ export const InboxView: React.FC = () => {
                                       type="button"
                                       disabled={rowBusyId === m.id}
                                       onClick={() => void handleRowState(m.id, 'unknown', 'Outcome unconfirmed')}
-                                      className="btn btn-secondary px-2 py-1 text-2xs"
+                                      className="btn btn-secondary px-2 py-1 text-xs"
                                       title="Mark outcome as Unknown"
                                     >
                                       Unknown
@@ -1196,7 +1196,7 @@ export const InboxView: React.FC = () => {
                                       type="button"
                                       disabled={rowBusyId === m.id}
                                       onClick={() => void handleRowState(m.id, 'cancelled', 'User cancelled')}
-                                      className="btn btn-secondary px-2 py-1 text-2xs"
+                                      className="btn btn-secondary px-2 py-1 text-xs"
                                       title="Cancel handoff"
                                     >
                                       <X className="h-3 w-3" />
@@ -1295,7 +1295,7 @@ export const InboxView: React.FC = () => {
                       <tr key={t.id}>
                         <td className="font-medium">{t.name}</td>
                         <td><StatusBadge tone="info">{t.channel}</StatusBadge></td>
-                        <td className="text-2xs text-slate-500">{t.category || 'operational'} / {t.purpose || 'general'}</td>
+                        <td className="text-xs text-slate-500">{t.category || 'operational'} / {t.purpose || 'general'}</td>
                         <td className="max-w-[420px] truncate text-xs text-slate-500">{t.body}</td>
                       </tr>
                     ))}
@@ -1373,7 +1373,7 @@ export const InboxView: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => void removeSuppression(s.id)}
-                                className="rounded p-1 text-slate-400 hover:text-rose-600"
+                                className="rounded p-1 text-slate-500 hover:text-rose-600"
                                 title="Remove suppression"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -1416,7 +1416,7 @@ export const InboxView: React.FC = () => {
                     />
                     <span>
                       <strong>Enable device-assisted messaging (Mode A)</strong>
-                      <span className="block text-2xs text-slate-500">
+                      <span className="block text-xs text-slate-500">
                         Opens WhatsApp, SMS, or Email on employee devices with manual review &amp; send.
                       </span>
                     </span>
@@ -1432,7 +1432,7 @@ export const InboxView: React.FC = () => {
                     />
                     <span>
                       <strong>Allow optional server-side providers (Mode B)</strong>
-                      <span className="block text-2xs text-slate-500">
+                      <span className="block text-xs text-slate-500">
                         Enables SMTP/Twilio dispatch when credentials are configured on the server.
                       </span>
                     </span>
@@ -1448,7 +1448,7 @@ export const InboxView: React.FC = () => {
                     />
                     <span>
                       <strong>Allow approved personal devices</strong>
-                      <span className="block text-2xs text-slate-500">
+                      <span className="block text-xs text-slate-500">
                         Uncheck to instruct staff to send only from company-managed phones/accounts.
                       </span>
                     </span>
@@ -1459,7 +1459,7 @@ export const InboxView: React.FC = () => {
                     </span>
                     <div className="flex flex-wrap gap-3 text-xs">
                       {(['whatsapp', 'sms', 'email'] as const).map(ch => (
-                        <label key={ch} className="inline-flex items-center gap-1.5">
+                        <label key={ch} className="inline-flex items-center gap-2">
                           <input
                             type="checkbox"
                             checked={policy.approvedChannels.includes(ch)}
@@ -1634,9 +1634,9 @@ export const InboxView: React.FC = () => {
                 </div>
               )}
 
-              <div className="surface p-3.5">
+              <div className="surface p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge tone={statusTone(selectedDetail.message.status)}>
                       {formatMessageStatusLabel(selectedDetail.message.status)}
                     </StatusBadge>
@@ -1652,12 +1652,12 @@ export const InboxView: React.FC = () => {
                       <span className="font-semibold">{selectedDetail.message.customerName}</span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => void handleAnalyzeMessage()}
                       disabled={aiBusy}
-                      className="btn btn-secondary px-2 py-1 text-2xs"
+                      className="btn btn-secondary px-2 py-1 text-xs"
                     >
                       <Bot className="h-3 w-3" /> Analyze
                     </button>
@@ -1668,7 +1668,7 @@ export const InboxView: React.FC = () => {
                           .resolveMessage(selectedDetail.message.id, !selectedDetail.message.resolvedAt)
                           .then(() => openDetail(selectedDetail.message.id))
                       }
-                      className="btn btn-secondary px-2 py-1 text-2xs"
+                      className="btn btn-secondary px-2 py-1 text-xs"
                     >
                       {selectedDetail.message.resolvedAt ? 'Reopen' : 'Mark resolved'}
                     </button>
@@ -1688,7 +1688,7 @@ export const InboxView: React.FC = () => {
               {aiAnalysis && (
                 <div className="surface border-l-4 border-l-amber-400 p-3 text-xs">
                   <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
-                    <Bot className="h-3.5 w-3.5 text-amber-600" />
+                    <Bot className="h-3.5 w-3.5 text-amber-700" />
                     Conversation Intelligence ({aiAnalysis.aiSource}) — original message unchanged
                     <StatusBadge tone={aiAnalysis.complaintDetected ? 'danger' : 'info'}>
                       {aiAnalysis.classification}
@@ -1697,7 +1697,7 @@ export const InboxView: React.FC = () => {
                   </div>
                   <p className="mt-1 text-slate-600 dark:text-slate-300">{aiAnalysis.summary}</p>
                   {aiAnalysis.suggestedNextActions?.length > 0 && (
-                    <div className="mt-1 text-2xs text-slate-500">
+                    <div className="mt-1 text-xs text-slate-500">
                       Suggested next actions: {aiAnalysis.suggestedNextActions.join(' · ')}
                     </div>
                   )}
@@ -1711,7 +1711,7 @@ export const InboxView: React.FC = () => {
                     type="button"
                     onClick={() => void handleSuggestReply()}
                     disabled={aiBusy}
-                    className="btn btn-secondary px-2 py-1 text-2xs"
+                    className="btn btn-secondary px-2 py-1 text-xs"
                   >
                     <Sparkles className="h-3 w-3" /> AI Suggest Reply
                   </button>
@@ -1743,17 +1743,17 @@ export const InboxView: React.FC = () => {
                   Immutable delivery event history ({selectedDetail.events.length})
                 </div>
                 {selectedDetail.events.length === 0 ? (
-                  <div className="text-2xs text-slate-400">No events recorded.</div>
+                  <div className="text-xs text-slate-500">No events recorded.</div>
                 ) : (
-                  <ul className="space-y-1 rounded-lg border border-slate-200 p-2.5 text-2xs dark:border-white/10">
+                  <ul className="space-y-1 rounded-lg border border-slate-200 p-3 text-xs dark:border-white/10">
                     {selectedDetail.events.map(ev => (
                       <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <span className="font-semibold">{ev.eventType}</span>
-                          {ev.provider && <span className="ml-1 text-slate-400">({ev.provider})</span>}
+                          {ev.provider && <span className="ml-1 text-slate-500">({ev.provider})</span>}
                           {ev.detail && <span className="ml-2 text-slate-600 dark:text-slate-300">{ev.detail}</span>}
                         </div>
-                        <span className="font-mono text-slate-400">
+                        <span className="font-mono text-slate-500">
                           {new Date(ev.occurredAt).toLocaleString()}
                         </span>
                       </li>

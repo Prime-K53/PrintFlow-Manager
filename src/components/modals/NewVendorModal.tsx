@@ -176,7 +176,7 @@ export const NewVendorModal: React.FC = () => {
         {/* Sidebar */}
         <aside className="modal-aside w-full shrink-0 space-y-5 border-b border-slate-200 bg-slate-50/80 p-4 min-[600px]:p-5 dark:border-white/[0.06] dark:bg-white/[0.02] min-[768px]:w-[260px] min-[768px]:overflow-auto min-[768px]:border-b-0 min-[768px]:border-r">
           <div className="border-b border-slate-200 pb-4 dark:border-white/[0.06]">
-            <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               Supplier setup
             </p>
 
@@ -211,7 +211,7 @@ export const NewVendorModal: React.FC = () => {
               ))}
             </select>
 
-            <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+            <label className="mt-3 flex cursor-pointer items-start gap-2">
               <input
                 type="checkbox"
                 checked={isPreferred}
@@ -225,12 +225,12 @@ export const NewVendorModal: React.FC = () => {
           </div>
 
           <div className="border-b border-slate-200 pb-4 dark:border-white/[0.06]">
-            <p className="mb-2 flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <AlertTriangle className="h-3 w-3" />
               Tax &amp; Reporting
             </p>
 
-            <label className="flex cursor-pointer items-start gap-2.5">
+            <label className="flex cursor-pointer items-start gap-2">
               <input
                 type="checkbox"
                 checked={is1099Eligible}
@@ -239,7 +239,7 @@ export const NewVendorModal: React.FC = () => {
               />
               <span className="text-caption leading-relaxed text-slate-600 dark:text-slate-300">
                 Include in annual vendor tax summary
-                <span className="mt-0.5 block text-2xs text-slate-400 dark:text-slate-500">
+                <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-500">
                   Flag this supplier for annual disbursement &amp; withholding review.
                 </span>
               </span>
@@ -247,7 +247,7 @@ export const NewVendorModal: React.FC = () => {
           </div>
 
           <div>
-            <p className="mb-2 flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <AlertTriangle className="h-3 w-3" />
               Opening balance &amp; AP
             </p>
@@ -276,7 +276,7 @@ export const NewVendorModal: React.FC = () => {
                   onChange={e => setOpeningBalanceDate(e.target.value)}
                   className="app-input !py-2"
                 />
-                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-2xs leading-relaxed text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
                   Posts an opening bill and journal: Dr Opening Balance Equity 3900 / Cr AP 2000.
                 </div>
               </>
@@ -286,11 +286,11 @@ export const NewVendorModal: React.FC = () => {
 
         {/* Main details */}
         <section className="min-w-0 flex-1 p-4 min-[600px]:p-5 min-[768px]:min-h-0 min-[768px]:overflow-auto">
-          <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <p className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
             Vendor details
           </p>
 
-          <div className="grid grid-cols-1 gap-3.5 min-[600px]:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
             <div>
               <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Vendor / company name <span className="text-rose-500">*</span>
@@ -318,7 +318,7 @@ export const NewVendorModal: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-1 gap-3.5 min-[600px]:grid-cols-2">
+          <div className="mt-3.5 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
             <div>
               <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Email
@@ -345,7 +345,7 @@ export const NewVendorModal: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-1 gap-3.5 min-[600px]:grid-cols-2">
+          <div className="mt-3.5 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
             <div>
               <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Tax ID / TPIN
@@ -393,7 +393,7 @@ export const NewVendorModal: React.FC = () => {
             <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Bank details
             </label>
-            <div className="grid grid-cols-1 gap-3.5 min-[600px]:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
               <input
                 type="text"
                 value={bankName}
@@ -448,7 +448,7 @@ export const NewVendorModal: React.FC = () => {
                   {name.trim() || 'No primary contact'} · {vendorCategory} · {terms}
                 </div>
               </div>
-              <span className="shrink-0 rounded-md bg-slate-200/70 px-2 py-0.5 font-mono text-2xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
+              <span className="shrink-0 rounded-md bg-slate-200/70 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
                 SUP-###### auto
               </span>
             </div>
@@ -470,7 +470,7 @@ export const NewVendorModal: React.FC = () => {
                 <span
                   className={`font-semibold ${
                     is1099Eligible
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : 'text-slate-700 dark:text-slate-200'
                   }`}
                 >
@@ -501,7 +501,7 @@ export const NewVendorModal: React.FC = () => {
             ? 'Vendor code is assigned automatically on save.'
             : 'Your role cannot create vendors (vendors:write).'}
         </span>
-        <div className="flex w-full min-[600px]:w-auto items-center gap-2.5">
+        <div className="flex w-full min-[600px]:w-auto items-center gap-2">
           <button type="button" onClick={close} className="btn btn-secondary modal-btn-secondary flex-1 min-[600px]:flex-initial">
             Cancel
           </button>

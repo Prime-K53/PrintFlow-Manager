@@ -659,7 +659,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {!lockCustomer && (
               <div className="flex items-center gap-2 shrink-0">
-                <label htmlFor="statement-customer-select" className="shrink-0 whitespace-nowrap font-semibold text-slate-700 dark:text-slate-300 text-xs">
+                <label htmlFor="statement-customer-select" className="shrink-0 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300 text-xs">
                   Customer:
                 </label>
                 {/* Fixed-width wrapper: .app-input width:100% (unlayered) would otherwise override width utilities */}
@@ -686,7 +686,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
             )}
 
             <div className="flex items-center gap-2 shrink-0">
-              <label htmlFor="statement-period-start" className="shrink-0 font-semibold text-slate-700 dark:text-slate-300 text-xs">
+              <label htmlFor="statement-period-start" className="shrink-0 font-medium text-slate-700 dark:text-slate-300 text-xs">
                 Period:
               </label>
               <div className="w-[8.5rem] shrink-0">
@@ -698,7 +698,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                   className="app-input app-input-mono h-8"
                 />
               </div>
-              <span className="shrink-0 text-slate-400">to</span>
+              <span className="shrink-0 text-slate-500">to</span>
               <div className="w-[8.5rem] shrink-0">
                 <input
                   id="statement-date-input"
@@ -759,14 +759,14 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
         {/* Statement Type & Billing Account Controls */}
         {hasBranches && (
           <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-200/80 dark:border-white/[0.06]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="shrink-0 whitespace-nowrap text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
                 Statement Type:
               </span>
               <button
                 type="button"
                 onClick={() => setStatementType('individual')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   statementType === 'individual'
                     ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-white/10'
@@ -778,7 +778,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
               <button
                 type="button"
                 onClick={() => setStatementType('consolidated')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   statementType === 'consolidated'
                     ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-white/10'
@@ -791,7 +791,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
 
             {statementType === 'individual' && (
               <div className="flex items-center gap-2 shrink-0">
-                <label htmlFor="statement-branch-select" className="shrink-0 whitespace-nowrap text-2xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <label htmlFor="statement-branch-select" className="shrink-0 whitespace-nowrap text-xs font-medium text-slate-500 dark:text-slate-400">
                   Billing Account:
                 </label>
                 <div className="w-[210px] shrink-0">
@@ -840,10 +840,10 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
             {/* Statement Header */}
             <div className="flex flex-wrap justify-between items-start gap-3 border-b pb-4">
               <div className="min-w-0">
-                <h2 className="text-xl font-black uppercase text-slate-900 tracking-tight">
+                <h2 className="text-xl font-bold uppercase text-slate-900 tracking-tight">
                   {companyProfile.legalName}
                 </h2>
-                <div className="text-slate-600 text-2xs leading-relaxed mt-1">
+                <div className="text-slate-600 text-xs leading-relaxed mt-1">
                   {companyProfile.address} · {companyProfile.cityStateZip}
                   <br />
                   Phone: {companyProfile.phone} · EIN: {companyProfile.ein}
@@ -851,13 +851,13 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
               </div>
 
               <div className="text-left min-[480px]:text-right">
-                <div className="text-2xl font-black text-brand-800 tracking-wider">
+                <div className="text-2xl font-bold text-brand-800 tracking-wider">
                   {isConsolidated ? 'CONSOLIDATED STATEMENT' : 'STATEMENT'}
                 </div>
                 <div className="text-xs font-bold text-brand-700 mt-0.5">
                   {scopeLabel}
                 </div>
-                <div className="font-mono text-body font-bold text-slate-700 mt-1">
+                <div className="font-mono text-body font-semibold text-slate-700 mt-1">
                   Period: {periodStart} → {asOf}
                 </div>
               </div>
@@ -866,7 +866,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
             {/* Recipient Box */}
             <div className="p-4 rounded-lg bg-slate-50 border grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div>
-                <span className="text-2xs uppercase font-bold text-slate-400">
+                <span className="text-xs uppercase font-bold text-slate-500">
                   {isConsolidated ? 'Institution:' : 'Billing Account:'}
                 </span>
                 <div className="font-bold text-body text-slate-900 mt-0.5">
@@ -882,10 +882,10 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                   <div className="text-slate-600">{liveStatement?.customerPhone || customer.phone}</div>
                 )}
                 {(liveStatement?.customerEmail || customer.email) && (
-                  <div className="text-slate-600 text-2xs">{liveStatement?.customerEmail || customer.email}</div>
+                  <div className="text-slate-600 text-xs">{liveStatement?.customerEmail || customer.email}</div>
                 )}
                 {isConsolidated && (
-                  <div className="mt-1 text-2xs font-semibold text-brand-700">
+                  <div className="mt-1 text-xs font-semibold text-brand-700">
                     Reporting view across Head Office and {branches.length} branch account{branches.length === 1 ? '' : 's'}
                   </div>
                 )}
@@ -893,24 +893,24 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
 
               <div className="font-mono text-left min-[480px]:text-right space-y-1">
                 <div>
-                  <span className="text-slate-500 font-sans text-2xs">Payment Terms: </span>
+                  <span className="text-slate-500 font-sans text-xs">Payment Terms: </span>
                   <span className="font-semibold">{customer.terms || 'Net 30'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-sans text-2xs">Opening Balance: </span>
+                  <span className="text-slate-500 font-sans text-xs">Opening Balance: </span>
                   <span className="font-semibold">{formatCurrency(opening, activeCurrency)}</span>
                 </div>
                 {isConsolidated && liveStatement?.headOfficeBalance !== undefined && (
                   <div>
-                    <span className="text-slate-500 font-sans text-2xs">Head Office Balance: </span>
+                    <span className="text-slate-500 font-sans text-xs">Head Office Balance: </span>
                     <span className="font-semibold text-slate-800">{formatCurrency(num(liveStatement.headOfficeBalance), activeCurrency)}</span>
                   </div>
                 )}
                 <div>
-                  <span className="text-slate-500 font-sans text-2xs">
+                  <span className="text-slate-500 font-sans text-xs">
                     {isConsolidated ? 'Total Institution Balance Due: ' : 'Account Balance Due: '}
                   </span>
-                  <span className="font-black text-blue-700 text-body">{formatCurrency(closing, activeCurrency)}</span>
+                  <span className="font-bold text-blue-700 text-body">{formatCurrency(closing, activeCurrency)}</span>
                 </div>
               </div>
             </div>
@@ -918,12 +918,12 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
             {/* Consolidated Per-Account Subtotals */}
             {isConsolidated && accountBreakdowns.length > 0 && (
               <div>
-                <h3 className="font-bold text-body uppercase tracking-wider mb-2 text-slate-800">
+                <h3 className="font-bold text-body mb-2 text-slate-800">
                   Billing Account Breakdown
                 </h3>
                 <DataTableShell className="rounded-lg border border-slate-300">
                   <table className="w-full text-left">
-                    <thead className="bg-slate-100 font-bold text-2xs uppercase text-slate-700 border-b border-slate-300">
+                    <thead className="bg-slate-100 font-bold text-xs uppercase text-slate-700 border-b border-slate-300">
                       <tr>
                         <th className="p-2 border-r">BILLING ACCOUNT</th>
                         <th className="p-2 text-right border-r">OPENING</th>
@@ -952,7 +952,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                         <td className="p-2 text-right border-r">{formatCurrency(opening, activeCurrency)}</td>
                         <td className="p-2 text-right border-r">{formatCurrency(totalInvoiced, activeCurrency)}</td>
                         <td className="p-2 text-right border-r text-emerald-700">-{formatCurrency(totalCreditsAndPmts, activeCurrency)}</td>
-                        <td className="p-2 text-right font-black text-blue-700">{formatCurrency(closing, activeCurrency)}</td>
+                        <td className="p-2 text-right font-bold text-blue-700">{formatCurrency(closing, activeCurrency)}</td>
                       </tr>
                     </tbody>
                   </table>
@@ -963,16 +963,16 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
             {/* Activity Table */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <h3 className="font-bold text-body uppercase tracking-wider text-slate-800">
+                <h3 className="font-bold text-body text-slate-800">
                   Transaction Activity
                 </h3>
                 {loadingStatement && (
-                  <span className="text-2xs text-slate-500 no-print">Refreshing…</span>
+                  <span className="text-xs text-slate-500 no-print">Refreshing…</span>
                 )}
               </div>
               <DataTableShell className="rounded-lg border border-slate-300">
                 <table className="w-full text-left">
-                  <thead className="bg-slate-100 font-bold text-2xs uppercase text-slate-700 border-b border-slate-300">
+                  <thead className="bg-slate-100 font-bold text-xs uppercase text-slate-700 border-b border-slate-300">
                     <tr>
                       <th className="p-2 border-r">DATE</th>
                       {isConsolidated && <th className="p-2 border-r">BILLING ACCOUNT</th>}
@@ -991,11 +991,11 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                       <td className="p-2 border-r font-sans">Opening balance</td>
                       <td className="p-2 text-right border-r">—</td>
                       <td className="p-2 text-right border-r">—</td>
-                      <td className="p-2 text-right font-black">{formatCurrency(opening, activeCurrency)}</td>
+                      <td className="p-2 text-right font-bold">{formatCurrency(opening, activeCurrency)}</td>
                     </tr>
                     {displayTxns.length === 0 ? (
                       <tr>
-                        <td colSpan={isConsolidated ? 7 : 6} className="p-4 text-center text-slate-400 font-sans">
+                        <td colSpan={isConsolidated ? 7 : 6} className="p-4 text-center text-slate-500 font-sans">
                           No transactions in this period for {scopeLabel}.
                         </td>
                       </tr>
@@ -1004,7 +1004,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                         <tr key={`${t.ref}-${idx}`}>
                           <td className="p-2 border-r whitespace-nowrap">{t.date}</td>
                           {isConsolidated && (
-                            <td className="p-2 border-r font-sans text-2xs font-semibold text-slate-700 whitespace-nowrap">
+                            <td className="p-2 border-r font-sans text-xs font-semibold text-slate-700 whitespace-nowrap">
                               {t.accountLabel || 'Head Office'}
                             </td>
                           )}
@@ -1031,7 +1031,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                           <td className="p-2 border-r font-sans max-w-[260px]">
                             <div className="truncate">{t.desc}</div>
                             {t.isCrossBranch && t.payerBranchLabel && t.targetBranchLabel && (
-                              <div className="text-[10px] text-amber-700">
+                              <div className="text-xs text-amber-700">
                                 Paid by {t.payerBranchLabel} → Settled {t.targetBranchLabel}
                                 {t.confirmedByUsername ? ` (${t.confirmedByUsername})` : ''}
                               </div>
@@ -1043,7 +1043,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                           <td className="p-2 text-right border-r text-emerald-700">
                             {t.credit > 0 ? `-${formatCurrency(t.credit, activeCurrency)}` : '—'}
                           </td>
-                          <td className="p-2 text-right font-black text-slate-900">
+                          <td className="p-2 text-right font-bold text-slate-900">
                             {formatCurrency(t.runningBalance, activeCurrency)}
                           </td>
                         </tr>
@@ -1056,7 +1056,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                       <td className="p-2 border-r font-sans">Closing balance</td>
                       <td className="p-2 text-right border-r font-semibold">{formatCurrency(totalInvoiced, activeCurrency)}</td>
                       <td className="p-2 text-right border-r font-semibold text-emerald-700">-{formatCurrency(totalCreditsAndPmts, activeCurrency)}</td>
-                      <td className="p-2 text-right font-black">{formatCurrency(closing, activeCurrency)}</td>
+                      <td className="p-2 text-right font-bold">{formatCurrency(closing, activeCurrency)}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1065,7 +1065,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
 
             {/* Aging Summary Buckets */}
             <div className="border border-slate-300 rounded overflow-hidden">
-              <div className="bg-slate-100 p-2 font-bold text-2xs uppercase text-slate-700">
+              <div className="bg-slate-100 p-2 font-bold text-xs uppercase text-slate-700">
                 Aging Analysis ({scopeLabel})
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-300 text-center font-mono tabular-nums p-3">
@@ -1082,17 +1082,17 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                     onClick={() => setDrill(drill === key ? null : key)}
                     className={`py-1 sm:py-0 ${drill === key ? 'text-brand-700' : ''}`}
                   >
-                    <span className="text-2xs font-sans text-slate-600">{label}</span>
+                    <span className="text-xs font-sans text-slate-600">{label}</span>
                     <div className="font-bold mt-1">{formatCurrency(agingMap[key].amount, activeCurrency)}</div>
                   </button>
                 ))}
               </div>
               {drill && agingMap[drill].invoices.length > 0 && (
                 <div className="border-t border-slate-300 p-2 no-print">
-                  <div className="text-2xs font-bold uppercase text-slate-500 mb-1">Open Invoices ({drill})</div>
+                  <div className="text-xs font-bold uppercase text-slate-500 mb-1">Open Invoices ({drill})</div>
                   <table className="w-full text-body font-mono">
                     <thead>
-                      <tr className="text-2xs text-slate-500">
+                      <tr className="text-xs text-slate-500">
                         <th className="text-left">Invoice</th>
                         <th className="text-left">Due</th>
                         <th className="text-right">Outstanding</th>
@@ -1119,7 +1119,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
 
             {/* Remittance Tear-off Slip */}
             <div className="border-t-2 border-dashed border-slate-400 pt-4 space-y-2">
-              <div className="text-2xs uppercase font-bold text-slate-600">
+              <div className="text-xs uppercase font-bold text-slate-600">
                 Please Detach and Return With Your Remittance
               </div>
               <div className="flex flex-wrap justify-between items-center gap-2 text-body font-mono">
@@ -1143,11 +1143,11 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
       {showHistory && customer && (
         <div className={`${layout === 'page' ? 'surface p-4' : 'px-4 min-[600px]:px-6 py-4 border-t border-slate-200 dark:border-white/[0.07] bg-slate-50/70 dark:bg-slate-900/50'} space-y-2.5 no-print`}>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
               <History className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
               <span>Statement History</span>
             </div>
-            <span className="text-2xs font-mono text-slate-500">{history.length} Saved</span>
+            <span className="text-xs font-mono text-slate-500">{history.length} Saved</span>
           </div>
           {history.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-200 dark:border-white/10 p-4 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -1177,7 +1177,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                           : s.branchName || 'Individual';
                     return (
                       <tr key={s.statementId}>
-                        <td className="font-mono font-bold">{s.statementDate}</td>
+                        <td className="font-mono font-semibold">{s.statementDate}</td>
                         <td>
                           <StatusBadge tone={s.statementScope === 'consolidated' ? 'info' : s.branchId ? 'warning' : 'neutral'}>
                             {scopeBadge}
@@ -1186,7 +1186,7 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                         <td className="font-mono text-slate-500">
                           {s.periodStart} → {s.periodEnd}
                         </td>
-                        <td className="numeric-cell font-mono font-bold">
+                        <td className="numeric-cell font-mono font-semibold">
                           {formatCurrency(s.closingBalance, activeCurrency)}
                         </td>
                         <td>

@@ -341,7 +341,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Ministry Issue Date <span className="text-[10px] font-normal text-slate-400">(Informational only — does NOT start 14-day clock)</span>
+                Ministry Issue Date <span className="text-xs font-normal text-slate-500">(Informational only — does NOT start 14-day clock)</span>
               </label>
               <input
                 type="date"
@@ -351,8 +351,8 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-blue-900 dark:text-blue-200">
-                Actual Zone Receipt Date <span className="text-[10px] font-normal text-blue-700 dark:text-blue-300">(Starts 14-calendar-day clock on confirmation)</span>
+              <label className="mb-1 block text-xs font-medium text-blue-900 dark:text-blue-200">
+                Actual Zone Receipt Date <span className="text-xs font-normal text-blue-700 dark:text-blue-300">(Starts 14-calendar-day clock on confirmation)</span>
               </label>
               <input
                 type="date"
@@ -390,7 +390,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                   return (
                     <div
                       key={d.id}
-                      className="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900"
+                      className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
                     >
                       <button
                         type="button"
@@ -405,7 +405,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                             key={z.id}
                             className="flex cursor-pointer items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300"
                           >
-                            <span className="flex items-center gap-1.5">
+                            <span className="flex items-center gap-2">
                               <input
                                 type="checkbox"
                                 checked={selectedZoneIds.includes(z.id)}
@@ -413,7 +413,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                               />
                               {z.name}
                             </span>
-                            <span className="font-mono text-[10px] text-slate-400">
+                            <span className="font-mono text-xs text-slate-500">
                               {z.schoolCount} school{z.schoolCount === 1 ? '' : 's'}
                             </span>
                           </label>
@@ -449,17 +449,17 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                   </div>
                   {g.zones.map(z => (
                     <div key={z.zoneId} className="border-t border-slate-100 first:border-t-0 dark:border-slate-800">
-                      <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-500">
+                      <div className="px-3 py-1.5 text-xs font-semibold text-slate-500">
                         Zone: {z.zoneName} ({z.schools.length} verified school{z.schools.length === 1 ? '' : 's'})
                       </div>
                       {z.schools.length === 0 ? (
-                        <div className="px-3 pb-2 text-[11px] text-slate-400">
+                        <div className="px-3 pb-2 text-xs text-slate-500">
                           No verified schools in this zone.
                         </div>
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full text-left text-xs">
-                            <thead className="border-y border-slate-100 text-[10px] font-semibold uppercase text-slate-400 dark:border-slate-800">
+                            <thead className="border-y border-slate-100 text-xs font-semibold uppercase text-slate-500 dark:border-slate-800">
                               <tr>
                                 <th className="px-3 py-1.5">School</th>
                                 <th className="px-3 py-1.5">Contract</th>
@@ -475,21 +475,21 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                                   <tr key={s.customerId} className={ex.excluded ? 'bg-slate-50/80 opacity-75 dark:bg-slate-800/30' : ''}>
                                     <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
                                       {s.schoolName}
-                                      <div className="font-mono text-[10px] text-slate-400">
+                                      <div className="font-mono text-xs text-slate-500">
                                         {s.customerCode} · {s.accountRole}
                                       </div>
                                     </td>
-                                    <td className="px-3 py-2 text-[11px]">
+                                    <td className="px-3 py-2 text-xs">
                                       {s.agreementRef ? (
                                         <>
                                           <span className="font-mono font-medium">{s.agreementRef}</span>
-                                          <span className="ml-1 text-slate-400">({s.agreementVersionLabel || s.agreementStatus})</span>
+                                          <span className="ml-1 text-slate-500">({s.agreementVersionLabel || s.agreementStatus})</span>
                                         </>
                                       ) : (
                                         <span className="text-rose-600">No contract</span>
                                       )}
                                     </td>
-                                    <td className="px-3 py-2 font-mono text-[11px]">
+                                    <td className="px-3 py-2 font-mono text-xs">
                                       {s.openInvoiceNumber
                                         ? `${s.openInvoiceNumber} (${fmtMwk(s.openInvoiceBalance)})`
                                         : 'No open invoice'}
@@ -569,7 +569,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
       {/* Batch History Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/60">
+          <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/60">
             <tr>
               <th className="px-3 py-2.5">Batch</th>
               <th className="px-3 py-2.5">Zones Covered</th>
@@ -584,7 +584,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {batches.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-6 text-center text-slate-400">
+                <td colSpan={8} className="px-3 py-6 text-center text-slate-500">
                   No multi-zone SIG receipt batches recorded yet.
                 </td>
               </tr>
@@ -596,14 +596,14 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                       {b.batchReference}
                     </div>
                     {b.sigReference && (
-                      <div className="text-[10px] text-slate-500">{b.sigReference}</div>
+                      <div className="text-xs text-slate-500">{b.sigReference}</div>
                     )}
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="text-slate-700 dark:text-slate-200">
                       {b.zoneCount} zone{b.zoneCount === 1 ? '' : 's'}
                     </div>
-                    <div className="max-w-xs truncate text-[10px] text-slate-400">
+                    <div className="max-w-xs truncate text-xs text-slate-500">
                       {b.zones.map(z => z.zoneName).join(', ')}
                     </div>
                   </td>
@@ -618,12 +618,12 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                   </td>
                   <td className="px-3 py-2.5 font-mono">
                     {b.paymentDeadlineDate || (
-                      <span className="text-[10px] text-slate-400">Not started</span>
+                      <span className="text-xs text-slate-500">Not started</span>
                     )}
                   </td>
                   <td className="px-3 py-2.5">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${
                         STATUS_BADGE[b.status] || STATUS_BADGE.draft
                       }`}
                     >
@@ -656,7 +656,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                   {detail.batchReference}
                 </h4>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${
                     STATUS_BADGE[detail.status] || STATUS_BADGE.draft
                   }`}
                 >
@@ -681,7 +681,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
           {/* Snapshot Schools Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 text-[10px] font-semibold uppercase text-slate-500 dark:border-slate-800">
+              <thead className="border-b border-slate-200 text-xs font-semibold uppercase text-slate-500 dark:border-slate-800">
                 <tr>
                   <th className="px-2.5 py-1.5">School (Snapshot)</th>
                   <th className="px-2.5 py-1.5">Original District / Zone</th>
@@ -697,7 +697,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                     <td className="px-2.5 py-2 text-slate-500">
                       {s.snapshotDistrictName} / {s.snapshotZoneName}
                     </td>
-                    <td className="px-2.5 py-2 font-mono text-[11px]">
+                    <td className="px-2.5 py-2 font-mono text-xs">
                       {s.agreementRef || '—'}{s.invoiceNumber ? ` · ${s.invoiceNumber}` : ''}
                     </td>
                     <td className="px-2.5 py-2">
@@ -721,7 +721,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
             <div className="flex flex-wrap items-end justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
               <div className="flex flex-wrap items-end gap-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-blue-900 dark:text-blue-200">
+                  <label className="mb-1 block text-xs font-medium text-blue-900 dark:text-blue-200">
                     Actual Zone Receipt Date (starts 14-day clock)
                   </label>
                   <input
@@ -754,7 +754,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
           {canManage && detail.status === 'confirmed' && (
             <div className="flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                   Correct Actual Zone Receipt Date (Maker-Checker)
                 </label>
                 <input
@@ -765,7 +765,7 @@ export const MultiZoneSigReceiptPanel: React.FC<MultiZoneSigReceiptPanelProps> =
                 />
               </div>
               <div className="min-w-[220px] flex-1">
-                <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                   Correction Reason *
                 </label>
                 <input

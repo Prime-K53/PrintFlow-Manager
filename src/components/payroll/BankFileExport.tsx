@@ -83,7 +83,7 @@ export const BankFileExport: React.FC = () => {
       <Panel
         title="Bank payment file"
         description="Generated from the posted pay run. Use the format your bank specifies."
-        icon={<Download className="h-4 w-4 text-emerald-600" />}
+        icon={<Download className="h-4 w-4 text-emerald-700" />}
         actions={
           <button type="button" onClick={() => runId && loadPayslips(Number(runId))} className="btn btn-secondary py-1.5 text-xs">
             <RefreshCw className="h-3.5 w-3.5" />
@@ -210,7 +210,7 @@ export const BankFileExport: React.FC = () => {
                     <td className="text-right font-mono tabular-nums text-rose-600">
                       {formatCurrency(p.otherDeductions, currency)}
                     </td>
-                    <td className="text-right font-mono font-bold tabular-nums text-emerald-600">
+                    <td className="text-right font-mono font-semibold tabular-nums text-emerald-700">
                       {formatCurrency(p.netPay, currency)}
                     </td>
                     <td className="text-right">
@@ -218,7 +218,7 @@ export const BankFileExport: React.FC = () => {
                         href={payrollConfigApi.payslipPrintUrl(Number(runId), p.employeeId)}
                         target="_blank"
                         rel="noreferrer"
-                        className="btn btn-secondary px-2 py-1 text-2xs"
+                        className="btn btn-secondary px-2 py-1 text-xs"
                       >
                         <Printer className="h-3 w-3" />
                         Print

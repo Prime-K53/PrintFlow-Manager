@@ -251,14 +251,14 @@ export const GrowthPortalDeskView: React.FC = () => {
       <PageHeader
         title="Online Catalogue & Customer Portal"
         subtitle="Manage public storefront items, incoming quote/order requests, customer portal users, and manual payment claims."
-        icon={<Globe className="h-5 w-5 text-[#0f4c4a]" />}
+        icon={<Globe className="h-5 w-5 text-brand-600" />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <a
               href="/catalogue"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <Store className="h-3.5 w-3.5" /> Public Catalogue <ExternalLink className="h-3 w-3" />
             </a>
@@ -266,7 +266,7 @@ export const GrowthPortalDeskView: React.FC = () => {
               href="/portal"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0f4c4a] px-3 text-xs font-semibold text-white hover:bg-teal-900"
+              className="inline-flex h-8 items-center gap-2 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-teal-900"
             >
               <ShieldCheck className="h-3.5 w-3.5" /> Customer Portal <ExternalLink className="h-3 w-3" />
             </a>
@@ -329,7 +329,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                   <option value="rejected">Rejected</option>
                   <option value="closed">Closed</option>
                 </select>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-xs text-slate-500">
                   Public requests never auto-create invoices or GL entries.
                 </span>
               </div>
@@ -337,10 +337,10 @@ export const GrowthPortalDeskView: React.FC = () => {
               {convertTarget && (
                 <form
                   onSubmit={handleConvertEnquiry}
-                  className="flex flex-col gap-3 rounded-xl border border-[#0f4c4a]/30 bg-teal-50/40 p-4 sm:flex-row sm:items-end dark:border-teal-800 dark:bg-teal-950/20"
+                  className="flex flex-col gap-3 rounded-xl border border-brand-600/30 bg-teal-50/40 p-4 sm:flex-row sm:items-end dark:border-teal-800 dark:bg-teal-950/20"
                 >
                   <div className="flex-1">
-                    <div className="mb-1 font-bold text-[#0f4c4a] dark:text-teal-300">
+                    <div className="mb-1 font-bold text-brand-600 dark:text-teal-300">
                       Convert {convertTarget.enquiryNumber} to Draft Quotation
                     </div>
                     <select
@@ -383,7 +383,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                   <tbody>
                     {enquiries.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-slate-400">
+                        <td colSpan={6} className="py-8 text-center text-slate-500">
                           No enquiries found.
                         </td>
                       </tr>
@@ -395,22 +395,22 @@ export const GrowthPortalDeskView: React.FC = () => {
                             <td className="font-mono font-semibold">{e.enquiryNumber}</td>
                             <td>
                               <div className="font-semibold">{e.contactName}</div>
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-xs text-slate-500">
                                 {e.organizationName ? `${e.organizationName} • ` : ''}
                                 {e.contactPhone || e.contactEmail || '—'}
                               </div>
                             </td>
                             <td className="capitalize">
                               <div>{e.enquiryType.replace(/_/g, ' ')}</div>
-                              <div className="text-[11px] text-slate-500">{e.sourceChannel.replace(/_/g, ' ')}</div>
+                              <div className="text-xs text-slate-500">{e.sourceChannel.replace(/_/g, ' ')}</div>
                             </td>
                             <td className="max-w-xs">
                               {e.requestedItems.length > 0 && (
-                                <div className="mb-0.5 text-[11px] font-medium">
+                                <div className="mb-0.5 text-xs font-medium">
                                   {e.requestedItems.map(i => `${i.quantity}× ${i.description}`).join(', ')}
                                 </div>
                               )}
-                              <div className="truncate text-[11px] text-slate-500">{e.message || '—'}</div>
+                              <div className="truncate text-xs text-slate-500">{e.message || '—'}</div>
                             </td>
                             <td>
                               <StatusBadge
@@ -428,13 +428,13 @@ export const GrowthPortalDeskView: React.FC = () => {
                               </StatusBadge>
                             </td>
                             <td className="text-right">
-                              <div className="inline-flex flex-wrap justify-end gap-1.5">
+                              <div className="inline-flex flex-wrap justify-end gap-2">
                                 {waDigits.length >= 7 && (
                                   <a
                                     href={`https://wa.me/${waDigits}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                                    className="rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
                                   >
                                     WhatsApp
                                   </a>
@@ -474,7 +474,7 @@ export const GrowthPortalDeskView: React.FC = () => {
             </div>
           ) : tab === 'catalogue' ? (
             <div className="space-y-4">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
                 Only printed products, stationery, and printing services appear here. Raw materials, FIFO costs,
                 margins, and supplier details are strictly excluded by server and database rules.
               </div>
@@ -482,9 +482,9 @@ export const GrowthPortalDeskView: React.FC = () => {
               {editingItem && (
                 <form
                   onSubmit={handleSaveCatalogItem}
-                  className="space-y-3 rounded-xl border border-[#0f4c4a]/30 bg-teal-50/40 p-4 dark:border-teal-800 dark:bg-teal-950/20"
+                  className="space-y-3 rounded-xl border border-brand-600/30 bg-teal-50/40 p-4 dark:border-teal-800 dark:bg-teal-950/20"
                 >
-                  <div className="font-bold text-[#0f4c4a] dark:text-teal-300">
+                  <div className="font-bold text-brand-600 dark:text-teal-300">
                     Edit Storefront Listing: {editingItem.sku} — {editingItem.name}
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -544,7 +544,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                         onChange={e => setCatDraft(d => ({ ...d, publicImageUrl: e.target.value }))}
                       />
                     </label>
-                    <label className="flex items-center gap-2 pt-5 font-semibold">
+                    <label className="flex items-center gap-2 pt-5 font-medium">
                       <input
                         type="checkbox"
                         checked={catDraft.isPublished}
@@ -588,7 +588,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                   <tbody>
                     {catalogItems.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-slate-400">
+                        <td colSpan={6} className="py-8 text-center text-slate-500">
                           No sellable inventory items found.
                         </td>
                       </tr>
@@ -598,11 +598,11 @@ export const GrowthPortalDeskView: React.FC = () => {
                           <td className="font-mono font-semibold">{item.sku}</td>
                           <td>
                             <div className="font-semibold">{item.publicTitle}</div>
-                            <div className="text-[11px] text-slate-500">{item.name}</div>
+                            <div className="text-xs text-slate-500">{item.name}</div>
                           </td>
                           <td>
                             <div className="capitalize">{item.itemType.replace(/_/g, ' ')}</div>
-                            <div className="text-[11px] text-slate-500">{item.publicCategory}</div>
+                            <div className="text-xs text-slate-500">{item.publicCategory}</div>
                           </td>
                           <td className="numeric-cell font-mono tabular-nums">
                             {formatCurrency(item.publicPriceOverride ?? item.baseSalesPrice, currency)}
@@ -661,7 +661,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                   <tbody>
                     {claims.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-slate-400">
+                        <td colSpan={6} className="py-8 text-center text-slate-500">
                           No payment claims in this filter.
                         </td>
                       </tr>
@@ -670,13 +670,13 @@ export const GrowthPortalDeskView: React.FC = () => {
                         <tr key={cl.id}>
                           <td>
                             <div className="font-semibold">{cl.customerName}</div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-xs text-slate-500">
                               {cl.paymentDate} • {cl.paymentMethod.replace(/_/g, ' ')}
                             </div>
                           </td>
                           <td className="font-mono font-semibold">{cl.referenceNumber}</td>
                           <td className="font-mono">{cl.invoiceNumber || 'General'}</td>
-                          <td className="numeric-cell font-mono font-bold tabular-nums">
+                          <td className="numeric-cell font-mono font-semibold tabular-nums">
                             {formatCurrency(cl.amountClaimed, cl.currencyCode || currency)}
                           </td>
                           <td>
@@ -695,7 +695,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                           <td className="text-right">
                             {canReviewPayments && cl.status === 'pending_verification' ? (
                               reviewingId === cl.id ? (
-                                <div className="flex flex-col items-end gap-1.5">
+                                <div className="flex flex-col items-end gap-2">
                                   <input
                                     type="text"
                                     placeholder="Verification note..."
@@ -733,7 +733,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                                 </Button>
                               )
                             ) : (
-                              <span className="text-[11px] text-slate-500">{cl.reviewNote || '—'}</span>
+                              <span className="text-xs text-slate-500">{cl.reviewNote || '—'}</span>
                             )}
                           </td>
                         </tr>
@@ -754,7 +754,7 @@ export const GrowthPortalDeskView: React.FC = () => {
               {showNewUser && (
                 <form
                   onSubmit={handleCreatePortalUser}
-                  className="space-y-3 rounded-xl border border-[#0f4c4a]/30 bg-teal-50/40 p-4 dark:border-teal-800 dark:bg-teal-950/20"
+                  className="space-y-3 rounded-xl border border-brand-600/30 bg-teal-50/40 p-4 dark:border-teal-800 dark:bg-teal-950/20"
                 >
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <label className="block">
@@ -819,7 +819,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                         <option value="department_viewer">Department Viewer (Read-only)</option>
                       </select>
                     </label>
-                    <label className="flex items-center gap-2 pt-5 font-semibold">
+                    <label className="flex items-center gap-2 pt-5 font-medium">
                       <input
                         type="checkbox"
                         checked={newUser.canViewConsolidated}
@@ -853,7 +853,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                   <tbody>
                     {portalUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-8 text-center text-slate-400">
+                        <td colSpan={5} className="py-8 text-center text-slate-500">
                           No customer portal users configured yet.
                         </td>
                       </tr>
@@ -862,7 +862,7 @@ export const GrowthPortalDeskView: React.FC = () => {
                         <tr key={u.id}>
                           <td>
                             <div className="font-semibold">{u.fullName}</div>
-                            <div className="font-mono text-[11px] text-slate-500">{u.email}</div>
+                            <div className="font-mono text-xs text-slate-500">{u.email}</div>
                           </td>
                           <td>{u.customerName}</td>
                           <td className="capitalize">{u.portalRole.replace(/_/g, ' ')}</td>

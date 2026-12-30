@@ -71,7 +71,7 @@ class AppErrorBoundary extends React.Component<
                     : 'The interface hit an unexpected rendering error. Your server data was not changed. Retry or reload to continue.'}
                 </p>
               </div>
-              <pre className="max-h-32 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-2xs leading-relaxed whitespace-pre-wrap text-rose-700 dark:border-white/10 dark:bg-slate-950 dark:text-rose-300">
+              <pre className="max-h-32 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-rose-700 dark:border-white/10 dark:bg-slate-950 dark:text-rose-300">
                 {this.state.error.message}
               </pre>
               <div className="flex flex-col gap-2 sm:flex-row">

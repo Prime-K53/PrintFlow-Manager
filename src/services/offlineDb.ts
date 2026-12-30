@@ -158,9 +158,25 @@ function notifyChanged(detail?: Record<string, unknown>): void {
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
+function isClosingDbError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; message?: string };
+  if (e.name === 'InvalidStateError') {
+    const msg = String(e.message || '');
+    return /closing|closed/i.test(msg);
+  }
+  return false;
+}
+
+function resetDbPromise(promise?: Promise<IDBDatabase>): void {
+  if (!promise || dbPromise === promise) {
+    dbPromise = null;
+  }
+}
+
 function openOfflineDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
-  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
+  const pending = new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -201,17 +217,58 @@ function openOfflineDb(): Promise<IDBDatabase> {
     req.onsuccess = () => {
       const db = req.result;
       db.onversionchange = () => {
-        db.close();
-        dbPromise = null;
+        resetDbPromise(pending);
+        try {
+          db.close();
+        } catch {
+          // ignore close errors during version change
+        }
+      };
+      db.onclose = () => {
+        resetDbPromise(pending);
       };
       resolve(db);
     };
     req.onerror = () => {
-      dbPromise = null;
+      resetDbPromise(pending);
       reject(req.error || new Error('Failed to open offline database'));
     };
+    req.onblocked = () => {
+      resetDbPromise(pending);
+    };
   });
-  return dbPromise;
+  dbPromise = pending;
+  return pending;
+}
+
+async function runWithDbTx<T>(
+  storeNames: string | string[],
+  mode: IDBTransactionMode,
+  executor: (tx: IDBTransaction) => Promise<T>
+): Promise<T> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const db = await openOfflineDb();
+    let tx: IDBTransaction;
+    try {
+      tx = db.transaction(storeNames, mode);
+    } catch (err) {
+      if (attempt === 0 && isClosingDbError(err)) {
+        resetDbPromise();
+        continue;
+      }
+      throw err;
+    }
+    try {
+      return await executor(tx);
+    } catch (err) {
+      if (attempt === 0 && isClosingDbError(err)) {
+        resetDbPromise();
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error('IndexedDB transaction failed after reconnect retry');
 }
 
 function idbReq<T>(req: IDBRequest<T>): Promise<T> {
@@ -276,17 +333,17 @@ export async function putOfflineRecords<T extends Record<string, unknown>>(
     return;
   }
 
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_RECORDS, 'readwrite');
-  const store = tx.objectStore(STORE_RECORDS);
-  for (const r of records) {
-    if (r.syncState === 'synced') {
-      const existing = (await idbReq(store.get(r.pk)).catch(() => undefined)) as OfflineRecord | undefined;
-      if (existing && existing.syncState !== 'synced') continue;
+  await runWithDbTx(STORE_RECORDS, 'readwrite', async tx => {
+    const store = tx.objectStore(STORE_RECORDS);
+    for (const r of records) {
+      if (r.syncState === 'synced') {
+        const existing = (await idbReq(store.get(r.pk)).catch(() => undefined)) as OfflineRecord | undefined;
+        if (existing && existing.syncState !== 'synced') continue;
+      }
+      store.put(r);
     }
-    store.put(r);
-  }
-  await idbTxDone(tx);
+    await idbTxDone(tx);
+  });
   notifyChanged({ entityType, companyId });
 }
 
@@ -300,9 +357,9 @@ export async function getOfflineRecord<T = Record<string, unknown>>(
     const r = mem.records.get(pk);
     return r && r.companyId === Number(companyId) ? (r as OfflineRecord<T>) : null;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_RECORDS, 'readonly');
-  const r = (await idbReq(tx.objectStore(STORE_RECORDS).get(pk))) as OfflineRecord<T> | undefined;
+  const r = await runWithDbTx(STORE_RECORDS, 'readonly', async tx => {
+    return (await idbReq(tx.objectStore(STORE_RECORDS).get(pk))) as OfflineRecord<T> | undefined;
+  });
   return r && r.companyId === Number(companyId) ? r : null;
 }
 
@@ -319,10 +376,10 @@ export async function listOfflineRecords<T = Record<string, unknown>>(
       r => r.companyId === cid && r.entityType === entityType
     ) as OfflineRecord<T>[];
   } else {
-    const db = await openOfflineDb();
-    const tx = db.transaction(STORE_RECORDS, 'readonly');
-    const idx = tx.objectStore(STORE_RECORDS).index('by_company_entity');
-    rows = (await idbReq(idx.getAll(IDBKeyRange.only([cid, entityType])))) as OfflineRecord<T>[];
+    rows = await runWithDbTx(STORE_RECORDS, 'readonly', async tx => {
+      const idx = tx.objectStore(STORE_RECORDS).index('by_company_entity');
+      return (await idbReq(idx.getAll(IDBKeyRange.only([cid, entityType])))) as OfflineRecord<T>[];
+    });
   }
   return rows.filter(r => r.companyId === cid && (options.includeDeleted || !r.deleted));
 }
@@ -338,10 +395,10 @@ export async function deleteOfflineRecordPermanently(
     notifyChanged({ entityType, companyId });
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_RECORDS, 'readwrite');
-  tx.objectStore(STORE_RECORDS).delete(pk);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_RECORDS, 'readwrite', async tx => {
+    tx.objectStore(STORE_RECORDS).delete(pk);
+    await idbTxDone(tx);
+  });
   notifyChanged({ entityType, companyId });
 }
 
@@ -353,10 +410,10 @@ export async function putOutboxItem(item: OfflineOutboxItem): Promise<void> {
     notifyChanged({ store: 'outbox', companyId: item.companyId });
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_OUTBOX, 'readwrite');
-  tx.objectStore(STORE_OUTBOX).put(item);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_OUTBOX, 'readwrite', async tx => {
+    tx.objectStore(STORE_OUTBOX).put(item);
+    await idbTxDone(tx);
+  });
   notifyChanged({ store: 'outbox', companyId: item.companyId });
 }
 
@@ -364,9 +421,9 @@ export async function getOutboxItem(clientOpId: string): Promise<OfflineOutboxIt
   if (!hasIndexedDb()) {
     return mem.outbox.get(clientOpId) || null;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_OUTBOX, 'readonly');
-  return ((await idbReq(tx.objectStore(STORE_OUTBOX).get(clientOpId))) as OfflineOutboxItem) || null;
+  return runWithDbTx(STORE_OUTBOX, 'readonly', async tx => {
+    return ((await idbReq(tx.objectStore(STORE_OUTBOX).get(clientOpId))) as OfflineOutboxItem) || null;
+  });
 }
 
 export async function deleteOutboxItem(clientOpId: string): Promise<void> {
@@ -375,10 +432,10 @@ export async function deleteOutboxItem(clientOpId: string): Promise<void> {
     notifyChanged({ store: 'outbox' });
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_OUTBOX, 'readwrite');
-  tx.objectStore(STORE_OUTBOX).delete(clientOpId);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_OUTBOX, 'readwrite', async tx => {
+    tx.objectStore(STORE_OUTBOX).delete(clientOpId);
+    await idbTxDone(tx);
+  });
   notifyChanged({ store: 'outbox' });
 }
 
@@ -389,11 +446,11 @@ export async function listOutboxItems(companyId: number): Promise<OfflineOutboxI
   if (!hasIndexedDb()) {
     rows = Array.from(mem.outbox.values()).filter(o => o.companyId === cid);
   } else {
-    const db = await openOfflineDb();
-    const tx = db.transaction(STORE_OUTBOX, 'readonly');
-    rows = (await idbReq(
-      tx.objectStore(STORE_OUTBOX).index('by_company').getAll(IDBKeyRange.only(cid))
-    )) as OfflineOutboxItem[];
+    rows = await runWithDbTx(STORE_OUTBOX, 'readonly', async tx => {
+      return (await idbReq(
+        tx.objectStore(STORE_OUTBOX).index('by_company').getAll(IDBKeyRange.only(cid))
+      )) as OfflineOutboxItem[];
+    });
   }
   return rows.filter(o => o.companyId === cid);
 }
@@ -405,10 +462,10 @@ export async function putSyncMeta(meta: OfflineSyncMeta): Promise<void> {
     mem.syncMeta.set(meta.key, { ...meta });
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_SYNC_META, 'readwrite');
-  tx.objectStore(STORE_SYNC_META).put(meta);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_SYNC_META, 'readwrite', async tx => {
+    tx.objectStore(STORE_SYNC_META).put(meta);
+    await idbTxDone(tx);
+  });
 }
 
 export async function getSyncMeta(companyId: number, scope: string): Promise<OfflineSyncMeta | null> {
@@ -416,9 +473,9 @@ export async function getSyncMeta(companyId: number, scope: string): Promise<Off
   if (!hasIndexedDb()) {
     return mem.syncMeta.get(key) || null;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_SYNC_META, 'readonly');
-  return ((await idbReq(tx.objectStore(STORE_SYNC_META).get(key))) as OfflineSyncMeta) || null;
+  return runWithDbTx(STORE_SYNC_META, 'readonly', async tx => {
+    return ((await idbReq(tx.objectStore(STORE_SYNC_META).get(key))) as OfflineSyncMeta) || null;
+  });
 }
 
 // ─── Local-to-Server ID Map ──────────────────────────────────────────────────
@@ -441,10 +498,10 @@ export async function putIdMapping(
     mem.idMap.set(entry.pk, entry);
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_ID_MAP, 'readwrite');
-  tx.objectStore(STORE_ID_MAP).put(entry);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_ID_MAP, 'readwrite', async tx => {
+    tx.objectStore(STORE_ID_MAP).put(entry);
+    await idbTxDone(tx);
+  });
 }
 
 export async function listIdMappings(companyId: number): Promise<Map<string, number>> {
@@ -455,11 +512,11 @@ export async function listIdMappings(companyId: number): Promise<Map<string, num
   if (!hasIndexedDb()) {
     rows = Array.from(mem.idMap.values()).filter(m => m.companyId === cid);
   } else {
-    const db = await openOfflineDb();
-    const tx = db.transaction(STORE_ID_MAP, 'readonly');
-    rows = (await idbReq(
-      tx.objectStore(STORE_ID_MAP).index('by_company').getAll(IDBKeyRange.only(cid))
-    )) as OfflineIdMapping[];
+    rows = await runWithDbTx(STORE_ID_MAP, 'readonly', async tx => {
+      return (await idbReq(
+        tx.objectStore(STORE_ID_MAP).index('by_company').getAll(IDBKeyRange.only(cid))
+      )) as OfflineIdMapping[];
+    });
   }
   for (const r of rows) {
     if (r.companyId === cid) map.set(r.localId, r.serverId);
@@ -475,10 +532,10 @@ export async function putAttachmentOp(op: OfflineAttachmentOp): Promise<void> {
     notifyChanged({ store: 'attachments', companyId: op.companyId });
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_ATTACHMENTS, 'readwrite');
-  tx.objectStore(STORE_ATTACHMENTS).put(op);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_ATTACHMENTS, 'readwrite', async tx => {
+    tx.objectStore(STORE_ATTACHMENTS).put(op);
+    await idbTxDone(tx);
+  });
   notifyChanged({ store: 'attachments', companyId: op.companyId });
 }
 
@@ -488,10 +545,10 @@ export async function deleteAttachmentOp(attachmentOpId: string): Promise<void> 
     notifyChanged({ store: 'attachments' });
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_ATTACHMENTS, 'readwrite');
-  tx.objectStore(STORE_ATTACHMENTS).delete(attachmentOpId);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_ATTACHMENTS, 'readwrite', async tx => {
+    tx.objectStore(STORE_ATTACHMENTS).delete(attachmentOpId);
+    await idbTxDone(tx);
+  });
   notifyChanged({ store: 'attachments' });
 }
 
@@ -502,11 +559,11 @@ export async function listAttachmentOps(companyId: number): Promise<OfflineAttac
   if (!hasIndexedDb()) {
     rows = Array.from(mem.attachments.values()).filter(a => a.companyId === cid);
   } else {
-    const db = await openOfflineDb();
-    const tx = db.transaction(STORE_ATTACHMENTS, 'readonly');
-    rows = (await idbReq(
-      tx.objectStore(STORE_ATTACHMENTS).index('by_company').getAll(IDBKeyRange.only(cid))
-    )) as OfflineAttachmentOp[];
+    rows = await runWithDbTx(STORE_ATTACHMENTS, 'readonly', async tx => {
+      return (await idbReq(
+        tx.objectStore(STORE_ATTACHMENTS).index('by_company').getAll(IDBKeyRange.only(cid))
+      )) as OfflineAttachmentOp[];
+    });
   }
   return rows.filter(a => a.companyId === cid);
 }
@@ -519,10 +576,10 @@ export async function putConflictRecord(conflict: OfflineConflictRecord): Promis
     notifyChanged({ store: 'conflicts', companyId: conflict.companyId });
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_CONFLICTS, 'readwrite');
-  tx.objectStore(STORE_CONFLICTS).put(conflict);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_CONFLICTS, 'readwrite', async tx => {
+    tx.objectStore(STORE_CONFLICTS).put(conflict);
+    await idbTxDone(tx);
+  });
   notifyChanged({ store: 'conflicts', companyId: conflict.companyId });
 }
 
@@ -537,11 +594,11 @@ export async function listConflicts(
   if (!hasIndexedDb()) {
     rows = Array.from(mem.conflicts.values()).filter(c => c.companyId === cid);
   } else {
-    const db = await openOfflineDb();
-    const tx = db.transaction(STORE_CONFLICTS, 'readonly');
-    rows = (await idbReq(
-      tx.objectStore(STORE_CONFLICTS).index('by_company').getAll(IDBKeyRange.only(cid))
-    )) as OfflineConflictRecord[];
+    rows = await runWithDbTx(STORE_CONFLICTS, 'readonly', async tx => {
+      return (await idbReq(
+        tx.objectStore(STORE_CONFLICTS).index('by_company').getAll(IDBKeyRange.only(cid))
+      )) as OfflineConflictRecord[];
+    });
   }
   return rows.filter(
     c =>
@@ -572,10 +629,10 @@ export async function saveOfflineSessionSnapshot(
     mem.session = entry;
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_SESSION, 'readwrite');
-  tx.objectStore(STORE_SESSION).put(entry);
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_SESSION, 'readwrite', async tx => {
+    tx.objectStore(STORE_SESSION).put(entry);
+    await idbTxDone(tx);
+  });
 }
 
 export async function loadOfflineSessionSnapshot(): Promise<OfflineSessionSnapshot | null> {
@@ -583,11 +640,12 @@ export async function loadOfflineSessionSnapshot(): Promise<OfflineSessionSnapsh
   if (!hasIndexedDb()) {
     entry = mem.session;
   } else {
-    const db = await openOfflineDb();
-    const tx = db.transaction(STORE_SESSION, 'readonly');
-    entry =
-      ((await idbReq(tx.objectStore(STORE_SESSION).get('last_session'))) as OfflineSessionSnapshot) ||
-      null;
+    entry = await runWithDbTx(STORE_SESSION, 'readonly', async tx => {
+      return (
+        ((await idbReq(tx.objectStore(STORE_SESSION).get('last_session'))) as OfflineSessionSnapshot) ||
+        null
+      );
+    });
   }
   if (!entry) return null;
   if (new Date(entry.expiresAt).getTime() < Date.now()) {
@@ -602,10 +660,10 @@ export async function clearOfflineSessionSnapshot(): Promise<void> {
     mem.session = null;
     return;
   }
-  const db = await openOfflineDb();
-  const tx = db.transaction(STORE_SESSION, 'readwrite');
-  tx.objectStore(STORE_SESSION).clear();
-  await idbTxDone(tx);
+  await runWithDbTx(STORE_SESSION, 'readwrite', async tx => {
+    tx.objectStore(STORE_SESSION).clear();
+    await idbTxDone(tx);
+  });
 }
 
 // ─── Tenant Isolation & Logout Cleanup ───────────────────────────────────────
@@ -668,47 +726,47 @@ export async function clearOfflineData(options?: {
     return;
   }
 
-  const db = await openOfflineDb();
   const baseStores = [STORE_RECORDS, STORE_SYNC_META, STORE_ID_MAP];
   const storeNames = includeOutbox
     ? [...baseStores, STORE_OUTBOX, STORE_ATTACHMENTS, STORE_CONFLICTS]
     : baseStores;
 
-  const tx = db.transaction(storeNames, 'readwrite');
-  for (const name of storeNames) {
-    const store = tx.objectStore(name);
-    const isOwnerScoped =
-      (name === STORE_OUTBOX || name === STORE_ATTACHMENTS || name === STORE_CONFLICTS) && uid != null;
+  await runWithDbTx(storeNames, 'readwrite', async tx => {
+    for (const name of storeNames) {
+      const store = tx.objectStore(name);
+      const isOwnerScoped =
+        (name === STORE_OUTBOX || name === STORE_ATTACHMENTS || name === STORE_CONFLICTS) && uid != null;
 
-    if (cid == null && !isOwnerScoped) {
-      store.clear();
-    } else if (isOwnerScoped) {
-      const rows = (cid == null
-        ? await idbReq(store.getAll())
-        : await idbReq(store.index('by_company').getAll(IDBKeyRange.only(cid)))) as Array<{
-        userId?: number | null;
-        clientOpId?: string;
-        attachmentOpId?: string;
-        conflictId?: string;
-      }>;
-      for (const row of rows) {
-        if (matchesOwner(row.userId, uid)) {
-          const pk =
-            name === STORE_OUTBOX
-              ? row.clientOpId
-              : name === STORE_ATTACHMENTS
-              ? row.attachmentOpId
-              : row.conflictId;
-          if (pk) store.delete(pk);
+      if (cid == null && !isOwnerScoped) {
+        store.clear();
+      } else if (isOwnerScoped) {
+        const rows = (cid == null
+          ? await idbReq(store.getAll())
+          : await idbReq(store.index('by_company').getAll(IDBKeyRange.only(cid)))) as Array<{
+          userId?: number | null;
+          clientOpId?: string;
+          attachmentOpId?: string;
+          conflictId?: string;
+        }>;
+        for (const row of rows) {
+          if (matchesOwner(row.userId, uid)) {
+            const pk =
+              name === STORE_OUTBOX
+                ? row.clientOpId
+                : name === STORE_ATTACHMENTS
+                ? row.attachmentOpId
+                : row.conflictId;
+            if (pk) store.delete(pk);
+          }
         }
+      } else {
+        const idx = store.index('by_company');
+        const keys = await idbReq(idx.getAllKeys(IDBKeyRange.only(cid)));
+        for (const k of keys) store.delete(k);
       }
-    } else {
-      const idx = store.index('by_company');
-      const keys = await idbReq(idx.getAllKeys(IDBKeyRange.only(cid)));
-      for (const k of keys) store.delete(k);
     }
-  }
-  await idbTxDone(tx);
+    await idbTxDone(tx);
+  });
   notifyChanged({ cleared: true, companyId: cid });
 }
 
@@ -745,11 +803,9 @@ export async function getOfflineSummaryCounts(
   if (!hasIndexedDb()) {
     cachedRecords = Array.from(mem.records.values()).filter(r => r.companyId === cid && !r.deleted).length;
   } else {
-    const db = await openOfflineDb();
-    const tx = db.transaction(STORE_RECORDS, 'readonly');
-    cachedRecords = await idbReq(
-      tx.objectStore(STORE_RECORDS).index('by_company').count(IDBKeyRange.only(cid))
-    );
+    cachedRecords = await runWithDbTx(STORE_RECORDS, 'readonly', async tx => {
+      return idbReq(tx.objectStore(STORE_RECORDS).index('by_company').count(IDBKeyRange.only(cid)));
+    });
   }
   return {
     pendingOutbox: outbox.filter(o => o.syncState === 'pending' || o.syncState === 'syncing').length,

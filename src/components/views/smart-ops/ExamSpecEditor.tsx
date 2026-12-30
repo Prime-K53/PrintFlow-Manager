@@ -111,8 +111,8 @@ export const ExamSpecEditor: React.FC<ExamSpecEditorProps> = ({
   return (
     <div className="space-y-4 rounded-lg border border-brand-200 bg-brand-50/40 p-4 dark:border-brand-500/30 dark:bg-brand-500/5">
       {!reviewAcknowledged && spec.metadata.needsReview && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-2xs text-amber-800 dark:border-amber-700 dark:bg-amber-500/10 dark:text-amber-200">
-          <span className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-500/10 dark:text-amber-200">
+          <span className="flex items-center gap-2">
             <AlertTriangle className="h-3.5 w-3.5" />
             This paper was flagged <strong>needs_review</strong> from the source transcription.
           </span>
@@ -254,15 +254,15 @@ export const ExamSpecEditor: React.FC<ExamSpecEditorProps> = ({
                 />
               </div>
               <div className="text-right">
-                <span className="text-2xs text-slate-500">Marks</span>
-                <div className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+                <span className="text-xs text-slate-500">Marks</span>
+                <div className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
                   {section.marks}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => removeSection(si)}
-                className="grid h-8 w-8 place-items-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+                className="grid h-8 w-8 place-items-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
                 aria-label={`Remove section ${si + 1}`}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -283,7 +283,7 @@ export const ExamSpecEditor: React.FC<ExamSpecEditorProps> = ({
               {section.questions.map((q, qi) => (
                 <div key={qi} className="rounded-md border border-slate-200 p-2 dark:border-white/10">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-2xs font-bold text-slate-500">{q.number}</span>
+                    <span className="font-mono text-xs font-semibold text-slate-500">{q.number}</span>
                     <input
                       className="app-input flex-1"
                       value={q.text}
@@ -293,7 +293,7 @@ export const ExamSpecEditor: React.FC<ExamSpecEditorProps> = ({
                     <button
                       type="button"
                       onClick={() => removeQuestion(si, qi)}
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
                       aria-label={`Remove question ${q.number}`}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -359,7 +359,7 @@ export const ExamSpecEditor: React.FC<ExamSpecEditorProps> = ({
               <button
                 type="button"
                 onClick={() => addQuestion(si)}
-                className="inline-flex items-center gap-1 text-2xs font-bold text-brand-600 hover:underline dark:text-brand-400"
+                className="inline-flex items-center gap-1 text-xs font-bold text-brand-600 hover:underline dark:text-brand-400"
               >
                 <Plus className="h-3 w-3" /> Add question
               </button>
@@ -380,7 +380,7 @@ export const ExamSpecEditor: React.FC<ExamSpecEditorProps> = ({
           {spec.sections.length} sections · {spec.sections.reduce((n, s) => n + s.questions.length, 0)}{' '}
           questions
         </span>
-        <span className="font-mono font-bold text-slate-900 dark:text-white">
+        <span className="font-mono font-semibold text-slate-900 dark:text-white">
           Total marks: {spec.totalMarks}
         </span>
       </div>

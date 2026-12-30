@@ -269,7 +269,7 @@ export const ConsentManagement: React.FC = () => {
               return (
                 <li
                   key={c.id}
-                  className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-3.5"
+                  className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-white/[0.05] dark:text-slate-400">
@@ -279,17 +279,17 @@ export const ConsentManagement: React.FC = () => {
                       <div className="text-sm font-semibold text-slate-900 dark:text-white">
                         {custName(c.customerId)}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
                         <StatusBadge tone="neutral">{c.channel}</StatusBadge>
                         <StatusBadge tone="info">{c.consentType}</StatusBadge>
                         {c.source && (
-                          <span className="text-2xs text-slate-400">Source: {c.source}</span>
+                          <span className="text-xs text-slate-500">Source: {c.source}</span>
                         )}
                         {c.evidenceNote && (
-                          <span className="text-2xs text-slate-500">· {c.evidenceNote}</span>
+                          <span className="text-xs text-slate-500">· {c.evidenceNote}</span>
                         )}
                         {c.withdrawnAt && (
-                          <span className="text-2xs text-rose-500">
+                          <span className="text-xs text-rose-500">
                             Withdrawn {new Date(c.withdrawnAt).toLocaleString()}
                           </span>
                         )}
@@ -312,7 +312,7 @@ export const ConsentManagement: React.FC = () => {
                       type="button"
                       disabled={busy}
                       onClick={() => void toggleStatus(c)}
-                      className="btn btn-secondary px-2 py-1 text-2xs"
+                      className="btn btn-secondary px-2 py-1 text-xs"
                     >
                       {granted ? 'Withdraw' : 'Re-grant'}
                     </button>

@@ -155,22 +155,22 @@ export const PublicCataloguePage: React.FC = () => {
   };
 
   const typeIcon = (t: PublicCatalogItem['itemType']) => {
-    if (t === 'printed_product') return <Printer className="h-4 w-4 text-[#0f4c4a]" />;
-    if (t === 'stationery') return <Package className="h-4 w-4 text-[#0f4c4a]" />;
-    return <Sparkles className="h-4 w-4 text-[#0f4c4a]" />;
+    if (t === 'printed_product') return <Printer className="h-4 w-4 text-brand-600" />;
+    if (t === 'stationery') return <Package className="h-4 w-4 text-brand-600" />;
+    return <Sparkles className="h-4 w-4 text-brand-600" />;
   };
 
   return (
     <div className="min-h-screen bg-[#faf8f4] text-slate-900">
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-[#0f4c4a] text-white">
+      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-brand-600 text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#d99a1c] font-bold text-[#0f4c4a]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#d99a1c] font-bold text-brand-600">
               PP
             </div>
             <div className="min-w-0">
               <div className="truncate text-sm font-bold tracking-wide">{companyName}</div>
-              <div className="text-[11px] text-teal-100/90">Quality • Reliable • Affordable.</div>
+              <div className="text-xs text-teal-100/90">Quality • Reliable • Affordable.</div>
             </div>
           </div>
           <nav className="flex items-center gap-2 text-xs font-semibold">
@@ -183,7 +183,7 @@ export const PublicCataloguePage: React.FC = () => {
             </button>
             <a
               href="/portal"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#d99a1c] px-3 py-1.5 text-[#0f4c4a] transition hover:bg-amber-400"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#d99a1c] px-3 py-1.5 text-brand-600 transition hover:bg-amber-400"
             >
               Customer Portal
               <ArrowRight className="h-3.5 w-3.5" />
@@ -195,7 +195,7 @@ export const PublicCataloguePage: React.FC = () => {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <section className="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <h1 className="text-xl font-bold tracking-tight text-[#0f4c4a] sm:text-2xl">
+            <h1 className="text-xl font-bold tracking-tight text-brand-600 sm:text-2xl">
               Product &amp; Print Services Catalogue
             </h1>
             <p className="max-w-2xl text-xs text-slate-600 sm:text-sm">
@@ -206,21 +206,21 @@ export const PublicCataloguePage: React.FC = () => {
           </div>
           <a
             href="/"
-            className="shrink-0 text-xs font-medium text-slate-500 underline-offset-2 hover:text-[#0f4c4a] hover:underline"
+            className="shrink-0 text-xs font-medium text-slate-500 underline-offset-2 hover:text-brand-600 hover:underline"
           >
             Staff ERP Sign In
           </a>
         </section>
 
-        <section className="mb-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="mb-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="search"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search stationery, books, banners, services, or SKU..."
-              className="h-9 w-full rounded-lg border border-slate-300 bg-[#faf8f4] pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0f4c4a] focus:outline-none"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-[#faf8f4] pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
             />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -228,7 +228,7 @@ export const PublicCataloguePage: React.FC = () => {
               aria-label="Filter by product type"
               value={selectedType}
               onChange={e => setSelectedType(e.target.value)}
-              className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#0f4c4a] focus:outline-none sm:w-auto"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-brand-600 focus:outline-none sm:w-auto"
             >
               <option value="">All types</option>
               <option value="printed_product">Printed Products</option>
@@ -239,7 +239,7 @@ export const PublicCataloguePage: React.FC = () => {
               aria-label="Filter by category"
               value={selectedCategory}
               onChange={e => setSelectedCategory(e.target.value)}
-              className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#0f4c4a] focus:outline-none sm:w-auto"
+              className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-brand-600 focus:outline-none sm:w-auto"
             >
               <option value="">All categories</option>
               {categories.map(c => (
@@ -266,7 +266,7 @@ export const PublicCataloguePage: React.FC = () => {
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
-            <ShoppingBag className="mx-auto mb-3 h-8 w-8 text-slate-400" />
+            <ShoppingBag className="mx-auto mb-3 h-8 w-8 text-slate-500" />
             <h2 className="text-sm font-semibold text-slate-800">No matching products found</h2>
             <p className="mt-1 text-xs text-slate-500">
               Try clearing your search filter or send us a custom print enquiry.
@@ -274,7 +274,7 @@ export const PublicCataloguePage: React.FC = () => {
             <button
               type="button"
               onClick={() => openEnquiry(null)}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#0f4c4a] px-4 py-2 text-xs font-semibold text-white hover:bg-teal-900"
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-900"
             >
               <Send className="h-3.5 w-3.5" />
               Request a Custom Quote
@@ -287,7 +287,7 @@ export const PublicCataloguePage: React.FC = () => {
               return (
                 <article
                   key={item.itemId}
-                  className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-[#0f4c4a]/40 hover:shadow"
+                  className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-brand-600/40 hover:shadow"
                 >
                   {item.imageUrl && (
                     <div className="h-36 w-full overflow-hidden border-b border-slate-100 bg-slate-100">
@@ -301,27 +301,27 @@ export const PublicCataloguePage: React.FC = () => {
                   )}
                   <div className="flex flex-1 flex-col p-4">
                     <div className="mb-2 flex items-start justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase">
                         {typeIcon(item.itemType)}
                         {item.category}
                       </span>
                       <span
-                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${av.className}`}
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${av.className}`}
                       >
                         {av.label}
                       </span>
                     </div>
                     <h2 className="text-sm font-bold text-slate-900">{item.title}</h2>
-                    <div className="mt-0.5 font-mono text-[11px] text-slate-400">SKU: {item.sku}</div>
+                    <div className="mt-0.5 font-mono text-xs text-slate-500">SKU: {item.sku}</div>
                     {item.description && (
                       <p className="mt-2 line-clamp-2 text-xs text-slate-600">{item.description}</p>
                     )}
                     <div className="mt-auto flex items-end justify-between gap-2 pt-4">
                       <div>
-                        <div className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
+                        <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
                           Guide price
                         </div>
-                        <div className="text-sm font-bold text-[#0f4c4a] tabular-nums">
+                        <div className="text-sm font-bold text-brand-600 tabular-nums">
                           {item.publicPrice != null
                             ? `${currencyCode} ${item.publicPriceFormatted}`
                             : 'Request quote'}
@@ -330,7 +330,7 @@ export const PublicCataloguePage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openEnquiry(item)}
-                        className="rounded-lg bg-[#0f4c4a] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-900"
+                        className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-900"
                       >
                         Request Quote
                       </button>
@@ -351,12 +351,12 @@ export const PublicCataloguePage: React.FC = () => {
           aria-label="Submit Quote or Order Request"
         >
           <div className="flex h-full w-full max-w-md flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-[#0f4c4a] px-5 py-3.5 text-white">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-brand-600 px-5 py-3.5 text-white">
               <div>
                 <h2 className="text-sm font-bold">
                   {selectedItem ? 'Request Quote / Order' : 'General Enquiry'}
                 </h2>
-                <p className="text-[11px] text-teal-100">
+                <p className="text-xs text-teal-100">
                   Reviewed by our sales team — no payment charged online.
                 </p>
               </div>
@@ -373,11 +373,11 @@ export const PublicCataloguePage: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-5">
               {submittedRef ? (
                 <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+                  <CheckCircle2 className="h-8 w-8 text-emerald-700" />
                   <div>
                     <h3 className="text-sm font-bold">Request Received</h3>
                     <p className="mt-1 text-xs leading-relaxed">
-                      Reference: <span className="font-mono font-bold">{submittedRef}</span>. Our
+                      Reference: <span className="font-mono font-semibold">{submittedRef}</span>. Our
                       team will review your requirements and confirm pricing via your preferred
                       channel.
                     </p>
@@ -385,7 +385,7 @@ export const PublicCataloguePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setDrawerOpen(false)}
-                    className="w-full rounded-lg bg-[#0f4c4a] px-4 py-2 text-xs font-semibold text-white"
+                    className="w-full rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
                   >
                     Return to Catalogue
                   </button>
@@ -395,7 +395,7 @@ export const PublicCataloguePage: React.FC = () => {
                   {selectedItem && (
                     <div className="rounded-lg border border-slate-200 bg-[#faf8f4] p-3">
                       <div className="font-semibold text-slate-900">{selectedItem.title}</div>
-                      <div className="font-mono text-[11px] text-slate-500">
+                      <div className="font-mono text-xs text-slate-500">
                         {selectedItem.sku} •{' '}
                         {selectedItem.publicPrice != null
                           ? `${currencyCode} ${selectedItem.publicPriceFormatted}`
@@ -509,7 +509,7 @@ export const PublicCataloguePage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0f4c4a] text-xs font-bold text-white transition hover:bg-teal-900 disabled:opacity-60"
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 text-xs font-bold text-white transition hover:bg-teal-900 disabled:opacity-50"
                   >
                     <Send className="h-3.5 w-3.5" />
                     {submitting ? 'Submitting...' : 'Submit Request'}

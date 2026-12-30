@@ -651,7 +651,7 @@ export const QuotesView: React.FC = () => {
       <div className="surface overflow-hidden">
         <div className="register-toolbar register-toolbar-nowrap justify-between gap-3">
           <div className="relative w-full min-[600px]:w-64 min-w-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search quote #, customer, title, status..." className="app-input pl-9" />
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 min-[900px]:w-auto min-[900px]:flex-nowrap">
@@ -818,7 +818,7 @@ export const QuotesView: React.FC = () => {
                         ...(mixLabel ? [{ label: 'Line mix', value: mixLabel }] : []),
                       ],
                       actions: (
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           {canWrite && q.status === 'draft' && <button type="button" disabled={rowBusyId === q.id} onClick={() => { setSheetDetails(null); setSendTarget(q); }} className="px-2.5 py-1.5 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold">Send</button>}
                           {canWrite && q.status === 'sent' && <button type="button" disabled={rowBusyId === q.id} onClick={() => { setSheetDetails(null); setSendTarget(q); }} className="px-2.5 py-1.5 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold">Resend</button>}
                           {canWrite && ['sent', 'accepted'].includes(q.status) && canConvertInvoice && <button type="button" disabled={rowBusyId === q.id} onClick={() => { setSheetDetails(null); void rowConvertToInvoice(q.id); }} className="px-2.5 py-1.5 rounded bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300 text-xs font-semibold">Convert to Invoice</button>}
@@ -891,17 +891,17 @@ export const QuotesView: React.FC = () => {
                   <td className="text-slate-500">{q.created_at ? String(q.created_at).slice(0, 10) : (q.valid_until || '—')}</td>
                   <td>{q.customer_name || '—'}</td>
                   <td className="text-right tabular-nums font-mono">{formatCurrency(Number(q.total), currency)}</td>
-                  <td><span className={`rounded-full px-2 py-0.5 text-2xs font-bold capitalize ${STATUS_TONE[q.status] || ''}`}>{statusLabel(q.status)}</span></td>
-                  <td className="hidden min-[900px]:table-cell text-2xs text-slate-500">{[q.has_stock ? 'stock' : null, q.has_custom_print ? 'custom' : null, q.has_deposit ? 'deposit' : null].filter(Boolean).join(', ') || '—'}</td>
+                  <td><span className={`rounded-full px-2 py-0.5 text-xs font-bold capitalize ${STATUS_TONE[q.status] || ''}`}>{statusLabel(q.status)}</span></td>
+                  <td className="hidden min-[900px]:table-cell text-xs text-slate-500">{[q.has_stock ? 'stock' : null, q.has_custom_print ? 'custom' : null, q.has_deposit ? 'deposit' : null].filter(Boolean).join(', ') || '—'}</td>
                   <td className="text-right">
-                    <div className="flex flex-wrap items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
-                      <button type="button" onClick={() => void openQuote(q.id)} className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-2xs font-semibold">View</button>
-                      {canWrite && q.status === 'draft' && <button type="button" disabled={rowBusyId === q.id} onClick={() => setSendTarget(q)} className="px-2 py-1 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-2xs font-semibold">Send</button>}
-                      {canWrite && q.status === 'sent' && <button type="button" disabled={rowBusyId === q.id} onClick={() => setSendTarget(q)} className="px-2 py-1 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-2xs font-semibold">Resend</button>}
-                      {canWrite && ['sent', 'accepted'].includes(q.status) && canConvertInvoice && <button type="button" disabled={rowBusyId === q.id} onClick={() => void rowConvertToInvoice(q.id)} className="px-2 py-1 rounded bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300 text-2xs font-semibold">Convert to Invoice</button>}
-                      {canWrite && ['sent', 'accepted'].includes(q.status) && <button type="button" title="Convert to Sales Order" disabled={rowBusyId === q.id} onClick={() => void rowConvertToSalesOrder(q.id)} className="px-2 py-1 rounded bg-teal-50 text-teal-700 dark:bg-teal-900/20 dark:text-teal-300 text-2xs font-semibold">Convert to SO</button>}
-                      {q.status === 'converted_to_sales_order' && <button type="button" onClick={() => { if (q.sales_order_id) openSalesOrderRecord(Number(q.sales_order_id)); setCurrentView('sales-orders'); }} className="px-2 py-1 rounded bg-teal-50 text-teal-700 dark:bg-teal-900/20 dark:text-teal-300 text-2xs font-semibold">Open SO</button>}
-                      {canWrite && ['draft', 'sent', 'declined', 'expired'].includes(q.status) && <button type="button" onClick={() => void handleDelete(q.id).catch(() => undefined)} className="px-2 py-1 rounded text-rose-600 text-2xs font-semibold">Delete</button>}
+                    <div className="flex flex-wrap items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
+                      <button type="button" onClick={() => void openQuote(q.id)} className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-xs font-semibold">View</button>
+                      {canWrite && q.status === 'draft' && <button type="button" disabled={rowBusyId === q.id} onClick={() => setSendTarget(q)} className="px-2 py-1 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold">Send</button>}
+                      {canWrite && q.status === 'sent' && <button type="button" disabled={rowBusyId === q.id} onClick={() => setSendTarget(q)} className="px-2 py-1 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold">Resend</button>}
+                      {canWrite && ['sent', 'accepted'].includes(q.status) && canConvertInvoice && <button type="button" disabled={rowBusyId === q.id} onClick={() => void rowConvertToInvoice(q.id)} className="px-2 py-1 rounded bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300 text-xs font-semibold">Convert to Invoice</button>}
+                      {canWrite && ['sent', 'accepted'].includes(q.status) && <button type="button" title="Convert to Sales Order" disabled={rowBusyId === q.id} onClick={() => void rowConvertToSalesOrder(q.id)} className="px-2 py-1 rounded bg-teal-50 text-teal-700 dark:bg-teal-900/20 dark:text-teal-300 text-xs font-semibold">Convert to SO</button>}
+                      {q.status === 'converted_to_sales_order' && <button type="button" onClick={() => { if (q.sales_order_id) openSalesOrderRecord(Number(q.sales_order_id)); setCurrentView('sales-orders'); }} className="px-2 py-1 rounded bg-teal-50 text-teal-700 dark:bg-teal-900/20 dark:text-teal-300 text-xs font-semibold">Open SO</button>}
+                      {canWrite && ['draft', 'sent', 'declined', 'expired'].includes(q.status) && <button type="button" onClick={() => void handleDelete(q.id).catch(() => undefined)} className="px-2 py-1 rounded text-rose-600 text-xs font-semibold">Delete</button>}
                       <RowActionMenu items={rowMenuItems(q)} label={`Actions for ${q.quote_number}`} />
                     </div>
                   </td>

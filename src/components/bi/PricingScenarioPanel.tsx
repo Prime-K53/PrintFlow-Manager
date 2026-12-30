@@ -236,7 +236,7 @@ export const PricingScenarioPanel: React.FC = () => {
           <label className="block space-y-1 text-xs">
             <div className="flex justify-between font-medium">
               <span>Spoilage / Waste Reduction</span>
-              <span className="font-mono font-semibold text-emerald-600">
+              <span className="font-mono font-semibold text-emerald-700">
                 {inputs.wasteReductionPct}%
               </span>
             </div>
@@ -409,7 +409,7 @@ export const PricingScenarioPanel: React.FC = () => {
                         <td
                           key={`${ps}-${ms}`}
                           className={`text-right font-mono tabular-nums ${
-                            ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                            ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                           }`}
                         >
                           {cell ? `${cell.projectedGrossMarginPct}%` : '—'}

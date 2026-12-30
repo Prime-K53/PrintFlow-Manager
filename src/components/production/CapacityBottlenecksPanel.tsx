@@ -82,18 +82,18 @@ export const CapacityBottlenecksPanel: React.FC<CapacityBottlenecksPanelProps> =
                         <>
                           {m.bottleneckReasons.map((r, idx) => (
                             <div key={idx} className="flex items-start gap-1">
-                              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
+                              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-700 dark:text-amber-400" />
                               <span>{r}</span>
                             </div>
                           ))}
                           {m.recommendation && (
-                            <div className="text-2xs font-medium text-brand-700 dark:text-brand-300">
+                            <div className="text-xs font-medium text-brand-700 dark:text-brand-300">
                               Recommendation: {m.recommendation}
                             </div>
                           )}
                         </>
                       ) : (
-                        <span className="text-slate-400">Balanced load · {m.remainingFreeHours.toFixed(1)}h free</span>
+                        <span className="text-slate-500">Balanced load · {m.remainingFreeHours.toFixed(1)}h free</span>
                       )}
                     </div>
                   }
@@ -138,7 +138,7 @@ export const CapacityBottlenecksPanel: React.FC<CapacityBottlenecksPanelProps> =
                     <tr key={m.machineId}>
                       <td>
                         <div className="font-semibold text-slate-900 dark:text-white">{m.name}</div>
-                        <div className="font-mono text-2xs text-slate-500 dark:text-slate-400">
+                        <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                           {m.machineCode} · {m.machineType.replace(/_/g, ' ')} · {m.status}
                         </div>
                       </td>
@@ -160,7 +160,7 @@ export const CapacityBottlenecksPanel: React.FC<CapacityBottlenecksPanelProps> =
                       <td className="text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
                         {m.backlogUnscheduledHours.toFixed(1)}h
                       </td>
-                      <td className="text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                      <td className="text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                         {m.utilisationPct}%
                       </td>
                       <td>
@@ -173,18 +173,18 @@ export const CapacityBottlenecksPanel: React.FC<CapacityBottlenecksPanelProps> =
                           <div className="space-y-1">
                             {m.bottleneckReasons.map((r, idx) => (
                               <div key={idx} className="flex items-start gap-1">
-                                <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
+                                <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-700 dark:text-amber-400" />
                                 <span>{r}</span>
                               </div>
                             ))}
                             {m.recommendation && (
-                              <div className="text-2xs font-medium text-brand-700 dark:text-brand-300">
+                              <div className="text-xs font-medium text-brand-700 dark:text-brand-300">
                                 Recommendation: {m.recommendation}
                               </div>
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-400">Balanced load · {m.remainingFreeHours.toFixed(1)}h free</span>
+                          <span className="text-slate-500">Balanced load · {m.remainingFreeHours.toFixed(1)}h free</span>
                         )}
                       </td>
                     </tr>
@@ -274,13 +274,13 @@ export const CapacityBottlenecksPanel: React.FC<CapacityBottlenecksPanelProps> =
                   return (
                     <tr key={job.jobId}>
                       <td>
-                        <div className="font-mono text-2xs font-semibold text-slate-500 dark:text-slate-400">
+                        <div className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
                           {job.jobNumber}
                         </div>
                         <div className="font-semibold text-slate-900 dark:text-white">
                           {job.title || '(untitled)'}
                         </div>
-                        <div className="text-2xs text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
                           {job.customerName || '—'} · {job.isScheduled ? 'Scheduled' : 'Simulated queue'}
                         </div>
                       </td>
@@ -293,10 +293,10 @@ export const CapacityBottlenecksPanel: React.FC<CapacityBottlenecksPanelProps> =
                         {job.assignedMachineName ? (
                           <div>
                             <div className="font-medium">{job.assignedMachineName}</div>
-                            <div className="font-mono text-2xs text-slate-400">{job.assignedMachineCode}</div>
+                            <div className="font-mono text-xs text-slate-500">{job.assignedMachineCode}</div>
                           </div>
                         ) : (
-                          <span className="text-slate-400">Unassigned</span>
+                          <span className="text-slate-500">Unassigned</span>
                         )}
                       </td>
                       <td className="text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
@@ -307,7 +307,7 @@ export const CapacityBottlenecksPanel: React.FC<CapacityBottlenecksPanelProps> =
                           {formatUtcDateShort(job.dueDate)}
                         </div>
                         {job.dueDateSource === 'contract_milestone' && (
-                          <div className="text-2xs text-slate-400">Contract milestone</div>
+                          <div className="text-xs text-slate-500">Contract milestone</div>
                         )}
                       </td>
                       <td className="font-mono tabular-nums text-slate-800 dark:text-slate-100">
@@ -315,7 +315,7 @@ export const CapacityBottlenecksPanel: React.FC<CapacityBottlenecksPanelProps> =
                       </td>
                       <td className="text-right font-mono tabular-nums">
                         {job.varianceHours == null ? (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-slate-500">—</span>
                         ) : job.varianceHours > 0 ? (
                           <span className="font-semibold text-rose-600 dark:text-rose-400">
                             +{job.varianceHours.toFixed(1)}h late

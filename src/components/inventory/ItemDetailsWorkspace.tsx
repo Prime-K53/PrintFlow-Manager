@@ -363,7 +363,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Inventory & Items
@@ -384,7 +384,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Inventory & Items
@@ -572,7 +572,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Inventory & Items
@@ -584,7 +584,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
               onClick={onRefresh}
               disabled={loading}
               title="Refresh workspace"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -593,7 +593,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
         </div>
 
         <div className="flex flex-col gap-4 min-[900px]:flex-row min-[900px]:items-start min-[900px]:justify-between">
-          <div className="flex min-w-0 items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-4">
             {showInventoryPictures && (Boolean(item.imageUrl) || showPicturePlaceholder) && (
               <ItemThumbnail
                 src={item.imageUrl}
@@ -901,7 +901,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
         <aside className="space-y-5 min-[900px]:col-span-4">
           {/* Overview & Specifications */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-slate-900/70">
-            <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <Package className="h-3.5 w-3.5" />
               Overview & Specification
             </div>
@@ -938,10 +938,10 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
 
             {/* Operational Capability Matrix */}
             <div className="mt-4 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="mb-2 text-xs font-semibold text-slate-500">
                 Enabled Capabilities
               </div>
-              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+              <div className="grid grid-cols-2 gap-2 text-xs">
                 <CapabilityFlag label="Tracks Inventory" enabled={capabilities.tracksInventory} />
                 <CapabilityFlag label="Direct Sale" enabled={capabilities.directSaleEligible} />
                 <CapabilityFlag label="Procurement" enabled={capabilities.procurementEligible} />
@@ -957,13 +957,13 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
 
           {/* Commercial & Pricing Card */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-slate-900/70">
-            <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <Tag className="h-3.5 w-3.5" />
               Commercial & Costing
             </div>
 
             {!capabilities.directSaleEligible && (
-              <div className="mb-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+              <div className="mb-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
                 Raw materials cannot be added directly to customer invoices. Issue via production jobs or BOM roll-ups.
               </div>
             )}
@@ -1030,7 +1030,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                 </>
               ) : (
                 <div className="flex items-center gap-2 py-3 text-xs text-slate-500 dark:text-slate-400">
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                   <span>Cost and margin figures are redacted for your role.</span>
                 </div>
               )}
@@ -1039,14 +1039,14 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
             {/* Active Pricing Rules */}
             {capabilities.directSaleEligible && pricingRules.length > 0 && (
               <div className="mt-4 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="mb-2 text-xs font-semibold text-slate-500">
                   Active Pricing Rules ({pricingRules.length})
                 </div>
                 <div className="space-y-1.5">
                   {pricingRules.map(rule => (
                     <div
                       key={rule.id}
-                      className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-2 text-[11px] dark:border-white/[0.06] dark:bg-white/[0.03]"
+                      className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-2 text-xs dark:border-white/[0.06] dark:bg-white/[0.03]"
                     >
                       <div className="flex items-center justify-between gap-2 font-semibold text-slate-800 dark:text-slate-100">
                         <span className="truncate">{rule.name}</span>
@@ -1072,7 +1072,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
           {/* Stock & Locations Card — ONLY for tracked inventory items */}
           {capabilities.tracksInventory && stock && (
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-slate-900/70">
-              <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                 <MapPin className="h-3.5 w-3.5" />
                 Stock & Warehouse Balances
               </div>
@@ -1097,7 +1097,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
 
               {stock.locations.length > 0 && (
                 <div className="mt-4 border-t border-slate-100 pt-3 dark:border-white/[0.06]">
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="mb-2 text-xs font-semibold text-slate-500">
                     By Location
                   </div>
                   <div className="space-y-1.5">
@@ -1124,7 +1124,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
           {variants.length > 0 && (
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-slate-900/70">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                   <Boxes className="h-3.5 w-3.5" />
                   Variants ({variants.length})
                 </div>
@@ -1133,7 +1133,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedBomTarget('base')}
-                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                     >
                       All editions
                     </button>
@@ -1174,23 +1174,23 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 truncate font-semibold text-slate-800 dark:text-slate-100">
+                          <div className="flex items-center gap-2 truncate font-semibold text-slate-800 dark:text-slate-100">
                             <span className="truncate">{v.variantName}</span>
                             {isSelectedVariant && (
-                              <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
+                              <span className="rounded bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
                                 Inspecting
                               </span>
                             )}
                           </div>
-                          <div className="font-mono text-[11px] text-slate-500">{v.sku}</div>
+                          <div className="font-mono text-xs text-slate-500">{v.sku}</div>
                         </div>
                         {capabilities.tracksInventory && (
-                          <div className="shrink-0 text-right font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
+                          <div className="shrink-0 text-right font-mono text-xs font-semibold text-slate-900 dark:text-white">
                             {fmtQty(v.onHand)} on hand
                           </div>
                         )}
                       </div>
-                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
                         {canReadCosts && v.unitCost != null && (
                           <span>
                             CP <span className="font-mono font-medium text-slate-700 dark:text-slate-200">{fmtMoney(v.unitCost)}</span>
@@ -1202,13 +1202,13 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                             <span className="font-mono font-medium text-slate-700 dark:text-slate-200">
                               {fmtMoney(effPrice)}
                             </span>
-                            {!hasOwnPrice && <span className="ml-0.5 text-[10px] text-slate-400">(Base)</span>}
+                            {!hasOwnPrice && <span className="ml-0.5 text-xs text-slate-500">(Base)</span>}
                           </span>
                         )}
                         {canReadCosts && capabilities.directSaleEligible && vProfit != null && (
                           <span>
                             Profit{' '}
-                            <span className={`font-mono font-medium ${Number(vProfit) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                            <span className={`font-mono font-medium ${Number(vProfit) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                               {fmtMoney(vProfit)}
                             </span>
                           </span>
@@ -1253,13 +1253,13 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                   </span>
                 </div>
                 <div className="relative w-full min-[600px]:w-64">
-                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
                   <input
                     type="text"
                     value={ledgerSearch}
                     onChange={e => setLedgerSearch(e.target.value)}
                     placeholder="Filter ledger by ref or type…"
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-100"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -1279,7 +1279,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                         key={m.id ?? idx}
                         title={String(m.movement_type || 'movement').replace(/_/g, ' ')}
                         subtitle={
-                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex flex-wrap items-center gap-2">
                             <span>{fmtDate(m.movement_date || m.created_at)}</span>
                             {m.reference ? (
                               <RecordNumberLink
@@ -1340,7 +1340,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                                   onClick={() => navRef(m.reference, m.reference_type)}
                                 />
                               ) : (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-slate-500">—</span>
                               )}
                             </td>
                             <td
@@ -1377,7 +1377,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
               {/* Recorded Damages / Write-Offs */}
               {stock.damages && stock.damages.length > 0 && (
                 <div className="pt-2">
-                  <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                  <h3 className="mb-2 flex items-center gap-2 text-xs font-bold text-rose-600 dark:text-rose-400">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Recorded Damages & Write-Offs ({stock.damages.length})
                   </h3>
@@ -1531,7 +1531,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                             <td className="whitespace-nowrap text-right font-mono">{fmtQty(j.returned_usage_qty)}</td>
                             <td
                               className={`whitespace-nowrap px-3 py-2 text-right font-mono font-semibold ${
-                                v > 0 ? 'text-rose-600 dark:text-rose-400' : v < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600'
+                                v > 0 ? 'text-rose-600 dark:text-rose-400' : v < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600'
                               }`}
                             >
                               {v > 0 ? `+${fmtQty(v)}` : fmtQty(v)}
@@ -1605,10 +1605,10 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                             className="cursor-pointer"
                           >
                           <td className="font-semibold text-blue-700 dark:text-blue-400">
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-2">
                               <span>{wu.parentName}</span>
                               {wu.variantName && (
-                                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                                   {wu.variantName}
                                 </span>
                               )}
@@ -1695,7 +1695,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                 </div>
 
                 {capabilities.itemType === 'printed_product' && variants.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedBomTarget('base')}
@@ -1847,7 +1847,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
           {/* TAB: PURCHASING (raw_material & stationery) */}
           {activeTab === 'purchasing' && capabilities.procurementEligible && purchasing && (
             <div className="space-y-4">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {(
                   [
                     { id: 'vendors', label: `Suppliers (${purchasing.vendors.length})` },
@@ -2266,7 +2266,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
           {/* TAB: SALES & QUOTES (printed_product, stationery, printing_service) */}
           {activeTab === 'sales' && capabilities.directSaleEligible && (
             <div className="space-y-4">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setSalesSubTab('invoices')}
@@ -2472,7 +2472,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
             <div className="space-y-5">
               <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
                 <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <div className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-500">
                     <TrendingUp className="h-3.5 w-3.5" />
                     {capabilities.itemType === 'printed_product' && selectedKpiVariant
                       ? `Unit Economics (${selectedKpiVariant.variantName})`
@@ -2521,7 +2521,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                 </div>
 
                 <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <div className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-500">
                     <BarChart3 className="h-3.5 w-3.5" />
                     Realized Performance (Non-Voided)
                   </div>
@@ -2548,7 +2548,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
               {variants.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                       <Boxes className="h-3.5 w-3.5" />
                       Per-Edition Unit Economics ({variants.length})
                     </div>
@@ -2657,7 +2657,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
                                 <td className="whitespace-nowrap text-right font-mono font-semibold text-slate-900 dark:text-white">
                                   {fmtMoney(effPrice)}
                                   {!hasOwnPrice && (
-                                    <span className="ml-1 text-[10px] font-normal text-slate-400">Base</span>
+                                    <span className="ml-1 text-xs font-normal text-slate-500">Base</span>
                                   )}
                                 </td>
                                 {canReadCosts && (
@@ -2709,7 +2709,7 @@ export const ItemDetailsWorkspace: React.FC<ItemDetailsWorkspaceProps> = ({
           {/* TAB: ACTIVITY / AUDIT TIMELINE */}
           {activeTab === 'activity' && (
             <div className="rounded-xl border border-slate-200/80 p-4 dark:border-white/[0.08]">
-              <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                 <History className="h-3.5 w-3.5" />
                 Item Audit & Activity Timeline
               </div>
@@ -2771,7 +2771,7 @@ const KpiTile: React.FC<{
       <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-fg-subtle)', textTransform: 'uppercase', letterSpacing: -0.01, margin: '0 0 4px' }}>
         {label}
       </p>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         {restricted && <Lock className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--color-fg-disabled)' }} />}
         <p
           style={{
@@ -2831,10 +2831,10 @@ const SpecRow: React.FC<{ label: string; value: string; mono?: boolean; strong?:
 
 const CapabilityFlag: React.FC<{ label: string; enabled: boolean }> = ({ label, enabled }) => (
   <div
-    className={`flex items-center gap-1.5 rounded-md px-2 py-1 ${
+    className={`flex items-center gap-2 rounded-md px-2 py-1 ${
       enabled
         ? 'bg-emerald-50/80 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300'
-        : 'bg-slate-100/80 text-slate-400 dark:bg-white/[0.03] dark:text-slate-500'
+        : 'bg-slate-100/80 text-slate-500 dark:bg-white/[0.03] dark:text-slate-500'
     }`}
   >
     {enabled ? <CheckCircle2 className="h-3 w-3 shrink-0" /> : <XCircle className="h-3 w-3 shrink-0" />}

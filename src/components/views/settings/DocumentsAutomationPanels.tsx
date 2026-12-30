@@ -228,7 +228,7 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
               />
             </FieldRow>
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <ToggleRow
               label="Show Company Logo on PDFs"
               checked={pdfForm.showCompanyLogo}
@@ -272,7 +272,7 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
           title="Enabled Document Types"
           subtitle="Enable or suppress official PDF templates by commercial document type."
         >
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             {(
               [
                 ['quotation', 'Quotations / Estimates'],
@@ -388,7 +388,7 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
               </FieldRow>
 
               {canEdit && (
-                <div className="flex flex-wrap items-center gap-1.5 text-2xs">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
                     <Sparkles className="h-3 w-3 text-brand-600 dark:text-brand-400" /> Quick examples:
                   </span>
@@ -450,9 +450,9 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-7 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.02]">
+            <div className="lg:col-span-7 rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
               <div className="mb-2.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
                   <Layers className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
                   <span>Live Cross-Platform Numbering Preview</span>
                 </div>
@@ -470,11 +470,11 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
                       <div className="truncate font-semibold text-slate-800 dark:text-slate-200">
                         {item.platform}
                       </div>
-                      <div className="truncate text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="truncate text-xs text-slate-500 dark:text-slate-400">
                         {item.scopeHint}
                       </div>
                     </div>
-                    <code className="shrink-0 font-mono text-xs font-bold text-brand-700 dark:text-brand-300">
+                    <code className="shrink-0 font-mono text-xs font-semibold text-brand-700 dark:text-brand-300">
                       {formatUnifiedDocumentNumber(
                         item.identity,
                         activeDesign,
@@ -606,7 +606,7 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
           title="Notification Channels & Sender Identity"
           subtitle="Configures outbound email, SMS, and WhatsApp channels plus automated quiet hours."
         >
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             <ToggleRow
               label="Email Notifications"
               checked={notifForm.enableEmailNotifications}
@@ -681,7 +681,7 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
           title="Automated Event Triggers"
           subtitle="Choose which ERP business events automatically queue customer or internal notifications."
         >
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             {(
               [
                 ['invoice_issued', 'Invoice Issued to Customer'],

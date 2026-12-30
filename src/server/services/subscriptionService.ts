@@ -29,6 +29,17 @@ import {
 } from './platformSellerProfileService.ts';
 import type { StorageHealthReport } from './fileVault.ts';
 import { enqueueSubscriptionNotification, getSmtpProviderStatus } from './subscriptionNotificationService.ts';
+import { issuePaymentReceipt, serializeSubSnapshot } from './subscriptionReceiptCore.ts';
+import {
+  PRICE_INCREASE_MIN_NOTICE_DAYS,
+  assertNoticePeriodForIncrease,
+  classifyPriceChange,
+  recordPriceVersion,
+  resolveEffectivePrice,
+  syncEffectivePriceVersions,
+  type PriceGrandfatherRule,
+  type PriceVersionRecord,
+} from './subscriptionPricingService.ts';
 
 export type AccountClassification = 'test_demo' | 'production';
 export type BillingCycle = 'monthly' | 'annual' | 'custom';
@@ -2130,6 +2141,23 @@ export async function requestCancellationAtPeriodEnd(
   return (await getCompanySubscription(tx, params.companyId))!;
 }
 
+const MAX_INVOICE_NUMBER_ATTEMPTS = 8;
+
+function isInvoiceNumberUniqueViolation(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { code?: unknown; constraint?: unknown; detail?: unknown; message?: unknown };
+  if (e.code !== '23505') return false;
+  const constraint = String(e.constraint ?? '');
+  if (constraint === 'subscription_invoices_invoice_number_key') return true;
+  if (constraint) return false;
+  const detail = String(e.detail ?? '');
+  const message = String(e.message ?? '');
+  return (
+    /subscription_invoices_invoice_number_key/i.test(message) ||
+    /\(invoice_number\)=/i.test(detail)
+  );
+}
+
 // ─── Invoices & Manual Payment Submissions / Verification ────────────────────
 function generateInvoiceNumber(): string {
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -2151,6 +2179,12 @@ export async function createSubscriptionInvoice(
     metadata?: Record<string, unknown>;
     createdBy?: number | null;
     actorScope?: ActorScope;
+    priceVersionId?: number | null;
+    priceSource?: string | null;
+    dueAt?: Date | string | null;
+    now?: Date;
+    renewalPeriodStart?: Date | string | null;
+    renewalPeriodEnd?: Date | string | null;
   }
 ) {
   const { sellerSnapshot, paymentInstructionsSnapshot } =
@@ -2188,48 +2222,89 @@ export async function createSubscriptionInvoice(
     throw new AccountingError(400, 'Invoice amounts cannot be negative', 'INVALID_INVOICE_AMOUNT');
   }
   const totalCents = subtotalCents > creditCents ? subtotalCents - creditCents : 0n;
-  const invNumber = generateInvoiceNumber();
-  const dueAtIso = new Date(
-    Date.now() + SUBSCRIPTION_INVOICE_DUE_DAYS * 24 * 60 * 60 * 1000
-  ).toISOString();
+  const effectiveNow = params.now ?? new Date();
+  const dueAtIso = params.dueAt
+    ? new Date(params.dueAt).toISOString()
+    : new Date(
+        effectiveNow.getTime() + SUBSCRIPTION_INVOICE_DUE_DAYS * 24 * 60 * 60 * 1000
+      ).toISOString();
+  const renewalStartIso = params.renewalPeriodStart
+    ? new Date(params.renewalPeriodStart).toISOString()
+    : null;
+  const renewalEndIso = params.renewalPeriodEnd
+    ? new Date(params.renewalPeriodEnd).toISOString()
+    : null;
 
-  const res = await tx.query<any>(
-    `INSERT INTO subscription_invoices (
-       company_id, subscription_id, invoice_number, invoice_type, plan_id,
-       billing_cycle, currency, subtotal, proration_credit, total_amount,
-       status, due_at, notes, metadata, created_by,
-       seller_snapshot, customer_snapshot, payment_instructions_snapshot,
-       line_description_snapshot, snapshot_version, snapshotted_at
-     ) VALUES (
-       $1, $2, $3, $4, $5,
-       $6, $7, $8::NUMERIC(14,2), $9::NUMERIC(14,2), $10::NUMERIC(14,2),
-       'open', $11::timestamptz, $12, $13::jsonb, $14,
-       $15::jsonb, $16::jsonb, $17::jsonb,
-       $18, 1, NOW()
-     )
-     RETURNING *`,
-    [
-      params.companyId,
-      params.subscriptionId,
-      invNumber,
-      params.invoiceType,
-      params.planId ?? null,
-      params.billingCycle,
-      invoiceCurrency,
-      formatMoneyCents(subtotalCents),
-      formatMoneyCents(creditCents),
-      formatMoneyCents(totalCents),
-      dueAtIso,
-      params.notes ?? null,
-      params.metadata ? JSON.stringify(params.metadata) : JSON.stringify({}),
-      params.createdBy ?? null,
-      JSON.stringify(sellerSnapshot),
-      JSON.stringify(customerSnapshot),
-      JSON.stringify(paymentInstructionsSnapshot),
-      lineDescriptionSnapshot,
-    ]
-  );
-  const invoice = res.rows[0];
+  let invoice: any = null;
+  let invNumber = '';
+  for (let attempt = 0; attempt < MAX_INVOICE_NUMBER_ATTEMPTS; attempt++) {
+    invNumber = generateInvoiceNumber();
+    await tx.query('SAVEPOINT sub_inv_num_retry');
+    try {
+      const res = await tx.query<any>(
+        `INSERT INTO subscription_invoices (
+           company_id, subscription_id, invoice_number, invoice_type, plan_id,
+           billing_cycle, currency, subtotal, proration_credit, total_amount,
+           status, due_at, notes, metadata, created_by,
+           seller_snapshot, customer_snapshot, payment_instructions_snapshot,
+           line_description_snapshot, snapshot_version, snapshotted_at,
+           price_version_id, price_source,
+           renewal_period_start, renewal_period_end
+         ) VALUES (
+           $1, $2, $3, $4, $5,
+           $6, $7, $8::NUMERIC(14,2), $9::NUMERIC(14,2), $10::NUMERIC(14,2),
+           'open', $11::timestamptz, $12, $13::jsonb, $14,
+           $15::jsonb, $16::jsonb, $17::jsonb,
+           $18, 1, $21::timestamptz,
+           $19, $20,
+           $22::timestamptz, $23::timestamptz
+         )
+         RETURNING *`,
+        [
+          params.companyId,
+          params.subscriptionId,
+          invNumber,
+          params.invoiceType,
+          params.planId ?? null,
+          params.billingCycle,
+          invoiceCurrency,
+          formatMoneyCents(subtotalCents),
+          formatMoneyCents(creditCents),
+          formatMoneyCents(totalCents),
+          dueAtIso,
+          params.notes ?? null,
+          params.metadata ? JSON.stringify(params.metadata) : JSON.stringify({}),
+          params.createdBy ?? null,
+          JSON.stringify(sellerSnapshot),
+          JSON.stringify(customerSnapshot),
+          JSON.stringify(paymentInstructionsSnapshot),
+          lineDescriptionSnapshot,
+          params.priceVersionId ?? null,
+          params.priceSource ?? null,
+          effectiveNow.toISOString(),
+          renewalStartIso,
+          renewalEndIso,
+        ]
+      );
+      await tx.query('RELEASE SAVEPOINT sub_inv_num_retry');
+      invoice = res.rows[0];
+      break;
+    } catch (err) {
+      await tx.query('ROLLBACK TO SAVEPOINT sub_inv_num_retry');
+      await tx.query('RELEASE SAVEPOINT sub_inv_num_retry');
+      if (isInvoiceNumberUniqueViolation(err) && attempt < MAX_INVOICE_NUMBER_ATTEMPTS - 1) {
+        continue;
+      }
+      if (isInvoiceNumberUniqueViolation(err)) {
+        throw new AccountingError(
+          503,
+          'Unable to allocate a unique subscription invoice number. Please retry.',
+          'INVOICE_NUMBER_COLLISION'
+        );
+      }
+      throw err;
+    }
+  }
   await writeSubscriptionAuditEvent(tx, {
     companyId: params.companyId,
     actorUserId: params.createdBy ?? null,
@@ -2247,6 +2322,8 @@ export async function createSubscriptionInvoice(
       subtotal: formatMoneyCents(subtotalCents),
       prorationCredit: formatMoneyCents(creditCents),
       totalAmount: formatMoneyCents(totalCents),
+      renewalPeriodStart: renewalStartIso,
+      renewalPeriodEnd: renewalEndIso,
     },
   });
   await enqueueSubscriptionNotification(tx, {
@@ -2256,6 +2333,7 @@ export async function createSubscriptionInvoice(
     eventType: 'invoice_issued',
     eventRef: invNumber,
     eventIdempotencyKey: `inv:${invoice.id}:issued`,
+    now: effectiveNow,
     data: {
       planName: planDisplayName,
       billingCycle: params.billingCycle,
@@ -2264,6 +2342,8 @@ export async function createSubscriptionInvoice(
       amount: formatMoneyCents(totalCents),
       currency: invoiceCurrency,
       dueAt: dueAtIso,
+      periodStart: renewalStartIso,
+      periodEnd: renewalEndIso,
     },
   });
   return invoice;
@@ -2348,6 +2428,7 @@ export async function createStandardSubscriptionInvoice(
     graceEndsAt: toIsoOrNull(sub.grace_ends_at),
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
   });
+  await syncEffectivePriceVersions(tx);
   const [target, platformFlag] = await Promise.all([
     getPlanBySlug(tx, resolvedSlug),
     params.isPlatformAdmin !== undefined
@@ -2369,7 +2450,16 @@ export async function createStandardSubscriptionInvoice(
     requireNonZeroPrice: true,
   });
 
-  const targetPrice = params.billingCycle === 'annual' ? target!.annualPrice : target!.monthlyPrice;
+  const resolvedCycle =
+    params.billingCycle === 'annual' ? 'annual' : 'monthly';
+  const resolvedPrice = await resolveEffectivePrice(tx, {
+    companyId: params.companyId,
+    itemType: 'plan',
+    itemKey: target!.slug,
+    billingCycle: resolvedCycle,
+    isRenewal: params.invoiceType === 'renewal',
+  });
+  const targetPrice = resolvedPrice.unitPrice;
   const invoice = await createSubscriptionInvoice(tx, {
     companyId: params.companyId,
     subscriptionId: Number(sub.id),
@@ -2378,7 +2468,16 @@ export async function createStandardSubscriptionInvoice(
     billingCycle: params.billingCycle,
     subtotal: targetPrice,
     prorationCredit: '0.00',
-    metadata: { pricingSource: 'server', targetPlanSlug: target!.slug },
+    priceVersionId: resolvedPrice.priceVersionId,
+    priceSource: resolvedPrice.source,
+    metadata: {
+      pricingSource: 'server',
+      targetPlanSlug: target!.slug,
+      priceVersionId: resolvedPrice.priceVersionId,
+      priceVersionNumber: resolvedPrice.versionNumber,
+      priceResolutionSource: resolvedPrice.source,
+      grandfatherUntil: resolvedPrice.grandfatherUntil,
+    },
     createdBy: params.createdBy,
     actorScope: params.actorScope ?? (platformFlag ? 'platform_admin' : 'owner'),
   });
@@ -2455,8 +2554,29 @@ export async function createUpgradeProrationInvoice(
     requireNonZeroPrice: true,
     now,
   });
-  const currentPrice = sub.billing_cycle === 'annual' ? current!.annualPrice : current!.monthlyPrice;
-  const targetPrice = params.billingCycle === 'annual' ? target!.annualPrice : target!.monthlyPrice;
+  await syncEffectivePriceVersions(tx, now);
+  const currentCycle = sub.billing_cycle === 'annual' ? 'annual' : 'monthly';
+  const targetCycle = params.billingCycle === 'annual' ? 'annual' : 'monthly';
+  const [resolvedCurrent, resolvedTarget] = await Promise.all([
+    resolveEffectivePrice(tx, {
+      companyId: params.companyId,
+      itemType: 'plan',
+      itemKey: current!.slug,
+      billingCycle: currentCycle,
+      asOf: now,
+      isRenewal: false,
+    }),
+    resolveEffectivePrice(tx, {
+      companyId: params.companyId,
+      itemType: 'plan',
+      itemKey: target!.slug,
+      billingCycle: targetCycle,
+      asOf: now,
+      isRenewal: false,
+    }),
+  ]);
+  const currentPrice = resolvedCurrent.unitPrice;
+  const targetPrice = resolvedTarget.unitPrice;
   const proration =
     effective.status === 'active' && sub.current_period_start && sub.current_period_end
       ? calculateUpgradeProration({
@@ -2475,12 +2595,17 @@ export async function createUpgradeProrationInvoice(
     billingCycle: params.billingCycle,
     subtotal: proration.targetCharge,
     prorationCredit: proration.unusedCredit,
+    priceVersionId: resolvedTarget.priceVersionId,
+    priceSource: resolvedTarget.source,
     metadata: {
       pricingSource: 'server',
       targetPlanSlug: target!.slug,
       quotedAt: now.toISOString(),
       basePeriodStart: toIsoOrNull(sub.current_period_start),
       basePeriodEnd: toIsoOrNull(sub.current_period_end),
+      currentPriceVersionId: resolvedCurrent.priceVersionId,
+      targetPriceVersionId: resolvedTarget.priceVersionId,
+      priceResolutionSource: resolvedTarget.source,
     },
     createdBy: params.createdBy,
     actorScope: params.actorScope ?? (platformFlag ? 'platform_admin' : 'owner'),
@@ -3310,6 +3435,8 @@ export async function verifyManualPayment(
     throw new AccountingError(409, 'Invoice state changed concurrently; approval rolled back.', 'INVOICE_STATE_CONFLICT');
   }
 
+  const preApprovalSubSnapshot = serializeSubSnapshot(lockedSubRow);
+
   let subscription: CompanySubscriptionRecord | null = null;
   if (isPlanInvoice) {
     subscription = await activateOrRenewSubscription(tx, {
@@ -3324,6 +3451,24 @@ export async function verifyManualPayment(
   } else {
     subscription = await getCompanySubscription(tx, companyId);
   }
+  const postApprovalSubSnapshot = serializeSubSnapshot(subscription);
+
+  const receipt = await issuePaymentReceipt(tx, {
+    companyId,
+    subscriptionId: Number(inv.subscription_id),
+    invoiceId,
+    paymentSubmissionId: params.submissionId,
+    receiptType: 'payment',
+    amountReceived: formatMoneyCents(paidCents),
+    currency: String(submission.currency || inv.currency || 'MWK'),
+    paymentMethod: String(submission.payment_method || 'bank_transfer'),
+    paymentReference: submission.payment_reference ? String(submission.payment_reference) : null,
+    issuedBy: params.actor.userId,
+    invoiceNumber: String(inv.invoice_number || `INV-${invoiceId}`),
+    invoiceRow: inv,
+    preApprovalSubSnapshot,
+    postApprovalSubSnapshot,
+  });
 
   await writeSubscriptionAuditEvent(tx, {
     companyId,
@@ -3338,6 +3483,8 @@ export async function verifyManualPayment(
       status: 'approved',
       invoiceId,
       subscriptionId: Number(inv.subscription_id),
+      receiptId: Number(receipt.id),
+      receiptNumber: String(receipt.receipt_number),
       amountPaid: formatMoneyCents(paidCents),
       invoiceTotal: formatMoneyCents(invoiceTotalCents),
       currency: String(submission.currency || 'MWK'),
@@ -3427,6 +3574,7 @@ export async function verifyManualPayment(
     status: 'approved' as const,
     companyId,
     subscription,
+    receipt,
     idempotentReplay: false,
   };
 }
@@ -4770,6 +4918,30 @@ export async function createSubscriptionPlan(
     ]
   );
   const created = mapPlan(r.rows[0]);
+  await recordPriceVersion(tx, {
+    itemType: 'plan',
+    itemKey: created.slug,
+    planId: created.id,
+    planDisplayName: created.displayName,
+    billingCycle: 'monthly',
+    unitPrice: created.monthlyPrice,
+    currency: created.currency,
+    annualPriceOverride,
+    reason: 'Initial plan monthly price',
+    actor: params.actor,
+  });
+  await recordPriceVersion(tx, {
+    itemType: 'plan',
+    itemKey: created.slug,
+    planId: created.id,
+    planDisplayName: created.displayName,
+    billingCycle: 'annual',
+    unitPrice: created.annualPrice,
+    currency: created.currency,
+    annualPriceOverride,
+    reason: 'Initial plan annual price',
+    actor: params.actor,
+  });
   await writeSubscriptionAuditEvent(tx, {
     companyId: null,
     actorUserId: params.actor.userId,
@@ -4818,9 +4990,19 @@ export async function updateSubscriptionPlan(
     features?: unknown;
     applyToExistingSubscribers?: boolean;
     reason?: string;
+    effectiveFrom?: string | null;
+    notifyTenants?: boolean;
+    defaultGrandfatherRule?: PriceGrandfatherRule;
     actor: { userId: number; username: string };
   }
-): Promise<{ plan: SubscriptionPlan; activeSubscriberCount: number; appliedToExistingSubscribers: boolean }> {
+): Promise<{
+  plan: SubscriptionPlan;
+  activeSubscriberCount: number;
+  appliedToExistingSubscribers: boolean;
+  priceVersions?: PriceVersionRecord[];
+  scheduledChanges?: PriceVersionRecord[];
+  notificationsQueued?: number;
+}> {
   const prevRes = await tx.query<any>(
     `SELECT * FROM subscription_plans WHERE id = $1 FOR UPDATE`,
     [params.planId]
@@ -4920,8 +5102,55 @@ export async function updateSubscriptionPlan(
       : prev.maxUsers;
   const monthlyPrice = formatMoneyCents(monthlyCents);
   const annualPrice = formatMoneyCents(annualCents);
+  const now = new Date();
+  await syncEffectivePriceVersions(tx, now);
+
+  const prevMonthlyCents = parseMoneyCents(prev.monthlyPrice);
+  const prevAnnualCents = parseMoneyCents(prev.annualPrice);
+  const monthlyChangeKind = classifyPriceChange(prevMonthlyCents, monthlyCents);
+  const annualChangeKind = classifyPriceChange(prevAnnualCents, annualCents);
+  const hasPriceIncrease = monthlyChangeKind === 'increase' || annualChangeKind === 'increase';
+  const hasMonthlyChange = monthlyChangeKind !== 'unchanged';
+  const hasAnnualChange = annualChangeKind !== 'unchanged';
+
+  let parsedEffectiveFrom: Date | null = null;
+  if (params.effectiveFrom !== undefined && params.effectiveFrom !== null && String(params.effectiveFrom).trim() !== '') {
+    parsedEffectiveFrom = new Date(String(params.effectiveFrom));
+    if (Number.isNaN(parsedEffectiveFrom.getTime())) {
+      throw new AccountingError(400, 'effectiveFrom must be a valid ISO date or timestamp.', 'INVALID_EFFECTIVE_DATE');
+    }
+  }
+
+  // Validate 30-day minimum notice before creating ANY version or mutating the plan row.
+  if (hasPriceIncrease) {
+    if (!parsedEffectiveFrom) {
+      const earliest = new Date(now.getTime() + PRICE_INCREASE_MIN_NOTICE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      throw new AccountingError(
+        400,
+        `Price increases require at least ${PRICE_INCREASE_MIN_NOTICE_DAYS} days advance notice. Supply effectiveFrom on or after ${earliest.slice(0, 10)}.`,
+        'PRICE_NOTICE_PERIOD_REQUIRED'
+      );
+    }
+    assertNoticePeriodForIncrease(parsedEffectiveFrom, now, PRICE_INCREASE_MIN_NOTICE_DAYS);
+  }
+
+  // Only update cached monthly/annual price columns immediately when the change is immediate
+  // (initial setup from 0.00, decrease, or effectiveFrom <= now). Scheduled future increases
+  // leave subscription_plans showing the active price until effective_from arrives.
+  const applyMonthlyNow =
+    !hasMonthlyChange ||
+    (monthlyChangeKind !== 'increase' && (!parsedEffectiveFrom || parsedEffectiveFrom.getTime() <= now.getTime()));
+  const applyAnnualNow =
+    !hasAnnualChange ||
+    (annualChangeKind !== 'increase' && (!parsedEffectiveFrom || parsedEffectiveFrom.getTime() <= now.getTime()));
+
+  const cachedMonthlyPrice = applyMonthlyNow ? monthlyPrice : prev.monthlyPrice;
+  const cachedAnnualPrice = applyAnnualNow ? annualPrice : prev.annualPrice;
+  const cachedMonthlyCents = parseMoneyCents(cachedMonthlyPrice);
   const legacyPrice =
-    monthlyCents <= MAX_LEGACY_PRICE_CENTS ? monthlyPrice : formatMoneyCents(parseMoneyCents(prevRes.rows[0].price));
+    cachedMonthlyCents <= MAX_LEGACY_PRICE_CENTS
+      ? cachedMonthlyPrice
+      : formatMoneyCents(parseMoneyCents(prevRes.rows[0].price));
 
   const r = await tx.query<any>(
     `UPDATE subscription_plans
@@ -4944,8 +5173,8 @@ export async function updateSubscriptionPlan(
       nextDisplayName,
       nextDescription,
       nextCurrency,
-      monthlyPrice,
-      annualPrice,
+      cachedMonthlyPrice,
+      cachedAnnualPrice,
       legacyPrice,
       maxUsers,
       nextIsQuoteOnly,
@@ -4956,6 +5185,54 @@ export async function updateSubscriptionPlan(
     ]
   );
   const updated = mapPlan(r.rows[0]);
+
+  const recordedVersions: PriceVersionRecord[] = [];
+  const scheduledChanges: PriceVersionRecord[] = [];
+  let notificationsQueued = 0;
+
+  if (hasMonthlyChange) {
+    const mv = await recordPriceVersion(tx, {
+      itemType: 'plan',
+      itemKey: updated.slug,
+      planId: updated.id,
+      planDisplayName: updated.displayName,
+      billingCycle: 'monthly',
+      unitPrice: monthlyPrice,
+      currency: updated.currency,
+      effectiveFrom: monthlyChangeKind === 'increase' ? parsedEffectiveFrom : parsedEffectiveFrom ?? now,
+      notifyTenants: params.notifyTenants,
+      defaultGrandfatherRule: params.defaultGrandfatherRule,
+      annualPriceOverride,
+      reason: explicitReason ?? params.reason ?? null,
+      actor: params.actor,
+      now,
+    });
+    recordedVersions.push(mv.version);
+    if (!mv.appliedImmediately) scheduledChanges.push(mv.version);
+    notificationsQueued += mv.notificationsQueued;
+  }
+
+  if (hasAnnualChange) {
+    const av = await recordPriceVersion(tx, {
+      itemType: 'plan',
+      itemKey: updated.slug,
+      planId: updated.id,
+      planDisplayName: updated.displayName,
+      billingCycle: 'annual',
+      unitPrice: annualPrice,
+      currency: updated.currency,
+      effectiveFrom: annualChangeKind === 'increase' ? parsedEffectiveFrom : parsedEffectiveFrom ?? now,
+      notifyTenants: params.notifyTenants,
+      defaultGrandfatherRule: params.defaultGrandfatherRule,
+      annualPriceOverride,
+      reason: explicitReason ?? params.reason ?? null,
+      actor: params.actor,
+      now,
+    });
+    recordedVersions.push(av.version);
+    if (!av.appliedImmediately) scheduledChanges.push(av.version);
+    notificationsQueued += av.notificationsQueued;
+  }
 
   await writeSubscriptionAuditEvent(tx, {
     companyId: null,
@@ -4986,6 +5263,10 @@ export async function updateSubscriptionPlan(
       currency: updated.currency,
       monthlyPrice: updated.monthlyPrice,
       annualPrice: updated.annualPrice,
+      scheduledMonthlyPrice: !applyMonthlyNow ? monthlyPrice : null,
+      scheduledAnnualPrice: !applyAnnualNow ? annualPrice : null,
+      effectiveFrom: parsedEffectiveFrom ? parsedEffectiveFrom.toISOString() : null,
+      notificationsQueued,
       isQuoteOnly: updated.isQuoteOnly,
       isPublic: updated.isPublic,
       sortOrder: updated.sortOrder,
@@ -5004,6 +5285,9 @@ export async function updateSubscriptionPlan(
     plan: updated,
     activeSubscriberCount,
     appliedToExistingSubscribers: affectsExisting && activeSubscriberCount > 0,
+    priceVersions: recordedVersions,
+    scheduledChanges,
+    notificationsQueued,
   };
 }
 

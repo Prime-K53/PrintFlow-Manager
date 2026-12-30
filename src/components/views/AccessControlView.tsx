@@ -455,10 +455,10 @@ export const AccessControlView: React.FC = () => {
                               openMemberDetails(m);
                             }
                           }}
-                          className="relative flex flex-col gap-2.5 p-3.5 text-left transition-colors active:bg-[var(--surface-inset)]"
+                          className="relative flex flex-col gap-2 p-4 text-left transition-colors active:bg-[var(--surface-inset)]"
                         >
-                          <div className="flex items-start justify-between gap-2.5">
-                            <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
                               <Avatar
                                 name={m.displayName || m.username}
                                 size={32}
@@ -559,8 +559,8 @@ export const AccessControlView: React.FC = () => {
                                 !m.userActive
                                   ? 'text-rose-600 dark:text-rose-400'
                                   : isActiveMembership
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-amber-600 dark:text-amber-400'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-amber-700 dark:text-amber-400'
                               }`}
                             >
                               {!m.userActive
@@ -597,7 +597,7 @@ export const AccessControlView: React.FC = () => {
                               onClick={() => openMemberDetails(m)}
                             >
                               <td>
-                                <div className="flex items-center gap-2.5">
+                                <div className="flex items-center gap-2">
                                   <Avatar
                                     name={m.displayName || m.username}
                                     size={32}
@@ -610,9 +610,9 @@ export const AccessControlView: React.FC = () => {
                                   />
                                   <div className="min-w-0">
                                     <div className="font-semibold text-slate-900 dark:text-white truncate">
-                                      {m.displayName} {isSelf && <span className="text-slate-400 font-normal">(you)</span>}
+                                      {m.displayName} {isSelf && <span className="text-slate-500 font-normal">(you)</span>}
                                     </div>
-                                    <div className="text-2xs text-slate-500 font-mono truncate">
+                                    <div className="text-xs text-slate-500 font-mono truncate">
                                       {m.username} · {m.email}
                                     </div>
                                   </div>
@@ -629,8 +629,8 @@ export const AccessControlView: React.FC = () => {
                                     !m.userActive
                                       ? 'text-rose-600 dark:text-rose-400'
                                       : isActiveMembership
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : 'text-amber-600 dark:text-amber-400'
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : 'text-amber-700 dark:text-amber-400'
                                   }`}
                                 >
                                   {!m.userActive
@@ -640,7 +640,7 @@ export const AccessControlView: React.FC = () => {
                                     : 'Revoked'}
                                 </span>
                                 {m.expiresOn && (
-                                  <div className="text-2xs text-slate-400 font-mono">Exp {m.expiresOn}</div>
+                                  <div className="text-xs text-slate-500 font-mono">Exp {m.expiresOn}</div>
                                 )}
                               </td>
                               <td
@@ -737,7 +737,7 @@ export const AccessControlView: React.FC = () => {
                           <span>
                             <strong>{inv.email}</strong> · {inv.role}
                           </span>
-                          <span className="font-mono text-2xs text-slate-500">{inv.status}</span>
+                          <span className="font-mono text-xs text-slate-500">{inv.status}</span>
                         </div>
                       ))}
                     </div>
@@ -757,7 +757,7 @@ export const AccessControlView: React.FC = () => {
 
                 <form onSubmit={handleInviteSubmit} className="space-y-3">
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Email</label>
+                    <label className="block text-xs font-medium mb-1">Email</label>
                     <input aria-label="Email"
                       type="email"
                       required
@@ -769,7 +769,7 @@ export const AccessControlView: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-semibold mb-1">Username</label>
+                      <label className="block text-xs font-medium mb-1">Username</label>
                       <input aria-label="Username"
                         type="text"
                         required
@@ -780,7 +780,7 @@ export const AccessControlView: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold mb-1">Role</label>
+                      <label className="block text-xs font-medium mb-1">Role</label>
                       <select
                         value={invRole}
                         onChange={e => setInvRole(e.target.value as ServerCompanyRole)}
@@ -795,7 +795,7 @@ export const AccessControlView: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Display Name</label>
+                    <label className="block text-xs font-medium mb-1">Display Name</label>
                     <input aria-label="Display Name"
                       type="text"
                       value={invDisplayName}
@@ -805,7 +805,7 @@ export const AccessControlView: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Access Expiration Date (optional)</label>
+                    <label className="block text-xs font-medium mb-1">Access Expiration Date (optional)</label>
                     <input aria-label="Access Expiration Date (optional)"
                       type="date"
                       value={invExpiresOn}
@@ -828,7 +828,7 @@ export const AccessControlView: React.FC = () => {
                       One-time invite link (copy once):
                     </div>
                     <div className="flex items-center gap-2">
-                      <code className="flex-1 font-mono text-2xs break-all bg-white dark:bg-slate-950 p-1.5 rounded border border-emerald-200 dark:border-emerald-900">
+                      <code className="flex-1 font-mono text-xs break-all bg-white dark:bg-slate-950 p-1.5 rounded border border-emerald-200 dark:border-emerald-900">
                         {issuedToken}
                       </code>
                       <button
@@ -876,7 +876,7 @@ export const AccessControlView: React.FC = () => {
                       <div className="font-semibold text-slate-900 dark:text-white">
                         {selectedMember.displayName || selectedMember.username}
                       </div>
-                      <div className="text-2xs text-slate-500">
+                      <div className="text-xs text-slate-500">
                         Status:{' '}
                         {!selectedMember.userActive
                           ? 'Account Deactivated'
@@ -889,7 +889,7 @@ export const AccessControlView: React.FC = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="member-detail-role" className="block text-xs font-semibold mb-1.5 text-slate-700 dark:text-slate-200">
+                    <label htmlFor="member-detail-role" className="block text-xs font-medium mb-1.5 text-slate-700 dark:text-slate-200">
                       Role in {activeCompany?.name}
                     </label>
                     <select
@@ -904,7 +904,7 @@ export const AccessControlView: React.FC = () => {
                         </option>
                       ))}
                     </select>
-                    <p className="mt-1.5 text-2xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                       Saving a new role updates what this user can see and do right away. You will be asked to confirm before saving.
                     </p>
                   </div>
@@ -992,7 +992,7 @@ export const AccessControlView: React.FC = () => {
                 return (
                   <div key={c.id} className="px-4 py-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2">
                         <Avatar
                           name={c.name}
                           shape="square"
@@ -1010,7 +1010,7 @@ export const AccessControlView: React.FC = () => {
                       </div>
                     </div>
                     {isActive ? (
-                      <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0 flex items-center gap-1">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0 flex items-center gap-1">
                         <UserCheck className="w-3.5 h-3.5" /> Active Context
                       </span>
                     ) : (
@@ -1040,7 +1040,7 @@ export const AccessControlView: React.FC = () => {
             ) : (
               <form onSubmit={handleCreateCompany} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Company Name</label>
+                  <label className="block text-xs font-medium mb-1">Company Name</label>
                   <input aria-label="Company Name"
                     type="text"
                     required
@@ -1051,7 +1051,7 @@ export const AccessControlView: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">TPIN / Tax ID</label>
+                  <label className="block text-xs font-medium mb-1">TPIN / Tax ID</label>
                   <input aria-label="TPIN / Tax ID"
                     type="text"
                     value={newCompEin}
@@ -1085,7 +1085,7 @@ export const AccessControlView: React.FC = () => {
                 Active role highlighted: {activeCompany?.role}
               </div>
             </div>
-            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           </div>
           <div className="overflow-x-auto">
             <table className="data-table data-table-compact">
@@ -1107,15 +1107,15 @@ export const AccessControlView: React.FC = () => {
               <tbody>
                 {matrixRows.map(row => (
                   <tr key={row.permission}>
-                    <td className="font-mono text-2xs text-slate-800 dark:text-slate-200">
+                    <td className="font-mono text-xs text-slate-800 dark:text-slate-200">
                       {row.permission}
                     </td>
                     {ROLE_OPTIONS.map(r => (
                       <td key={r} className="text-center">
                         {row.roles[r] ? (
-                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Allow</span>
+                          <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Allow</span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-slate-500">—</span>
                         )}
                       </td>
                     ))}
@@ -1160,19 +1160,19 @@ export const AccessControlView: React.FC = () => {
                 <tbody>
                   {auditLogs.map(log => (
                     <tr key={log.id}>
-                      <td className="font-mono tabular-nums text-2xs text-slate-500">
+                      <td className="font-mono tabular-nums text-xs text-slate-500">
                         {new Date(log.occurredAt).toLocaleString()}
                       </td>
                       <td className="font-medium text-slate-900 dark:text-white">
                         {log.actorUsername || 'system'}
                       </td>
-                      <td className="font-mono text-2xs font-semibold text-slate-800 dark:text-slate-200">
+                      <td className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {log.action}
                       </td>
-                      <td className="font-mono text-2xs text-slate-500">
+                      <td className="font-mono text-xs text-slate-500">
                         {log.tableName}#{log.recordId}
                       </td>
-                      <td className="font-mono text-2xs text-slate-400">
+                      <td className="font-mono text-xs text-slate-500">
                         {log.sha256Hash.slice(0, 16)}…
                       </td>
                     </tr>

@@ -126,16 +126,16 @@ describe('navigationConfig', () => {
     // Globals with null permission remain accessible
     expect(getAuthorizedGlobalItems(limitedPerms).length).toBe(2);
 
-    // Sales hub follows the full order-to-cash workflow sequence
+    // Sales hub follows the full order-to-cash task-subgroup sequence
     expect(getAuthorizedModulesForHub('hub-customers-sales', []).map(m => m.id)).toEqual([
       'quotes',
       'sales-orders',
       'delivery-notes',
       'invoices',
-      'credit-memos',
-      'sales-exchanges',
       'payments',
       'recurring',
+      'credit-memos',
+      'sales-exchanges',
       'reminders-log',
     ]);
 
@@ -149,10 +149,10 @@ describe('navigationConfig', () => {
     expect(hubs[0].modules.map(m => m.id)).toEqual([
       'quotes',
       'invoices',
-      'credit-memos',
-      'sales-exchanges',
       'payments',
       'recurring',
+      'credit-memos',
+      'sales-exchanges',
       'reminders-log',
     ]);
     expect(hubs[1].modules.map(m => m.id)).toEqual([

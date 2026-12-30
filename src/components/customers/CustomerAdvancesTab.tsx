@@ -88,8 +88,8 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
     <div className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
-            <Wallet className="h-4 w-4 text-[#0f4c81]" />
+          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+            <Wallet className="h-4 w-4 text-brand-600" />
             Customer Advances (GL 2320)
           </h3>
           <p className="text-xs text-slate-500">
@@ -134,44 +134,44 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
                 Total Received
               </div>
-              <div className="mt-1 font-mono text-base font-bold text-slate-900 dark:text-white">
+              <div className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
                 {formatCurrency(data.summary.totalReceived, 'MWK')}
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-xs text-slate-500">
                 {data.summary.activeCount} active receipt(s)
               </div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
                 Total Allocated
               </div>
-              <div className="mt-1 font-mono text-base font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="mt-1 font-mono text-base font-semibold text-emerald-700 dark:text-emerald-400">
                 {formatCurrency(data.summary.totalAllocated, 'MWK')}
               </div>
-              <div className="text-[11px] text-slate-500">Applied to invoices / contracts</div>
+              <div className="text-xs text-slate-500">Applied to invoices / contracts</div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
                 Total Refunded
               </div>
-              <div className="mt-1 font-mono text-base font-bold text-slate-900 dark:text-white">
+              <div className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
                 {formatCurrency(data.summary.totalRefunded, 'MWK')}
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-xs text-slate-500">
                 Reserved pending: {formatCurrency(data.summary.reservedForPendingRefunds, 'MWK')}
               </div>
             </div>
             <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 dark:border-blue-500/30 dark:bg-blue-500/10">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-blue-700 dark:text-blue-300">
+              <div className="text-xs font-medium uppercase tracking-wide text-blue-700 dark:text-blue-300">
                 Available Advance Balance
               </div>
-              <div className="mt-1 font-mono text-base font-bold text-blue-900 dark:text-blue-100">
+              <div className="mt-1 font-mono text-base font-semibold text-blue-900 dark:text-blue-100">
                 {formatCurrency(data.summary.availableBalance, 'MWK')}
               </div>
-              <div className="text-[11px] text-blue-700/80 dark:text-blue-300/80">
+              <div className="text-xs text-blue-700/80 dark:text-blue-300/80">
                 Held in Liability GL 2320
               </div>
             </div>
@@ -190,7 +190,7 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
               </span>
             </div>
             {data.summary.ordinaryUnappliedPaymentsCount === 0 && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Clean separation
               </span>
             )}
@@ -198,7 +198,7 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
 
           {/* Advances List */}
           <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">
               Advance Receipts ({data.advances.length})
             </h4>
             {data.advances.length === 0 ? (
@@ -208,7 +208,7 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
             ) : (
               <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500 dark:border-white/10 dark:bg-slate-800/50">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-white/10 dark:bg-slate-800/50">
                     <tr>
                       <th className="px-3 py-2">Advance #</th>
                       <th className="px-3 py-2">Date</th>
@@ -228,7 +228,7 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
                         className="cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.02]"
                         onClick={() => handleOpenAdvance(a.id, a.advanceNumber)}
                       >
-                        <td className="px-3 py-2 font-mono font-semibold text-[#0f4c81] dark:text-sky-400">
+                        <td className="px-3 py-2 font-mono font-semibold text-brand-600 dark:text-sky-400">
                           {a.advanceNumber}
                         </td>
                         <td className="px-3 py-2 whitespace-nowrap text-slate-600 dark:text-slate-300">
@@ -237,18 +237,18 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
                         <td className="px-3 py-2">
                           <div>{a.paymentMethod}</div>
                           {a.referenceNumber && (
-                            <div className="font-mono text-[10px] text-slate-500">{a.referenceNumber}</div>
+                            <div className="font-mono text-xs text-slate-500">{a.referenceNumber}</div>
                           )}
                         </td>
                         <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
                           {a.sourceNumber ? (
                             <span className="font-mono">{a.sourceNumber}</span>
                           ) : a.relatedQuoteNumber || a.relatedSalesOrderNumber || a.relatedContractNumber || a.relatedInvoiceNumber ? (
-                            <span className="font-mono text-[11px]">
+                            <span className="font-mono text-xs">
                               {a.relatedQuoteNumber || a.relatedSalesOrderNumber || a.relatedContractNumber || a.relatedInvoiceNumber}
                             </span>
                           ) : (
-                            <span className="text-slate-400">Standalone</span>
+                            <span className="text-slate-500">Standalone</span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-right font-mono">
@@ -276,7 +276,7 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
 
           {/* Allocation History */}
           <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">
               Allocation History ({data.allocations.length})
             </h4>
             {data.allocations.length === 0 ? (
@@ -286,7 +286,7 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
             ) : (
               <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500 dark:border-white/10 dark:bg-slate-800/50">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-white/10 dark:bg-slate-800/50">
                     <tr>
                       <th className="px-3 py-2">Date</th>
                       <th className="px-3 py-2">Type</th>
@@ -310,7 +310,7 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
                         <td className="px-3 py-2">
                           <button
                             type="button"
-                            className="font-mono font-semibold text-[#0f4c81] hover:underline dark:text-sky-400"
+                            className="font-mono font-semibold text-brand-600 hover:underline dark:text-sky-400"
                             onClick={() => handleOpenAdvance(al.advanceId, al.advanceNumber || String(al.advanceId))}
                           >
                             {al.advanceNumber || `#${al.advanceId}`}
@@ -322,7 +322,7 @@ export const CustomerAdvancesTab: React.FC<CustomerAdvancesTabProps> = ({
                           ) : al.invoiceId ? (
                             <button
                               type="button"
-                              className="font-mono text-[#0f4c81] hover:underline dark:text-sky-400"
+                              className="font-mono text-brand-600 hover:underline dark:text-sky-400"
                               onClick={() => handleOpenInvoice(al.invoiceId, al.invoiceNumber)}
                             >
                               {al.invoiceNumber}

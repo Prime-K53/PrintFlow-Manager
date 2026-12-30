@@ -213,7 +213,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            className="inline-flex items-center gap-2 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Purchase Orders
@@ -222,7 +222,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-300"
+            className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-slate-800 dark:text-slate-300"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -233,7 +233,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <ClipboardList className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              <h1 className="font-mono text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="font-mono text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 {po.poNumber}
               </h1>
               <StatusBadge tone={docStatusTone(po.status)}>{humanizeStatus(po.status)}</StatusBadge>
@@ -263,7 +263,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
               )}
             </div>
 
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {po.createdBy ? `Created by ${po.createdBy}` : 'Purchase order commitment'}
               {po.updatedAt ? ` · Updated ${fmtDateTime(po.updatedAt)}` : ''}
             </p>
@@ -342,8 +342,8 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
         <aside className="space-y-4 lg:col-span-4">
           <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/[0.08] dark:bg-slate-900/70">
             <div className="mb-2.5 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                <Building2 className="h-3.5 w-3.5 text-slate-400" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <Building2 className="h-3.5 w-3.5 text-slate-500" />
                 Supplier Information
               </div>
               <button
@@ -392,7 +392,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
               <WorkspaceSpecRow label="Paid Against Bills" value={fmtMoney(totals.paidValue)} mono />
               <WorkspaceSpecRow label="Remaining Commitment" value={fmtMoney(totals.remainingCommitment)} mono strong />
             </dl>
-            <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
               A purchase order is a commitment only. Stock increases solely on authorized goods receipt, and payables arise through supplier bills.
             </p>
           </div>
@@ -455,12 +455,12 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
                             ) : null}
                             {l.description}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {l.unit}
                             {l.accountLabel ? ` · ${l.accountLabel}` : ''}
                           </div>
                         </td>
-                        <td className="whitespace-nowrap text-[11px] text-slate-500">
+                        <td className="whitespace-nowrap text-xs text-slate-500">
                           {l.currentStock !== null ? (
                             <div>
                               <div>On hand: <span className="font-mono">{fmtQty(l.currentStock)}</span></div>
@@ -495,17 +495,17 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
                 goodsReceipts.map((gr: any) => (
                   <div
                     key={gr.id}
-                    className="rounded-lg border border-slate-200/80 p-3.5 text-xs dark:border-white/[0.08]"
+                    className="rounded-lg border border-slate-200/80 p-4 text-xs dark:border-white/[0.08]"
                   >
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-slate-900 dark:text-white">{gr.receiptNumber}</span>
+                        <span className="font-mono font-semibold text-slate-900 dark:text-white">{gr.receiptNumber}</span>
                         <StatusBadge tone={docStatusTone(gr.status)}>{humanizeStatus(gr.status)}</StatusBadge>
                         <span className="text-slate-500">· {fmtDate(gr.receiptDate)}</span>
                         {gr.receivedBy && <span className="text-slate-500">· Received by {gr.receivedBy}</span>}
                       </div>
                       {gr.journalEntryNumber && (
-                        <span className="font-mono text-[11px] text-slate-500">JE: {gr.journalEntryNumber}</span>
+                        <span className="font-mono text-xs text-slate-500">JE: {gr.journalEntryNumber}</span>
                       )}
                     </div>
                     <div className="surface overflow-hidden">
@@ -530,7 +530,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
                         </table>
                       </div>
                     </div>
-                    {gr.notes && <p className="mt-2 text-[11px] text-slate-500">{gr.notes}</p>}
+                    {gr.notes && <p className="mt-2 text-xs text-slate-500">{gr.notes}</p>}
                   </div>
                 ))
               )}
@@ -542,7 +542,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
               {/* Discrepancy alerts */}
               {threeWayMatch.discrepancies.length > 0 ? (
                 <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-rose-700 dark:text-rose-400">
                     <ShieldAlert className="h-4 w-4" />
                     Discrepancies Requiring Review ({threeWayMatch.discrepancies.length})
                   </div>
@@ -642,7 +642,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
                                   }
                                 />
                                 {b.awaitingReceipt && (
-                                  <span className="ml-1.5 text-[10px] text-amber-600">(awaiting GRN)</span>
+                                  <span className="ml-1.5 text-xs text-amber-700">(awaiting GRN)</span>
                                 )}
                               </td>
                               <td className="text-slate-500">{fmtDate(b.billDate)}</td>
@@ -677,7 +677,7 @@ export const PurchaseOrderDetailsWorkspace: React.FC<PurchaseOrderDetailsWorkspa
 
           {activeTab === 'activity' && (
             <div>
-              <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <History className="h-3.5 w-3.5" />
                 Purchase Order Activity Timeline
               </div>

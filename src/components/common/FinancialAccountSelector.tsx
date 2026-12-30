@@ -432,7 +432,7 @@ export const FinancialAccountSelector: React.FC<FinancialAccountSelectorProps> =
         >
           <option value="">Unable to load payment accounts</option>
         </select>
-        <div className="flex items-center justify-between gap-2 text-2xs text-rose-600 dark:text-rose-400">
+        <div className="flex items-center justify-between gap-2 text-xs text-rose-600 dark:text-rose-400">
           <span>{loadError}</span>
           <button
             type="button"
@@ -480,7 +480,7 @@ export const FinancialAccountSelector: React.FC<FinancialAccountSelectorProps> =
         ))}
       </select>
       {isEmpty && (
-        <p className="text-2xs text-amber-700 dark:text-amber-300">
+        <p className="text-xs text-amber-700 dark:text-amber-300">
           {emptyMessage}
         </p>
       )}

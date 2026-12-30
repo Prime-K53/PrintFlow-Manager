@@ -291,7 +291,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
         {/* Sidebar */}
         <aside className="modal-aside w-full shrink-0 space-y-5 border-b border-slate-200 bg-slate-50/80 p-4 min-[600px]:p-5 dark:border-white/[0.06] dark:bg-white/[0.02] min-[768px]:w-[260px] min-[768px]:overflow-auto min-[768px]:border-b-0 min-[768px]:border-r">
           <div className="border-b border-slate-200 pb-4 dark:border-white/[0.06]">
-            <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               Customer setup
             </p>
 
@@ -354,7 +354,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               ))}
             </select>
 
-            <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+            <label className="mt-3 flex cursor-pointer items-start gap-2">
               <input
                 type="checkbox"
                 checked={isTaxExempt}
@@ -365,13 +365,13 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                 Tax-exempt customer
               </span>
             </label>
-            <p className="mt-1.5 text-2xs leading-relaxed text-slate-400">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
               Tax exemption is honored only while an active, unexpired reseller permit is on file.
             </p>
           </div>
 
           <div>
-            <p className="mb-2 flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <AlertTriangle className="h-3 w-3" />
               Credit &amp; opening balance
             </p>
@@ -388,7 +388,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               placeholder="No limit"
               className="app-input app-input-mono !py-2"
             />
-            <label className="mt-2 flex items-center gap-2 text-2xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
               <input type="checkbox" checked={doNotContact} onChange={e => setDoNotContact(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
               Do not contact (opt out of reminders)
             </label>
@@ -417,7 +417,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                   onChange={e => setOpeningBalanceDate(e.target.value)}
                   className="app-input !py-2"
                 />
-                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-2xs leading-relaxed text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
                   Posts an opening invoice and journal: Dr AR 1100 / Cr Opening Balance Equity 3900.
                 </div>
               </>
@@ -427,11 +427,11 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
 
         {/* Main details */}
         <section className="min-h-0 min-w-0 flex-1 p-4 min-[600px]:p-5 min-[768px]:overflow-auto">
-          <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <p className="mb-2 text-xs font-bold text-slate-500 dark:text-slate-400">
             Company details
           </p>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Company / school name <span className="text-rose-500">*</span>
@@ -459,7 +459,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
             </div>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Email
@@ -487,7 +487,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
           </div>
 
           {isSchoolType && (
-            <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <label className="block text-caption text-slate-500 dark:text-slate-400">
@@ -571,7 +571,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                   ))}
                 </select>
                 {districts.length === 0 && !canWriteCustomers && (
-                  <p className="mt-1.5 text-2xs text-amber-700 dark:text-amber-300">
+                  <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
                     Ask an authorised user to add Districts &amp; Zones first.
                   </p>
                 )}
@@ -579,7 +579,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
             </div>
           )}
 
-          <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Payment terms
@@ -638,7 +638,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
 
           <div className="mt-3.5">
             <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
-              Referred By <span className="text-slate-400">(Existing Customer)</span>
+              Referred By <span className="text-slate-500">(Existing Customer)</span>
             </label>
             <div className="relative">
               <div className="flex items-center gap-2">
@@ -672,7 +672,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               {showReferrer && (
                 <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-slate-800">
                   {referrerMatches.length === 0 ? (
-                    <div className="px-2 py-2 text-caption text-slate-400">No customers found</div>
+                    <div className="px-2 py-2 text-caption text-slate-500">No customers found</div>
                   ) : (
                     referrerMatches.map(c => (
                       <button
@@ -688,7 +688,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                         }`}
                       >
                         <span className="truncate text-slate-700 dark:text-slate-200">{c.companyName || c.name}</span>
-                        <span className="ml-2 shrink-0 font-mono text-2xs text-slate-400">
+                        <span className="ml-2 shrink-0 font-mono text-xs text-slate-500">
                           {(c as any).customerCode || `#${c.id}`}
                         </span>
                       </button>
@@ -697,7 +697,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                 </div>
               )}
             </div>
-            <p className="mt-1.5 text-2xs leading-relaxed text-slate-400">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
               Optional verbal referral. Recorded as acquisition method <span className="font-semibold">verbal</span> and
               attributed to the selected existing customer.
             </p>
@@ -714,7 +714,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                   {segments.find(s => String(s.id) === customerSegmentId)?.name || 'Segment pending'} · {terms}
                 </div>
               </div>
-              <span className="shrink-0 rounded-md bg-slate-200/70 px-2 py-0.5 font-mono text-2xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
+              <span className="shrink-0 rounded-md bg-slate-200/70 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
                 CUST-###### auto
               </span>
             </div>
@@ -742,7 +742,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                 <span
                   className={`font-semibold ${
                     isTaxExempt
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : 'text-slate-700 dark:text-slate-200'
                   }`}
                 >
@@ -767,7 +767,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
             ? 'Customer code is assigned automatically on save.'
             : 'Your role cannot create customers (customers:write).'}
         </span>
-        <div className="flex w-full items-center gap-2.5 min-[600px]:w-auto">
+        <div className="flex w-full items-center gap-2 min-[600px]:w-auto">
           <button type="button" onClick={close} className="btn btn-secondary modal-btn-secondary flex-1 min-[600px]:flex-initial">
             Cancel
           </button>

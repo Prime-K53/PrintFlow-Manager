@@ -341,7 +341,7 @@ export const AiIntelligencePanels: React.FC<SettingsPanelProps> = ({
           title="Non-Negotiable AI Safety & Maker-Checker Controls"
           subtitle="Locked governance guardrails ensuring AI remains read-grounded and human-approved."
         >
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             <ToggleRow
               label="Maker-Checker Enforced"
               description="AI can propose drafts and actions, never post accounting entries directly."
@@ -492,12 +492,12 @@ export const AiIntelligencePanels: React.FC<SettingsPanelProps> = ({
                       <span className="font-semibold text-slate-900 dark:text-white">{entry.label}</span>
                       <StatusBadge tone="success">Supported</StatusBadge>
                     </div>
-                    <p className="text-2xs text-slate-500">{entry.tokenAccountingBasis}</p>
-                    <ul className="space-y-0.5 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                    <p className="text-xs text-slate-500">{entry.tokenAccountingBasis}</p>
+                    <ul className="space-y-0.5 font-mono text-xs text-slate-700 dark:text-slate-300">
                       {entry.models.map(m => (
                         <li key={m.model} className="flex justify-between gap-2">
                           <span>{m.model}</span>
-                          <span className="text-slate-400">{m.maxOutputTokens.toLocaleString()}</span>
+                          <span className="text-slate-500">{m.maxOutputTokens.toLocaleString()}</span>
                         </li>
                       ))}
                     </ul>
@@ -505,7 +505,7 @@ export const AiIntelligencePanels: React.FC<SettingsPanelProps> = ({
                 ))}
               </div>
 
-              <div className="rounded-lg border border-slate-200 dark:border-white/10 p-3 text-2xs text-slate-600 dark:text-slate-300 space-y-1">
+              <div className="rounded-lg border border-slate-200 dark:border-white/10 p-3 text-xs text-slate-600 dark:text-slate-300 space-y-1">
                 <div>
                   <strong>Safeguards:</strong> Formats {ocrCaps.capabilities.safeguards.allowedMimeTypes.join(', ')} · Max payload{' '}
                   {Math.round(ocrCaps.capabilities.safeguards.maxPayloadBytes / (1024 * 1024))} MB · Max edge{' '}
@@ -627,7 +627,7 @@ export const AiIntelligencePanels: React.FC<SettingsPanelProps> = ({
           </FieldRow>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <ToggleRow
             label="Flag Negative Margin Jobs Automatically"
             checked={aiForm.anomalyNegativeMarginAlert}
@@ -641,7 +641,7 @@ export const AiIntelligencePanels: React.FC<SettingsPanelProps> = ({
             onChange={v => setAiForm({ ...aiForm, aiMemoryAutoIndex: v })}
           />
         </div>
-        <div className="flex items-center gap-2 text-2xs text-slate-500">
+        <div className="flex items-center gap-2 text-xs text-slate-500">
           <ShieldAlert className="h-3.5 w-3.5 text-amber-500 shrink-0" />
           <Lock className="h-3 w-3 shrink-0" />
           AI semantic memory is read-only context and never modifies balances or overrides SQL financial calculations.

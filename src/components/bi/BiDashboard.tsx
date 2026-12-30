@@ -306,7 +306,7 @@ export const BiDashboard: React.FC = () => {
       {['overview', 'branches', 'products', 'customers', 'production'].includes(activeTab) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200/80 bg-[#faf8f4] px-3.5 py-2 text-xs dark:border-white/[0.07] dark:bg-slate-900/50">
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="bi-period-preset" className="font-semibold uppercase tracking-wide text-slate-500">
+            <label htmlFor="bi-period-preset" className="font-medium tracking-wide text-slate-500">
               Period
             </label>
             <select
@@ -314,7 +314,7 @@ export const BiDashboard: React.FC = () => {
               aria-label="Reporting period preset"
               value={preset}
               onChange={e => setPreset(e.target.value as ReportingPreset)}
-              className="h-8 rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-[#0f4c4a] focus:ring-2 focus:ring-[#0f4c4a]/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+              className="h-8 rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
             >
               <option value="today">Today</option>
               <option value="week">This Week</option>
@@ -331,22 +331,22 @@ export const BiDashboard: React.FC = () => {
                   aria-label="Custom start date"
                   value={customStart}
                   onChange={e => setCustomStart(e.target.value)}
-                  className="h-8 rounded-lg border border-slate-300/80 bg-white px-2 text-xs text-slate-800 outline-none focus:border-[#0f4c4a] focus:ring-2 focus:ring-[#0f4c4a]/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+                  className="h-8 rounded-lg border border-slate-300/80 bg-white px-2 text-xs text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
                 />
-                <span className="text-slate-400">to</span>
+                <span className="text-slate-500">to</span>
                 <input
                   type="date"
                   aria-label="Custom end date"
                   value={customEnd}
                   onChange={e => setCustomEnd(e.target.value)}
-                  className="h-8 rounded-lg border border-slate-300/80 bg-white px-2 text-xs text-slate-800 outline-none focus:border-[#0f4c4a] focus:ring-2 focus:ring-[#0f4c4a]/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+                  className="h-8 rounded-lg border border-slate-300/80 bg-white px-2 text-xs text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
                 />
               </>
             )}
           </div>
           {activeTab !== 'branches' && branches.length > 0 && (
             <div className="flex items-center gap-2">
-              <label htmlFor="bi-branch-filter" className="font-semibold uppercase tracking-wide text-slate-500">
+              <label htmlFor="bi-branch-filter" className="font-medium tracking-wide text-slate-500">
                 Branch
               </label>
               <select
@@ -354,7 +354,7 @@ export const BiDashboard: React.FC = () => {
                 aria-label="Branch filter"
                 value={branchId}
                 onChange={e => setBranchId(e.target.value)}
-                className="h-8 max-w-[260px] rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-[#0f4c4a] focus:ring-2 focus:ring-[#0f4c4a]/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+                className="h-8 max-w-[260px] rounded-lg border border-slate-300/80 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-2xs outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
               >
                 <option value="">All Accessible</option>
                 {branches.map(b => (
@@ -468,7 +468,7 @@ export const BiDashboard: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <span className="text-xs font-semibold text-slate-500">
           Revenue drill-down
         </span>
         <button
@@ -488,7 +488,7 @@ export const BiDashboard: React.FC = () => {
       </div>
 
       {drilldown && (
-        <Panel title="Revenue drill-down" icon={<TrendingUp className="h-4 w-4 text-emerald-600" />}>
+        <Panel title="Revenue drill-down" icon={<TrendingUp className="h-4 w-4 text-emerald-700" />}>
           <div className="overflow-x-auto">
             <table className="data-table">
               <thead>
@@ -582,7 +582,7 @@ export const BiDashboard: React.FC = () => {
                     <td className="text-right font-mono tabular-nums">
                       {formatCurrency(Number(g.cost), currency)}
                     </td>
-                    <td className="text-right font-mono tabular-nums text-emerald-600">
+                    <td className="text-right font-mono tabular-nums text-emerald-700">
                       {formatCurrency(Number(g.margin), currency)}
                     </td>
                   </tr>
@@ -609,7 +609,7 @@ export const BiDashboard: React.FC = () => {
                   <span className="w-24 shrink-0 text-right font-mono text-xs tabular-nums">
                     {formatCurrency(revenue, currency)}
                   </span>
-                  <span className="w-24 shrink-0 text-right font-mono text-xs tabular-nums text-emerald-600">
+                  <span className="w-24 shrink-0 text-right font-mono text-xs tabular-nums text-emerald-700">
                     {formatCurrency(Number(t.margin), currency)}
                   </span>
                 </div>
@@ -623,7 +623,7 @@ export const BiDashboard: React.FC = () => {
         <Panel
           title="Receivables ageing"
           description="Outstanding balances by age bucket."
-          icon={<Users className="h-4 w-4 text-amber-600" />}
+          icon={<Users className="h-4 w-4 text-amber-700" />}
         >
           <div className="space-y-2">
             {ageing.map(b => (
@@ -631,7 +631,7 @@ export const BiDashboard: React.FC = () => {
                 <span className="text-slate-600 dark:text-slate-300">{b.bucket}</span>
                 <span className="font-mono tabular-nums">
                   {formatCurrency(Number(b.amount), currency)}{' '}
-                  <span className="text-xs text-slate-400">({b.count})</span>
+                  <span className="text-xs text-slate-500">({b.count})</span>
                 </span>
               </div>
             ))}
@@ -672,8 +672,8 @@ export const BiDashboard: React.FC = () => {
                 ['Other deductions', payrollCost.totalOtherDeductions],
                 ['Net pay', payrollCost.totalNet],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-lg bg-slate-50 p-2.5 dark:bg-white/[0.04]">
-                  <div className="text-2xs uppercase text-slate-400">{label}</div>
+                <div key={label} className="rounded-lg bg-slate-50 p-3 dark:bg-white/[0.04]">
+                  <div className="text-xs uppercase text-slate-500">{label}</div>
                   <div className="font-mono font-semibold tabular-nums">
                     {formatCurrency(Number(value), currency)}
                   </div>
@@ -692,7 +692,7 @@ export const BiDashboard: React.FC = () => {
       <Panel
         title="Stock valuation"
         description="On-hand quantity valued at unit cost."
-        icon={<Package className="h-4 w-4 text-emerald-600" />}
+        icon={<Package className="h-4 w-4 text-emerald-700" />}
       >
         {stock.length === 0 ? (
           <p className="py-6 text-center text-xs text-slate-500">No inventory items.</p>

@@ -168,7 +168,7 @@ export const VehicleManagement: React.FC = () => {
             {vehicles.map(v => (
               <li
                 key={v.id}
-                className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-3.5"
+                className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 ring-inset dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
@@ -178,7 +178,7 @@ export const VehicleManagement: React.FC = () => {
                     <div className="text-sm font-semibold text-slate-900 dark:text-white">
                       {v.registration}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-2xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span>
                         {[v.make, v.model].filter(Boolean).join(' ') || 'Make / model not set'}
                       </span>
@@ -350,7 +350,7 @@ export const DriverManagement: React.FC = () => {
               return (
                 <li
                   key={d.id}
-                  className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-3.5"
+                  className="surface surface-hover flex flex-wrap items-center justify-between gap-3 p-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-white/[0.05] dark:text-slate-400">
@@ -360,7 +360,7 @@ export const DriverManagement: React.FC = () => {
                       <div className="text-sm font-semibold text-slate-900 dark:text-white">
                         {d.name}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <span className="inline-flex items-center gap-1 font-mono">
                           <IdCard className="h-3 w-3" />
                           {d.licenseNumber}

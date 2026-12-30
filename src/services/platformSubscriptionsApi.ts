@@ -155,6 +155,35 @@ export interface StorageReadinessReport {
   lastProbeState: StorageReadinessState | null;
 }
 
+export interface StorageRoundTripReport {
+  evaluatedAt: string;
+  ok: boolean;
+  mode: 'supabase' | 'local';
+  bucket: string | null;
+  objectPath: string | null;
+  steps: {
+    configured: boolean;
+    bucketPrivate: boolean;
+    upload: boolean;
+    download: boolean;
+    integrity: boolean;
+    publicBlocked: boolean;
+    deleted: boolean;
+  };
+  publicHttpStatus: number | null;
+  detail: string;
+  errorCode: string | null;
+}
+
+export interface PlatformTestEmailResult {
+  ok: boolean;
+  status: 'sent' | 'unconfigured' | 'failed';
+  to: string;
+  provider: EmailProviderStatus;
+  providerMessageId: string | null;
+  error: string | null;
+}
+
 export interface EvidenceConsistencyReport {
   dryRun: true;
   checkedMetadataCount: number;
@@ -428,6 +457,93 @@ export interface PlatformPaymentRow {
   plan_slug: string | null;
   plan_display_name?: string | null;
   subscription_status?: SubscriptionStatus;
+  receipt_id?: number | null;
+  receipt_number?: string | null;
+  reversed_amount?: string | null;
+  refunded_amount?: string | null;
+  refund_reserved_amount?: string | null;
+  net_paid?: string | null;
+  available_to_refund?: string | null;
+}
+
+export type ReversalReasonCode =
+  | 'entered_in_error'
+  | 'bounced'
+  | 'fraudulent'
+  | 'duplicate'
+  | 'other';
+
+export interface PlatformReversalRow {
+  id: number;
+  company_id: number;
+  company_name?: string;
+  subscription_id: number;
+  invoice_id: number;
+  invoice_number?: string;
+  payment_submission_id: number;
+  payment_reference?: string | null;
+  receipt_id: number | null;
+  receipt_number?: string | null;
+  reversal_reason_code: ReversalReasonCode | string;
+  reason: string;
+  reversed_amount: string;
+  currency: string;
+  status: 'pending_approval' | 'approved' | 'rejected' | string;
+  reversal_mode?: string | null;
+  requested_by: number;
+  requested_by_username?: string | null;
+  requested_at: string;
+  approved_by: number | null;
+  approved_by_username?: string | null;
+  approved_at: string | null;
+  decision_notes: string | null;
+}
+
+export interface PlatformRefundRow {
+  id: number;
+  company_id: number;
+  company_name?: string;
+  subscription_id: number | null;
+  invoice_id: number | null;
+  invoice_number?: string | null;
+  payment_submission_id: number | null;
+  payment_reference?: string | null;
+  refund_source: 'payment' | 'tenant_credit' | string;
+  amount: string;
+  currency: string;
+  reason: string;
+  status: 'requested' | 'approved' | 'rejected' | 'paid' | string;
+  requested_by: number;
+  requested_by_username?: string | null;
+  requested_at: string;
+  approved_by: number | null;
+  approved_by_username?: string | null;
+  approved_at: string | null;
+  decision_notes: string | null;
+  payout_method: 'bank_transfer' | 'mobile_money' | string | null;
+  payout_reference: string | null;
+  payout_notes: string | null;
+  paid_by: number | null;
+  paid_by_username?: string | null;
+  paid_at: string | null;
+}
+
+export interface PlatformTenantCreditEntry {
+  id: number;
+  company_id: number;
+  entry_type: 'overpayment_credit' | 'underpayment_receipt' | 'credit_applied' | 'credit_refunded' | 'credit_reversed' | string;
+  amount_delta: string;
+  currency: string;
+  source_invoice_id: number | null;
+  source_invoice_number?: string | null;
+  applied_invoice_id: number | null;
+  applied_invoice_number?: string | null;
+  refund_id: number | null;
+  payment_method: string | null;
+  payment_reference: string | null;
+  notes: string | null;
+  created_by_username?: string | null;
+  created_at: string;
 }
 
 export interface PlatformPlan {
@@ -452,6 +568,52 @@ export interface PlatformPlan {
   createdAt: string;
   updatedAt: string;
   activeSubscriberCount?: number;
+  scheduledPriceChanges?: PriceVersionRow[];
+}
+
+export interface PriceVersionRow {
+  id: number;
+  itemType: 'plan' | 'addon' | 'seat';
+  itemKey: string;
+  planId: number | null;
+  billingCycle: 'monthly' | 'annual' | 'one_time';
+  versionNumber: number;
+  unitPrice: string;
+  currency: string;
+  effectiveFrom: string;
+  noticeSentAt: string | null;
+  changeKind: 'initial' | 'increase' | 'decrease' | 'unchanged' | 'migration';
+  status: 'active' | 'scheduled' | 'cancelled';
+  defaultGrandfatherRule: 'until_next_renewal' | 'none' | 'indefinite';
+  annualPriceOverride: boolean;
+  reason: string | null;
+  createdBy: number | null;
+  createdAt: string;
+  cancelledBy: number | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+}
+
+export interface TenantGrandfatheringRow {
+  id: number;
+  companyId: number;
+  companyName?: string | null;
+  itemType: 'plan' | 'addon' | 'seat';
+  itemKey: string;
+  billingCycle: 'monthly' | 'annual' | 'one_time';
+  lockedPriceVersionId: number;
+  lockedVersionNumber?: number | null;
+  lockedUnitPrice: string;
+  currency: string;
+  grandfatherUntil: string | null;
+  source: 'auto_next_renewal' | 'admin_fixed_date' | 'admin_indefinite';
+  reason: string;
+  status: 'active' | 'revoked' | 'expired';
+  createdBy: number | null;
+  createdAt: string;
+  revokedBy: number | null;
+  revokedAt: string | null;
+  revokeReason: string | null;
 }
 
 export interface PlatformEntitlementItem {
@@ -687,8 +849,179 @@ export const platformSubscriptionsApi = {
   },
 
   getPaymentDetail(submissionId: number) {
-    return requestJson<{ payment: PlatformPaymentRow; auditEvents: SubscriptionAuditEventRow[] }>(
-      `/api/platform/payments/${submissionId}`
+    return requestJson<{
+      payment: PlatformPaymentRow;
+      auditEvents: SubscriptionAuditEventRow[];
+      reversals?: PlatformReversalRow[];
+      refunds?: PlatformRefundRow[];
+    }>(`/api/platform/payments/${submissionId}`);
+  },
+
+  async downloadReceiptPdf(receiptId: number, receiptNumber?: string) {
+    const safeName = String(receiptNumber || `receipt-${receiptId}`).replace(/[^A-Za-z0-9._-]/g, '_');
+    const blob = await requestBlob(
+      `/api/platform/receipts/${encodeURIComponent(String(receiptId))}/pdf`
+    );
+    downloadBlob(blob, `payment-receipt-${safeName}.pdf`);
+  },
+
+  async downloadPaymentReceiptPdf(submissionId: number, receiptNumber?: string) {
+    const safeName = String(receiptNumber || `payment-${submissionId}`).replace(/[^A-Za-z0-9._-]/g, '_');
+    const blob = await requestBlob(
+      `/api/platform/payments/${encodeURIComponent(String(submissionId))}/receipt/pdf`
+    );
+    downloadBlob(blob, `payment-receipt-${safeName}.pdf`);
+  },
+
+  listReversals(params: { companyId?: number; status?: string } = {}) {
+    return requestJson<{ reversals: PlatformReversalRow[] }>(
+      `/api/platform/reversals${buildQuery(params)}`
+    );
+  },
+
+  requestPaymentReversal(
+    submissionId: number,
+    payload: { reasonCode: ReversalReasonCode; reason: string },
+    idempotencyKey?: string
+  ) {
+    return requestJson<{ reversal: PlatformReversalRow; idempotentReplay?: boolean }>(
+      `/api/platform/payments/${submissionId}/reversals`,
+      idempotencyInit('POST', payload, idempotencyKey)
+    );
+  },
+
+  decidePaymentReversal(
+    reversalId: number,
+    payload: { decision: 'approve' | 'reject'; decisionNotes?: string }
+  ) {
+    return requestJson<{
+      reversal: PlatformReversalRow;
+      subscription: CompanySubscriptionRecord | null;
+      idempotentReplay?: boolean;
+    }>(`/api/platform/reversals/${reversalId}/decide`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listRefunds(params: { companyId?: number; status?: string } = {}) {
+    return requestJson<{ refunds: PlatformRefundRow[] }>(
+      `/api/platform/refunds${buildQuery(params)}`
+    );
+  },
+
+  requestRefund(
+    payload: {
+      refundSource: 'payment' | 'tenant_credit';
+      companyId?: number;
+      paymentSubmissionId?: number;
+      amount: string;
+      reason: string;
+    },
+    idempotencyKey?: string
+  ) {
+    return requestJson<{ refund: PlatformRefundRow; idempotentReplay?: boolean }>(
+      '/api/platform/refunds',
+      idempotencyInit('POST', payload, idempotencyKey)
+    );
+  },
+
+  decideRefund(
+    refundId: number,
+    payload: { decision: 'approve' | 'reject'; decisionNotes?: string }
+  ) {
+    return requestJson<{ refund: PlatformRefundRow; idempotentReplay?: boolean }>(
+      `/api/platform/refunds/${refundId}/decide`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  recordRefundPayout(
+    refundId: number,
+    payload: {
+      payoutMethod: 'bank_transfer' | 'mobile_money';
+      payoutReference: string;
+      payoutNotes?: string;
+    }
+  ) {
+    return requestJson<{ refund: PlatformRefundRow; idempotentReplay?: boolean }>(
+      `/api/platform/refunds/${refundId}/payout`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  getCompanyCredits(companyId: number) {
+    return requestJson<{
+      balance: string;
+      currency: string;
+      entries: PlatformTenantCreditEntry[];
+    }>(`/api/platform/companies/${companyId}/credits`);
+  },
+
+  recordOverpayment(
+    invoiceId: number,
+    payload: {
+      amountReceived: string;
+      paymentMethod: string;
+      paymentReference: string;
+      notes?: string;
+    },
+    idempotencyKey?: string
+  ) {
+    return requestJson<{
+      creditEntry: PlatformTenantCreditEntry;
+      creditBalance: string;
+      receipt?: { id: number; receipt_number: string };
+      idempotentReplay?: boolean;
+    }>(
+      `/api/platform/invoices/${invoiceId}/overpayment`,
+      idempotencyInit('POST', payload, idempotencyKey)
+    );
+  },
+
+  recordUnderpayment(
+    invoiceId: number,
+    payload: {
+      amountReceived: string;
+      paymentMethod: string;
+      paymentReference: string;
+      notes?: string;
+    },
+    idempotencyKey?: string
+  ) {
+    return requestJson<{
+      creditEntry: PlatformTenantCreditEntry;
+      invoiceStatus?: string;
+      remainingBalance?: string;
+      receipt?: { id: number; receipt_number: string };
+      idempotentReplay?: boolean;
+    }>(
+      `/api/platform/invoices/${invoiceId}/underpayment`,
+      idempotencyInit('POST', payload, idempotencyKey)
+    );
+  },
+
+  applyTenantCredit(
+    invoiceId: number,
+    payload: { amount: string; notes?: string },
+    idempotencyKey?: string
+  ) {
+    return requestJson<{
+      creditEntry: PlatformTenantCreditEntry;
+      creditBalance: string;
+      settled?: boolean;
+      remainingDue?: string;
+      receipt?: { id: number; receipt_number: string };
+      idempotentReplay?: boolean;
+    }>(
+      `/api/platform/invoices/${invoiceId}/apply-credit`,
+      idempotencyInit('POST', payload, idempotencyKey)
     );
   },
 
@@ -704,6 +1037,7 @@ export const platformSubscriptionsApi = {
     return requestJson<{
       payment?: PlatformPaymentRow;
       subscription?: CompanySubscriptionRecord;
+      receipt?: { id: number; receipt_number: string };
       idempotentReplay?: boolean;
     }>(`/api/platform/payments/${submissionId}/verify`, {
       method: 'POST',
@@ -716,9 +1050,12 @@ export const platformSubscriptionsApi = {
   },
 
   listPlans(params: { isActive?: 'true' | 'false'; isPublic?: 'true' | 'false' } = {}) {
-    return requestJson<{ plans: PlatformPlan[]; versioningMode: string }>(
-      `/api/platform/plans${buildQuery(params)}`
-    );
+    return requestJson<{
+      plans: PlatformPlan[];
+      versioningMode: string;
+      priceVersioningMode?: string;
+      minPriceIncreaseNoticeDays?: number;
+    }>(`/api/platform/plans${buildQuery(params)}`);
   },
 
   getPlanDetail(planId: number) {
@@ -726,6 +1063,10 @@ export const platformSubscriptionsApi = {
       plan: PlatformPlan;
       activeSubscriberCount: number;
       versioningMode: string;
+      priceVersioningMode?: string;
+      minPriceIncreaseNoticeDays?: number;
+      priceVersions?: PriceVersionRow[];
+      grandfathering?: TenantGrandfatheringRow[];
       auditEvents: SubscriptionAuditEventRow[];
     }>(`/api/platform/plans/${planId}`);
   },
@@ -770,16 +1111,60 @@ export const platformSubscriptionsApi = {
       features?: Record<string, boolean>;
       applyToExistingSubscribers?: boolean;
       reason?: string;
+      effectiveFrom?: string | null;
+      notifyTenants?: boolean;
+      defaultGrandfatherRule?: 'until_next_renewal' | 'none' | 'indefinite';
     }
   ) {
     return requestJson<{
       plan: PlatformPlan;
       activeSubscriberCount: number;
       appliedToExistingSubscribers: boolean;
+      priceVersions?: PriceVersionRow[];
+      scheduledChanges?: PriceVersionRow[];
+      notificationsQueued?: number;
     }>(`/api/platform/plans/${planId}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });
+  },
+
+  cancelScheduledPriceVersion(versionId: number, reason: string) {
+    return requestJson<{ version: PriceVersionRow }>(
+      `/api/platform/price-versions/${versionId}/cancel`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }
+    );
+  },
+
+  upsertTenantGrandfathering(payload: {
+    companyId: number;
+    itemType?: 'plan' | 'addon' | 'seat';
+    itemKey: string;
+    billingCycle: 'monthly' | 'annual' | 'one_time';
+    lockedPriceVersionId: number;
+    grandfatherUntil: string | null;
+    reason: string;
+  }) {
+    return requestJson<{ grandfathering: TenantGrandfatheringRow }>(
+      '/api/platform/price-grandfathering',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  revokeTenantGrandfathering(grandfatheringId: number, reason: string) {
+    return requestJson<{ grandfathering: TenantGrandfatheringRow }>(
+      `/api/platform/price-grandfathering/${grandfatheringId}/revoke`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }
+    );
   },
 
   activatePlan(planId: number, reason: string) {
@@ -846,10 +1231,13 @@ export const platformSubscriptionsApi = {
     );
   },
 
-  probeStorageReadiness() {
-    return requestJson<{ readiness: StorageReadinessReport }>(
+  probeStorageReadiness(opts: { roundTrip?: boolean } = {}) {
+    return requestJson<{ readiness: StorageReadinessReport; roundTrip?: StorageRoundTripReport }>(
       '/api/platform/storage-readiness/probe',
-      { method: 'POST' }
+      {
+        method: 'POST',
+        body: JSON.stringify({ roundTrip: opts.roundTrip === true }),
+      }
     );
   },
 
@@ -916,6 +1304,45 @@ export const platformSubscriptionsApi = {
       summary: NotificationSummaryCounts;
       provider: EmailProviderStatus;
     }>('/api/platform/notifications/process', { method: 'POST' });
+  },
+
+  sendTestEmail(to: string) {
+    return requestJson<PlatformTestEmailResult>('/api/platform/notifications/test-email', {
+      method: 'POST',
+      body: JSON.stringify({ to }),
+    });
+  },
+
+  listRenewalFlags(params: { status?: string; companyId?: number } = {}) {
+    return requestJson<{ flags: PlatformRenewalFlagRow[] }>(
+      `/api/platform/renewal-flags${buildQuery({
+        status: params.status,
+        companyId: params.companyId,
+      })}`
+    );
+  },
+
+  resolveRenewalFlag(flagId: number, payload: { status: 'resolved' | 'dismissed'; resolutionNotes: string }) {
+    return requestJson<{ flag: PlatformRenewalFlagRow }>(
+      `/api/platform/renewal-flags/${encodeURIComponent(String(flagId))}/resolve`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  runScheduledRenewals(payload: { companyId?: number; leadDays?: number } = {}) {
+    return requestJson<{
+      evaluated: number;
+      created: number;
+      flagged: number;
+      skipped: number;
+      errors: Array<{ companyId: number; error: string }>;
+    }>('/api/platform/renewals/run', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 };
 
@@ -999,5 +1426,30 @@ export interface PlatformNotificationRow {
   attemptHistory: NotificationAttemptEntry[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PlatformRenewalFlagRow {
+  id: number;
+  companyId: number;
+  companyName?: string | null;
+  subscriptionId: number;
+  planId: number | null;
+  planDisplayName?: string | null;
+  billingCycle: string;
+  targetPeriodStart: string;
+  targetPeriodEnd: string;
+  flagReason:
+    | 'quote_only_plan'
+    | 'custom_billing_cycle'
+    | 'unpriced_plan'
+    | 'seller_profile_incomplete'
+    | 'downgrade_ineligible';
+  details: Record<string, unknown>;
+  status: 'open' | 'resolved' | 'dismissed';
+  createdAt: string;
+  updatedAt: string;
+  resolvedBy: number | null;
+  resolvedAt: string | null;
+  resolutionNotes: string | null;
 }
 
