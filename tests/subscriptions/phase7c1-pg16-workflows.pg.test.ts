@@ -211,14 +211,14 @@ async function seedCompanyWithAccounts(
     );
 
     const cashRes = await client.query<{ id: number }>(
-      `INSERT INTO accounts (company_id, code, name, account_type, detail_type, is_active)
-       VALUES ($1, '1010', 'Cash at Bank', 'Bank', 'CashOnHand', TRUE)
+      `INSERT INTO accounts (company_id, code, name, account_type, detail_type, normal_balance, is_active)
+       VALUES ($1, '1010', 'Cash at Bank', 'Bank', 'CashOnHand', 'debit', TRUE)
        RETURNING id`,
       [companyId]
     );
     const revRes = await client.query<{ id: number }>(
-      `INSERT INTO accounts (company_id, code, name, account_type, detail_type, is_active)
-       VALUES ($1, '4010', 'Printing Revenue', 'Income', 'SalesOfProductIncome', TRUE)
+      `INSERT INTO accounts (company_id, code, name, account_type, detail_type, normal_balance, is_active)
+       VALUES ($1, '4010', 'Printing Revenue', 'Income', 'SalesOfProductIncome', 'credit', TRUE)
        RETURNING id`,
       [companyId]
     );
