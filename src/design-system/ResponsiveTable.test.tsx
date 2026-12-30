@@ -115,8 +115,8 @@ describe('ResponsiveTable', () => {
     expect(amountEl?.className).toContain('tabular-nums');
     expect(amountEl?.className).toContain('shrink-0');
     expect(amountEl?.className).toContain('whitespace-nowrap');
-    // Labeled ambiguous date
-    expect(within(firstCard).getByText(/Due Mar 4/)).toBeInTheDocument();
+    // Labeled consistent date (e.g. "4 Mar 2026")
+    expect(within(firstCard).getByText(/Due 4 Mar 2026/)).toBeInTheDocument();
   });
 
   it('moves sorting to a dropdown + direction toggle in card mode', () => {

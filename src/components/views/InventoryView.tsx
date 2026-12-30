@@ -62,7 +62,8 @@ import { shouldShowItemPictures } from '../../shared/itemPicture';
 import { NewItemModal } from '../modals/NewItemModal';
 import { ExcelImportModal } from '../modals/ExcelImportModal';
 import { excelApi } from '../../services/excelApi';
-import { Button, CompactStatusPill, CompactTransactionCard, CompactTxnMeta, ModalHeader, ModalShell, PageHeader, PageShell, Tabs } from '../common/ui';
+import { Button, CompactStatusPill, CompactTransactionCard, CompactTxnMeta, MetricTile, ModalHeader, ModalShell, PageHeader, PageShell, Tabs } from '../common/ui';
+import { SummaryGrid } from '../common/WorkspacePrimitives';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 import { TableSelectionBar } from '../common/TableSelectionBar';
 import { RecordNumberLink } from '../common/RecordNumberLink';
@@ -1212,93 +1213,56 @@ export const InventoryView: React.FC = () => {
               icon={<Plus className="h-4 w-4" />}
               onClick={() => setIsNewItemOpen(true)}
             >
-              New Catalog Item
+              New item
             </Button>
           </>
         }
       />
 
-      {/* KPI strip — PrimeERPsystem Rounding Analytics card design */}
-      <div className="kpi-strip">
-        {[
-          {
-            label: 'Stock Asset Valuation',
-            value: formatCurrency(totalValuation, currency),
-            sub: backendValuation
+      {/* KPI summary */}
+      <SummaryGrid columns={4}>
+        <MetricTile
+          label="Stock asset value"
+          value={formatCurrency(totalValuation, currency)}
+          hint={
+            backendValuation
               ? `FIFO subledger${backendValuation.difference !== null && backendValuation.difference !== 0 ? ` · GL variance ${formatCurrency(backendValuation.difference, currency)}` : ' · GL reconciled'}`
-              : 'Raw Materials & Stationery on hand (local estimate)',
-            Icon: Package,
-            borderColor: 'var(--color-brand-500)',
-            iconBg: 'var(--color-brand-50)',
-            iconColor: 'var(--color-brand-500)',
-            onClick: undefined,
-            active: false,
-          },
-          {
-            label: 'Printed Products (BOM)',
-            value: printedProductCount,
-            sub: 'Zero shelf stock · Raw-cost driven',
-            Icon: Layers,
-            borderColor: 'var(--color-line-strong)',
-            iconBg: 'var(--color-surface-inset)',
-            iconColor: 'var(--color-fg-subtle)',
-            onClick: undefined,
-            active: false,
-          },
-          {
-            label: 'Invoiceable Items',
-            value: `${invoiceableCount} / ${inventoryItems.length}`,
-            sub: 'Printed, Stationery & Print Services',
-            Icon: CheckCircle2,
-            borderColor: 'var(--color-success)',
-            iconBg: 'color-mix(in srgb, var(--color-success) 10%, transparent)',
-            iconColor: 'var(--color-success)',
-            onClick: undefined,
-            active: false,
-          },
-          {
-            label: 'Low Stock Warnings',
-            value: `${lowStockItems.length} SKUs`,
-            sub: 'Below reorder threshold · Click to filter',
-            Icon: AlertTriangle,
-            borderColor: 'var(--color-danger)',
-            iconBg: 'color-mix(in srgb, var(--color-danger) 8%, transparent)',
-            iconColor: 'var(--color-danger)',
-            onClick: () => setFilterType(prev => prev === 'low_stock' ? 'all' : 'low_stock'),
-            active: filterType === 'low_stock',
-          },
-        ].map(card => (
-          <div
-            key={card.label}
-            onClick={card.onClick}
-            style={{
-              background: 'var(--color-surface)',
-              padding: '12px 16px',
-              borderRadius: 12,
-              boxShadow: card.active
-                ? `0 1px 3px rgb(0 0 0 / 0.04), 0 0 0 2px ${card.borderColor}`
-                : '0 1px 3px rgb(0 0 0 / 0.04)',
-              border: '1.4px solid var(--color-line)',
-              borderLeft: `4px solid ${card.borderColor}`,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 16,
-              cursor: card.onClick ? 'pointer' : undefined,
-            }}
-          >
-            <div style={{ padding: 10, borderRadius: 9, background: card.iconBg, color: card.iconColor, flexShrink: 0 }}>
-              <card.Icon size={20} />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-fg-subtle)', textTransform: 'uppercase', letterSpacing: -0.01, margin: '0 0 4px' }}>
-                {card.label}
-              </p>
-              <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--color-fg)', margin: 0 }}>{card.value}</p>
-              <p style={{ fontSize: 10, color: 'var(--color-fg-subtle)', margin: '2px 0 0' }}>{card.sub}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+              : 'Raw materials & stationery on hand'
+          }
+          icon={<Package className="h-4 w-4" />}
+          tone="blue"
+        />
+        <MetricTile
+          label="Printed products (BOM)"
+          value={printedProductCount}
+          hint="Made to order · raw-cost driven"
+          icon={<Layers className="h-4 w-4" />}
+          tone="neutral"
+        />
+        <MetricTile
+          label="Invoiceable items"
+          value={`${invoiceableCount} / ${inventoryItems.length}`}
+          hint="Printed, stationery & services"
+          icon={<CheckCircle2 className="h-4 w-4" />}
+          tone="emerald"
+        />
+        <button
+          type="button"
+          onClick={() => setFilterType(prev => prev === 'low_stock' ? 'all' : 'low_stock')}
+          aria-pressed={filterType === 'low_stock'}
+          className={`w-full rounded-xl text-left transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] ${
+            filterType === 'low_stock' ? 'ring-2 ring-rose-500/70' : ''
+          }`}
+        >
+          <MetricTile
+            label="Low stock warnings"
+            value={`${lowStockItems.length} SKUs`}
+            hint="Below reorder threshold · filter"
+            icon={<AlertTriangle className="h-4 w-4" />}
+            tone="rose"
+          />
+        </button>
+      </SummaryGrid>
 
       {/* Items Table — category filters + search in the shared register-toolbar header */}
       <div className="surface overflow-hidden">
@@ -1309,10 +1273,10 @@ export const InventoryView: React.FC = () => {
             onChange={setFilterType}
             tabs={[
               { id: 'all', label: 'All', badge: inventoryItems.length },
-              { id: 'low_stock', label: '⚠️ Low Stock', badge: lowStockItems.length },
+              { id: 'low_stock', label: 'Low Stock', icon: <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />, badge: lowStockItems.length },
               { id: 'raw_material', label: 'Raw Materials', badge: inventoryItems.filter(i => i.type === 'raw_material').length },
               { id: 'printed_product', label: 'Printed Products', badge: inventoryItems.filter(i => i.type === 'printed_product').length },
-              { id: 'stationery', label: 'Stationary Items', badge: inventoryItems.filter(i => i.type === 'stationery').length },
+              { id: 'stationery', label: 'Stationery Items', badge: inventoryItems.filter(i => i.type === 'stationery').length },
               { id: 'printing_service', label: 'Printing Services', badge: inventoryItems.filter(i => i.type === 'printing_service').length },
             ]}
           />
@@ -1475,15 +1439,15 @@ export const InventoryView: React.FC = () => {
           }}
           renderHeader={() => (
             <>
-              <th>SKU</th>
-              <th>ITEM / CONVERSION / VARIANTS</th>
-              <th className="hidden min-[900px]:table-cell">CATEGORY</th>
-              <th className="text-right">COST PRICE</th>
-              <th className="text-right">SELLING PRICE</th>
-              <th className="text-right hidden min-[900px]:table-cell">UNIT PROFIT</th>
-              <th className="text-right">ON HAND</th>
-              <th className="text-center hidden min-[900px]:table-cell">STOCK / BILLING</th>
-              <th className="text-right">ACTIONS</th>
+              <th className="px-2.5">SKU</th>
+              <th className="px-2.5 max-w-[260px]">Item / Details</th>
+              <th className="hidden min-[1100px]:table-cell px-2.5">Category</th>
+              <th className="px-2.5 text-right">Cost</th>
+              <th className="px-2.5 text-right">Price</th>
+              <th className="hidden min-[1280px]:table-cell px-2.5 text-right">Profit</th>
+              <th className="px-2.5 text-right">On hand</th>
+              <th className="hidden min-[1024px]:table-cell px-2.5 text-center">Status</th>
+              <th className="sticky right-0 z-10 border-l border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 text-right">Actions</th>
             </>
           )}
           renderCells={(item) => {
@@ -1611,8 +1575,8 @@ export const InventoryView: React.FC = () => {
                     <div className="mt-1 text-xs text-slate-500">Standard</div>
                   )}
                 </td>
-                <td className="font-sans text-slate-700 dark:text-slate-300 text-xs font-medium whitespace-nowrap hidden min-[900px]:table-cell">{ITEM_TYPE_LABELS[item.type]}</td>
-                <td className="text-right tabular-nums text-slate-600 dark:text-slate-400">
+                <td className="px-2.5 font-sans text-slate-700 dark:text-slate-300 text-xs font-medium whitespace-nowrap hidden min-[1100px]:table-cell">{ITEM_TYPE_LABELS[item.type]}</td>
+                <td className="px-2.5 text-right tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
                   {item.type === 'raw_material' || isStationeryMultiUnit ? (
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">
@@ -1633,7 +1597,7 @@ export const InventoryView: React.FC = () => {
                     <div>{formatCurrency(hasVariantEcon ? minVariantCost : liveUnitCost, currency)}</div>
                   )}
                 </td>
-                <td className="text-right font-bold tabular-nums text-slate-900 dark:text-white">
+                <td className="px-2.5 text-right font-bold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
                   {isInvoiceable ? (
                     hasVariantPriceRange ? (
                       <span className="inline-flex items-center justify-end gap-1">
@@ -1645,7 +1609,7 @@ export const InventoryView: React.FC = () => {
                     )
                   ) : '—'}
                 </td>
-                <td className="text-right tabular-nums hidden min-[900px]:table-cell">
+                <td className="px-2.5 text-right tabular-nums hidden min-[1280px]:table-cell whitespace-nowrap">
                   {isInvoiceable ? (
                     hasVariantProfitRange ? (
                       <div>
@@ -1666,17 +1630,17 @@ export const InventoryView: React.FC = () => {
                     )
                   ) : (<span className="text-slate-500">—</span>)}
                 </td>
-                <td className="text-right font-bold text-slate-900 dark:text-white tabular-nums">
+                <td className="px-2.5 text-right font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
                   {item.type === 'raw_material' || isStationeryMultiUnit ? (
                     <div>
-                      <div>{Number(effectiveOnHand || 0).toLocaleString()} {item.usageUnit || (item.type === 'stationery' ? 'Pieces' : 'Units')}</div>
+                      <div>{Number(effectiveOnHand || 0).toLocaleString()} {item.usageUnit || (item.type === 'stationery' ? 'Piece' : 'Unit')}</div>
                       <div className="text-xs font-normal text-slate-500">
-                        {Number(onHandPurchaseEquiv.toFixed(4)).toLocaleString()} {item.purchaseUnit || (item.type === 'stationery' ? 'Boxes' : 'Units')}
+                        = {Number((Number(effectiveOnHand || 0) / conv).toFixed(4)).toLocaleString()} {item.purchaseUnit || (item.type === 'stationery' ? 'Box' : 'Unit')}
                       </div>
                     </div>
-                  ) : item.type === 'stationery' ? Number(effectiveOnHand || 0).toLocaleString() : 'No Stock'}
+                  ) : item.type === 'stationery' ? Number(effectiveOnHand || 0).toLocaleString() : 'No stock'}
                 </td>
-                <td className="text-center font-sans text-xs hidden min-[900px]:table-cell">
+                <td className="px-2.5 text-center font-sans text-xs hidden min-[1024px]:table-cell whitespace-nowrap">
                   {item.type === 'raw_material' ? (
                     <div className="space-y-0.5">
                       <div className={isLow ? 'font-bold text-rose-600 dark:text-rose-400' : 'font-semibold text-emerald-700 dark:text-emerald-400'}>{isLow ? `Reorder (${item.reorderPoint} min)` : 'Stock OK'}</div>
@@ -1701,7 +1665,7 @@ export const InventoryView: React.FC = () => {
                     </div>
                   )}
                 </td>
-                <td className="text-right font-sans">{renderInventoryActions(item)}</td>
+                <td className="sticky right-0 z-10 border-l border-[var(--border)] bg-[var(--surface)] px-2.5 text-right font-sans">{renderInventoryActions(item)}</td>
               </>
             );
           }}
@@ -1710,7 +1674,7 @@ export const InventoryView: React.FC = () => {
         </>
       )}
 
-      {/* Adjust Inventory Stock Modal (Raw Materials & Stationary Items only) */}
+      {/* Adjust Inventory Stock Modal (Raw Materials & Stationery Items only) */}
       {itemToAdjust && (
         <ModalShell open onClose={() => setItemToAdjust(null)} titleId="stock-adjust-title" size="md">
           <ModalHeader

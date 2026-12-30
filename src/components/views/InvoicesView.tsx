@@ -3663,12 +3663,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                 }}
                 footer={
                   <>
-                    {!loading && filteredInvoices.length < 3 && (
+                    {!loading && filteredInvoices.length === 0 && (
                       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-xs dark:border-white/[0.06] dark:bg-white/[0.02]">
                         <span className="text-slate-600 dark:text-slate-400">
-                          {filteredInvoices.length === 0
-                            ? 'Ready to bill a customer? Create your first invoice or clear active filters.'
-                            : 'Next step: create another invoice or record a customer payment.'}
+                          Ready to bill a customer? Create your first invoice or clear active filters.
                         </span>
                         <div className="flex items-center gap-2">
                           {(invoiceFilter !== 'all' || searchQuery.trim()) && (

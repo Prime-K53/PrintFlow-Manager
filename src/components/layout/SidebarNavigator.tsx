@@ -880,7 +880,7 @@ export const SidebarNavigator: React.FC = () => {
         <div className="sidebar-org-footer is-collapsed flex flex-col items-center">
           <span
             className="text-xs font-medium tracking-tight text-white/50 whitespace-nowrap"
-            title="© 2026 Printing System"
+            title="© 2026 PrintFlow Manager"
           >
             © 2026
           </span>
@@ -888,7 +888,7 @@ export const SidebarNavigator: React.FC = () => {
       ) : (
         <div className="sidebar-org-footer">
           <p className="px-2 py-0.5 text-center text-[11px] font-medium text-white/50">
-            © 2026 Printing System
+            © 2026 PrintFlow Manager
           </p>
         </div>
       )}

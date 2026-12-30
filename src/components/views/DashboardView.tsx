@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
   FileCheck2,
   FileText,
   History,
   Landmark,
+  Minus,
   Printer,
   RefreshCw,
   Send,
@@ -134,7 +137,7 @@ function formatDayMonth(isoDate: string | null | undefined): string {
   if (!isoDate) return 'No due date';
   const parsed = new Date(`${isoDate.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return isoDate;
-  return parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  return parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function formatHeaderDate(date: Date): string {
@@ -172,15 +175,16 @@ function comparePeriod(current: number, previous: number, previousLabel: string)
   if (!Number.isFinite(current) || !Number.isFinite(previous)) return null;
   const diff = current - previous;
   if (diff === 0) return { direction: 'flat', pct: 0, label: `vs ${previousLabel}` };
-  if (previous === 0) return { direction: diff > 0 ? 'up' : 'down', pct: 100, label: `vs ${previousLabel}` };
+  if (previous === 0) return { direction: 'flat', pct: null, label: `vs ${previousLabel}` };
   const pct = Number(((Math.abs(diff) / Math.abs(previous)) * 100).toFixed(1));
   return { direction: diff > 0 ? 'up' : 'down', pct, label: `vs ${previousLabel}` };
 }
 
 function formatDeltaBadge(delta?: { direction: 'up' | 'down' | 'flat'; pct: number | null } | null): string {
-  if (!delta || delta.direction === 'flat') return 'No change';
+  if (!delta) return 'No change';
+  if (delta.pct === null) return 'No prior data';
+  if (delta.direction === 'flat') return 'No change';
   const arrow = delta.direction === 'up' ? '▲' : '▼';
-  if (delta.pct === null) return `${arrow} 100%`;
   const formattedPct = Number.isInteger(delta.pct) ? delta.pct.toString() : delta.pct.toFixed(1);
   return `${arrow} ${formattedPct}%`;
 }
@@ -697,7 +701,7 @@ export const DashboardView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap shrink-0">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap sm:items-center shrink-0">
           {canReceivePayment && (
             <button
               type="button"
@@ -720,10 +724,10 @@ export const DashboardView: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsNewInvoiceOpen(true)}
-              className="inline-flex h-[40px] items-center justify-center gap-2 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,122,91,0.3)] transition-colors hover:bg-[#06634a] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
+              className="col-span-2 order-first sm:order-last inline-flex h-[40px] items-center justify-center gap-2 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(8,122,91,0.3)] transition-colors hover:bg-[#06634a] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
             >
               <FileText className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-              Create invoice
+              New invoice
             </button>
           )}
         </div>
@@ -1139,10 +1143,22 @@ export const DashboardView: React.FC = () => {
         <div className="flex items-center justify-between gap-4 px-5 sm:px-6 py-2 border-b border-[#ebf1ef] dark:border-white/10">
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full bg-[#0d9460] text-white"
+              className={`flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full text-white ${
+                overdueInvoices.length > 0 || fallbackAlerts.length > 0
+                  ? 'bg-rose-600 dark:bg-rose-500'
+                  : dueSoonJobs.length > 0
+                    ? 'bg-amber-500 dark:bg-amber-500'
+                    : 'bg-[#0d9460]'
+              }`}
               aria-hidden="true"
             >
-              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+              {overdueInvoices.length > 0 || fallbackAlerts.length > 0 ? (
+                <AlertTriangle className="h-3.5 w-3.5" strokeWidth={2.5} />
+              ) : dueSoonJobs.length > 0 ? (
+                <Clock className="h-3.5 w-3.5" strokeWidth={2.5} />
+              ) : (
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
+              )}
             </span>
             <h2 className="text-[16px] font-semibold text-[#172b27] dark:text-white truncate">
               Needs you today
@@ -1324,7 +1340,7 @@ export const DashboardView: React.FC = () => {
 
           <div className="mt-2.5 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
             {pipelineStages.map((stage, idx) => {
-              const StageIcon = stage.Icon;
+              const StageIcon = stage.count > 0 ? stage.Icon : Minus;
               const isLast = idx === pipelineStages.length - 1;
               return (
                 <button
@@ -1338,7 +1354,11 @@ export const DashboardView: React.FC = () => {
                     {/* Stage circular icon + faint connecting track */}
                     <div className="flex items-center">
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${stage.iconBg} shadow-[0_2px_5px_rgba(6,60,50,0.16)]`}
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                          stage.count > 0
+                            ? `${stage.iconBg} shadow-[0_2px_5px_rgba(6,60,50,0.16)]`
+                            : 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-slate-400'
+                        }`}
                         aria-hidden="true"
                       >
                         <StageIcon className="h-4 w-4" strokeWidth={2.4} />

@@ -763,7 +763,7 @@ export const AccessControlView: React.FC = () => {
                       required
                       value={invEmail}
                       onChange={e => setInvEmail(e.target.value)}
-                      placeholder="clerk@primepress.zm"
+                      placeholder="staff@yourprintshop.mw"
                       className="w-full px-3 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                     />
                   </div>

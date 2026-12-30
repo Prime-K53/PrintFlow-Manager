@@ -456,6 +456,7 @@ export function evaluatePlanTransitionEligibility(params: {
   isManualPayment?: boolean;
   invoiceType?: 'new' | 'renewal' | 'upgrade_proration' | 'addon' | 'top_up';
   requireNonZeroPrice?: boolean;
+  allowPrepaidStackedUpgrade?: boolean;
   now?: Date;
 }): PlanEligibilityResult {
   const target = params.targetPlan;
@@ -654,8 +655,10 @@ export function evaluatePlanTransitionEligibility(params: {
         message: 'Self-service checkout requires a configured non-zero plan price.',
       };
     }
-    // Check prepaid future period before pricing/activation checks so callers always get the clear prepaid review error.
+    // Check prepaid future period before pricing/activation checks so callers always get the clear prepaid review error
+    // unless Option 3 prepaid stacked upgrade has verified every underlying paid receipt.
     if (
+      !params.allowPrepaidStackedUpgrade &&
       effectiveStatus === 'active' &&
       hasPrepaidFuturePeriod(
         { currentPeriodStart: params.currentPeriodStart, currentPeriodEnd: params.currentPeriodEnd },
@@ -747,25 +750,39 @@ export function evaluatePlanTransitionEligibility(params: {
     }
     if (params.stage === 'approve' && effectiveStatus === 'active' && params.currentPeriodEnd) {
       const curEndMs = new Date(params.currentPeriodEnd).getTime();
-      const monthsToAdd = targetCycle === 'annual' ? 12 : 1;
-      const newPeriodEnd = addCalendarMonths(now, monthsToAdd);
-      if (Number.isFinite(curEndMs) && curEndMs > newPeriodEnd.getTime()) {
-        return {
-          allowed: false,
-          statusCode: 409,
-          code: 'UPGRADE_WOULD_SHORTEN_PAID_PERIOD',
-          message: `Upgrade cannot shorten an existing paid-through period (${new Date(params.currentPeriodEnd).toISOString()}).`,
-        };
-      }
-      if (params.expectedPeriodEnd) {
-        const expectedMs = new Date(params.expectedPeriodEnd).getTime();
-        if (Number.isFinite(expectedMs) && Number.isFinite(curEndMs) && curEndMs > expectedMs) {
+      if (params.allowPrepaidStackedUpgrade) {
+        if (params.expectedPeriodEnd) {
+          const expectedMs = new Date(params.expectedPeriodEnd).getTime();
+          if (Number.isFinite(expectedMs) && Number.isFinite(curEndMs) && curEndMs !== expectedMs) {
+            return {
+              allowed: false,
+              statusCode: 409,
+              code: 'SUBSCRIPTION_PERIOD_CHANGED',
+              message: 'Your subscription paid-through date changed after this prepaid upgrade invoice was issued. Please request a fresh upgrade quote.',
+            };
+          }
+        }
+      } else {
+        const monthsToAdd = targetCycle === 'annual' ? 12 : 1;
+        const newPeriodEnd = addCalendarMonths(now, monthsToAdd);
+        if (Number.isFinite(curEndMs) && curEndMs > newPeriodEnd.getTime()) {
           return {
             allowed: false,
             statusCode: 409,
-            code: 'SUBSCRIPTION_PERIOD_CHANGED',
-            message: 'Your subscription paid-through date changed after this upgrade invoice was issued. Please request a fresh review so prepaid time is preserved.',
+            code: 'UPGRADE_WOULD_SHORTEN_PAID_PERIOD',
+            message: `Upgrade cannot shorten an existing paid-through period (${new Date(params.currentPeriodEnd).toISOString()}).`,
           };
+        }
+        if (params.expectedPeriodEnd) {
+          const expectedMs = new Date(params.expectedPeriodEnd).getTime();
+          if (Number.isFinite(expectedMs) && Number.isFinite(curEndMs) && curEndMs > expectedMs) {
+            return {
+              allowed: false,
+              statusCode: 409,
+              code: 'SUBSCRIPTION_PERIOD_CHANGED',
+              message: 'Your subscription paid-through date changed after this upgrade invoice was issued. Please request a fresh review so prepaid time is preserved.',
+            };
+          }
         }
       }
     }
@@ -1854,6 +1871,516 @@ export function hasPrepaidFuturePeriod(
   );
 }
 
+export interface PrepaidUpgradePeriodBreakdown {
+  index: number;
+  kind: 'current' | 'prepaid_future';
+  invoiceId: number;
+  invoiceNumber: string;
+  paymentSubmissionId: number;
+  periodStart: string;
+  periodEnd: string;
+  totalDays: number;
+  remainingDays: number;
+  actualPaidAmount: string;
+  paidCreditAmount: string;
+  targetRate: string;
+  targetChargeAmount: string;
+  amountDue: string;
+}
+
+export interface PrepaidUpgradeQuoteResult {
+  upgradeMode: 'prepaid_stacked';
+  pricingRule: 'option_3_locked_current_target_rate';
+  currency: string;
+  currentPlanSlug: string;
+  targetPlanSlug: string;
+  billingCycle: BillingCycle;
+  quotedAt: string;
+  basePeriodStart: string;
+  basePeriodEnd: string;
+  activePeriodStart: string;
+  activePeriodEnd: string;
+  priceVersionId: number | null;
+  priceSource: string;
+  targetUnitPrice: string;
+  scheduledNextPrice: {
+    unitPrice: string;
+    effectiveFrom: string;
+    note: string;
+  } | null;
+  periodChainInvoiceIds: number[];
+  periodChainPaymentSubmissionIds: number[];
+  periods: PrepaidUpgradePeriodBreakdown[];
+  totalDays: number;
+  remainingDays: number;
+  unusedCredit: string;
+  targetCharge: string;
+  amountDue: string;
+}
+
+export function isPrepaidStackedUpgradeMetadata(meta: unknown): meta is {
+  upgradeMode: 'prepaid_stacked';
+  pricingRule: string;
+  basePeriodStart: string;
+  basePeriodEnd: string;
+  activePeriodStart: string;
+  activePeriodEnd: string;
+  periodChainInvoiceIds: number[];
+  periodChainPaymentSubmissionIds: number[];
+} {
+  if (!meta || typeof meta !== 'object') return false;
+  const m = meta as Record<string, unknown>;
+  return (
+    m.upgradeMode === 'prepaid_stacked' &&
+    typeof m.basePeriodEnd === 'string' &&
+    typeof m.activePeriodEnd === 'string' &&
+    Array.isArray(m.periodChainInvoiceIds) &&
+    Array.isArray(m.periodChainPaymentSubmissionIds)
+  );
+}
+
+/**
+ * Option 3 prepaid stacked-period upgrade quote:
+ * - Walks backward from the subscription's stored future billing window across contiguous,
+ *   unreversed paid `new`/`renewal` receipts until reaching the currently running period.
+ * - Prices every period (current prorated + each prepaid future period in full) at TODAY's
+ *   target plan rate (`asOf = now`), leaving scheduled future increases for the next unbilled renewal.
+ * - Subtracts what was ACTUALLY PAID (`receipt.amount_received`) for each specific period.
+ * - Fails closed with 409 PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW for any case not covered.
+ */
+export async function resolvePrepaidUpgradeQuote(
+  tx: Queryable,
+  params: {
+    companyId: number;
+    subscription: {
+      id: number;
+      planId: number;
+      billingCycle: BillingCycle;
+      currentPeriodStart: Date | string | null;
+      currentPeriodEnd: Date | string | null;
+    };
+    currentPlan: SubscriptionPlan;
+    targetPlan: SubscriptionPlan;
+    billingCycle: BillingCycle;
+    isPlatformAdmin?: boolean;
+    now?: Date;
+  }
+): Promise<PrepaidUpgradeQuoteResult> {
+  const now = params.now ?? new Date();
+  const nowMs = now.getTime();
+  const sub = params.subscription;
+  if (sub.billingCycle !== 'monthly' && sub.billingCycle !== 'annual') {
+    throw new AccountingError(
+      409,
+      'Custom billing cycles across stacked prepaid periods require manual review.',
+      'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW'
+    );
+  }
+  if (params.billingCycle !== 'monthly' && params.billingCycle !== 'annual') {
+    throw new AccountingError(
+      409,
+      'Custom billing cycles across stacked prepaid periods require manual review.',
+      'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW'
+    );
+  }
+  const curCycle: 'monthly' | 'annual' = sub.billingCycle === 'annual' ? 'annual' : 'monthly';
+  const tgtCycle: 'monthly' | 'annual' = params.billingCycle === 'annual' ? 'annual' : 'monthly';
+
+  if (!sub.currentPeriodStart || !sub.currentPeriodEnd) {
+    throw new AccountingError(
+      409,
+      'Prepaid period window is incomplete and requires manual review.',
+      'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW'
+    );
+  }
+  if (curCycle !== tgtCycle) {
+    throw new AccountingError(
+      409,
+      'Switching billing cycles across stacked prepaid periods requires manual review.',
+      'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW'
+    );
+  }
+
+  await syncEffectivePriceVersions(tx, now);
+  const resolvedTarget = await resolveEffectivePrice(tx, {
+    companyId: params.companyId,
+    itemType: 'plan',
+    itemKey: params.targetPlan.slug,
+    billingCycle: tgtCycle,
+    asOf: now,
+    isRenewal: false,
+  });
+  const targetRateCents = parseMoneyCents(resolvedTarget.unitPrice);
+  if (!params.isPlatformAdmin && targetRateCents <= 0n) {
+    throw new AccountingError(
+      409,
+      'Self-service checkout requires a configured non-zero plan price.',
+      'PLAN_PRICE_NOT_CONFIGURED'
+    );
+  }
+
+  const schedRes = await tx.query<{ unit_price: string; effective_from: unknown }>(
+    `SELECT unit_price::text, effective_from
+       FROM subscription_price_versions
+      WHERE item_type = 'plan'
+        AND LOWER(item_key) = LOWER($1)
+        AND billing_cycle = $2
+        AND status = 'scheduled'
+        AND effective_from > $3::timestamptz
+      ORDER BY effective_from ASC
+      LIMIT 1`,
+    [params.targetPlan.slug, tgtCycle, now.toISOString()]
+  );
+  const scheduledNextPrice = schedRes.rows[0]
+    ? {
+        unitPrice: formatMoneyCents(parseMoneyCents(schedRes.rows[0].unit_price)),
+        effectiveFrom: new Date(String(schedRes.rows[0].effective_from)).toISOString(),
+        note: `Scheduled rate of ${resolvedTarget.currency || 'MWK'} ${formatMoneyCents(parseMoneyCents(schedRes.rows[0].unit_price))} applies to your next unbilled renewal, not to already-prepaid periods.`,
+      }
+    : null;
+
+  const rcpRes = await tx.query<{
+    receipt_id: number;
+    invoice_id: number;
+    payment_submission_id: number;
+    amount_received: string;
+    currency: string;
+    pre_approval_sub_snapshot: Record<string, unknown> | null;
+    post_approval_sub_snapshot: Record<string, unknown> | null;
+    invoice_number: string;
+    invoice_type: string;
+    invoice_status: string;
+    invoice_plan_id: number | null;
+    invoice_billing_cycle: string | null;
+    submission_status: string;
+    has_approved_reversal: boolean;
+    has_pending_reversal: boolean;
+  }>(
+    `SELECT r.id AS receipt_id,
+            r.invoice_id,
+            r.payment_submission_id,
+            r.amount_received::text,
+            r.currency,
+            r.pre_approval_sub_snapshot,
+            r.post_approval_sub_snapshot,
+            i.invoice_number,
+            i.invoice_type,
+            i.status AS invoice_status,
+            i.plan_id AS invoice_plan_id,
+            i.billing_cycle AS invoice_billing_cycle,
+            p.status AS submission_status,
+            EXISTS (
+              SELECT 1 FROM subscription_payment_reversals rv
+               WHERE rv.payment_submission_id = r.payment_submission_id
+                 AND rv.status = 'approved'
+            ) AS has_approved_reversal,
+            EXISTS (
+              SELECT 1 FROM subscription_payment_reversals rv
+               WHERE rv.payment_submission_id = r.payment_submission_id
+                 AND rv.status = 'pending_approval'
+            ) AS has_pending_reversal
+       FROM subscription_payment_receipts r
+       JOIN subscription_invoices i ON i.id = r.invoice_id
+       JOIN subscription_payment_submissions p ON p.id = r.payment_submission_id
+      WHERE r.company_id = $1
+        AND r.subscription_id = $2
+        AND r.receipt_type = 'payment'
+      ORDER BY r.id DESC`,
+    [params.companyId, sub.id]
+  );
+
+  const manualReview = (reason: string): never => {
+    throw new AccountingError(
+      409,
+      `Self-service upgrade across stacked prepaid periods requires manual review: ${reason}`,
+      'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW'
+    );
+  };
+
+  type RawChainItem = {
+    receiptRow: (typeof rcpRes.rows)[number];
+    startMs: number;
+    endMs: number;
+    startIso: string;
+    endIso: string;
+  };
+  const chainRev: RawChainItem[] = [];
+  let expectedStartMs = new Date(sub.currentPeriodStart).getTime();
+  let expectedEndMs = new Date(sub.currentPeriodEnd).getTime();
+  const seenReceiptIds = new Set<number>();
+
+  for (let step = 0; step < 24; step++) {
+    const match = rcpRes.rows.find(row => {
+      if (seenReceiptIds.has(Number(row.receipt_id))) return false;
+      const post = row.post_approval_sub_snapshot;
+      if (!post || typeof post !== 'object') return false;
+      const ps = typeof post.current_period_start === 'string' ? new Date(post.current_period_start).getTime() : NaN;
+      const pe = typeof post.current_period_end === 'string' ? new Date(post.current_period_end).getTime() : NaN;
+      return ps === expectedStartMs && pe === expectedEndMs;
+    });
+
+    if (!match) {
+      manualReview('paid receipt history does not cover every stacked prepaid period.');
+    }
+    const row = match!;
+    seenReceiptIds.add(Number(row.receipt_id));
+
+    if (row.invoice_status !== 'paid' || row.submission_status !== 'approved' || row.has_approved_reversal) {
+      manualReview('an underlying prepaid payment is reversed or no longer settled.');
+    }
+    if (row.has_pending_reversal) {
+      manualReview('a payment reversal is pending approval for an underlying prepaid period.');
+    }
+    if (row.invoice_type !== 'new' && row.invoice_type !== 'renewal') {
+      manualReview('the prepaid period chain contains a prior upgrade or adjustment invoice.');
+    }
+    if (Number(row.invoice_plan_id) !== Number(sub.planId) || String(row.invoice_billing_cycle || '') !== curCycle) {
+      manualReview('prepaid periods span multiple plans or billing cycles.');
+    }
+    const paidCents = parseMoneyCents(row.amount_received);
+    if (paidCents <= 0n) {
+      manualReview('a prepaid period has zero or invalid paid amount.');
+    }
+    if (targetRateCents > 0n && paidCents > targetRateCents) {
+      manualReview('amount paid for a prepaid period exceeds today\'s target plan rate.');
+    }
+
+    const post = row.post_approval_sub_snapshot!;
+    const segStartIso = new Date(String(post.current_period_start)).toISOString();
+    const segEndIso = new Date(String(post.current_period_end)).toISOString();
+    const segStartMs = new Date(segStartIso).getTime();
+    const segEndMs = new Date(segEndIso).getTime();
+    if (!Number.isFinite(segStartMs) || !Number.isFinite(segEndMs) || segEndMs <= segStartMs) {
+      manualReview('a prepaid period has invalid start/end dates.');
+    }
+    chainRev.push({ receiptRow: row, startMs: segStartMs, endMs: segEndMs, startIso: segStartIso, endIso: segEndIso });
+
+    if (segStartMs <= nowMs && nowMs < segEndMs) {
+      break;
+    }
+
+    const pre = row.pre_approval_sub_snapshot;
+    if (!pre || typeof pre !== 'object' || typeof pre.current_period_start !== 'string' || typeof pre.current_period_end !== 'string') {
+      manualReview('could not trace back to the currently active billing period.');
+    }
+    const prevStartMs = new Date(String(pre!.current_period_start)).getTime();
+    const prevEndMs = new Date(String(pre!.current_period_end)).getTime();
+    if (!Number.isFinite(prevStartMs) || !Number.isFinite(prevEndMs) || prevEndMs <= prevStartMs) {
+      manualReview('preceding prepaid period has invalid dates.');
+    }
+    if (prevEndMs !== segStartMs) {
+      manualReview('prepaid periods are not contiguous (gap or overlap detected).');
+    }
+    expectedStartMs = prevStartMs;
+    expectedEndMs = prevEndMs;
+  }
+
+  const chain = chainRev.reverse();
+  if (chain.length < 2) {
+    manualReview('could not verify at least one current period and one future prepaid period.');
+  }
+  if (!(chain[0].startMs <= nowMs && nowMs < chain[0].endMs)) {
+    manualReview('could not locate the currently running billing period in the prepaid receipt chain.');
+  }
+
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const periods: PrepaidUpgradePeriodBreakdown[] = [];
+  let totalTargetChargeCents = 0n;
+  let totalPaidCreditCents = 0n;
+  let totalAmountDueCents = 0n;
+  let totalDaysSum = 0;
+  let remainingDaysSum = 0;
+
+  for (let i = 0; i < chain.length; i++) {
+    const item = chain[i];
+    const row = item.receiptRow;
+    const isCurrent = i === 0;
+    const actualPaidCents = parseMoneyCents(row.amount_received);
+    const totalDays = Math.max(1, Math.round((item.endMs - item.startMs) / msPerDay));
+    let remainingDays = totalDays;
+    let targetChargeCents = targetRateCents;
+    let paidCreditCents = actualPaidCents;
+
+    if (isCurrent) {
+      const proration = calculateUpgradeProration({
+        currentPeriodAmount: formatMoneyCents(actualPaidCents),
+        targetPeriodAmount: formatMoneyCents(targetRateCents),
+        currentPeriodStart: new Date(item.startMs),
+        currentPeriodEnd: new Date(item.endMs),
+        now,
+      });
+      remainingDays = proration.remainingDays;
+      targetChargeCents = divRoundHalfUp(targetRateCents * BigInt(remainingDays), BigInt(totalDays));
+      paidCreditCents = parseMoneyCents(proration.unusedCredit);
+    }
+
+    if (paidCreditCents > targetChargeCents) {
+      manualReview('calculated credit exceeds target charge for a prepaid period.');
+    }
+    const diffCents = targetChargeCents - paidCreditCents;
+    totalTargetChargeCents += targetChargeCents;
+    totalPaidCreditCents += paidCreditCents;
+    totalAmountDueCents += diffCents;
+    totalDaysSum += totalDays;
+    remainingDaysSum += remainingDays;
+
+    periods.push({
+      index: i + 1,
+      kind: isCurrent ? 'current' : 'prepaid_future',
+      invoiceId: Number(row.invoice_id),
+      invoiceNumber: String(row.invoice_number),
+      paymentSubmissionId: Number(row.payment_submission_id),
+      periodStart: item.startIso,
+      periodEnd: item.endIso,
+      totalDays,
+      remainingDays,
+      actualPaidAmount: formatMoneyCents(actualPaidCents),
+      paidCreditAmount: formatMoneyCents(paidCreditCents),
+      targetRate: formatMoneyCents(targetRateCents),
+      targetChargeAmount: formatMoneyCents(targetChargeCents),
+      amountDue: formatMoneyCents(diffCents),
+    });
+  }
+
+  if (totalAmountDueCents <= 0n) {
+    manualReview('total upgrade amount due is zero across the prepaid periods.');
+  }
+
+  return {
+    upgradeMode: 'prepaid_stacked',
+    pricingRule: 'option_3_locked_current_target_rate',
+    currency: resolvedTarget.currency || 'MWK',
+    currentPlanSlug: params.currentPlan.slug,
+    targetPlanSlug: params.targetPlan.slug,
+    billingCycle: tgtCycle,
+    quotedAt: now.toISOString(),
+    basePeriodStart: new Date(sub.currentPeriodStart).toISOString(),
+    basePeriodEnd: new Date(sub.currentPeriodEnd).toISOString(),
+    activePeriodStart: chain[0].startIso,
+    activePeriodEnd: chain[0].endIso,
+    priceVersionId: resolvedTarget.priceVersionId,
+    priceSource: resolvedTarget.source,
+    targetUnitPrice: formatMoneyCents(targetRateCents),
+    scheduledNextPrice,
+    periodChainInvoiceIds: periods.map(p => p.invoiceId),
+    periodChainPaymentSubmissionIds: periods.map(p => p.paymentSubmissionId),
+    periods,
+    totalDays: totalDaysSum,
+    remainingDays: remainingDaysSum,
+    unusedCredit: formatMoneyCents(totalPaidCreditCents),
+    targetCharge: formatMoneyCents(totalTargetChargeCents),
+    amountDue: formatMoneyCents(totalAmountDueCents),
+  };
+}
+
+/**
+ * Validates that an unpaid Option 3 prepaid upgrade invoice has not gone stale
+ * due to a billing period rollover, a changed paid-through date, or a reversal
+ * (pending or approved) of any underlying prepaid payment.
+ */
+export async function checkPrepaidUpgradeMetadataValid(
+  tx: Queryable,
+  params: {
+    companyId: number;
+    metadata: unknown;
+    currentPeriodStart: Date | string | null;
+    currentPeriodEnd: Date | string | null;
+    now?: Date;
+  }
+): Promise<{ allowed: boolean; statusCode?: number; code?: string; message?: string }> {
+  if (!isPrepaidStackedUpgradeMetadata(params.metadata)) {
+    return { allowed: true };
+  }
+  const meta = params.metadata;
+  const now = params.now ?? new Date();
+  const activeEndMs = new Date(meta.activePeriodEnd).getTime();
+  if (!Number.isFinite(activeEndMs) || now.getTime() >= activeEndMs) {
+    return {
+      allowed: false,
+      statusCode: 409,
+      code: 'UPGRADE_PERIOD_ROLLED_OVER',
+      message: 'The current billing period rolled over while this prepaid upgrade invoice was unpaid. Please void or reject this stale invoice and request a fresh upgrade quote.',
+    };
+  }
+  const curStartMs = params.currentPeriodStart ? new Date(params.currentPeriodStart).getTime() : NaN;
+  const curEndMs = params.currentPeriodEnd ? new Date(params.currentPeriodEnd).getTime() : NaN;
+  const baseStartMs = new Date(meta.basePeriodStart).getTime();
+  const baseEndMs = new Date(meta.basePeriodEnd).getTime();
+  if (curStartMs !== baseStartMs || curEndMs !== baseEndMs) {
+    return {
+      allowed: false,
+      statusCode: 409,
+      code: 'SUBSCRIPTION_PERIOD_CHANGED',
+      message: 'Your subscription prepaid window changed after this upgrade invoice was issued. Please request a fresh upgrade quote.',
+    };
+  }
+
+  const invIds = meta.periodChainInvoiceIds.map(Number).filter(n => Number.isInteger(n) && n > 0);
+  const payIds = meta.periodChainPaymentSubmissionIds.map(Number).filter(n => Number.isInteger(n) && n > 0);
+  if (invIds.length === 0 || payIds.length === 0 || invIds.length !== payIds.length) {
+    return {
+      allowed: false,
+      statusCode: 409,
+      code: 'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW',
+      message: 'Prepaid upgrade invoice metadata is incomplete and requires manual review.',
+    };
+  }
+
+  const stateRes = await tx.query<{
+    invoice_id: number;
+    invoice_status: string;
+    submission_status: string;
+    has_approved_reversal: boolean;
+    has_pending_reversal: boolean;
+  }>(
+    `SELECT i.id AS invoice_id,
+            i.status AS invoice_status,
+            p.status AS submission_status,
+            EXISTS (
+              SELECT 1 FROM subscription_payment_reversals rv
+               WHERE rv.payment_submission_id = p.id AND rv.status = 'approved'
+            ) AS has_approved_reversal,
+            EXISTS (
+              SELECT 1 FROM subscription_payment_reversals rv
+               WHERE rv.payment_submission_id = p.id AND rv.status = 'pending_approval'
+            ) AS has_pending_reversal
+       FROM subscription_payment_submissions p
+       JOIN subscription_invoices i ON i.id = p.invoice_id
+      WHERE i.company_id = $1
+        AND p.id = ANY($2::int[])`,
+    [params.companyId, payIds]
+  );
+
+  if (stateRes.rows.length !== payIds.length) {
+    return {
+      allowed: false,
+      statusCode: 409,
+      code: 'PREPAID_UNDERLYING_PAYMENT_REVERSED',
+      message: 'One or more underlying prepaid payments could not be verified. This upgrade invoice cannot be applied.',
+    };
+  }
+  for (const row of stateRes.rows) {
+    if (!invIds.includes(Number(row.invoice_id)) || row.invoice_status !== 'paid' || row.submission_status !== 'approved' || row.has_approved_reversal) {
+      return {
+        allowed: false,
+        statusCode: 409,
+        code: 'PREPAID_UNDERLYING_PAYMENT_REVERSED',
+        message: 'An underlying prepaid payment for this upgrade invoice has been reversed. Please void or reject this invoice and request a fresh quote.',
+      };
+    }
+    if (row.has_pending_reversal) {
+      return {
+        allowed: false,
+        statusCode: 409,
+        code: 'PREPAID_UNDERLYING_REVERSAL_PENDING',
+        message: 'A payment reversal is pending approval for an underlying prepaid period. Resolve the reversal before proceeding with this upgrade.',
+      };
+    }
+  }
+
+  return { allowed: true };
+}
+
 /**
  * Calendar-correct month addition in UTC (avoids fixed 30/365-day drift).
  * Clamps end-of-month dates cleanly (e.g., Jan 31 + 1 month -> Feb 28/29).
@@ -1913,6 +2440,7 @@ export async function activateOrRenewSubscription(
     activationSource?: ActivationSource;
     reason?: string | null;
     expectedPeriodEnd?: string | null;
+    preservePrepaidPeriod?: boolean;
     actor: { userId: number | null; username: string; scope: ActorScope };
     now?: Date;
   }
@@ -1948,6 +2476,7 @@ export async function activateOrRenewSubscription(
     },
     now
   );
+  const allowPrepaidStackedUpgrade = Boolean(params.preservePrepaidPeriod && params.invoiceType === 'upgrade_proration');
   assertPlanTransitionEligibility({
     action: 'payment_activation',
     stage: 'approve',
@@ -1962,19 +2491,24 @@ export async function activateOrRenewSubscription(
     invoiceType: params.invoiceType,
     isPlatformAdmin: params.actor.scope === 'platform_admin' || params.actor.scope === 'system',
     isManualPayment: source === 'manual_payment',
+    allowPrepaidStackedUpgrade,
     now,
   });
-  // Upgrades start immediately at `now` so credited remaining days are never double-stacked.
+  // Standard upgrades start immediately at `now` so credited remaining days are never double-stacked.
+  // Option 3 prepaid stacked upgrades preserve the full existing prepaid period window untouched.
   const isUpgrade = params.invoiceType === 'upgrade_proration';
-  const periodStart =
-    !isUpgrade &&
-    cur.status === 'active' &&
-    cur.current_period_end &&
-    new Date(cur.current_period_end).getTime() > now.getTime()
+  const periodStart = allowPrepaidStackedUpgrade && cur.current_period_start
+    ? new Date(cur.current_period_start)
+    : !isUpgrade &&
+        cur.status === 'active' &&
+        cur.current_period_end &&
+        new Date(cur.current_period_end).getTime() > now.getTime()
       ? new Date(cur.current_period_end)
       : now;
   const monthsToAdd = params.billingCycle === 'annual' ? 12 : 1;
-  const periodEnd = addCalendarMonths(periodStart, monthsToAdd);
+  const periodEnd = allowPrepaidStackedUpgrade && cur.current_period_end
+    ? new Date(cur.current_period_end)
+    : addCalendarMonths(periodStart, monthsToAdd);
   const graceEnd = addDays(periodEnd, GRACE_PERIOD_DAYS);
 
   await tx.query(
@@ -2139,6 +2673,230 @@ export async function requestCancellationAtPeriodEnd(
     reason: params.reason ?? null,
   });
   return (await getCompanySubscription(tx, params.companyId))!;
+}
+
+export async function resumeCancelledSubscription(
+  tx: Queryable,
+  params: {
+    companyId: number;
+    reason?: string | null;
+    idempotencyKey?: string | null;
+    actor: { userId: number; username: string; scope: ActorScope };
+    now?: Date;
+  }
+): Promise<{
+  subscription: CompanySubscriptionRecord;
+  idempotentReplay: boolean;
+  renewalInvoicingEnabled: boolean;
+  chargedAmount: '0.00';
+}> {
+  const now = params.now ?? new Date();
+  const normalizedReason =
+    params.reason !== undefined && params.reason !== null && String(params.reason).trim()
+      ? String(params.reason).trim().slice(0, 500)
+      : null;
+  const rawKey =
+    params.idempotencyKey !== undefined && params.idempotencyKey !== null
+      ? String(params.idempotencyKey).trim()
+      : '';
+  const idempotencyKey = rawKey ? rawKey.slice(0, 128) : null;
+  const requestHash = idempotencyKey
+    ? crypto
+        .createHash('sha256')
+        .update(JSON.stringify({ v: 1, action: 'resume_cancelled', reason: normalizedReason }))
+        .digest('hex')
+    : null;
+
+  // Lock order #0: advisory lock for request idempotency serialization.
+  if (idempotencyKey) {
+    await tx.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+      `sub-resume:${params.companyId}:${idempotencyKey}`,
+    ]);
+  }
+
+  // Lock order #4: lock subscription row.
+  const curRes = await tx.query<any>(
+    `SELECT * FROM subscriptions WHERE company_id = $1 FOR UPDATE`,
+    [params.companyId]
+  );
+  if (curRes.rows.length === 0) {
+    throw new AccountingError(404, 'Subscription not found', 'SUBSCRIPTION_NOT_FOUND');
+  }
+  const cur = curRes.rows[0];
+  const subId = Number(cur.id);
+
+  // Check idempotent replay / key reuse against prior CANCELLATION_WITHDRAWN audit event.
+  if (idempotencyKey) {
+    const priorRes = await tx.query<{ new_state: any }>(
+      `SELECT new_state
+         FROM subscription_audit_events
+        WHERE company_id = $1
+          AND entity_type = 'subscriptions'
+          AND entity_id = $2
+          AND event_type = 'CANCELLATION_WITHDRAWN'
+          AND new_state->>'idempotencyKey' = $3
+        ORDER BY id DESC
+        LIMIT 1`,
+      [params.companyId, subId, idempotencyKey]
+    );
+    if (priorRes.rows.length > 0) {
+      const priorState = priorRes.rows[0].new_state || {};
+      if (priorState.idempotencyRequestHash && priorState.idempotencyRequestHash !== requestHash) {
+        throw new AccountingError(
+          409,
+          'Idempotency key has already been used with a different resume request payload.',
+          'IDEMPOTENCY_KEY_REUSED'
+        );
+      }
+      if (Boolean(cur.cancel_at_period_end) || cur.status === 'cancelled') {
+        throw new AccountingError(
+          409,
+          'This idempotency key was used for a previous resume action. Supply a new key to resume the current cancellation.',
+          'IDEMPOTENCY_KEY_REUSED'
+        );
+      }
+      const existingSub = (await getCompanySubscription(tx, params.companyId))!;
+      return {
+        subscription: existingSub,
+        idempotentReplay: true,
+        renewalInvoicingEnabled: cur.status === 'active',
+        chargedAmount: '0.00',
+      };
+    }
+  }
+
+  const effective = deriveEffectiveStatusFromRow(cur, now);
+  if (cur.status === 'suspended' || effective.status === 'suspended') {
+    throw new AccountingError(
+      409,
+      'Suspended subscriptions cannot be resumed self-service. Please contact support.',
+      'SUBSCRIPTION_SUSPENDED'
+    );
+  }
+  if (cur.status === 'read_only' || effective.status === 'read_only') {
+    throw new AccountingError(
+      409,
+      'Your subscription period has ended. Start a new subscription purchase to restore access.',
+      'PERIOD_ENDED_NEW_PURCHASE_REQUIRED'
+    );
+  }
+  if (cur.status === 'pending_payment' || effective.status === 'pending_payment') {
+    throw new AccountingError(
+      409,
+      'Subscriptions awaiting initial payment cannot be resumed.',
+      'INVALID_STATUS_TRANSITION'
+    );
+  }
+
+  const endRaw = cur.status === 'trial' ? cur.trial_ends_at : cur.current_period_end;
+  const endDate = endRaw ? new Date(endRaw) : null;
+  const endMs = endDate && Number.isFinite(endDate.getTime()) ? endDate.getTime() : null;
+  const periodEnded = endMs !== null && now.getTime() > endMs;
+
+  if (cur.status === 'cancelled') {
+    if (endMs !== null && !periodEnded) {
+      throw new AccountingError(
+        409,
+        'This subscription was cancelled immediately by platform administration and cannot be resumed self-service. Contact support or start a new subscription.',
+        'ADMIN_CANCELLED_REQUIRES_REVIEW'
+      );
+    }
+    throw new AccountingError(
+      409,
+      'Your subscription period has ended. Please start a new subscription purchase to restore access.',
+      'PERIOD_ENDED_NEW_PURCHASE_REQUIRED'
+    );
+  }
+
+  if (effective.status === 'cancelled' || periodEnded) {
+    throw new AccountingError(
+      409,
+      'Your subscription period has ended. Please start a new subscription purchase to restore access.',
+      'PERIOD_ENDED_NEW_PURCHASE_REQUIRED'
+    );
+  }
+
+  if (cur.status === 'grace' && Boolean(cur.cancel_at_period_end)) {
+    throw new AccountingError(
+      409,
+      'Your subscription period has ended. Please start a new subscription purchase to restore access.',
+      'PERIOD_ENDED_NEW_PURCHASE_REQUIRED'
+    );
+  }
+
+  if (!Boolean(cur.cancel_at_period_end)) {
+    throw new AccountingError(
+      409,
+      'This subscription is not scheduled for cancellation.',
+      'NOT_SCHEDULED_FOR_CANCELLATION'
+    );
+  }
+
+  // Strictly clear cancellation flags only — never alter plan, billing cycle, or period dates (no charge, no extension).
+  await tx.query(
+    `UPDATE subscriptions
+        SET cancel_at_period_end = FALSE,
+            cancelled_at = NULL
+      WHERE id = $1`,
+    [subId]
+  );
+
+  const renewalInvoicingEnabled = cur.status === 'active';
+  const periodEndIso = toIsoOrNull(cur.current_period_end);
+  const trialEndsIso = toIsoOrNull(cur.trial_ends_at);
+
+  await writeSubscriptionAuditEvent(tx, {
+    companyId: params.companyId,
+    actorUserId: params.actor.userId,
+    actorUsername: params.actor.username,
+    actorScope: params.actor.scope,
+    eventType: 'CANCELLATION_WITHDRAWN',
+    entityType: 'subscriptions',
+    entityId: subId,
+    previousState: {
+      status: cur.status,
+      cancelAtPeriodEnd: true,
+      cancelledAt: toIsoOrNull(cur.cancelled_at),
+      currentPeriodEnd: periodEndIso,
+      trialEndsAt: trialEndsIso,
+    },
+    newState: {
+      status: cur.status,
+      cancelAtPeriodEnd: false,
+      cancelledAt: null,
+      currentPeriodEnd: periodEndIso,
+      trialEndsAt: trialEndsIso,
+      renewalInvoicingEnabled,
+      chargedAmount: '0.00',
+      ...(idempotencyKey ? { idempotencyKey, idempotencyRequestHash: requestHash } : {}),
+    },
+    reason: normalizedReason,
+  });
+
+  const restored = (await getCompanySubscription(tx, params.companyId))!;
+  const eventKeySuffix = idempotencyKey || `${periodEndIso || trialEndsIso || 'open'}:${now.toISOString()}`;
+  await enqueueSubscriptionNotification(tx, {
+    companyId: params.companyId,
+    subscriptionId: subId,
+    eventType: 'subscription_resumed',
+    eventRef: `SUB-${subId}`,
+    eventIdempotencyKey: `sub:${subId}:resumed:${eventKeySuffix}`,
+    now,
+    data: {
+      planName: restored.planDisplayName || restored.planSlug,
+      billingCycle: restored.billingCycle,
+      periodEnd: periodEndIso || trialEndsIso,
+      renewalInvoicingEnabled,
+      chargedAmount: '0.00',
+    },
+  });
+
+  return {
+    subscription: restored,
+    idempotentReplay: false,
+    renewalInvoicingEnabled,
+    chargedAmount: '0.00',
+  };
 }
 
 const MAX_INVOICE_NUMBER_ATTEMPTS = 8;
@@ -2540,14 +3298,89 @@ export async function createUpgradeProrationInvoice(
     getPlanBySlug(tx, params.targetPlanSlug),
     params.isPlatformAdmin !== undefined ? Promise.resolve(params.isPlatformAdmin) : isPlatformAdmin(tx, params.createdBy),
   ]);
+  const isPrepaidStacked =
+    effective.status === 'active' &&
+    hasPrepaidFuturePeriod(
+      { currentPeriodStart: sub.current_period_start, currentPeriodEnd: sub.current_period_end },
+      now
+    );
+  const currentCycle = sub.billing_cycle === 'annual' ? 'annual' : 'monthly';
+  const targetCycle = params.billingCycle === 'annual' ? 'annual' : 'monthly';
+
+  if (isPrepaidStacked) {
+    assertPlanTransitionEligibility({
+      action: 'upgrade_proration',
+      stage: 'invoice',
+      effectiveStatus: effective.status,
+      currentPlan: current,
+      targetPlan: target,
+      currentBillingCycle: currentCycle,
+      targetBillingCycle: targetCycle,
+      currentPeriodStart: sub.current_period_start,
+      currentPeriodEnd: sub.current_period_end,
+      isPlatformAdmin: platformFlag,
+      requireNonZeroPrice: true,
+      allowPrepaidStackedUpgrade: true,
+      now,
+    });
+    const prepaidQuote = await resolvePrepaidUpgradeQuote(tx, {
+      companyId: params.companyId,
+      subscription: {
+        id: Number(sub.id),
+        planId: Number(sub.plan_id),
+        billingCycle: currentCycle,
+        currentPeriodStart: sub.current_period_start,
+        currentPeriodEnd: sub.current_period_end,
+      },
+      currentPlan: current!,
+      targetPlan: target!,
+      billingCycle: targetCycle,
+      isPlatformAdmin: platformFlag,
+      now,
+    });
+    const invoice = await createSubscriptionInvoice(tx, {
+      companyId: params.companyId,
+      subscriptionId: Number(sub.id),
+      invoiceType: 'upgrade_proration',
+      planId: target!.id,
+      billingCycle: targetCycle,
+      subtotal: prepaidQuote.targetCharge,
+      prorationCredit: prepaidQuote.unusedCredit,
+      priceVersionId: prepaidQuote.priceVersionId,
+      priceSource: prepaidQuote.priceSource,
+      metadata: {
+        pricingSource: 'server',
+        upgradeMode: prepaidQuote.upgradeMode,
+        pricingRule: prepaidQuote.pricingRule,
+        targetPlanSlug: target!.slug,
+        quotedAt: prepaidQuote.quotedAt,
+        basePeriodStart: prepaidQuote.basePeriodStart,
+        basePeriodEnd: prepaidQuote.basePeriodEnd,
+        activePeriodStart: prepaidQuote.activePeriodStart,
+        activePeriodEnd: prepaidQuote.activePeriodEnd,
+        targetPriceVersionId: prepaidQuote.priceVersionId,
+        targetUnitPrice: prepaidQuote.targetUnitPrice,
+        priceResolutionSource: prepaidQuote.priceSource,
+        scheduledNextPrice: prepaidQuote.scheduledNextPrice,
+        periodChainInvoiceIds: prepaidQuote.periodChainInvoiceIds,
+        periodChainPaymentSubmissionIds: prepaidQuote.periodChainPaymentSubmissionIds,
+        periods: prepaidQuote.periods,
+      },
+      createdBy: params.createdBy,
+      actorScope: params.actorScope ?? (platformFlag ? 'platform_admin' : 'owner'),
+    });
+    await tx.query(`UPDATE subscription_invoices SET idempotency_key = $2, idempotency_request_hash = $3 WHERE company_id = $1 AND id = $4`, [params.companyId, key, hash, invoice.id]);
+    return { invoice: { ...invoice, idempotency_key: key, idempotency_request_hash: hash }, idempotentReplay: false };
+  }
+
   assertPlanTransitionEligibility({
     action: 'upgrade_proration',
     stage: 'invoice',
     effectiveStatus: effective.status,
     currentPlan: current,
     targetPlan: target,
-    currentBillingCycle: (sub.billing_cycle as BillingCycle) || 'monthly',
-    targetBillingCycle: params.billingCycle,
+    currentBillingCycle: currentCycle,
+    targetBillingCycle: targetCycle,
     currentPeriodStart: sub.current_period_start,
     currentPeriodEnd: sub.current_period_end,
     isPlatformAdmin: platformFlag,
@@ -2555,8 +3388,6 @@ export async function createUpgradeProrationInvoice(
     now,
   });
   await syncEffectivePriceVersions(tx, now);
-  const currentCycle = sub.billing_cycle === 'annual' ? 'annual' : 'monthly';
-  const targetCycle = params.billingCycle === 'annual' ? 'annual' : 'monthly';
   const [resolvedCurrent, resolvedTarget] = await Promise.all([
     resolveEffectivePrice(tx, {
       companyId: params.companyId,
@@ -2957,6 +3788,21 @@ export async function submitManualPayment(
         typeof inv.metadata.basePeriodEnd === 'string'
           ? inv.metadata.basePeriodEnd
           : null;
+      const isPrepaidStackedInv =
+        inv.invoice_type === 'upgrade_proration' && isPrepaidStackedUpgradeMetadata(inv.metadata);
+      const submitNow = new Date();
+      if (isPrepaidStackedInv) {
+        const check = await checkPrepaidUpgradeMetadataValid(tx, {
+          companyId: params.companyId,
+          metadata: inv.metadata,
+          currentPeriodStart: toIsoOrNull(subRow.current_period_start),
+          currentPeriodEnd: toIsoOrNull(subRow.current_period_end),
+          now: submitNow,
+        });
+        if (!check.allowed) {
+          throw new AccountingError(check.statusCode || 409, check.message || 'Prepaid upgrade invoice is stale.', check.code || 'UPGRADE_PERIOD_ROLLED_OVER');
+        }
+      }
       assertPlanTransitionEligibility({
         action: 'payment_activation',
         stage: 'submit',
@@ -2971,6 +3817,8 @@ export async function submitManualPayment(
         invoiceType: inv.invoice_type as 'new' | 'renewal' | 'upgrade_proration',
         isPlatformAdmin: params.actor.scope === 'platform_admin',
         isManualPayment: true,
+        allowPrepaidStackedUpgrade: isPrepaidStackedInv,
+        now: submitNow,
       });
     }
   }
@@ -3370,21 +4218,39 @@ export async function verifyManualPayment(
       ? inv.metadata.basePeriodEnd
       : null;
 
+  const isPrepaidStackedInv =
+    inv.invoice_type === 'upgrade_proration' && isPrepaidStackedUpgradeMetadata(inv.metadata);
+  const approvalNow = new Date();
   const isPlanInvoice = Boolean(inv.plan_id && ['new', 'renewal', 'upgrade_proration'].includes(inv.invoice_type));
   if (['new', 'renewal', 'upgrade_proration'].includes(inv.invoice_type)) {
-    const effectiveLocked = deriveEffectiveSubscriptionStatus({
-      status: lockedSubRow.status as SubscriptionStatus,
-      trialEndsAt: toIsoOrNull(lockedSubRow.trial_ends_at),
-      currentPeriodEnd: toIsoOrNull(lockedSubRow.current_period_end),
-      graceEndsAt: toIsoOrNull(lockedSubRow.grace_ends_at),
-      cancelAtPeriodEnd: Boolean(lockedSubRow.cancel_at_period_end),
-    });
+    const effectiveLocked = deriveEffectiveSubscriptionStatus(
+      {
+        status: lockedSubRow.status as SubscriptionStatus,
+        trialEndsAt: toIsoOrNull(lockedSubRow.trial_ends_at),
+        currentPeriodEnd: toIsoOrNull(lockedSubRow.current_period_end),
+        graceEndsAt: toIsoOrNull(lockedSubRow.grace_ends_at),
+        cancelAtPeriodEnd: Boolean(lockedSubRow.cancel_at_period_end),
+      },
+      approvalNow
+    );
     if (effectiveLocked.status === 'suspended') {
       throw new AccountingError(
         409,
         'Suspended subscriptions cannot bypass suspension via payment approval; reactivate the subscription or reject this payment.',
         'SUBSCRIPTION_SUSPENDED'
       );
+    }
+    if (isPrepaidStackedInv) {
+      const check = await checkPrepaidUpgradeMetadataValid(tx, {
+        companyId,
+        metadata: inv.metadata,
+        currentPeriodStart: toIsoOrNull(lockedSubRow.current_period_start),
+        currentPeriodEnd: toIsoOrNull(lockedSubRow.current_period_end),
+        now: approvalNow,
+      });
+      if (!check.allowed) {
+        throw new AccountingError(check.statusCode || 409, check.message || 'Prepaid upgrade invoice is stale.', check.code || 'UPGRADE_PERIOD_ROLLED_OVER');
+      }
     }
     if (isPlanInvoice) {
       const [currentPlan, targetPlan] = await Promise.all([
@@ -3405,6 +4271,8 @@ export async function verifyManualPayment(
         invoiceType: inv.invoice_type as 'new' | 'renewal' | 'upgrade_proration',
         isPlatformAdmin: true,
         isManualPayment: true,
+        allowPrepaidStackedUpgrade: isPrepaidStackedInv,
+        now: approvalNow,
       });
     }
   }
@@ -3446,7 +4314,9 @@ export async function verifyManualPayment(
       invoiceType: inv.invoice_type as 'new' | 'renewal' | 'upgrade_proration',
       activationSource: 'manual_payment',
       expectedPeriodEnd,
+      preservePrepaidPeriod: isPrepaidStackedInv,
       actor: { userId: params.actor.userId, username: params.actor.username, scope: 'platform_admin' },
+      now: approvalNow,
     });
   } else {
     subscription = await getCompanySubscription(tx, companyId);
@@ -3709,6 +4579,30 @@ export function evaluatePlatformInvoiceEligibility(params: {
       ? inv.metadata.basePeriodEnd
       : null;
 
+  const isPrepaidStackedInv =
+    inv.invoice_type === 'upgrade_proration' && isPrepaidStackedUpgradeMetadata(inv.metadata);
+  if (isPrepaidStackedInv && isPrepaidStackedUpgradeMetadata(inv.metadata)) {
+    const activeEndMs = new Date(inv.metadata.activePeriodEnd).getTime();
+    if (!Number.isFinite(activeEndMs) || now.getTime() >= activeEndMs) {
+      return {
+        allowed: false,
+        code: 'UPGRADE_PERIOD_ROLLED_OVER',
+        reason: 'The current billing period rolled over while this prepaid upgrade invoice was unpaid. Void or reject it and request a fresh quote.',
+      };
+    }
+    const curStartMs = params.sub.current_period_start ? new Date(params.sub.current_period_start).getTime() : NaN;
+    const curEndMs = params.sub.current_period_end ? new Date(params.sub.current_period_end).getTime() : NaN;
+    if (
+      curStartMs !== new Date(inv.metadata.basePeriodStart).getTime() ||
+      curEndMs !== new Date(inv.metadata.basePeriodEnd).getTime()
+    ) {
+      return {
+        allowed: false,
+        code: 'SUBSCRIPTION_PERIOD_CHANGED',
+        reason: 'The subscription prepaid window changed after this upgrade invoice was issued. Request a fresh upgrade quote.',
+      };
+    }
+  }
   const evalRes = evaluatePlanTransitionEligibility({
     action: 'payment_activation',
     stage: 'approve',
@@ -3723,6 +4617,7 @@ export function evaluatePlatformInvoiceEligibility(params: {
     invoiceType: inv.invoice_type as 'new' | 'renewal' | 'upgrade_proration',
     isPlatformAdmin: true,
     isManualPayment: true,
+    allowPrepaidStackedUpgrade: isPrepaidStackedInv,
     now,
   });
   return {

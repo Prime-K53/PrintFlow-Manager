@@ -1353,4 +1353,235 @@ describe('Phase 5A lifecycle consistency helpers & rejected invoice resubmission
       URL.revokeObjectURL = origRevokeObjectURL;
     }
   });
+
+  it('lets a Business Owner resume a scheduled cancellation with no charge and idempotency key', async () => {
+    const futureEnd = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+    const cancelledScheduled = makeCurrent({
+      status: 'active',
+      currentPeriodEnd: futureEnd,
+      subscription: {
+        ...makeCurrent().subscription!,
+        cancelAtPeriodEnd: true,
+        currentPeriodEnd: futureEnd,
+      },
+    });
+    const resumeCalls: Array<{ url: string; headers: Headers; body: any }> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/api/subscriptions/resume')) {
+        resumeCalls.push({
+          url,
+          headers: new Headers(init?.headers),
+          body: init?.body ? JSON.parse(String(init.body)) : null,
+        });
+        return jsonResponse({
+          subscription: { ...cancelledScheduled.subscription!, cancelAtPeriodEnd: false },
+          idempotentReplay: false,
+          renewalInvoicingEnabled: true,
+          chargedAmount: '0.00',
+        });
+      }
+      if (url.includes('/api/subscriptions/current')) return jsonResponse(cancelledScheduled);
+      if (url.includes('/api/subscriptions/plans')) return jsonResponse({ currency: 'MWK', currencySymbol: 'K', plans: PLANS });
+      if (url.includes('/api/subscriptions/invoices')) return jsonResponse({ invoices: SAMPLE_INVOICES });
+      if (url.includes('/api/subscriptions/payments')) return jsonResponse({ payments: SAMPLE_PAYMENTS });
+      if (url.includes('/api/subscriptions/billing-admins')) return jsonResponse({ billingAdmins: [] });
+      if (url.includes('/api/subscriptions/audit')) return jsonResponse({ events: [] });
+      return jsonResponse({}, 404);
+    });
+
+    render(<TenantBillingPage />);
+    expect(await screen.findByText(/Cancellation scheduled\./i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume subscription' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/No charge today \(MWK 0\.00\)/i)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm resume' }));
+
+    await waitFor(() => {
+      expect(resumeCalls).toHaveLength(1);
+    });
+    expect(resumeCalls[0].headers.get('Idempotency-Key')).toBeTruthy();
+    expect(resumeCalls[0].body).not.toHaveProperty('companyId');
+    expect(await screen.findByText(/Subscription resumed with no charge/i)).toBeInTheDocument();
+  });
+
+  it('hides Resume subscription from non-owners and directs cancelled tenants to start a new subscription', async () => {
+    const futureEnd = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+    const nonOwnerCurrent = makeCurrent({
+      status: 'active',
+      currentPeriodEnd: futureEnd,
+      authority: {
+        isOwner: false,
+        isBillingAdmin: true,
+        isPlatformAdmin: false,
+        canManageBilling: true,
+        canCancelOrDelegate: false,
+      },
+      subscription: {
+        ...makeCurrent().subscription!,
+        cancelAtPeriodEnd: true,
+        currentPeriodEnd: futureEnd,
+      },
+    });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/subscriptions/current')) return jsonResponse(nonOwnerCurrent);
+      if (url.includes('/api/subscriptions/plans')) return jsonResponse({ currency: 'MWK', currencySymbol: 'K', plans: PLANS });
+      if (url.includes('/api/subscriptions/invoices')) return jsonResponse({ invoices: SAMPLE_INVOICES });
+      if (url.includes('/api/subscriptions/payments')) return jsonResponse({ payments: SAMPLE_PAYMENTS });
+      if (url.includes('/api/subscriptions/billing-admins')) return jsonResponse({ billingAdmins: [] });
+      if (url.includes('/api/subscriptions/audit')) return jsonResponse({ events: [] });
+      return jsonResponse({}, 404);
+    });
+    const { unmount } = render(<TenantBillingPage />);
+    expect(await screen.findByText(/Your Business Owner can resume this subscription/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Resume subscription' })).not.toBeInTheDocument();
+    unmount();
+
+    const cancelledCurrent = makeCurrent({
+      status: 'cancelled',
+      isWritable: false,
+      isReadOnly: true,
+      subscription: {
+        ...makeCurrent().subscription!,
+        status: 'cancelled',
+        cancelAtPeriodEnd: true,
+      },
+    });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/subscriptions/current')) return jsonResponse(cancelledCurrent);
+      if (url.includes('/api/subscriptions/plans')) return jsonResponse({ currency: 'MWK', currencySymbol: 'K', plans: PLANS });
+      if (url.includes('/api/subscriptions/invoices')) return jsonResponse({ invoices: SAMPLE_INVOICES });
+      if (url.includes('/api/subscriptions/payments')) return jsonResponse({ payments: SAMPLE_PAYMENTS });
+      if (url.includes('/api/subscriptions/billing-admins')) return jsonResponse({ billingAdmins: [] });
+      if (url.includes('/api/subscriptions/audit')) return jsonResponse({ events: [] });
+      return jsonResponse({}, 404);
+    });
+    render(<TenantBillingPage />);
+    const startNewBtn = await screen.findByRole('button', { name: 'Start new subscription' });
+    fireEvent.click(startNewBtn);
+    expect(await screen.findByRole('tab', { name: /Plans & Changes/i })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('renders Option 3 prepaid period-by-period breakdown and scheduled increase notice', async () => {
+    const starterCurrent = makeCurrent({
+      planSlug: 'starter_test',
+      planDisplayName: 'Starter Test',
+      subscription: {
+        ...makeCurrent().subscription!,
+        planId: 1,
+        planSlug: 'starter_test',
+        planDisplayName: 'Starter Test',
+      },
+      planTransitions: [
+        {
+          planId: 2,
+          planSlug: 'growth_test',
+          billingCycle: 'monthly',
+          action: 'upgrade_proration',
+          label: 'Upgrade (prepaid periods)',
+          allowed: true,
+          requiresPayment: true,
+          effectiveTiming: 'After payment approval',
+        },
+      ],
+    });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/subscriptions/current')) return jsonResponse(starterCurrent);
+      if (url.includes('/api/subscriptions/plans')) return jsonResponse({ currency: 'MWK', currencySymbol: 'K', plans: PLANS });
+      if (url.includes('/api/subscriptions/invoices')) return jsonResponse({ invoices: SAMPLE_INVOICES });
+      if (url.includes('/api/subscriptions/payments')) return jsonResponse({ payments: SAMPLE_PAYMENTS });
+      if (url.includes('/api/subscriptions/billing-admins')) return jsonResponse({ billingAdmins: [] });
+      if (url.includes('/api/subscriptions/audit')) return jsonResponse({ events: [] });
+      if (url.includes('/api/subscriptions/upgrade-quote')) {
+        return jsonResponse({
+          upgradeMode: 'prepaid_stacked',
+          pricingRule: 'option_3_locked_current_target_rate',
+          currency: 'MWK',
+          targetPlanSlug: 'growth_test',
+          billingCycle: 'monthly',
+          targetUnitPrice: '100000.00',
+          basePeriodEnd: '2027-03-01T00:00:00.000Z',
+          totalDays: 90,
+          remainingDays: 75,
+          unusedCredit: '120000.00',
+          targetCharge: '250000.00',
+          amountDue: '130000.00',
+          scheduledNextPrice: {
+            unitPrice: '120000.00',
+            effectiveFrom: '2027-02-15T00:00:00.000Z',
+            note: 'Scheduled rate of MWK 120000.00 applies to your next unbilled renewal, not to already-prepaid periods.',
+          },
+          periods: [
+            {
+              index: 1,
+              kind: 'current',
+              invoiceId: 1,
+              invoiceNumber: 'SUB-20261201-AAA111',
+              paymentSubmissionId: 11,
+              periodStart: '2026-12-01T00:00:00.000Z',
+              periodEnd: '2027-01-01T00:00:00.000Z',
+              totalDays: 30,
+              remainingDays: 15,
+              actualPaidAmount: '50000.00',
+              paidCreditAmount: '25000.00',
+              targetRate: '100000.00',
+              targetChargeAmount: '50000.00',
+              amountDue: '25000.00',
+            },
+            {
+              index: 2,
+              kind: 'prepaid_future',
+              invoiceId: 2,
+              invoiceNumber: 'SUB-20261205-BBB222',
+              paymentSubmissionId: 12,
+              periodStart: '2027-01-01T00:00:00.000Z',
+              periodEnd: '2027-02-01T00:00:00.000Z',
+              totalDays: 30,
+              remainingDays: 30,
+              actualPaidAmount: '50000.00',
+              paidCreditAmount: '50000.00',
+              targetRate: '100000.00',
+              targetChargeAmount: '100000.00',
+              amountDue: '50000.00',
+            },
+            {
+              index: 3,
+              kind: 'prepaid_future',
+              invoiceId: 3,
+              invoiceNumber: 'SUB-20261210-CCC333',
+              paymentSubmissionId: 13,
+              periodStart: '2027-02-01T00:00:00.000Z',
+              periodEnd: '2027-03-01T00:00:00.000Z',
+              totalDays: 30,
+              remainingDays: 30,
+              actualPaidAmount: '45000.00',
+              paidCreditAmount: '45000.00',
+              targetRate: '100000.00',
+              targetChargeAmount: '100000.00',
+              amountDue: '55000.00',
+            },
+          ],
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    render(<TenantBillingPage />);
+    fireEvent.click(await screen.findByRole('tab', { name: /Plans & Changes/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Upgrade \(prepaid periods\)/i }));
+
+    expect(await screen.findByText(/Prepaid period breakdown \(3 periods\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Period 1 · Current \(15\/30d\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Period 2 · Prepaid/i)).toBeInTheDocument();
+    expect(screen.getByText(/Period 3 · Prepaid/i)).toBeInTheDocument();
+    expect(screen.getByText(/SUB-20261205-BBB222/i)).toBeInTheDocument();
+    expect(screen.getByText(/SUB-20261210-CCC333/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/applies to your next unbilled renewal, not to already-prepaid periods/i)
+    ).toBeInTheDocument();
+  });
 });

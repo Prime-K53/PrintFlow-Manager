@@ -3239,40 +3239,42 @@
 }
 
 /* Level 3 Module Contextual Breadcrumb */
-.module-breadcrumb {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 4px 6px;
-  padding: 8px var(--page-pad-x) 0;
-  font-size: 12px;
-  color: var(--text-3);
-  overflow: hidden;
-  white-space: nowrap;
-}
+@layer components {
+  .module-breadcrumb {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px 6px;
+    padding: 8px var(--page-pad-x) 0;
+    font-size: 12px;
+    color: var(--text-3);
+    overflow: hidden;
+    white-space: nowrap;
+  }
 
-.module-breadcrumb-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-2);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
-}
+  .module-breadcrumb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-2);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
 
-.module-breadcrumb-btn:hover {
-  background: var(--surface-inset);
-  color: var(--brand);
-}
+  .module-breadcrumb-btn:hover {
+    background: var(--surface-inset);
+    color: var(--brand);
+  }
 
-.module-breadcrumb-current {
-  font-weight: 600;
-  color: var(--text);
+  .module-breadcrumb-current {
+    font-weight: 600;
+    color: var(--text);
+  }
 }
 
 /* Level 2 Dedicated Hub Landing Page */

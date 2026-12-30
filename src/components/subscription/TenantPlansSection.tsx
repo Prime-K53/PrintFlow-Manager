@@ -534,32 +534,112 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                         )}
                       </InlineAlert>
                     ) : quote ? (
-                      <dl className="space-y-1.5">
-                        <div className="flex justify-between">
-                          <dt className="text-slate-500">Remaining period</dt>
-                          <dd className="font-mono tabular-nums">
-                            {quote.remainingDays} / {quote.totalDays} days
-                          </dd>
+                      quote.upgradeMode === 'prepaid_stacked' && quote.periods && quote.periods.length > 0 ? (
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-900 dark:text-white">
+                              Prepaid period breakdown ({quote.periods.length} periods)
+                            </span>
+                            {quote.basePeriodEnd && (
+                              <span className="text-[11px] text-slate-500">
+                                Paid-through preserved: {formatShortDate(quote.basePeriodEnd)}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500">
+                            Each period is priced at today&apos;s rate ({formatMoneyStrict(quote.targetUnitPrice || quote.targetCharge, quote.currency)}) minus what was actually paid for that period.
+                          </p>
+                          <div className="overflow-x-auto rounded border border-slate-200 dark:border-white/10">
+                            <table className="w-full text-left text-[11px]">
+                              <thead className="bg-slate-50 text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                                <tr>
+                                  <th className="px-2.5 py-1.5 font-medium">Period</th>
+                                  <th className="px-2.5 py-1.5 text-right font-medium">Target</th>
+                                  <th className="px-2.5 py-1.5 text-right font-medium">Paid credit</th>
+                                  <th className="px-2.5 py-1.5 text-right font-medium">Due</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-200 dark:divide-white/10">
+                                {quote.periods.map(p => (
+                                  <tr key={`${p.index}-${p.invoiceId}`}>
+                                    <td className="px-2.5 py-2 align-top">
+                                      <div className="font-medium text-slate-900 dark:text-white">
+                                        {p.kind === 'current'
+                                          ? `Period ${p.index} · Current (${p.remainingDays}/${p.totalDays}d)`
+                                          : `Period ${p.index} · Prepaid`}
+                                      </div>
+                                      <div className="text-[10px] text-slate-500">
+                                        {formatShortDate(p.periodStart)} – {formatShortDate(p.periodEnd)} · {p.invoiceNumber}
+                                      </div>
+                                    </td>
+                                    <td className="px-2.5 py-2 text-right font-mono tabular-nums align-top">
+                                      {formatMoneyStrict(p.targetChargeAmount, quote.currency)}
+                                    </td>
+                                    <td className="px-2.5 py-2 text-right font-mono tabular-nums text-emerald-700 align-top dark:text-emerald-400">
+                                      -{formatMoneyStrict(p.paidCreditAmount, quote.currency)}
+                                    </td>
+                                    <td className="px-2.5 py-2 text-right font-mono tabular-nums font-medium align-top">
+                                      {formatMoneyStrict(p.amountDue, quote.currency)}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                          {quote.scheduledNextPrice && (
+                            <InlineAlert tone="info">
+                              <div className="text-[11px]">{quote.scheduledNextPrice.note}</div>
+                            </InlineAlert>
+                          )}
+                          <dl className="space-y-1.5 border-t border-slate-200 pt-2 dark:border-white/10">
+                            <div className="flex justify-between">
+                              <dt className="text-slate-500">Total target charges</dt>
+                              <dd className="font-mono tabular-nums">
+                                {formatMoneyStrict(quote.targetCharge, quote.currency)}
+                              </dd>
+                            </div>
+                            <div className="flex justify-between">
+                              <dt className="text-slate-500">Total actual paid credit</dt>
+                              <dd className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                                -{formatMoneyStrict(quote.unusedCredit, quote.currency)}
+                              </dd>
+                            </div>
+                            <div className="flex justify-between border-t border-slate-200 pt-1.5 font-semibold dark:border-white/10">
+                              <dt>Estimated amount due</dt>
+                              <dd className="font-mono tabular-nums">
+                                {formatMoneyStrict(quote.amountDue, quote.currency)}
+                              </dd>
+                            </div>
+                          </dl>
                         </div>
-                        <div className="flex justify-between">
-                          <dt className="text-slate-500">Target period charge</dt>
-                          <dd className="font-mono tabular-nums">
-                            {formatMoneyStrict(quote.targetCharge, quote.currency)}
-                          </dd>
-                        </div>
-                        <div className="flex justify-between">
-                          <dt className="text-slate-500">Unused credit</dt>
-                          <dd className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                            -{formatMoneyStrict(quote.unusedCredit, quote.currency)}
-                          </dd>
-                        </div>
-                        <div className="flex justify-between border-t border-slate-200 pt-1.5 font-semibold dark:border-white/10">
-                          <dt>Estimated amount due</dt>
-                          <dd className="font-mono tabular-nums">
-                            {formatMoneyStrict(quote.amountDue, quote.currency)}
-                          </dd>
-                        </div>
-                      </dl>
+                      ) : (
+                        <dl className="space-y-1.5">
+                          <div className="flex justify-between">
+                            <dt className="text-slate-500">Remaining period</dt>
+                            <dd className="font-mono tabular-nums">
+                              {quote.remainingDays} / {quote.totalDays} days
+                            </dd>
+                          </div>
+                          <div className="flex justify-between">
+                            <dt className="text-slate-500">Target period charge</dt>
+                            <dd className="font-mono tabular-nums">
+                              {formatMoneyStrict(quote.targetCharge, quote.currency)}
+                            </dd>
+                          </div>
+                          <div className="flex justify-between">
+                            <dt className="text-slate-500">Unused credit</dt>
+                            <dd className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                              -{formatMoneyStrict(quote.unusedCredit, quote.currency)}
+                            </dd>
+                          </div>
+                          <div className="flex justify-between border-t border-slate-200 pt-1.5 font-semibold dark:border-white/10">
+                            <dt>Estimated amount due</dt>
+                            <dd className="font-mono tabular-nums">
+                              {formatMoneyStrict(quote.amountDue, quote.currency)}
+                            </dd>
+                          </div>
+                        </dl>
+                      )
                     ) : null}
                   </div>
                 )}

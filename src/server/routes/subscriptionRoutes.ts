@@ -58,10 +58,12 @@ import {
   getPlanBySlug,
   getPlatformSubscriptionOverview,
   grantPlatformAdmin,
+  hasPrepaidFuturePeriod,
   isAdminOverrideEffective,
   isBillingAdmin,
   isPlatformAdmin,
   isSubscriptionOwner,
+  resolvePrepaidUpgradeQuote,
   listPlans,
   parseMoneyCents,
   platformActivateSubscription,
@@ -72,6 +74,7 @@ import {
   platformRenewSubscription,
   platformSuspendSubscription,
   requestCancellationAtPeriodEnd,
+  resumeCancelledSubscription,
   revokePlatformAdmin,
   scheduleDowngrade,
   setBillingAdmin,
@@ -393,6 +396,61 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             plans: publicPlans,
             isPlatformAdmin: platform,
           });
+          // When stacked prepaid renewals are active, check Option 3 receipt-chain eligibility
+          // so covered upgrades become selectable while uncovered cases keep manual review.
+          const nowForTransitions = new Date();
+          if (
+            !ent.isTestDemo &&
+            sub &&
+            currentPlan &&
+            effectiveStatus === 'active' &&
+            hasPrepaidFuturePeriod(
+              { currentPeriodStart: sub.currentPeriodStart, currentPeriodEnd: sub.currentPeriodEnd },
+              nowForTransitions
+            )
+          ) {
+            for (let i = 0; i < planTransitions.length; i++) {
+              const t = planTransitions[i];
+              if (t.allowed || t.code !== 'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW') continue;
+              const targetPlan = publicPlans.find(p => p.id === t.planId);
+              if (!targetPlan) continue;
+              try {
+                await resolvePrepaidUpgradeQuote(tx, {
+                  companyId: auth.companyId,
+                  subscription: {
+                    id: sub.id,
+                    planId: sub.planId,
+                    billingCycle: sub.billingCycle,
+                    currentPeriodStart: sub.currentPeriodStart,
+                    currentPeriodEnd: sub.currentPeriodEnd,
+                  },
+                  currentPlan,
+                  targetPlan,
+                  billingCycle: t.billingCycle,
+                  isPlatformAdmin: platform,
+                  now: nowForTransitions,
+                });
+                planTransitions[i] = {
+                  planId: targetPlan.id,
+                  planSlug: targetPlan.slug,
+                  billingCycle: t.billingCycle,
+                  action: 'upgrade_proration',
+                  label: 'Upgrade (prepaid periods)',
+                  allowed: true,
+                  requiresPayment: true,
+                  effectiveTiming:
+                    'Prices each prepaid period at today\'s rate against actual amounts paid; entitlements switch only after payment verification',
+                };
+              } catch (err: any) {
+                if (err?.code === 'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW') {
+                  planTransitions[i] = {
+                    ...t,
+                    reason: err.message || t.reason,
+                  };
+                }
+              }
+            }
+          }
 
           return {
             classification: ent.classification,
@@ -486,6 +544,44 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           ]);
           if (!curPlan || !targetPlan) {
             throw new AccountingError(404, 'Plan not found', 'PLAN_NOT_FOUND');
+          }
+          const isPrepaidStacked =
+            effective.status === 'active' &&
+            hasPrepaidFuturePeriod(
+              { currentPeriodStart: sub.currentPeriodStart, currentPeriodEnd: sub.currentPeriodEnd },
+              now
+            );
+          if (isPrepaidStacked) {
+            assertPlanTransitionEligibility({
+              action: 'upgrade_proration',
+              stage: 'quote',
+              effectiveStatus: effective.status,
+              currentPlan: curPlan,
+              targetPlan,
+              currentBillingCycle: sub.billingCycle,
+              targetBillingCycle: billingCycle,
+              currentPeriodStart: sub.currentPeriodStart,
+              currentPeriodEnd: sub.currentPeriodEnd,
+              isPlatformAdmin: platform,
+              requireNonZeroPrice: true,
+              allowPrepaidStackedUpgrade: true,
+              now,
+            });
+            return resolvePrepaidUpgradeQuote(tx, {
+              companyId: auth.companyId,
+              subscription: {
+                id: sub.id,
+                planId: sub.planId,
+                billingCycle: sub.billingCycle,
+                currentPeriodStart: sub.currentPeriodStart,
+                currentPeriodEnd: sub.currentPeriodEnd,
+              },
+              currentPlan: curPlan,
+              targetPlan,
+              billingCycle,
+              isPlatformAdmin: platform,
+              now,
+            });
           }
           assertPlanTransitionEligibility({
             action: 'upgrade_proration',
@@ -617,6 +713,37 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           });
         });
         return res.json({ subscription });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // Resume a cancelled subscription before its paid/trial period ends (no charge, no period extension)
+  router.post(
+    '/subscriptions/resume',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority({ ownerOnly: true }),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const idempotencyKey = readIdempotencyKey(req);
+        const result = await db.withSystemDb(async tx => {
+          const platform = await isPlatformAdmin(tx, auth.userId);
+          return resumeCancelledSubscription(tx, {
+            companyId: auth.companyId,
+            reason: req.body?.reason ? String(req.body.reason) : null,
+            idempotencyKey,
+            actor: {
+              userId: auth.userId,
+              username: auth.username,
+              scope: platform ? 'platform_admin' : 'owner',
+            },
+          });
+        });
+        return res.json(result);
       } catch (err) {
         return handleErr(res, err);
       }

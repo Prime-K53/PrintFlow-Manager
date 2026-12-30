@@ -1144,7 +1144,7 @@ export const BankingRegisterView: React.FC = () => {
     <PageShell>
       <PageHeader
         title="Financial Accounts, Cash & Banking"
-        subtitle="Manage Cash, Bank, Mobile Money wallets, and Credit Card accounts with double-entry GL posting, transfers, statements & reconciliation."
+        subtitle="Cash, bank, mobile money, and card accounts with GL posting and reconciliation."
         icon={<Wallet className="w-5 h-5" strokeWidth={1.75} />}
         actions={
           <>
@@ -1211,7 +1211,7 @@ export const BankingRegisterView: React.FC = () => {
               </>
             )}
             <Button
-              variant="emerald"
+              variant="secondary"
               size="sm"
               onClick={() => setCurrentView('reconciliation')}
               icon={<Scale className="w-3.5 h-3.5" />}

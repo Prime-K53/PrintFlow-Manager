@@ -518,7 +518,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'inventory',
         hubId: 'hub-inventory-materials',
-        label: 'Stock Catalog',
+        label: 'Stock',
         description: 'Paper stock, inks, SKUs, and bills of materials.',
         icon: Package,
         routeViewId: 'inventory',

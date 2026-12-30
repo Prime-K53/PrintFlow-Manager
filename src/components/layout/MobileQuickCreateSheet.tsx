@@ -139,7 +139,7 @@ export const MobileQuickCreateSheet: React.FC<MobileQuickCreateSheetProps> = ({
     },
     {
       id: 'customer',
-      label: 'Add Customer',
+      label: 'New customer',
       subtitle: 'New client account',
       icon: UserPlus,
       accent: 'slate',

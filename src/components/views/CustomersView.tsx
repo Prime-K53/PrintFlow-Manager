@@ -1292,7 +1292,7 @@ export const CustomersView: React.FC = () => {
               {canWrite && (
                 <Button variant="primary" size="sm" onClick={() => setIsNewCustomerOpen(true)}>
                   <Plus className="h-3.5 w-3.5" />
-                  Add Customer
+                  New customer
                 </Button>
               )}
             </>
@@ -1368,7 +1368,7 @@ export const CustomersView: React.FC = () => {
                 canWrite && customers.length === 0 ? (
                   <Button variant="primary" size="sm" onClick={() => setIsNewCustomerOpen(true)}>
                     <Plus className="h-3.5 w-3.5" />
-                    Add Customer
+                    New customer
                   </Button>
                 ) : undefined
               }
@@ -1693,7 +1693,7 @@ export const CustomersView: React.FC = () => {
           {canWrite && (
             <Button variant="primary" size="sm" onClick={() => setIsNewCustomerOpen(true)}>
               <Plus className="h-3.5 w-3.5" />
-              Add Customer
+              New customer
             </Button>
           )}
         </div>

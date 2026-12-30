@@ -158,6 +158,23 @@ export interface TenantCurrentSubscriptionResponse {
   usage: TenantSubscriptionUsage;
 }
 
+export interface TenantPrepaidUpgradePeriodBreakdown {
+  index: number;
+  kind: 'current' | 'prepaid_future';
+  invoiceId: number;
+  invoiceNumber: string;
+  paymentSubmissionId: number;
+  periodStart: string;
+  periodEnd: string;
+  totalDays: number;
+  remainingDays: number;
+  actualPaidAmount: string;
+  paidCreditAmount: string;
+  targetRate: string;
+  targetChargeAmount: string;
+  amountDue: string;
+}
+
 export interface TenantUpgradeQuoteResponse {
   currency: string;
   targetPlanSlug: string;
@@ -167,6 +184,19 @@ export interface TenantUpgradeQuoteResponse {
   unusedCredit: string;
   targetCharge: string;
   amountDue: string;
+  upgradeMode?: 'prepaid_stacked';
+  pricingRule?: 'option_3_locked_current_target_rate';
+  targetUnitPrice?: string;
+  basePeriodStart?: string;
+  basePeriodEnd?: string;
+  activePeriodStart?: string;
+  activePeriodEnd?: string;
+  scheduledNextPrice?: {
+    unitPrice: string;
+    effectiveFrom: string;
+    note: string;
+  } | null;
+  periods?: TenantPrepaidUpgradePeriodBreakdown[];
 }
 
 export interface TenantInvoiceRow {
@@ -395,6 +425,23 @@ export const tenantSubscriptionsApi = {
   requestCancellation(reason?: string) {
     return requestJson<{ subscription: TenantSubscriptionRecord }>('/api/subscriptions/cancel', {
       method: 'POST',
+      body: JSON.stringify({ reason: reason?.trim() || null }),
+    });
+  },
+
+  resumeSubscription(reason?: string, idempotencyKey?: string) {
+    const headers: Record<string, string> = {};
+    if (idempotencyKey?.trim()) {
+      headers['Idempotency-Key'] = idempotencyKey.trim();
+    }
+    return requestJson<{
+      subscription: TenantSubscriptionRecord;
+      idempotentReplay: boolean;
+      renewalInvoicingEnabled: boolean;
+      chargedAmount: string;
+    }>('/api/subscriptions/resume', {
+      method: 'POST',
+      headers,
       body: JSON.stringify({ reason: reason?.trim() || null }),
     });
   },

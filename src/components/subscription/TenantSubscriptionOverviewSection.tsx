@@ -30,11 +30,12 @@ interface TenantSubscriptionOverviewSectionProps {
   onOpenPlans: () => void;
   onOpenBilling: () => void;
   onOpenCancel: () => void;
+  onOpenResume: () => void;
 }
 
 export const TenantSubscriptionOverviewSection: React.FC<
   TenantSubscriptionOverviewSectionProps
-> = ({ current, plans, onOpenPlans, onOpenBilling, onOpenCancel }) => {
+> = ({ current, plans, onOpenPlans, onOpenBilling, onOpenCancel, onOpenResume }) => {
   const { subscription: sub, authority, usage, allowances } = current;
   const statusMeta = getTenantStatusMeta(current.status);
   const trialDaysLeft =
@@ -85,6 +86,22 @@ export const TenantSubscriptionOverviewSection: React.FC<
     current.status !== 'cancelled' &&
     current.status !== 'suspended';
 
+  const resumeEndRaw =
+    current.status === 'trial'
+      ? (current.trialEndsAt ?? sub?.trialEndsAt)
+      : (current.currentPeriodEnd ?? sub?.currentPeriodEnd);
+  const resumePeriodStillActive =
+    !resumeEndRaw || Number.isNaN(new Date(resumeEndRaw).getTime())
+      ? true
+      : new Date(resumeEndRaw).getTime() >= Date.now();
+  const canResume =
+    Boolean(sub) &&
+    authority.canCancelOrDelegate &&
+    !current.isTestDemo &&
+    Boolean(sub?.cancelAtPeriodEnd) &&
+    (current.status === 'active' || current.status === 'trial') &&
+    resumePeriodStillActive;
+
   return (
     <div className="space-y-4">
       {/* Lifecycle & Enforcement Alerts */}
@@ -125,8 +142,17 @@ export const TenantSubscriptionOverviewSection: React.FC<
       )}
 
       {current.status === 'cancelled' && (
-        <InlineAlert tone="warning">
-          <strong>Subscription cancelled.</strong> Existing data remains readable. Contact your Business Owner or submit a new subscription request to restore write access.
+        <InlineAlert
+          tone="warning"
+          action={
+            authority.canManageBilling ? (
+              <Button variant="primary" size="sm" onClick={onOpenPlans}>
+                Start new subscription
+              </Button>
+            ) : undefined
+          }
+        >
+          <strong>Subscription cancelled.</strong> Your billing period has ended and existing data remains readable. Start a new subscription purchase to restore full write access.
         </InlineAlert>
       )}
 
@@ -188,10 +214,24 @@ export const TenantSubscriptionOverviewSection: React.FC<
       )}
 
       {sub?.cancelAtPeriodEnd && current.status !== 'cancelled' && (
-        <InlineAlert tone="warning">
+        <InlineAlert
+          tone="warning"
+          action={
+            canResume ? (
+              <Button variant="primary" size="sm" onClick={onOpenResume}>
+                Resume subscription
+              </Button>
+            ) : undefined
+          }
+        >
           <strong>Cancellation scheduled.</strong> Your subscription will end after{' '}
           <strong className="font-mono">{formatShortDate(current.currentPeriodEnd ?? current.trialEndsAt)}</strong>{' '}
-          and move to read-only mode. Self-service undo is not currently available; contact support to keep this subscription active.
+          and move to read-only mode.{' '}
+          {canResume
+            ? 'Resume before then with no charge to keep your current period and re-enable renewal invoicing.'
+            : authority.canCancelOrDelegate
+              ? 'Your current period has ended — start a new subscription purchase to restore access.'
+              : 'Your Business Owner can resume this subscription before the period ends.'}
         </InlineAlert>
       )}
 

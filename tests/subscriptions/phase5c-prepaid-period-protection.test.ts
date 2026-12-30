@@ -23,6 +23,7 @@ import {
   submitManualPayment,
   verifyManualPayment,
 } from '../../src/server/services/subscriptionService.ts';
+import { recordPriceVersion } from '../../src/server/services/subscriptionPricingService.ts';
 import { hasEntitlement, resolveCompanyEntitlements } from '../../src/server/services/entitlements.ts';
 
 function wrapClient(client: CookieClient, csrfToken: string | null = null) {
@@ -63,8 +64,45 @@ async function main() {
       return id;
     });
 
-    // Disposable test-only plan prices (never committed or applied to production)
+    // Disposable test-only plan prices via versioned pricing (never committed or applied to production)
+    const eff = new Date();
     await db.withSystemDb(async tx => {
+      const specs: Array<{ slug: string; monthly: string; annual: string }> = [
+        { slug: 'silver', monthly: '50000.00', annual: '500000.00' },
+        { slug: 'gold', monthly: '100000.00', annual: '1000000.00' },
+        { slug: 'diamond', monthly: '250000.00', annual: '2500000.00' },
+      ];
+      for (const spec of specs) {
+        const plan = (await getPlanBySlug(tx, spec.slug))!;
+        await recordPriceVersion(tx, {
+          itemType: 'plan',
+          itemKey: spec.slug,
+          planId: plan.id,
+          planDisplayName: plan.displayName,
+          billingCycle: 'monthly',
+          unitPrice: spec.monthly,
+          currency: 'MWK',
+          effectiveFrom: eff,
+          notifyTenants: false,
+          reason: 'Phase 5C test seed',
+          actor: { userId: adminId, username: 'admin' },
+          now: eff,
+        });
+        await recordPriceVersion(tx, {
+          itemType: 'plan',
+          itemKey: spec.slug,
+          planId: plan.id,
+          planDisplayName: plan.displayName,
+          billingCycle: 'annual',
+          unitPrice: spec.annual,
+          currency: 'MWK',
+          effectiveFrom: eff,
+          notifyTenants: false,
+          reason: 'Phase 5C test seed',
+          actor: { userId: adminId, username: 'admin' },
+          now: eff,
+        });
+      }
       await tx.query(`
         UPDATE subscription_plans
            SET monthly_price = CASE slug WHEN 'silver' THEN 50000.00 WHEN 'gold' THEN 100000.00 WHEN 'diamond' THEN 250000.00 END,
@@ -140,7 +178,7 @@ async function main() {
       goldId: (await getPlanBySlug(tx, 'gold'))!.id,
     }));
 
-    // 1. Early renewal followed by upgrade -> blocked consistently at quote, invoice & activation
+    // 1. Early renewal followed by upgrade -> Option 3 prepaid quote/invoice preserves paid-through date; entitlements switch only on approval
     {
       const t = await createTenant('early_ren');
       const inv1 = await t.client.post(
@@ -173,17 +211,22 @@ async function main() {
         planSlug: 'gold',
         billingCycle: 'monthly',
       });
-      assert.equal(quote.status, 409, quote.text);
-      assert.equal(quote.data.code, 'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW');
+      assert.equal(quote.status, 200, quote.text);
+      assert.equal(quote.data.upgradeMode, 'prepaid_stacked');
+      assert.equal(quote.data.pricingRule, 'option_3_locked_current_target_rate');
+      assert.equal(quote.data.periods.length, 2);
+      assert.equal(quote.data.basePeriodEnd, subAfterRenew.currentPeriodEnd);
 
       const upInv = await t.client.post(
         '/api/subscriptions/invoices',
         { planSlug: 'gold', billingCycle: 'monthly', invoiceType: 'upgrade_proration' },
         { 'Idempotency-Key': 'p5c-t1-upg' }
       );
-      assert.equal(upInv.status, 409, upInv.text);
-      assert.equal(upInv.data.code, 'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW');
+      assert.equal(upInv.status, 201, upInv.text);
+      assert.equal(upInv.data.invoice.metadata.upgradeMode, 'prepaid_stacked');
+      assert.equal(upInv.data.invoice.metadata.basePeriodEnd, subAfterRenew.currentPeriodEnd);
 
+      // Direct unguarded activation without preservePrepaidPeriod still fails closed
       await assert.rejects(
         () =>
           db.withSystemDb(tx =>
@@ -198,15 +241,25 @@ async function main() {
         (err: any) => err?.statusCode === 409 && err?.code === 'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW'
       );
 
-      const intact = (await db.withSystemDb(tx => getCompanySubscription(tx, t.companyId)))!;
-      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, t.companyId));
-      assert.equal(intact.currentPeriodEnd, subAfterRenew.currentPeriodEnd);
-      assert.equal(intact.planSlug, 'silver');
-      assert.equal(hasEntitlement(ent, 'inventory.advanced'), false);
-      console.log('  PASS  1. Early renewal + upgrade fails closed (409) across quote, invoice & activation; paid-through preserved');
+      // While invoice is unpaid, tenant remains on Silver and paid-through is preserved
+      const unpaidSub = (await db.withSystemDb(tx => getCompanySubscription(tx, t.companyId)))!;
+      const entBefore = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, t.companyId));
+      assert.equal(unpaidSub.currentPeriodEnd, subAfterRenew.currentPeriodEnd);
+      assert.equal(unpaidSub.planSlug, 'silver');
+      assert.equal(hasEntitlement(entBefore, 'inventory.advanced'), false);
+
+      // After payment approval, plan switches to Gold while exact prepaid period dates are preserved
+      await payAndApprove(t, Number(upInv.data.invoice.id), String(upInv.data.invoice.total_amount), 'P5C-T1-UPG-003');
+      const paidSub = (await db.withSystemDb(tx => getCompanySubscription(tx, t.companyId)))!;
+      const entAfter = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, t.companyId));
+      assert.equal(paidSub.currentPeriodStart, subAfterRenew.currentPeriodStart);
+      assert.equal(paidSub.currentPeriodEnd, subAfterRenew.currentPeriodEnd);
+      assert.equal(paidSub.planSlug, 'gold');
+      assert.equal(hasEntitlement(entAfter, 'inventory.advanced'), true);
+      console.log('  PASS  1. Early renewal + Option 3 upgrade preserves paid-through date & waits for payment approval');
     }
 
-    // 2. Multiple prepaid renewals (2 early renewals = 3 months paid) followed by upgrade
+    // 2. Multiple prepaid renewals (2 early renewals = 3 months paid) followed by Option 3 upgrade
     {
       const t = await createTenant('multi_ren');
       const invNew = await t.client.post(
@@ -229,18 +282,35 @@ async function main() {
       await payAndApprove(t, Number(invRen2.data.invoice.id), '50000.00', 'P5C-T2-REN-003');
       const sub3Months = (await db.withSystemDb(tx => getCompanySubscription(tx, t.companyId)))!;
 
+      const quote = await t.client.post('/api/subscriptions/upgrade-quote', {
+        planSlug: 'gold',
+        billingCycle: 'monthly',
+      });
+      assert.equal(quote.status, 200, quote.text);
+      assert.equal(quote.data.periods.length, 3);
+      assert.equal(quote.data.periods[1].amountDue, '50000.00');
+      assert.equal(quote.data.periods[2].amountDue, '50000.00');
+
       const upInv = await t.client.post(
         '/api/subscriptions/invoices',
         { planSlug: 'gold', billingCycle: 'monthly', invoiceType: 'upgrade_proration' },
         { 'Idempotency-Key': 'p5c-t2-upg' }
       );
-      assert.equal(upInv.status, 409, upInv.text);
-      assert.equal(upInv.data.code, 'PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW');
+      assert.equal(upInv.status, 201, upInv.text);
+      assert.equal(upInv.data.invoice.metadata.periods.length, 3);
 
+      // Unpaid upgrade keeps Silver and full 3-month paid-through window
       const afterCheck = (await db.withSystemDb(tx => getCompanySubscription(tx, t.companyId)))!;
       assert.equal(afterCheck.currentPeriodEnd, sub3Months.currentPeriodEnd);
       assert.equal(afterCheck.planSlug, 'silver');
-      console.log('  PASS  2. Multiple prepaid renewals (3 months) protected from upgrade period loss');
+
+      // Approval upgrades to Gold without shortening the 3-month paid-through window
+      await payAndApprove(t, Number(upInv.data.invoice.id), String(upInv.data.invoice.total_amount), 'P5C-T2-UPG-004');
+      const paid3 = (await db.withSystemDb(tx => getCompanySubscription(tx, t.companyId)))!;
+      assert.equal(paid3.currentPeriodStart, sub3Months.currentPeriodStart);
+      assert.equal(paid3.currentPeriodEnd, sub3Months.currentPeriodEnd);
+      assert.equal(paid3.planSlug, 'gold');
+      console.log('  PASS  2. Multiple prepaid renewals (3 months) upgrade cleanly under Option 3 without period loss');
     }
 
     // 3. Normal upgrade without early renewal + metadata snapshot + Gold granted only after verification

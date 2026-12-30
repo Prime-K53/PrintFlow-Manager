@@ -1394,10 +1394,10 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
         const migratedType = migrateItemType(row.item_type);
         const isRaw = migratedType === 'raw_material';
         const supportsUnitConversion = isRaw || migratedType === 'stationery';
-        const isStockManaged = Boolean(
-          row.is_stock_managed ??
-            (migratedType === 'raw_material' || migratedType === 'stationery')
-        );
+        const isStockManaged =
+          migratedType === 'raw_material' ||
+          migratedType === 'stationery' ||
+          Boolean(row.is_stock_managed);
         const isNonStock = !isStockManaged;
         const bomComponentCount = Number(row.bom_component_count ?? 0);
         const hasVariantBom =

@@ -754,7 +754,7 @@ export const PageHeader: React.FC<{
       <div className="page-head-main min-w-0">
         <div className="min-w-0">
           <h1 className="page-title truncate">{title}</h1>
-          {subtitle && <p className="page-subtitle hidden truncate sm:block">{subtitle}</p>}
+          {subtitle && <p className="page-subtitle hidden sm:block">{subtitle}</p>}
         </div>
       </div>
       {actions && (
@@ -2115,10 +2115,11 @@ export function formatCompactTxnDate(raw?: string | null): string {
   if (!raw) return '—';
   const match = String(raw).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (match) {
+    const year = match[1];
     const monthIdx = Number(match[2]) - 1;
     const day = Number(match[3]);
     if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
-      return `${day} ${COMPACT_MONTHS[monthIdx]}`;
+      return `${day} ${COMPACT_MONTHS[monthIdx]} ${year}`;
     }
   }
   return String(raw);

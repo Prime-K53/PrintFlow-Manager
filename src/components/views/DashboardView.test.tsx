@@ -193,7 +193,7 @@ describe('DashboardView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enter bill' }));
     expect(setIsEnterBillOpenMock).toHaveBeenCalledWith(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create invoice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New invoice' }));
     expect(setIsNewInvoiceOpenMock).toHaveBeenCalledWith(true);
   });
 
@@ -220,7 +220,7 @@ describe('DashboardView', () => {
     expect(screen.getByText('Lusaka Boys Secondary School')).toBeInTheDocument();
     expect(screen.getByText(/INV-PEP-1001/)).toBeInTheDocument();
     expect(screen.getByText('Grade 12 Exam Booklets')).toBeInTheDocument();
-    expect(screen.getByText(/30 December · In production/)).toBeInTheDocument();
+    expect(screen.getByText(/30 Dec 2026 · In production/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Send reminder' }));
     expect(await screen.findByTestId('send-document-modal')).toHaveTextContent('INV-PEP-1001');
@@ -287,7 +287,7 @@ describe('DashboardView', () => {
     expect(screen.queryByText('vs FY-2025 to date')).not.toBeInTheDocument();
   });
 
-  it('replaces New with a whole-number percentage when prior year figure is zero', async () => {
+  it('shows No prior data when prior year figure is zero', async () => {
     mockFinancialYears.items = [
       { id: 6, code: 'FY-2025', label: 'Year 6', startDate: '2025-01-01', endDate: '2025-12-31', isCurrent: false },
       { id: 7, code: 'FY-2026', label: 'Year 7', startDate: '2026-01-01', endDate: '2026-12-31', isCurrent: true },
@@ -302,8 +302,8 @@ describe('DashboardView', () => {
     );
 
     render(<DashboardView />);
-    expect((await screen.findAllByText('▲ 100%')).length).toBe(3);
-    expect(screen.queryByText(/New/)).not.toBeInTheDocument();
+    expect((await screen.findAllByText('No prior data')).length).toBe(3);
+    expect(screen.queryByText('New')).not.toBeInTheDocument();
     expect(screen.getAllByText('vs FY-2025').length).toBe(2);
   });
 });

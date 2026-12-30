@@ -39,6 +39,7 @@ export type SubscriptionNotificationEventType =
   | 'subscription_reactivated'
   | 'subscription_expired'
   | 'subscription_cancelled'
+  | 'subscription_resumed'
   | 'subscription_plan_upgraded'
   // Payments
   | 'payment_evidence_submitted'
@@ -163,6 +164,8 @@ export interface NotificationContextData {
   payoutMethod?: string | null;
   payoutReference?: string | null;
   reversalReason?: string | null;
+  renewalInvoicingEnabled?: boolean | null;
+  chargedAmount?: string | null;
 }
 
 export interface ResolvedNotificationRecipient {
@@ -296,6 +299,7 @@ const EVENT_CATEGORY_MAP: Record<SubscriptionNotificationEventType, Subscription
   subscription_reactivated: 'lifecycle',
   subscription_expired: 'lifecycle',
   subscription_cancelled: 'lifecycle',
+  subscription_resumed: 'lifecycle',
   subscription_plan_upgraded: 'lifecycle',
   payment_evidence_submitted: 'payment',
   payment_approved: 'payment',
@@ -892,6 +896,18 @@ function buildTemplateDescriptor(
         summary: `The subscription for ${company} has been cancelled. Your historical records remain protected in read-only mode.`,
         nextAction: 'Contact PrintFlow Manager support or visit the billing dashboard if you wish to restart your subscription.',
         accentTone: 'neutral',
+        details,
+      };
+    case 'subscription_resumed':
+      return {
+        subject: `PrintFlow Manager — Subscription resumed for ${company}`,
+        heading: 'Subscription resumed',
+        summary: `The scheduled cancellation for ${company} on ${plan} has been withdrawn at no charge.${periodEnd ? ` Your current period remains through ${periodEnd} and has not been extended.` : ''}`,
+        nextAction:
+          data.renewalInvoicingEnabled === false
+            ? 'No payment is required today. Your trial remains active until its original end date with no duplicate invoice created.'
+            : 'No payment is required today. Automatic renewal invoicing has been re-enabled for your next billing period.',
+        accentTone: 'success',
         details,
       };
     case 'payment_evidence_submitted':

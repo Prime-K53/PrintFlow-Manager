@@ -84,7 +84,7 @@ export interface ResponsiveTableCardProps<T> {
   dataAttributes?: Record<string, string | undefined>;
 }
 
-/** Format an ISO/date string concisely for labeled card metadata (e.g. "Mar 4"). */
+/** Format an ISO/date string consistently (e.g. "30 Dec 2026"). */
 export function formatShortCardDate(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const trimmed = String(raw).trim();
@@ -94,11 +94,10 @@ export function formatShortCardDate(raw: string | null | undefined): string | nu
     ? new Date(`${datePart}T00:00:00`)
     : new Date(trimmed);
   if (Number.isNaN(parsed.getTime())) return datePart;
-  const currentYear = new Date().getFullYear();
-  return parsed.toLocaleDateString('en-US', {
-    month: 'short',
+  return parsed.toLocaleDateString('en-GB', {
     day: 'numeric',
-    ...(parsed.getFullYear() !== currentYear ? { year: 'numeric' } : {}),
+    month: 'short',
+    year: 'numeric',
   });
 }
 

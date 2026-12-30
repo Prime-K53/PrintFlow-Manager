@@ -9,6 +9,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import {
+  generateTenantIdempotencyKey,
   tenantSubscriptionsApi,
   type BillingNotificationItem,
   type TenantCurrentSubscriptionResponse,
@@ -114,6 +115,15 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
   const cancelInFlightRef = useRef(false);
   const cancelTitleId = useId();
   const cancelCheckId = useId();
+
+  // Owner-only resume cancelled subscription modal
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const [resumeReason, setResumeReason] = useState('');
+  const [resumeBusy, setResumeBusy] = useState(false);
+  const [resumeError, setResumeError] = useState<string | null>(null);
+  const [resumeIdempotencyKey, setResumeIdempotencyKey] = useState('');
+  const resumeInFlightRef = useRef(false);
+  const resumeTitleId = useId();
 
   useEffect(() => {
     if (embedded) return;
@@ -242,6 +252,33 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
     } finally {
       cancelInFlightRef.current = false;
       setCancelBusy(false);
+    }
+  };
+
+  const handleConfirmResume = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (resumeInFlightRef.current || resumeBusy) return;
+    resumeInFlightRef.current = true;
+    setResumeBusy(true);
+    setResumeError(null);
+    try {
+      const res = await tenantSubscriptionsApi.resumeSubscription(
+        resumeReason.trim() || undefined,
+        resumeIdempotencyKey || undefined
+      );
+      setResumeOpen(false);
+      setResumeReason('');
+      handleMutated(
+        res.renewalInvoicingEnabled
+          ? `Subscription resumed with no charge. Your current period stays through ${formatShortDate(current?.currentPeriodEnd ?? current?.trialEndsAt)} and automatic renewal invoicing is re-enabled.`
+          : `Subscription resumed with no charge. Your trial continues through ${formatShortDate(current?.trialEndsAt ?? current?.currentPeriodEnd)}.`
+      );
+    } catch (err) {
+      const info = extractTenantApiError(err);
+      setResumeError(info.code ? `${info.message} (${info.code})` : info.message);
+    } finally {
+      resumeInFlightRef.current = false;
+      setResumeBusy(false);
     }
   };
 
@@ -513,6 +550,14 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
               setCancelError(null);
               setCancelOpen(true);
             }}
+            onOpenResume={() => {
+              setResumeReason('');
+              setResumeError(null);
+              setResumeIdempotencyKey(
+                generateTenantIdempotencyKey('resume', current.planSlug || 'subscription')
+              );
+              setResumeOpen(true);
+            }}
           />
         )}
 
@@ -577,7 +622,7 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
             <ModalBody>
               <InlineAlert tone="warning">
                 Your workspace will retain access until{' '}
-                <strong>{formatShortDate(current.currentPeriodEnd ?? current.trialEndsAt)}</strong>, then switch to read-only mode. Self-service undo is not currently available once scheduled.
+                <strong>{formatShortDate(current.currentPeriodEnd ?? current.trialEndsAt)}</strong>, then switch to read-only mode. You can resume your subscription before that date with no charge to keep your plan and re-enable renewal invoicing.
               </InlineAlert>
               {cancelError && <InlineAlert tone="error">{cancelError}</InlineAlert>}
               <FormField label="Reason (optional)">
@@ -613,6 +658,55 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
               tone="rose"
               busy={cancelBusy}
               disabled={cancelBusy || !cancelConfirmed}
+            />
+          </form>
+        </ModalShell>
+
+        {/* Owner-only Resume Cancelled Subscription Modal */}
+        <ModalShell
+          open={resumeOpen}
+          onClose={() => {
+            if (!resumeBusy) setResumeOpen(false);
+          }}
+          titleId={resumeTitleId}
+          size="md"
+          overlayZIndex={75}
+        >
+          <ModalHeader
+            titleId={resumeTitleId}
+            title="Resume subscription"
+            subtitle={`Current plan: ${current.planDisplayName || 'Active subscription'}`}
+            onClose={() => {
+              if (!resumeBusy) setResumeOpen(false);
+            }}
+          />
+          <form onSubmit={handleConfirmResume} className="flex flex-col">
+            <ModalBody>
+              <InlineAlert tone="info">
+                <strong>No charge today (MWK 0.00).</strong> Your paid period end date (
+                <strong>{formatShortDate(current.currentPeriodEnd ?? current.trialEndsAt)}</strong>) will not be extended, and no duplicate invoice will be created.
+                {current.status === 'active'
+                  ? ' Scheduled renewal invoicing will be re-enabled for your next billing period.'
+                  : ''}
+              </InlineAlert>
+              {resumeError && <InlineAlert tone="error">{resumeError}</InlineAlert>}
+              <FormField label="Note (optional)">
+                <Textarea
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Optional reason for resuming…"
+                  value={resumeReason}
+                  onChange={e => setResumeReason(e.target.value)}
+                />
+              </FormField>
+            </ModalBody>
+            <ModalFooter
+              onCancel={() => {
+                if (!resumeBusy) setResumeOpen(false);
+              }}
+              submitLabel="Confirm resume"
+              busy={resumeBusy}
+              disabled={resumeBusy}
             />
           </form>
         </ModalShell>

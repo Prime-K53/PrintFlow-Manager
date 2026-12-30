@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Calendar, Search, X } from 'lucide-react';
 
@@ -46,49 +46,81 @@ export function SegmentedControl<T extends string>({
   ariaLabel?: string;
   className?: string;
 }) {
-  return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      className={`inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-lg bg-slate-100 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:bg-white/[0.06] ${className}`.trim()}
-    >
-      {options.map(option => {
-        const active = option.value === value;
-        const activeClasses =
-          option.tone === 'danger'
-            ? 'bg-rose-600 text-white shadow-xs'
-            : 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-white dark:ring-white/10';
-        const countActiveClasses =
-          option.tone === 'danger'
-            ? 'bg-white/20 text-white'
-            : 'bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300';
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={active}
-            disabled={option.disabled}
-            onClick={() => onChange(option.value)}
-            className={`inline-flex min-h-[28px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
-              active
-                ? activeClasses
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-            }`}
-          >
-            <span>{option.label}</span>
-            {option.count !== undefined && (
-              <span
-                className={`rounded px-1 py-px font-mono text-xs tabular-nums ${
-                  active ? countActiveClasses : 'text-slate-500 dark:text-slate-500'
-                }`}
-              >
-                {option.count}
-              </span>
-            )}
-          </button>
-        );
-      })}
+  const updateScrollHint = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollHint();
+    const el = scrollRef.current;
+    if (!el) return;
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateScrollHint);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateScrollHint);
+    return () => window.removeEventListener('resize', updateScrollHint);
+  }, [options.length, updateScrollHint]);
+
+  return (
+    <div className={`relative inline-flex max-w-full min-w-0 ${className}`.trim()}>
+      <div
+        ref={scrollRef}
+        role="group"
+        aria-label={ariaLabel}
+        onScroll={updateScrollHint}
+        className="inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-lg bg-slate-100 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:bg-white/[0.06]"
+      >
+        {options.map(option => {
+          const active = option.value === value;
+          const activeClasses =
+            option.tone === 'danger'
+              ? 'bg-rose-600 text-white shadow-xs'
+              : 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-white dark:ring-white/10';
+          const countActiveClasses =
+            option.tone === 'danger'
+              ? 'bg-white/20 text-white'
+              : 'bg-brand-50 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300';
+
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active}
+              disabled={option.disabled}
+              onClick={() => onChange(option.value)}
+              className={`inline-flex min-h-[28px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+                active
+                  ? activeClasses
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <span>{option.label}</span>
+              {option.count !== undefined && (
+                <span
+                  className={`rounded px-1 py-px font-mono text-xs tabular-nums ${
+                    active ? countActiveClasses : 'text-slate-500 dark:text-slate-500'
+                  }`}
+                >
+                  {option.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {canScrollRight && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-lg bg-gradient-to-l from-slate-200/95 via-slate-100/75 to-transparent dark:from-slate-900/95 dark:via-slate-900/70"
+        />
+      )}
     </div>
   );
 }

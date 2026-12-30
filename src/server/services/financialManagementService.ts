@@ -681,7 +681,9 @@ export async function getFinancialAnalyticsDashboard(
     tx.query<{ quoted: number; in_production: number; delivered: number }>(
       `SELECT
          (SELECT COUNT(*)::int FROM quotes
-           WHERE company_id = $1 AND status IN ('draft', 'sent', 'accepted')) AS quoted,
+           WHERE company_id = $1
+             AND status IN ('draft', 'sent', 'accepted')
+             AND (status = 'accepted' OR valid_until IS NULL OR valid_until >= CURRENT_DATE)) AS quoted,
          ((SELECT COUNT(*)::int FROM work_orders
             WHERE company_id = $1 AND status IN ('pending', 'scheduled', 'in_production', 'qc', 'ready', 'partially_delivered'))
           + (SELECT COUNT(*)::int FROM printing_jobs
@@ -700,7 +702,9 @@ export async function getFinancialAnalyticsDashboard(
     }>(
       `SELECT
          (SELECT COUNT(*)::int FROM quotes
-           WHERE company_id = $1 AND status IN ('draft', 'sent')) AS quotes_awaiting,
+           WHERE company_id = $1
+             AND status IN ('draft', 'sent')
+             AND (valid_until IS NULL OR valid_until >= CURRENT_DATE)) AS quotes_awaiting,
          ((SELECT COUNT(*)::int FROM work_orders
             WHERE company_id = $1 AND status IN ('pending', 'scheduled', 'in_production', 'qc'))
           + (SELECT COUNT(*)::int FROM printing_jobs

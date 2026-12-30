@@ -942,7 +942,7 @@ export const QuickPrintView: React.FC = () => {
               <div className="mt-2 flex items-center justify-between gap-2 text-xs tabular-nums text-emerald-100/75">
                 <span>{sheetsUsed.toLocaleString()} sheets</span>
                 {isRateUnset ? (
-                  <span className="font-semibold text-amber-300">Set a price in Settings</span>
+                  <span className="text-emerald-100/70">Price not set</span>
                 ) : (
                   <span>{formatCurrency(safePricePerSheet, currency)} / sheet</span>
                 )}
@@ -961,10 +961,12 @@ export const QuickPrintView: React.FC = () => {
               >
                 <div>
                   <div className="text-xs font-medium">
-                    {isRateUnset ? 'Price needed' : realProfit >= 0 ? 'Estimated profit' : 'Estimated loss'}
+                    {realProfit >= 0 && !isRateUnset ? 'Estimated profit' : 'Estimated loss'}
                   </div>
                   <div className="text-xl font-bold tabular-nums">
-                    {formatCurrency(realProfit, currency)}
+                    {isRateUnset || realProfit < 0
+                      ? `Loss: ${formatCurrency(Math.abs(realProfit), currency)}`
+                      : formatCurrency(realProfit, currency)}
                   </div>
                 </div>
                 <div className="text-right">
@@ -1076,15 +1078,13 @@ export const QuickPrintView: React.FC = () => {
                   ? 'Create invoice'
                   : 'Take payment'}
             </Button>
-            {isPostBlocked && (
+            {isPostBlocked && !isRateUnset && (
               <p className="text-center text-xs font-medium text-rose-600 dark:text-rose-400">
                 {!canInvoice
                   ? 'You need invoicing permission to post a print job.'
-                  : isRateUnset
-                    ? 'Set a selling price per sheet in Settings first.'
-                    : !rawPaperItemId || !rawTonerItemId
-                      ? 'Select both paper and toner materials.'
-                      : 'Confirm the below-cost warning above to post.'}
+                  : !rawPaperItemId || !rawTonerItemId
+                    ? 'Select both paper and toner materials.'
+                    : 'Confirm the below-cost warning above to post.'}
               </p>
             )}
           </div>

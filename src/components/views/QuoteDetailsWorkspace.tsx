@@ -664,7 +664,7 @@ export const QuoteDetailsWorkspace: React.FC<QuoteDetailsWorkspaceProps> = ({
             aria-label="Back to quotations"
             className="btn btn-secondary shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" /> Quotations
+            <ArrowLeft className="w-4 h-4" /> Quotes
           </button>
           {/* Basis + min-width keep the meta readable: with plain flex-1
               (basis 0%) the actions row claims its one-line width first and

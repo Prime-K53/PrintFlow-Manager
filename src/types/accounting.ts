@@ -77,7 +77,7 @@ export const STOCKED_ITEM_TYPES: ItemType[] = ['raw_material', 'stationery'];
 export const ITEM_TYPE_LABELS: Record<ItemType, string> = {
   raw_material: 'Raw Material',
   printed_product: 'Printed Product (BOM)',
-  stationery: 'Stationary Item',
+  stationery: 'Stationery Item',
   printing_service: 'Printing Service',
 };
 

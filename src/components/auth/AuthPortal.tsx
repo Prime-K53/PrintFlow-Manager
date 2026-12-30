@@ -222,7 +222,7 @@ export const AuthPortal: React.FC = () => {
                     required
                     value={identifier}
                     onChange={e => setIdentifier(e.target.value)}
-                    placeholder="admin@primepress.zm"
+                    placeholder="owner@yourprintshop.mw"
                     className={inputClass}
                   />
                 </div>
