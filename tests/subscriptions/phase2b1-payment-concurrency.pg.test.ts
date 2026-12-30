@@ -65,6 +65,7 @@ import {
   submitManualPayment,
   verifyManualPayment,
 } from '../../src/server/services/subscriptionService.ts';
+import { recordPriceVersion } from '../../src/server/services/subscriptionPricingService.ts';
 
 interface PgPoolInstance {
   connect(): Promise<PgPoolClient>;
@@ -213,7 +214,7 @@ function enforcePreConnectSafetyGate(rawTestUrl: string): URL {
   return testParsed;
 }
 
-async function runMigrationsOnSingleClient(pool: PgPoolInstance, targetVersion: string): Promise<void> {
+async function runMigrationsOnSingleClient(pool: PgPoolInstance, targetVersion?: string): Promise<void> {
   const migClient = await pool.connect();
   try {
     // Serialize concurrent migration runners against the same disposable DB.
@@ -228,7 +229,7 @@ async function runMigrationsOnSingleClient(pool: PgPoolInstance, targetVersion: 
           return { rows: res.rows };
         },
       };
-      await migrateUp(executor, { targetVersion });
+      await migrateUp(executor, targetVersion ? { targetVersion } : undefined);
     } finally {
       await migClient.query(`SELECT pg_advisory_unlock(1702130, 1)`);
     }
@@ -308,7 +309,7 @@ async function main() {
       probeB.release();
     }
 
-    await runMigrationsOnSingleClient(pool, '0180');
+    await runMigrationsOnSingleClient(pool);
 
     const runTag = crypto.randomBytes(4).toString('hex');
     const setup = await withTx(async tx => {
@@ -334,6 +335,29 @@ async function main() {
       assert.ok(silver, 'Silver plan must exist after migrations');
       // The production catalogue intentionally has no invented prices.  Seed
       // disposable test-only values so the upgrade ordering path is meaningful.
+      const eff = new Date();
+      for (const spec of [
+        { slug: 'gold', monthly: '100.00', annual: '1000.00' },
+        { slug: 'diamond', monthly: '200.00', annual: '2000.00' },
+      ]) {
+        const plan = (await getPlanBySlug(tx as any, spec.slug))!;
+        for (const [billingCycle, unitPrice] of [['monthly', spec.monthly], ['annual', spec.annual]] as const) {
+          await recordPriceVersion(tx as any, {
+            itemType: 'plan',
+            itemKey: spec.slug,
+            planId: plan.id,
+            planDisplayName: plan.displayName,
+            billingCycle,
+            unitPrice,
+            currency: 'MWK',
+            effectiveFrom: eff,
+            notifyTenants: false,
+            reason: 'PG concurrency test seed',
+            actor: { userId: uid, username: `pg_conc_${runTag}` },
+            now: eff,
+          });
+        }
+      }
       await tx.query(`UPDATE subscription_plans SET monthly_price = CASE slug WHEN 'gold' THEN 100.00 WHEN 'diamond' THEN 200.00 ELSE monthly_price END, annual_price = CASE slug WHEN 'gold' THEN 1000.00 WHEN 'diamond' THEN 2000.00 ELSE annual_price END WHERE slug IN ('gold','diamond')`);
 
       const mkCompanyWithSubAndInv = async (label: string, invoiceCount = 1) => {
@@ -788,6 +812,24 @@ async function main() {
     // Seed disposable test-only Silver prices before Scenario 7 (downgrade guard)
     // and keep them in place for Scenarios 8 & 10.
     await withTx(async tx => {
+      const eff = new Date();
+      const silverPlan = (await getPlanBySlug(tx as any, 'silver'))!;
+      for (const [billingCycle, unitPrice] of [['monthly', '50.00'], ['annual', '500.00']] as const) {
+        await recordPriceVersion(tx as any, {
+          itemType: 'plan',
+          itemKey: 'silver',
+          planId: silverPlan.id,
+          planDisplayName: silverPlan.displayName,
+          billingCycle,
+          unitPrice,
+          currency: 'MWK',
+          effectiveFrom: eff,
+          notifyTenants: false,
+          reason: 'PG concurrency test seed silver',
+          actor: { userId: setup.uid, username: `pg_conc_${runTag}` },
+          now: eff,
+        });
+      }
       await tx.query(
         `UPDATE subscription_plans
             SET monthly_price = 50.00,

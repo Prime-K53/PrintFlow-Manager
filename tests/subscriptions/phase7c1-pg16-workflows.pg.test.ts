@@ -101,7 +101,7 @@ function mockProviderStatus() {
   };
 }
 
-async function runMigrationsOnSingleClient(pool: PgPoolInstance, targetVersion: string): Promise<void> {
+async function runMigrationsOnSingleClient(pool: PgPoolInstance, targetVersion?: string): Promise<void> {
   const client = await pool.connect();
   try {
     await client.query(`SELECT pg_advisory_lock(1702131, 1)`);
@@ -116,7 +116,7 @@ async function runMigrationsOnSingleClient(pool: PgPoolInstance, targetVersion: 
             return { rows: res.rows };
           },
         },
-        { targetVersion }
+        targetVersion ? { targetVersion } : undefined
       );
     } finally {
       await client.query(`SELECT pg_advisory_unlock(1702131, 1)`);
@@ -275,7 +275,7 @@ async function main() {
       probeB.release();
     }
 
-    await runMigrationsOnSingleClient(pool, '0180');
+    await runMigrationsOnSingleClient(pool);
     const adapter = makePoolServerDatabaseAdapter(pool);
     const runTag = crypto.randomBytes(4).toString('hex');
 
