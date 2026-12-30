@@ -7,6 +7,11 @@
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { migrateDown, migrateUp } from '../../db/migrator.ts';
+import {
+  redactPgSecrets,
+  resolveSafePgTarget,
+  verifyConnectedDisposablePg16,
+} from '../helpers/pgTestSafety.ts';
 
 const PgPool = (pg as unknown as { Pool: new (config: Record<string, unknown>) => any }).Pool;
 
@@ -40,28 +45,10 @@ const DIAMOND_ONLY_KEYS = [
 ] as const;
 
 async function main() {
-  const url = (process.env.TEST_POSTGRES_URL || '').trim();
-  const requirePg = ['1', 'true', 'yes'].includes(
-    (process.env.REQUIRE_TEST_POSTGRES || '').trim().toLowerCase()
-  );
+  const target = resolveSafePgTarget('Real PostgreSQL migration 0172–0180 acceptance');
+  if (!target) return;
 
-  if (!url) {
-    const msg = 'TEST_POSTGRES_URL is not set. Real PostgreSQL migration 0172 acceptance was NOT executed.';
-    if (requirePg) throw new Error(`REQUIRED CHECK FAILED: ${msg}`);
-    console.log(`SKIPPED: ${msg}`);
-    return;
-  }
-
-  if (process.env.TEST_POSTGRES_DISPOSABLE_CONFIRMED !== 'true') {
-    throw new Error('SAFETY STOP: TEST_POSTGRES_DISPOSABLE_CONFIRMED=true is required.');
-  }
-
-  const parsed = new URL(url);
-  if (parsed.hostname.endsWith('.supabase.co') || parsed.hostname.endsWith('.pooler.supabase.com')) {
-    throw new Error('SAFETY STOP: Supabase hosts are rejected for disposable migration testing.');
-  }
-
-  const pool = new PgPool({ connectionString: url, max: 2, ssl: false });
+  const pool = new PgPool({ connectionString: target.url, max: 2, ssl: target.ssl });
   const client = await pool.connect();
 
   const exec = {
@@ -75,17 +62,9 @@ async function main() {
   };
 
   try {
-    const idRes = await client.query('SELECT current_database() AS db, version() AS ver');
-    const dbName = String(idRes.rows[0].db || '');
-    const expectedDb = (process.env.TEST_POSTGRES_EXPECTED_DB || '').trim();
-    if (expectedDb && dbName !== expectedDb) {
-      throw new Error(`SAFETY STOP: db "${dbName}" !== expected "${expectedDb}".`);
-    }
-    if (/^(prod|production|live|main)$/i.test(dbName)) {
-      throw new Error(`SAFETY STOP: db "${dbName}" looks like production.`);
-    }
-    console.log(`Connected to disposable PostgreSQL db="${dbName}"`);
-    console.log(`Server version: ${String(idRes.rows[0].ver).split('\n')[0]}`);
+    const conn = await verifyConnectedDisposablePg16(client, { checkUnknownSchema: true, minMajorVersion: 16 });
+    console.log(`Connected to disposable PostgreSQL db="${conn.dbName}"`);
+    console.log(`Server version: ${conn.versionLine}`);
 
     // 1. Migrate up to 0171 first
     await migrateUp(exec, { targetVersion: '0171' });
@@ -526,7 +505,126 @@ async function main() {
     await assert0178State(true, '0178 re-UP');
     console.log('  PASS  Migration 0178 UP/idempotent/DOWN/re-UP verified snapshot immutability trigger & status/void allowance');
 
-    console.log('ALL REAL POSTGRESQL MIGRATION 0172–0178 ACCEPTANCE CHECKS PASSED.');
+    // 12. 0179: Durable platform subscription notification outbox (FORCE RLS, REVOKE ALL, indexes, unique key)
+    const expected0179Indexes = [
+      'ix_sub_notif_outbox_due',
+      'ix_sub_notif_outbox_processing_lease',
+      'ix_sub_notif_outbox_company',
+      'ix_sub_notif_outbox_event_type',
+    ];
+    const assert0179State = async (expectPresent: boolean, label: string) => {
+      const tbl = await client.query(
+        `SELECT relrowsecurity, relforcerowsecurity
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relname = 'subscription_notification_outbox'`
+      );
+      assert.equal(tbl.rows.length, expectPresent ? 1 : 0, `${label}: subscription_notification_outbox existence`);
+      if (expectPresent) {
+        assert.equal(tbl.rows[0].relrowsecurity, true, `${label}: outbox RLS enabled`);
+        assert.equal(tbl.rows[0].relforcerowsecurity, true, `${label}: outbox FORCE RLS enabled`);
+        const pol = await client.query(
+          `SELECT 1 FROM pg_policies
+            WHERE schemaname = 'public'
+              AND tablename = 'subscription_notification_outbox'
+              AND policyname = 'p_sub_notif_outbox_system_only'`
+        );
+        assert.equal(pol.rows.length, 1, `${label}: p_sub_notif_outbox_system_only policy`);
+        const trig = await client.query(
+          `SELECT 1 FROM pg_trigger t
+             JOIN pg_class c ON c.oid = t.tgrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public'
+              AND c.relname = 'subscription_notification_outbox'
+              AND t.tgname = 'trg_sub_notif_outbox_updated_at'
+              AND NOT t.tgisinternal`
+        );
+        assert.equal(trig.rows.length, 1, `${label}: trg_sub_notif_outbox_updated_at trigger`);
+        const idx = await client.query(
+          `SELECT indexname FROM pg_indexes
+            WHERE schemaname = 'public' AND indexname = ANY($1::text[])`,
+          [expected0179Indexes]
+        );
+        assert.equal(idx.rows.length, expected0179Indexes.length, `${label}: all 4 outbox indexes present`);
+        const priv = await client.query(
+          `SELECT has_table_privilege('pms_app_role', 'public.subscription_notification_outbox', 'SELECT') AS sel,
+                  has_table_privilege('pms_app_role', 'public.subscription_notification_outbox', 'INSERT') AS ins`
+        );
+        assert.equal(priv.rows[0].sel, false, `${label}: pms_app_role must NOT SELECT outbox`);
+        assert.equal(priv.rows[0].ins, false, `${label}: pms_app_role must NOT INSERT outbox`);
+      }
+    };
+    const up9 = await migrateUp(exec, { targetVersion: '0179' });
+    assert.deepEqual(up9.applied, ['0179'], 'First apply must apply 0179 only');
+    await assert0179State(true, '0179 UP');
+    const up9Repeat = await migrateUp(exec, { targetVersion: '0179' });
+    assert.equal(up9Repeat.applied.length, 0, '0179 re-run must be idempotent');
+    assert.ok(up9Repeat.skipped.includes('0179'));
+    const down9 = await migrateDown(exec, { steps: 1 });
+    assert.deepEqual(down9.rolledBack, ['0179']);
+    await assert0179State(false, '0179 DOWN');
+    const up9Again = await migrateUp(exec, { targetVersion: '0179' });
+    assert.deepEqual(up9Again.applied, ['0179'], '0179 must re-apply after rollback');
+    await assert0179State(true, '0179 re-UP');
+    console.log('  PASS  Migration 0179 UP/idempotent/DOWN/re-UP verified outbox FORCE RLS, indexes, trigger & role revokes');
+
+    // 13. 0180: Approved Decision 3 finance.period_close entitlement & period_reopen approval CHECK constraints
+    const assert0180State = async (expectPresent: boolean, label: string) => {
+      const ent = await client.query(
+        `SELECT key, tier_group, is_universal
+           FROM subscription_entitlements
+          WHERE key = 'finance.period_close'`
+      );
+      assert.equal(ent.rows.length, expectPresent ? 1 : 0, `${label}: finance.period_close entitlement row`);
+      if (expectPresent) {
+        assert.equal(ent.rows[0].tier_group, 'gold');
+        assert.equal(ent.rows[0].is_universal, false);
+      }
+      const plans = await client.query(
+        `SELECT slug, COALESCE((features->>'finance.period_close')::boolean, FALSE) AS has_flag
+           FROM subscription_plans
+          WHERE slug IN ('silver', 'gold', 'diamond')`
+      );
+      const bySlug = new Map<string, boolean>(plans.rows.map((r: any) => [String(r.slug), Boolean(r.has_flag)]));
+      assert.equal(bySlug.get('silver'), false, `${label}: Silver must NOT have finance.period_close`);
+      assert.equal(bySlug.get('gold'), expectPresent, `${label}: Gold finance.period_close flag`);
+      assert.equal(bySlug.get('diamond'), expectPresent, `${label}: Diamond finance.period_close flag`);
+
+      for (const [tbl, cname] of [
+        ['approval_requests', 'approval_requests_action_type_check'],
+        ['approval_policies', 'approval_policies_action_type_check'],
+      ] as const) {
+        const chk = await client.query(
+          `SELECT pg_get_constraintdef(c.oid) AS def
+             FROM pg_constraint c
+             JOIN pg_class t ON t.oid = c.conrelid
+            WHERE t.relname = $1 AND c.conname = $2`,
+          [tbl, cname]
+        );
+        assert.equal(chk.rows.length, 1, `${label}: ${cname} must exist`);
+        const def = String(chk.rows[0].def || '');
+        if (expectPresent) {
+          assert.match(def, /period_reopen/, `${label}: ${cname} must allow period_reopen`);
+          assert.match(def, /sig_batch_correction/, `${label}: ${cname} must preserve existing action types`);
+        } else {
+          assert.doesNotMatch(def, /period_reopen/, `${label}: ${cname} rollback must remove period_reopen`);
+        }
+      }
+    };
+    const up10 = await migrateUp(exec, { targetVersion: '0180' });
+    assert.deepEqual(up10.applied, ['0180'], 'First apply must apply 0180 only');
+    await assert0180State(true, '0180 UP');
+    const up10Repeat = await migrateUp(exec, { targetVersion: '0180' });
+    assert.equal(up10Repeat.applied.length, 0, '0180 re-run must be idempotent');
+    assert.ok(up10Repeat.skipped.includes('0180'));
+    const down10 = await migrateDown(exec, { steps: 1 });
+    assert.deepEqual(down10.rolledBack, ['0180']);
+    await assert0180State(false, '0180 DOWN');
+    const up10Again = await migrateUp(exec, { targetVersion: '0180' });
+    assert.deepEqual(up10Again.applied, ['0180'], '0180 must re-apply after rollback');
+    await assert0180State(true, '0180 re-UP');
+    console.log('  PASS  Migration 0180 UP/idempotent/DOWN/re-UP verified finance.period_close & period_reopen CHECK constraints');
+
+    console.log('ALL REAL POSTGRESQL MIGRATION 0172–0180 ACCEPTANCE CHECKS PASSED.');
   } finally {
     client.release();
     await pool.end();
@@ -534,6 +632,9 @@ async function main() {
 }
 
 main().catch(err => {
-  console.error('Migration 0172 PG acceptance FAILED:', err instanceof Error ? err.message : String(err));
+  console.error(
+    'Migration 0172–0180 PG acceptance FAILED:',
+    redactPgSecrets(err instanceof Error ? err.message : String(err))
+  );
   process.exit(1);
 });

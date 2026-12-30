@@ -2,7 +2,7 @@ import { Transaction } from '@electric-sql/pglite';
 import { SqlExecutor } from '../../../db/migrator.ts';
 import { writeAuditLog } from '../audit.ts';
 import { parseDecimal4, toMoneyNumber } from '../lib/decimal.ts';
-import { AccountingError, ActorContext } from './accountingEngine.ts';
+import { AccountingError, ActorContext, validateReopenReason } from './accountingEngine.ts';
 import { assertIsoDate } from './commercialHelpers.ts';
 
 export type FinancialYearStatus = 'open' | 'soft_closed' | 'closed';
@@ -441,6 +441,8 @@ export async function updateFinancialYear(
     status?: FinancialYearStatus;
     isCurrent?: boolean;
     notes?: string | null;
+    reason?: string | null;
+    approvalRequestId?: number | null;
   }
 ): Promise<FinancialYearRow> {
   const currentRes = await tx.query<any>(
@@ -472,8 +474,21 @@ export async function updateFinancialYear(
     input.status !== undefined
       ? normalizeStatus(input.status)
       : normalizeStatus(existing.status);
-  const nextNotes =
+  const isReopening =
+    nextStatus === 'open' && (existing.status === 'closed' || existing.status === 'soft_closed');
+  let reopenReason: string | null = null;
+  if (isReopening) {
+    reopenReason = validateReopenReason(input.reason);
+  }
+
+  let nextNotes =
     input.notes !== undefined ? (input.notes === null ? null : String(input.notes).trim() || null) : existing.notes;
+  if (isReopening && reopenReason) {
+    const baseNotes = nextNotes ? String(nextNotes).trim() : '';
+    const reopenNote = `[Reopened ${new Date().toISOString().slice(0, 10)} by ${actor.username}] ${reopenReason}`;
+    nextNotes = baseNotes ? `${baseNotes}\n${reopenNote}` : reopenNote;
+  }
+
   const nextIsCurrent =
     input.isCurrent !== undefined ? Boolean(input.isCurrent) : Boolean(existing.is_current);
 
@@ -536,7 +551,7 @@ export async function updateFinancialYear(
     companyId,
     actorUserId: actor.userId,
     actorUsername: actor.username,
-    action: 'FY_UPDATED',
+    action: isReopening ? 'FY_REOPENED' : 'FY_UPDATED',
     tableName: 'financial_years',
     recordId: financialYearId,
     oldValues: {
@@ -547,6 +562,8 @@ export async function updateFinancialYear(
       endDate: formatSqlDateOnly(existing.end_date),
       status: existing.status,
       isCurrent: Boolean(existing.is_current),
+      closedBy: existing.closed_by !== null && existing.closed_by !== undefined ? Number(existing.closed_by) : null,
+      closedAt: existing.closed_at ? String(existing.closed_at) : null,
     },
     newValues: {
       code: nextCode,
@@ -556,6 +573,12 @@ export async function updateFinancialYear(
       endDate: nextEndDate,
       status: nextStatus,
       isCurrent: nextIsCurrent,
+      ...(isReopening
+        ? {
+            reason: reopenReason,
+            approvalRequestId: input.approvalRequestId ?? null,
+          }
+        : {}),
     },
   });
 

@@ -41,6 +41,7 @@ export interface PeriodChecklistResult {
 }
 
 const SETTING_KEY = 'period_close_requires_checklist';
+const LEGACY_SETTING_KEY = 'period_close.enforce_checklist';
 const TOLERANCE4 = 100n; // 0.0100 currency units
 
 const AUTO_TASKS: Array<{
@@ -418,14 +419,19 @@ export async function getPeriodChecklist(
   };
 }
 
-async function isChecklistEnforced(tx: Transaction, companyId: number): Promise<boolean> {
-  const res = await tx.query<{ setting_value: string | null }>(
-    `SELECT setting_value FROM company_settings WHERE company_id = $1 AND setting_key = $2 LIMIT 1`,
-    [companyId, SETTING_KEY]
+export async function isChecklistEnforced(tx: Transaction, companyId: number): Promise<boolean> {
+  const res = await tx.query<{ setting_key: string; setting_value: string | null }>(
+    `SELECT setting_key, setting_value
+       FROM company_settings
+      WHERE company_id = $1 AND setting_key IN ($2, $3)`,
+    [companyId, SETTING_KEY, LEGACY_SETTING_KEY]
   );
+  const canonical = res.rows.find(r => r.setting_key === SETTING_KEY);
+  const legacy = res.rows.find(r => r.setting_key === LEGACY_SETTING_KEY);
   // Enforcement is ON by default (safe governance default); a company may opt
   // out by explicitly setting the flag to 'false'.
-  const value = String(res.rows[0]?.setting_value || '').toLowerCase();
+  const raw = canonical?.setting_value ?? legacy?.setting_value ?? '';
+  const value = String(raw || '').toLowerCase();
   return value !== 'false';
 }
 
@@ -524,12 +530,13 @@ export async function setPeriodCloseChecklistPolicy(
   actor: ActorContext,
   enabled: boolean
 ): Promise<{ enabled: boolean }> {
+  const nextVal = enabled ? 'true' : 'false';
   await tx.query(
     `INSERT INTO company_settings (company_id, setting_key, setting_value)
-     VALUES ($1, $2, $3)
+     VALUES ($1, $2, $3), ($1, $4, $3)
      ON CONFLICT (company_id, setting_key)
      DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW()`,
-    [companyId, SETTING_KEY, enabled ? 'true' : 'false']
+    [companyId, SETTING_KEY, nextVal, LEGACY_SETTING_KEY]
   );
   await writeAuditLog(tx, {
     companyId,

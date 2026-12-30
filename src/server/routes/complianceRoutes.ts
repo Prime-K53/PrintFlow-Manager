@@ -27,9 +27,9 @@ export function createComplianceRouter(db: ServerDatabase): Router {
   const { requireEntitlement } = createEntitlementMiddleware(db);
   router.use(requireAuth, csrfProtection);
 
-  // Vendor 1099 summary (Gold+ tax compliance suite; VAT summary remains Silver core in taxRoutes).
-  // Note: US "1099" label should be localized before external marketing per Phase 0 matrix F-G13–G14.
-  router.get('/reports/vendor-1099-summary', requireEntitlement('tax.compliance'), requirePermission('tax:read'), async (req: Request, res: Response) => {
+  // Annual vendor disbursement summary (Gold+ tax compliance suite; VAT summary remains Silver core in taxRoutes).
+  // Statutory Malawi/MRA form formatting and withholding rules remain pending_business_confirmation (Decision 4).
+  const handleVendorDisbursementSummary = async (req: Request, res: Response) => {
     try {
       const year = Number(req.query.year || new Date().getFullYear());
       if (!Number.isInteger(year) || year < 2000 || year > 2100) {
@@ -42,7 +42,22 @@ export function createComplianceRouter(db: ServerDatabase): Router {
     } catch (err) {
       return handleError(res, err);
     }
-  });
+  };
+
+  router.get(
+    '/reports/vendor-disbursement-summary',
+    requireEntitlement('tax.compliance'),
+    requirePermission('tax:read'),
+    handleVendorDisbursementSummary
+  );
+
+  // Backward-compatible alias preserved for existing API callers and tests.
+  router.get(
+    '/reports/vendor-1099-summary',
+    requireEntitlement('tax.compliance'),
+    requirePermission('tax:read'),
+    handleVendorDisbursementSummary
+  );
 
   return router;
 }

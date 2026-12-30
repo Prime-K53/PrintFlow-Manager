@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { writeAuditLog } from '../audit.ts';
 import { ServerDatabase } from '../db.ts';
 import { createAuthMiddleware } from '../middleware/auth.ts';
-import { createEntitlementMiddleware } from '../services/entitlements.ts';
+import { createEntitlementMiddleware, filterHistoricalRows } from '../services/entitlements.ts';
 import { csrfProtection } from '../middleware/csrf.ts';
 import { hasPermission } from '../permissions.ts';
 import { AccountingError, ActorContext } from '../services/accountingEngine.ts';
@@ -60,6 +60,7 @@ import {
   createInvoiceOrSalesReceipt,
   createRecurringInvoice,
   createResellerPermit,
+  setResellerPermitActive,
   deleteRecurringInvoice,
   dispatchInvoiceReminder,
   processDueReminders,
@@ -141,7 +142,7 @@ function handleSalesError(res: Response, err: unknown): Response {
 export function createSalesRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, rejectCrossCompanyParams, requirePermission } = createAuthMiddleware(db);
-  const { requireEntitlement } = createEntitlementMiddleware(db);
+  const { requireEntitlement, requireEntitlementOrHistoricalRead } = createEntitlementMiddleware(db);
 
   router.use(requireAuth, csrfProtection, rejectCrossCompanyParams);
   router.use(
@@ -181,7 +182,7 @@ export function createSalesRouter(db: ServerDatabase): Router {
     ],
     requireEntitlement('customers.departments')
   );
-  router.use('/reseller-permits', requireEntitlement('customers.reseller_permits'));
+  router.use('/reseller-permits', requireEntitlementOrHistoricalRead('customers.reseller_permits'));
 
   // Runs a mutation under the company DB, enforcing an Idempotency-Key so a
   // retried request replays the original response instead of repeating the
@@ -644,10 +645,20 @@ export function createSalesRouter(db: ServerDatabase): Router {
   router.get('/reseller-permits', requirePermission('customers:read'), async (req: Request, res: Response) => {
     try {
       const customerId = req.query.customerId ? Number(req.query.customerId) : undefined;
-      const permits = await db.withCompanyDb(req.auth!.companyId, tx =>
+      const rawPermits = await db.withCompanyDb(req.auth!.companyId, tx =>
         listResellerPermits(tx, req.auth!.companyId, customerId)
       );
-      return res.json({ companyId: req.auth!.companyId, permits });
+      const permits = filterHistoricalRows(rawPermits as Record<string, any>[], req.historicalAccess, [
+        'created_at',
+        'issued_at',
+      ]);
+      return res.json({
+        companyId: req.auth!.companyId,
+        permits,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+        previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+      });
     } catch (err) {
       return handleSalesError(res, err);
     }
@@ -659,6 +670,28 @@ export function createSalesRouter(db: ServerDatabase): Router {
         createResellerPermit(tx, req.auth!.companyId, toActor(req), req.body || {})
       );
       return res.status(201).json({ permit });
+    } catch (err) {
+      return handleSalesError(res, err);
+    }
+  });
+
+  router.patch('/reseller-permits/:permitId/status', requirePermission('customers:write'), async (req: Request, res: Response) => {
+    try {
+      const permitId = Number(req.params.permitId);
+      if (typeof req.body?.isActive !== 'boolean') {
+        return res.status(400).json({ error: 'isActive boolean is required', code: 'INVALID_PERMIT_STATUS' });
+      }
+      const permit = await db.withCompanyDb(req.auth!.companyId, tx =>
+        setResellerPermitActive(
+          tx,
+          req.auth!.companyId,
+          toActor(req),
+          permitId,
+          req.body.isActive,
+          typeof req.body?.notes === 'string' ? req.body.notes : null
+        )
+      );
+      return res.json({ permit });
     } catch (err) {
       return handleSalesError(res, err);
     }

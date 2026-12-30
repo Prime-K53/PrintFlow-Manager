@@ -34,6 +34,7 @@ interface PlatformOverviewSectionProps {
   onJumpToInvoices?: (eligibility?: 'all' | 'ineligible') => void;
   onJumpToPlans: () => void;
   onJumpToSellerProfile?: () => void;
+  onJumpToNotifications?: () => void;
 }
 
 interface KpiItem {
@@ -64,6 +65,7 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
   onJumpToInvoices,
   onJumpToPlans,
   onJumpToSellerProfile,
+  onJumpToNotifications,
 }) => {
   const [storageReadiness, setStorageReadiness] = useState<StorageReadinessReport | null>(null);
   const [storageConsistency, setStorageConsistency] = useState<EvidenceConsistencyReport | null>(null);
@@ -319,17 +321,21 @@ export const PlatformOverviewSection: React.FC<PlatformOverviewSectionProps> = (
                   ? onJumpToPlans
                   : check.actionTab === 'platform-seller-profile' && onJumpToSellerProfile
                     ? onJumpToSellerProfile
-                    : check.actionTab === 'platform-payments'
-                      ? () => (onJumpToInvoices ? onJumpToInvoices('ineligible') : onJumpToPayments())
-                      : undefined;
+                    : check.actionTab === 'platform-notifications' && onJumpToNotifications
+                      ? onJumpToNotifications
+                      : check.actionTab === 'platform-payments'
+                        ? () => (onJumpToInvoices ? onJumpToInvoices('ineligible') : onJumpToPayments())
+                        : undefined;
               const actionLabel =
                 check.actionTab === 'platform-plans'
                   ? 'Open plans'
                   : check.actionTab === 'platform-seller-profile'
                     ? 'Open seller profile'
-                    : check.actionTab === 'platform-payments'
-                      ? 'Review invoices'
-                      : undefined;
+                    : check.actionTab === 'platform-notifications'
+                      ? 'Open notifications'
+                      : check.actionTab === 'platform-payments'
+                        ? 'Review invoices'
+                        : undefined;
               return (
                 <li
                   key={check.id}

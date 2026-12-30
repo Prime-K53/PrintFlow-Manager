@@ -21,7 +21,12 @@ import {
 // BUDGETS & BUDGET VS ACTUAL
 // ============================================================================
 
-export async function getBudgetMatrix(tx: Transaction, companyId: number, fiscalYear: number) {
+export async function getBudgetMatrix(
+  tx: Transaction,
+  companyId: number,
+  fiscalYear: number,
+  options?: { updatedAtBefore?: string }
+) {
   if (!Number.isInteger(fiscalYear) || fiscalYear < 1990 || fiscalYear > 2150) {
     throw new AccountingError(400, 'Invalid fiscalYear');
   }
@@ -40,16 +45,28 @@ export async function getBudgetMatrix(tx: Transaction, companyId: number, fiscal
     [companyId]
   );
 
-  const bRes = await tx.query<{
-    account_id: number;
-    fiscal_month: number;
-    amount: string;
-  }>(
-    `SELECT account_id, fiscal_month, amount::text
-       FROM budgets
-      WHERE company_id = $1 AND fiscal_year = $2 AND class_id IS NULL`,
-    [companyId, fiscalYear]
-  );
+  const bRes = options?.updatedAtBefore
+    ? await tx.query<{
+        account_id: number;
+        fiscal_month: number;
+        amount: string;
+      }>(
+        `SELECT account_id, fiscal_month, amount::text
+           FROM budgets
+          WHERE company_id = $1 AND fiscal_year = $2 AND class_id IS NULL
+            AND updated_at <= $3::TIMESTAMPTZ`,
+        [companyId, fiscalYear, options.updatedAtBefore]
+      )
+    : await tx.query<{
+        account_id: number;
+        fiscal_month: number;
+        amount: string;
+      }>(
+        `SELECT account_id, fiscal_month, amount::text
+           FROM budgets
+          WHERE company_id = $1 AND fiscal_year = $2 AND class_id IS NULL`,
+        [companyId, fiscalYear]
+      );
 
   const byAcctMonth = new Map<string, bigint>();
   for (const r of bRes.rows) {

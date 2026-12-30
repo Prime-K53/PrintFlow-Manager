@@ -145,7 +145,7 @@ export const TaxFormsView: React.FC = () => {
       setVendor1099(summary.vendors);
       setViewCache(cacheKey, summary.vendors, activeCompany?.id);
     } catch (err: any) {
-      setVendor1099Error(err?.message || 'Failed to load vendor 1099 summary');
+      setVendor1099Error(err?.message || 'Failed to load vendor disbursement summary');
     } finally {
       setVendor1099Loading(false);
     }
@@ -331,7 +331,7 @@ export const TaxFormsView: React.FC = () => {
           { id: 'payeAnnual', label: 'Annual PAYE Reconciliation' },
           { id: 'p45', label: 'Employee P45 (Draft)' },
           { id: 'contractor', label: 'Contractor Statement (Draft)' },
-          { id: 'vendor1099', label: 'Vendor 1099 Summary' },
+          { id: 'vendor1099', label: 'Vendor Disbursement Summary' },
         ]}
       />
 
@@ -843,13 +843,17 @@ export const TaxFormsView: React.FC = () => {
         </div>
       )}
 
-      {/* LIVE VENDOR 1099-STYLE SUMMARY */}
+      {/* LIVE VENDOR DISBURSEMENT SUMMARY */}
       {activeForm === 'vendor1099' && (
         <div className="surface p-4 sm:p-5 space-y-4">
+          <InlineAlert tone="warning">
+            <strong>Statutory tax confirmation pending (pending_business_confirmation).</strong>{' '}
+            This summary aggregates live vendor disbursements and withholding records for internal review only. Statutory Malawi Revenue Authority (MRA) form formats, thresholds, and filing rules have not yet been confirmed.
+          </InlineAlert>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Vendor 1099-Style Disbursement Summary
+                Annual Vendor Disbursement Summary
               </h3>
               <p className="text-2xs text-slate-500 dark:text-slate-400">
                 Calendar-year vendor payments and withholding totals computed live from bill payments.
@@ -914,7 +918,7 @@ export const TaxFormsView: React.FC = () => {
           </div>
 
           {vendor1099Loading && !vendor1099 ? (
-            <LoadingState label="Loading vendor 1099 summary…" rows={3} />
+            <LoadingState label="Loading vendor disbursement summary…" rows={3} />
           ) : (() => {
             const filtered = (vendor1099 || [])
               .filter(v => {
@@ -938,7 +942,7 @@ export const TaxFormsView: React.FC = () => {
                         <th className="numeric-cell">Payments</th>
                         <th className="numeric-cell">TIN</th>
                         <th className="numeric-cell">Total Paid</th>
-                        <th className="text-center">1099-Eligible</th>
+                        <th className="text-center">Tax-Reportable</th>
                       </tr>
                     </thead>
                     <tbody>

@@ -482,6 +482,25 @@ export const accountingApi = {
     return data.periods;
   },
 
+  async getPeriodCapabilities(): Promise<{
+    planSlug: string | null;
+    planDisplayName: string | null;
+    capabilities: {
+      canYearEndLock: boolean;
+      canMonthlyPeriodCreate: boolean;
+      canMonthlySoftClose: boolean;
+      canMonthlyHardClose: boolean;
+      canControlledReopen: boolean;
+      canUseAdvancedChecklist: boolean;
+      canConfigureChecklistPolicy: boolean;
+      canUseReopenApprovalWorkflow: boolean;
+    };
+    historicalChecklist: { feature: string; previousPlanSlug: string; downgradedAt: string } | null;
+    reopenApprovalPolicy: { isEnabled: boolean; thresholdAmount: string; requireNote: boolean } | null;
+  }> {
+    return requestJson('/api/periods/capabilities');
+  },
+
   async createPeriod(payload: {
     periodName: string;
     startDate: string;
@@ -520,13 +539,29 @@ export const accountingApi = {
     return data;
   },
 
-  async reopenPeriod(periodId: number, reason: string): Promise<ApiFiscalPeriod> {
-    const data = await requestJson<{ period: ApiFiscalPeriod }>(`/api/periods/${periodId}/reopen`, {
+  async reopenPeriod(
+    periodId: number,
+    reason: string,
+    options?: { approvalRequestId?: number }
+  ): Promise<{
+    period?: ApiFiscalPeriod;
+    approvalRequired?: boolean;
+    approvalRequest?: Record<string, unknown>;
+    message?: string;
+  }> {
+    const data = await requestJson<{
+      period?: ApiFiscalPeriod;
+      approvalRequired?: boolean;
+      approvalRequest?: Record<string, unknown>;
+      message?: string;
+    }>(`/api/periods/${periodId}/reopen`, {
       method: 'POST',
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ reason, ...(options?.approvalRequestId ? { approvalRequestId: options.approvalRequestId } : {}) }),
     });
-    emitAccountingUpdated();
-    return data.period;
+    if (!data.approvalRequired) {
+      emitAccountingUpdated();
+    }
+    return data;
   },
 
   async listFinancialYears(): Promise<ApiFinancialYear[]> {
@@ -569,6 +604,8 @@ export const accountingApi = {
       status?: FinancialYearStatus;
       isCurrent?: boolean;
       notes?: string | null;
+      reason?: string | null;
+      approvalRequestId?: number | null;
     }
   ): Promise<ApiFinancialYear> {
     const data = await requestJson<{ financialYear: ApiFinancialYear }>(`/api/financial-years/${id}`, {

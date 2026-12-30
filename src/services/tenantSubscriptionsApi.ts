@@ -119,6 +119,23 @@ export interface TenantInvoicePaymentEligibility {
   reason?: string;
 }
 
+export interface TenantPeriodCloseCapabilities {
+  canYearEndLock: boolean;
+  canMonthlyPeriodCreate: boolean;
+  canMonthlySoftClose: boolean;
+  canMonthlyHardClose: boolean;
+  canControlledReopen: boolean;
+  canUseAdvancedChecklist: boolean;
+  canConfigureChecklistPolicy: boolean;
+  canUseReopenApprovalWorkflow: boolean;
+}
+
+export interface TenantHistoricalEntitlement {
+  feature: string;
+  previousPlanSlug: string;
+  downgradedAt: string;
+}
+
 export interface TenantCurrentSubscriptionResponse {
   classification: 'test_demo' | 'production';
   isTestDemo: boolean;
@@ -132,6 +149,8 @@ export interface TenantCurrentSubscriptionResponse {
   graceEndsAt: string | null;
   allowances: TenantPlanAllowances;
   features: string[];
+  periodCloseCapabilities?: TenantPeriodCloseCapabilities;
+  historicalEntitlements?: TenantHistoricalEntitlement[];
   activeAddons: string[];
   subscription: TenantSubscriptionRecord | null;
   planTransitions?: TenantPlanTransitionOption[];

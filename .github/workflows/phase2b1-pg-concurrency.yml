@@ -1,28 +1,44 @@
-name: Phase 2B-1 PostgreSQL Concurrency
+name: Phase 7C.1 PostgreSQL 16 Concurrency & Acceptance
 
 on:
   push:
     branches: [main]
     paths:
       - 'src/server/services/subscriptionService.ts'
+      - 'src/server/services/subscriptionNotificationService.ts'
       - 'src/server/services/platformSellerProfileService.ts'
       - 'src/server/services/entitlements.ts'
+      - 'src/server/services/accountingEngine.ts'
+      - 'src/server/services/periodCloseService.ts'
+      - 'src/server/services/financialYearService.ts'
+      - 'src/server/services/settingsService.ts'
       - 'src/server/routes/subscriptionRoutes.ts'
+      - 'src/server/routes/accountingRoutes.ts'
       - 'db/migrator.ts'
       - 'db/migrations/**'
+      - 'tests/helpers/pgTestSafety.ts'
       - 'tests/subscriptions/phase2b1-payment-concurrency.pg.test.ts'
       - 'tests/subscriptions/phase2b2-migration-0172.pg.test.ts'
+      - 'tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts'
       - '.github/workflows/phase2b1-pg-concurrency.yml'
   pull_request:
     paths:
       - 'src/server/services/subscriptionService.ts'
+      - 'src/server/services/subscriptionNotificationService.ts'
       - 'src/server/services/platformSellerProfileService.ts'
       - 'src/server/services/entitlements.ts'
+      - 'src/server/services/accountingEngine.ts'
+      - 'src/server/services/periodCloseService.ts'
+      - 'src/server/services/financialYearService.ts'
+      - 'src/server/services/settingsService.ts'
       - 'src/server/routes/subscriptionRoutes.ts'
+      - 'src/server/routes/accountingRoutes.ts'
       - 'db/migrator.ts'
       - 'db/migrations/**'
+      - 'tests/helpers/pgTestSafety.ts'
       - 'tests/subscriptions/phase2b1-payment-concurrency.pg.test.ts'
       - 'tests/subscriptions/phase2b2-migration-0172.pg.test.ts'
+      - 'tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts'
       - '.github/workflows/phase2b1-pg-concurrency.yml'
   workflow_dispatch:
     inputs:
@@ -58,25 +74,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
-      - name: Print disposable PostgreSQL server version (no credentials)
+      - name: Verify disposable PostgreSQL 16 server version (no credentials)
         env:
           TEST_POSTGRES_URL: postgresql://pms_ci:pms_ci_ephemeral_only@localhost:5432/pms_test_disposable
         run: |
-          node -e "import('pg').then(async ({default: pg}) => { const c = new pg.Client({connectionString: process.env.TEST_POSTGRES_URL}); await c.connect(); const r = await c.query('SHOW server_version'); console.log('PostgreSQL server_version:', r.rows[0].server_version); await c.end(); })"
+          node -e "import('pg').then(async ({default: pg}) => { const c = new pg.Client({connectionString: process.env.TEST_POSTGRES_URL}); await c.connect(); const r = await c.query(\"SELECT version() AS ver, current_setting('server_version_num')::int AS num\"); console.log('PostgreSQL:', r.rows[0].ver.split('\n')[0]); if (r.rows[0].num < 160000) process.exit(1); await c.end(); })"
 
-      - name: Run migration 0172–0177 acceptance (same isolated PostgreSQL 16 container)
+      - name: Run migration 0172–0180 acceptance (ephemeral PostgreSQL 16)
         env:
           TEST_POSTGRES_URL: postgresql://pms_ci:pms_ci_ephemeral_only@localhost:5432/pms_test_disposable
           TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'
@@ -84,13 +103,21 @@ jobs:
           REQUIRE_TEST_POSTGRES: '1'
         run: npx tsx tests/subscriptions/phase2b2-migration-0172.pg.test.ts
 
-      - name: Run 10-scenario PostgreSQL concurrency suite (ephemeral container)
+      - name: Run 10-scenario payment/upgrade/Finding J PostgreSQL 16 concurrency suite
         env:
           TEST_POSTGRES_URL: postgresql://pms_ci:pms_ci_ephemeral_only@localhost:5432/pms_test_disposable
           TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'
           TEST_POSTGRES_EXPECTED_DB: pms_test_disposable
           REQUIRE_TEST_POSTGRES: '1'
         run: npx tsx tests/subscriptions/phase2b1-payment-concurrency.pg.test.ts
+
+      - name: Run Phase 7C.1 outbox, accounting close/reopen & downgrade PostgreSQL 16 suite
+        env:
+          TEST_POSTGRES_URL: postgresql://pms_ci:pms_ci_ephemeral_only@localhost:5432/pms_test_disposable
+          TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'
+          TEST_POSTGRES_EXPECTED_DB: pms_test_disposable
+          REQUIRE_TEST_POSTGRES: '1'
+        run: npx tsx tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts
 
   # Optional manual path: runs ONLY when explicitly dispatched with use_external_secret=true.
   # Refuses to execute if TEST_POSTGRES_URL matches DATABASE_URL, SUPABASE_URL, or blocked refs.
@@ -116,7 +143,7 @@ jobs:
             npm install
           fi
 
-      - name: Run 10-scenario PostgreSQL concurrency suite (external disposable DB)
+      - name: Run 10-scenario payment/upgrade/Finding J concurrency suite (external disposable DB)
         env:
           TEST_POSTGRES_URL: ${{ secrets.TEST_POSTGRES_URL }}
           TEST_POSTGRES_EXPECTED_DB: ${{ secrets.TEST_POSTGRES_EXPECTED_DB }}
@@ -128,3 +155,16 @@ jobs:
           TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'
           REQUIRE_TEST_POSTGRES: '1'
         run: npx tsx tests/subscriptions/phase2b1-payment-concurrency.pg.test.ts
+
+      - name: Run Phase 7C.1 outbox, accounting & downgrade suite (external disposable DB)
+        env:
+          TEST_POSTGRES_URL: ${{ secrets.TEST_POSTGRES_URL }}
+          TEST_POSTGRES_EXPECTED_DB: ${{ secrets.TEST_POSTGRES_EXPECTED_DB }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ secrets.PRODUCTION_SUPABASE_PROJECT_REF }}
+          ALLOW_DISPOSABLE_SUPABASE_TEST: ${{ vars.ALLOW_DISPOSABLE_SUPABASE_TEST || 'false' }}
+          TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'
+          REQUIRE_TEST_POSTGRES: '1'
+        run: npx tsx tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts

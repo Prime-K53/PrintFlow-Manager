@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { ServerDatabase } from '../db.ts';
 import { createAuthMiddleware } from '../middleware/auth.ts';
 import { csrfProtection } from '../middleware/csrf.ts';
-import { createEntitlementMiddleware } from '../services/entitlements.ts';
+import { createEntitlementMiddleware, filterHistoricalRows, isRecordHistorical } from '../services/entitlements.ts';
 import { AccountingError, ActorContext } from '../services/accountingEngine.ts';
 import { Transaction } from '@electric-sql/pglite';
 import * as fixedAssetService from '../services/fixedAssetService.ts';
@@ -30,9 +30,10 @@ function handleError(res: Response, err: unknown): Response {
 export function createFixedAssetRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, requirePermission } = createAuthMiddleware(db);
-  const { requireEntitlement } = createEntitlementMiddleware(db);
+  const { requireEntitlement, requireEntitlementOrHistoricalRead } = createEntitlementMiddleware(db);
   router.use(requireAuth, csrfProtection);
-  router.use('/fixed-assets', requireEntitlement('finance.expense_claims'));
+  router.use('/fixed-assets/roll-forward', requireEntitlement('finance.expense_claims'));
+  router.use('/fixed-assets', requireEntitlementOrHistoricalRead('finance.expense_claims'));
   router.use('/fixed-asset-types', requireEntitlement('finance.expense_claims'));
 
   // Asset types -------------------------------------------------------------
@@ -63,10 +64,20 @@ export function createFixedAssetRouter(db: ServerDatabase): Router {
 
   router.get('/fixed-assets', requirePermission('accounts:read'), async (req: Request, res: Response) => {
     try {
-      const assets = await db.withCompanyDb(req.auth!.companyId, (tx: Transaction) =>
+      const rawAssets = await db.withCompanyDb(req.auth!.companyId, (tx: Transaction) =>
         fixedAssetService.listFixedAssets(tx, req.auth!.companyId)
       );
-      return res.json({ companyId: req.auth!.companyId, assets });
+      const assets = filterHistoricalRows(rawAssets as Record<string, any>[], req.historicalAccess, [
+        'created_at',
+        'purchase_date',
+      ]);
+      return res.json({
+        companyId: req.auth!.companyId,
+        assets,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+        previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+      });
     } catch (err) {
       return handleError(res, err);
     }
@@ -89,7 +100,21 @@ export function createFixedAssetRouter(db: ServerDatabase): Router {
       const asset = await db.withCompanyDb(req.auth!.companyId, (tx: Transaction) =>
         fixedAssetService.getFixedAsset(tx, req.auth!.companyId, assetId)
       );
-      return res.json({ asset });
+      if (req.historicalAccess?.active) {
+        const rec = asset as Record<string, any>;
+        if (!isRecordHistorical(rec.created_at ?? rec.purchase_date, req.historicalAccess.downgradedAt)) {
+          return res.status(403).json({
+            error: 'This fixed asset record was created after your subscription downgrade and is not accessible on your current plan.',
+            code: 'ENTITLEMENT_REQUIRED',
+            feature: req.historicalAccess.feature,
+          });
+        }
+      }
+      return res.json({
+        asset,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+      });
     } catch (err) {
       return handleError(res, err);
     }

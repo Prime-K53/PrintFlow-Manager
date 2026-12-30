@@ -37,6 +37,7 @@ export interface ComplianceVendor1099Summary {
   year: number;
   vendors: ComplianceVendor1099Row[];
   totalPaid: number;
+  taxComplianceStatus?: 'pending_business_confirmation';
 }
 
 export const complianceApi = {
@@ -51,6 +52,6 @@ export const complianceApi = {
     return d.statement;
   },
   async vendor1099Summary(year: number): Promise<ComplianceVendor1099Summary> {
-    return requestJson<ComplianceVendor1099Summary>(`/api/reports/vendor-1099-summary?year=${year}`);
+    return requestJson<ComplianceVendor1099Summary>(`/api/reports/vendor-disbursement-summary?year=${year}`);
   },
 };

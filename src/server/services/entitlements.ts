@@ -27,6 +27,39 @@ import {
 
 type Queryable = Pick<Transaction, 'query'>;
 
+export interface HistoricalEntitlementEntry {
+  feature: string;
+  previousPlanSlug: string;
+  downgradedAt: string;
+}
+
+export interface HistoricalAccessContext {
+  active: boolean;
+  feature: string;
+  previousPlanSlug: string;
+  downgradedAt: string;
+}
+
+export interface PeriodCloseCapabilities {
+  canYearEndLock: boolean;
+  canMonthlyPeriodCreate: boolean;
+  canMonthlySoftClose: boolean;
+  canMonthlyHardClose: boolean;
+  canControlledReopen: boolean;
+  canUseAdvancedChecklist: boolean;
+  canConfigureChecklistPolicy: boolean;
+  canUseReopenApprovalWorkflow: boolean;
+}
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      historicalAccess?: HistoricalAccessContext;
+    }
+  }
+}
+
 export interface ResolvedEntitlements {
   companyId: number;
   classification: AccountClassification;
@@ -41,6 +74,8 @@ export interface ResolvedEntitlements {
   graceEndsAt: string | null;
   allowances: PlanAllowances;
   features: Set<string>;
+  historicalFeatures: Map<string, HistoricalEntitlementEntry>;
+  periodCloseCapabilities: PeriodCloseCapabilities;
   activeAddons: Array<{ slug: string; quantity: number }>;
 }
 
@@ -89,6 +124,132 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 }
 
+function emptyPeriodCloseCapabilities(): PeriodCloseCapabilities {
+  return {
+    canYearEndLock: false,
+    canMonthlyPeriodCreate: false,
+    canMonthlySoftClose: false,
+    canMonthlyHardClose: false,
+    canControlledReopen: false,
+    canUseAdvancedChecklist: false,
+    canConfigureChecklistPolicy: false,
+    canUseReopenApprovalWorkflow: false,
+  };
+}
+
+export function resolvePeriodCloseCapabilities(
+  isWritable: boolean,
+  isTestDemo: boolean,
+  features: Set<string>
+): PeriodCloseCapabilities {
+  const has = (key: string) => isTestDemo || UNIVERSAL_FEATURES.has(key) || features.has(key);
+  const canCore = isWritable && has('finance.core');
+  const canPeriodClose = isWritable && has('finance.period_close');
+  const canApprovals = has('finance.journal_approvals');
+  return {
+    canYearEndLock: canCore,
+    canMonthlyPeriodCreate: canPeriodClose,
+    canMonthlySoftClose: canPeriodClose,
+    canMonthlyHardClose: canPeriodClose,
+    canControlledReopen: canPeriodClose,
+    canUseAdvancedChecklist: canApprovals,
+    canConfigureChecklistPolicy: isWritable && canApprovals,
+    canUseReopenApprovalWorkflow: isWritable && canApprovals,
+  };
+}
+
+function toSafeIsoTimestamp(value: unknown): string | null {
+  if (!value) return null;
+  const d = value instanceof Date ? value : new Date(String(value));
+  return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+}
+
+async function resolveHistoricalDowngradeFeatures(
+  tx: Queryable,
+  companyId: number,
+  activeFeatures: Set<string>,
+  livePendingDowngrade?: {
+    previousPlanSlug: string;
+    previousFeatures: Record<string, unknown>;
+    effectiveAtIso: string;
+  } | null
+): Promise<Map<string, HistoricalEntitlementEntry>> {
+  const out = new Map<string, HistoricalEntitlementEntry>();
+
+  const auditRes = await tx.query<{
+    created_at: string;
+    previous_plan_id: string | null;
+    new_plan_id: string | null;
+    effective_at: string | null;
+    prev_slug: string | null;
+    prev_features: unknown;
+    new_features: unknown;
+  }>(
+    `SELECT sae.created_at::text AS created_at,
+            sae.previous_state->>'planId' AS previous_plan_id,
+            sae.new_state->>'planId' AS new_plan_id,
+            sae.new_state->>'effectiveAt' AS effective_at,
+            pp.slug AS prev_slug,
+            pp.features AS prev_features,
+            np.features AS new_features
+       FROM subscription_audit_events sae
+       LEFT JOIN subscription_plans pp
+         ON pp.id::text = sae.previous_state->>'planId'
+       LEFT JOIN subscription_plans np
+         ON np.id::text = sae.new_state->>'planId'
+      WHERE sae.company_id = $1
+        AND sae.event_type IN ('SUBSCRIPTION_DOWNGRADE_APPLIED', 'PLATFORM_PLAN_ASSIGNED')
+        AND sae.previous_state->>'planId' IS NOT NULL
+        AND sae.new_state->>'planId' IS NOT NULL
+        AND sae.previous_state->>'planId' <> sae.new_state->>'planId'
+      ORDER BY sae.created_at DESC, sae.id DESC`,
+    [companyId]
+  );
+
+  const registerRemoval = (
+    feature: string,
+    previousPlanSlug: string,
+    downgradedAtIso: string
+  ) => {
+    if (UNIVERSAL_FEATURES.has(feature) || activeFeatures.has(feature)) return;
+    if (!out.has(feature)) {
+      out.set(feature, {
+        feature,
+        previousPlanSlug,
+        downgradedAt: downgradedAtIso,
+      });
+    }
+  };
+
+  if (livePendingDowngrade) {
+    for (const [k, v] of Object.entries(livePendingDowngrade.previousFeatures)) {
+      if (v === true) {
+        registerRemoval(k, livePendingDowngrade.previousPlanSlug, livePendingDowngrade.effectiveAtIso);
+      }
+    }
+  }
+
+  for (const row of auditRes.rows) {
+    const prevFeatures = isPlainObject(row.prev_features) ? row.prev_features : {};
+    const newFeatures = isPlainObject(row.new_features) ? row.new_features : {};
+    const prevSlug = String(row.prev_slug || 'previous_plan');
+    const createdIso = toSafeIsoTimestamp(row.created_at);
+    const effectiveIso = toSafeIsoTimestamp(row.effective_at);
+    let downgradedIso = createdIso;
+    if (effectiveIso && (!createdIso || new Date(effectiveIso).getTime() < new Date(createdIso).getTime())) {
+      downgradedIso = effectiveIso;
+    }
+    if (!downgradedIso) continue;
+    for (const [k, v] of Object.entries(prevFeatures)) {
+      if (v === true && newFeatures[k] !== true) {
+        registerRemoval(k, prevSlug, downgradedIso);
+      }
+    }
+  }
+
+  return out;
+}
+
 export async function resolveCompanyEntitlements(
   tx: Queryable,
   companyId: number,
@@ -109,6 +270,8 @@ export async function resolveCompanyEntitlements(
       graceEndsAt: null,
       allowances: {},
       features: new Set<string>(UNIVERSAL_FEATURES),
+      historicalFeatures: new Map(),
+      periodCloseCapabilities: emptyPeriodCloseCapabilities(),
       activeAddons: [],
     };
   }
@@ -132,6 +295,8 @@ export async function resolveCompanyEntitlements(
       graceEndsAt: null,
       allowances: {},
       features: new Set<string>(UNIVERSAL_FEATURES),
+      historicalFeatures: new Map(),
+      periodCloseCapabilities: emptyPeriodCloseCapabilities(),
       activeAddons: [],
     };
   }
@@ -166,6 +331,8 @@ export async function resolveCompanyEntitlements(
         monthlyPrimeAiTokens: null,
       },
       features,
+      historicalFeatures: new Map(),
+      periodCloseCapabilities: resolvePeriodCloseCapabilities(true, true, features),
       activeAddons: [],
     };
   }
@@ -226,6 +393,8 @@ export async function resolveCompanyEntitlements(
       graceEndsAt: null,
       allowances: {},
       features: new Set<string>(UNIVERSAL_FEATURES),
+      historicalFeatures: new Map(),
+      periodCloseCapabilities: emptyPeriodCloseCapabilities(),
       activeAddons: [],
     };
   }
@@ -248,6 +417,8 @@ export async function resolveCompanyEntitlements(
       graceEndsAt: null,
       allowances: {},
       features: new Set<string>(UNIVERSAL_FEATURES),
+      historicalFeatures: new Map(),
+      periodCloseCapabilities: emptyPeriodCloseCapabilities(),
       activeAddons: [],
     };
   }
@@ -383,6 +554,22 @@ export async function resolveCompanyEntitlements(
     }
   }
 
+  const livePendingDowngrade =
+    applyPendingDowngrade && Number.isFinite(pendingEffectiveMs)
+      ? {
+          previousPlanSlug: String(s.plan_slug),
+          previousFeatures: isPlainObject(s.plan_features) ? s.plan_features : {},
+          effectiveAtIso: new Date(pendingEffectiveMs).toISOString(),
+        }
+      : null;
+
+  const historicalFeatures = await resolveHistoricalDowngradeFeatures(
+    tx,
+    companyId,
+    features,
+    livePendingDowngrade
+  );
+
   return {
     companyId,
     classification: 'production',
@@ -401,6 +588,8 @@ export async function resolveCompanyEntitlements(
         : null,
     allowances,
     features,
+    historicalFeatures,
+    periodCloseCapabilities: resolvePeriodCloseCapabilities(derived.isWritable, false, features),
     activeAddons,
   };
 }
@@ -410,6 +599,35 @@ export function hasEntitlement(ent: ResolvedEntitlements, key: string): boolean 
   if (UNIVERSAL_FEATURES.has(key)) return true;
   if (ent.isTestDemo) return true;
   return ent.features.has(key);
+}
+
+export function isRecordHistorical(value: unknown, downgradedAtIso: string): boolean {
+  if (!value) return false;
+  const raw = value instanceof Date ? value.toISOString() : String(value).trim();
+  if (!raw) return false;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return raw <= downgradedAtIso.slice(0, 10);
+  }
+  const recMs = new Date(raw).getTime();
+  const downMs = new Date(downgradedAtIso).getTime();
+  if (!Number.isFinite(recMs) || !Number.isFinite(downMs)) return false;
+  return recMs <= downMs;
+}
+
+export function filterHistoricalRows<T extends Record<string, any>>(
+  rows: T[],
+  access: HistoricalAccessContext | undefined,
+  dateFields: string[] = ['created_at', 'createdAt', 'requested_at', 'requestedAt', 'start_date', 'startDate']
+): T[] {
+  if (!access || !access.active) return rows;
+  return rows.filter(row => {
+    for (const field of dateFields) {
+      if (row[field] !== undefined && row[field] !== null && row[field] !== '') {
+        return isRecordHistorical(row[field], access.downgradedAt);
+      }
+    }
+    return false;
+  });
 }
 
 // Explicit allowlist of HTTP calls permitted while a production company is in read-only mode.
@@ -755,5 +973,68 @@ export function createEntitlementMiddleware(db: ServerDatabase) {
     };
   };
 
-  return { requireEntitlement, requireAnyEntitlement, requirePlatformAdmin, requireBillingAuthority };
+  const requireEntitlementOrHistoricalRead = (featureKey: string) => {
+    return async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const auth = req.auth;
+        if (!auth || !Number.isInteger(auth.companyId) || auth.companyId <= 0) {
+          return res.status(401).json({ error: 'Authentication required' });
+        }
+        if (!featureKey || typeof featureKey !== 'string') {
+          return res.status(403).json({
+            error: 'Required subscription entitlement could not be verified.',
+            code: 'ENTITLEMENT_REQUIRED',
+          });
+        }
+        const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+        if (hasEntitlement(ent, featureKey)) {
+          return next();
+        }
+        const historical = ent.historicalFeatures.get(featureKey);
+        if (historical) {
+          const method = req.method.toUpperCase();
+          if (method === 'GET' || method === 'HEAD') {
+            req.historicalAccess = {
+              active: true,
+              feature: featureKey,
+              previousPlanSlug: historical.previousPlanSlug,
+              downgradedAt: historical.downgradedAt,
+            };
+            res.setHeader('X-Subscription-Access-Mode', 'historical_read_only');
+            res.setHeader('X-Historical-Downgrade-At', historical.downgradedAt);
+            res.setHeader('X-Historical-Feature', featureKey);
+            return next();
+          }
+          return res.status(403).json({
+            error: `Your workspace previously had ${featureKey} (${historical.previousPlanSlug}) and is now downgraded. Historical records remain read-only; mutations are prohibited until you upgrade.`,
+            code: 'HISTORICAL_READ_ONLY_AFTER_DOWNGRADE',
+            feature: featureKey,
+            planSlug: ent.planSlug,
+            previousPlanSlug: historical.previousPlanSlug,
+            downgradedAt: historical.downgradedAt,
+          });
+        }
+        return res.status(403).json({
+          error: `Your current subscription plan does not include ${featureKey}.`,
+          code: 'ENTITLEMENT_REQUIRED',
+          feature: featureKey,
+          planSlug: ent.planSlug,
+        });
+      } catch (err) {
+        console.error('[Entitlement Middleware Error]', err);
+        return res.status(500).json({
+          error: 'Unable to verify subscription entitlement.',
+          code: 'ENTITLEMENT_CHECK_FAILED',
+        });
+      }
+    };
+  };
+
+  return {
+    requireEntitlement,
+    requireEntitlementOrHistoricalRead,
+    requireAnyEntitlement,
+    requirePlatformAdmin,
+    requireBillingAuthority,
+  };
 }

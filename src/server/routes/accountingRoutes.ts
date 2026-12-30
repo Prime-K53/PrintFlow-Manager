@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { ServerDatabase } from '../db.ts';
 import { createAuthMiddleware } from '../middleware/auth.ts';
-import { createEntitlementMiddleware } from '../services/entitlements.ts';
+import { createEntitlementMiddleware, hasEntitlement, resolveCompanyEntitlements } from '../services/entitlements.ts';
 import { csrfProtection } from '../middleware/csrf.ts';
 import { writeAuditLog } from '../audit.ts';
 import { hasPermission } from '../permissions.ts';
@@ -14,6 +14,7 @@ import {
   createAccount,
   createFiscalPeriod,
   getJournalEntryById,
+  isYearEndFiscalPeriod,
   listAccounts,
   listFiscalPeriods,
   listJournalEntries,
@@ -24,6 +25,7 @@ import {
   reverseJournalEntry,
   softCloseFiscalPeriod,
   updateAccount,
+  validateReopenReason,
 } from '../services/accountingEngine.ts';
 import {
   formatBalanceSheetCsv,
@@ -92,16 +94,16 @@ function parseBoolQuery(val: unknown): boolean {
 export function createAccountingRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, rejectCrossCompanyParams, requirePermission } = createAuthMiddleware(db);
-  const { requireEntitlement } = createEntitlementMiddleware(db);
+  const { requireEntitlement, requireEntitlementOrHistoricalRead } = createEntitlementMiddleware(db);
 
   router.use(requireAuth, csrfProtection, rejectCrossCompanyParams);
   router.use(
     ['/periods/:id/checklist', '/periods/checklist-policy'],
-    requireEntitlement('finance.journal_approvals')
+    requireEntitlementOrHistoricalRead('finance.journal_approvals')
   );
   router.use(
-    ['/periods/:id/soft-close', '/periods/:id/close', '/periods/:id/reopen'],
-    requireEntitlement('finance.budgets')
+    ['/periods/:id/soft-close', '/periods/:id/reopen'],
+    requireEntitlement('finance.period_close')
   );
 
   // ============================================================================
@@ -439,6 +441,45 @@ export function createAccountingRouter(db: ServerDatabase): Router {
   // FISCAL PERIODS & CLOSING LOCKS
   // ============================================================================
 
+  router.get('/periods/capabilities', requirePermission('periods:read'), async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+      const historicalChecklist = ent.historicalFeatures.get('finance.journal_approvals') || null;
+      const reopenApprovalPolicy = await db.withCompanyDb(auth.companyId, async tx => {
+        if (!hasEntitlement(ent, 'finance.journal_approvals')) return null;
+        const r = await tx.query<{ is_enabled: boolean; threshold_amount: string; require_note: boolean }>(
+          `SELECT is_enabled, threshold_amount::text AS threshold_amount, require_note
+             FROM approval_policies
+            WHERE company_id = $1 AND action_type = 'period_reopen'
+            LIMIT 1`,
+          [auth.companyId]
+        );
+        if (r.rows.length === 0) return { isEnabled: false, thresholdAmount: '0.0000', requireNote: true };
+        return {
+          isEnabled: Boolean(r.rows[0].is_enabled),
+          thresholdAmount: String(r.rows[0].threshold_amount ?? '0.0000'),
+          requireNote: Boolean(r.rows[0].require_note),
+        };
+      });
+      return res.json({
+        companyId: auth.companyId,
+        planSlug: ent.planSlug,
+        planDisplayName: ent.planDisplayName,
+        capabilities: ent.periodCloseCapabilities,
+        historicalChecklist,
+        reopenApprovalPolicy,
+        permissions: {
+          canRead: hasPermission(auth.role, 'periods:read'),
+          canClose: hasPermission(auth.role, 'periods:close'),
+          canReopen: hasPermission(auth.role, 'periods:reopen'),
+        },
+      });
+    } catch (err) {
+      return handleAccountingError(res, err);
+    }
+  });
+
   router.get('/periods', requirePermission('periods:read'), async (req: Request, res: Response) => {
     try {
       const auth = req.auth!;
@@ -449,14 +490,31 @@ export function createAccountingRouter(db: ServerDatabase): Router {
     }
   });
 
-  router.post('/periods', requireEntitlement('finance.budgets'), requirePermission('periods:close'), async (req: Request, res: Response) => {
+  router.post('/periods', requirePermission('periods:close'), async (req: Request, res: Response) => {
     try {
       const auth = req.auth!;
+      const startDate = String(req.body?.startDate || '').trim();
+      const endDate = String(req.body?.endDate || '').trim();
+      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+      if (!hasEntitlement(ent, 'finance.period_close')) {
+        const yearEnd = await db.withCompanyDb(auth.companyId, tx =>
+          isYearEndFiscalPeriod(tx, auth.companyId, startDate, endDate)
+        );
+        if (!yearEnd) {
+          return res.status(403).json({
+            error:
+              'Your current subscription plan supports year-end accounting period locks only. Monthly or partial fiscal periods require finance.period_close.',
+            code: 'ENTITLEMENT_REQUIRED',
+            feature: 'finance.period_close',
+            planSlug: ent.planSlug,
+          });
+        }
+      }
       const period = await db.withCompanyDb(auth.companyId, tx =>
         createFiscalPeriod(tx, auth.companyId, toActor(req), {
           periodName: String(req.body?.periodName || ''),
-          startDate: String(req.body?.startDate || ''),
-          endDate: String(req.body?.endDate || ''),
+          startDate,
+          endDate,
           notes: req.body?.notes ?? null,
         })
       );
@@ -473,10 +531,68 @@ export function createAccountingRouter(db: ServerDatabase): Router {
       if (!Number.isInteger(periodId) || periodId <= 0) {
         return res.status(400).json({ error: 'Invalid fiscal period id' });
       }
-      const checklist = await db.withCompanyDb(auth.companyId, tx =>
-        getPeriodChecklist(tx, auth.companyId, periodId, toActor(req))
-      );
-      return res.json({ companyId: auth.companyId, ...checklist });
+      const checklist = await db.withCompanyDb(auth.companyId, async tx => {
+        if (req.historicalAccess?.active) {
+          // Read-only view of persisted pre-downgrade checklist tasks — do NOT insert/mutate tasks.
+          const pRes = await tx.query<{
+            id: number;
+            company_id: number;
+            period_name: string;
+            start_date: string;
+            end_date: string;
+            status: string;
+          }>(
+            `SELECT id, company_id, period_name, start_date::text AS start_date, end_date::text AS end_date, status
+               FROM fiscal_periods
+              WHERE company_id = $1 AND id = $2
+              LIMIT 1`,
+            [auth.companyId, periodId]
+          );
+          if (pRes.rows.length === 0) {
+            throw new AccountingError(404, 'Fiscal period not found', 'PERIOD_NOT_FOUND');
+          }
+          const tRes = await tx.query<Record<string, unknown>>(
+            `SELECT t.*, u.display_name AS completed_by_name
+               FROM fiscal_period_close_tasks t
+               LEFT JOIN users u ON u.id = t.completed_by
+              WHERE t.company_id = $1 AND t.period_id = $2
+                AND t.created_at <= $3::TIMESTAMPTZ
+              ORDER BY t.sort_order ASC, t.id ASC`,
+            [auth.companyId, periodId, req.historicalAccess.downgradedAt]
+          );
+          const tasks = tRes.rows.map(row => ({
+            id: Number(row.id),
+            company_id: Number(row.company_id),
+            period_id: Number(row.period_id),
+            task_key: String(row.task_key),
+            label: String(row.label),
+            category: String(row.category),
+            is_required: Boolean(row.is_required),
+            is_manual: Boolean(row.is_manual),
+            status: row.status as 'pending' | 'complete' | 'waived',
+            evidence_json: (row.evidence_json as Record<string, unknown>) ?? {},
+            notes: row.notes ? String(row.notes) : null,
+            completed_by: row.completed_by === null || row.completed_by === undefined ? null : Number(row.completed_by),
+            completed_at: row.completed_at ? String(row.completed_at) : null,
+            sort_order: Number(row.sort_order ?? 100),
+          }));
+          return {
+            period: pRes.rows[0],
+            tasks,
+            allRequiredComplete: tasks.filter(t => t.is_required).every(t => t.status !== 'pending'),
+            canClose: false,
+            enforced: false,
+          };
+        }
+        return getPeriodChecklist(tx, auth.companyId, periodId, toActor(req));
+      });
+      return res.json({
+        companyId: auth.companyId,
+        ...checklist,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+        previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+      });
     } catch (err) {
       return handleAccountingError(res, err);
     }
@@ -525,8 +641,12 @@ export function createAccountingRouter(db: ServerDatabase): Router {
       if (!Number.isInteger(periodId) || periodId <= 0) {
         return res.status(400).json({ error: 'Invalid fiscal period id' });
       }
+      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+      const useAdvancedChecklist = hasEntitlement(ent, 'finance.journal_approvals');
       const period = await db.withCompanyDb(auth.companyId, async tx => {
-        await enforcePeriodCloseChecklist(tx, auth.companyId, periodId);
+        if (useAdvancedChecklist) {
+          await enforcePeriodCloseChecklist(tx, auth.companyId, periodId);
+        }
         return softCloseFiscalPeriod(tx, auth.companyId, toActor(req), periodId);
       });
       return res.json({ companyId: auth.companyId, period });
@@ -542,8 +662,38 @@ export function createAccountingRouter(db: ServerDatabase): Router {
       if (!Number.isInteger(periodId) || periodId <= 0) {
         return res.status(400).json({ error: 'Invalid fiscal period id' });
       }
+      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+      const canMonthlyClose = hasEntitlement(ent, 'finance.period_close');
+      const useAdvancedChecklist = hasEntitlement(ent, 'finance.journal_approvals');
       const result = await db.withCompanyDb(auth.companyId, async tx => {
-        await enforcePeriodCloseChecklist(tx, auth.companyId, periodId);
+        const pRes = await tx.query<{ start_date: string; end_date: string }>(
+          `SELECT start_date::text AS start_date, end_date::text AS end_date
+             FROM fiscal_periods
+            WHERE company_id = $1 AND id = $2
+            LIMIT 1`,
+          [auth.companyId, periodId]
+        );
+        if (pRes.rows.length === 0) {
+          throw new AccountingError(404, 'Fiscal period not found', 'PERIOD_NOT_FOUND');
+        }
+        if (!canMonthlyClose) {
+          const yearEnd = await isYearEndFiscalPeriod(
+            tx,
+            auth.companyId,
+            pRes.rows[0].start_date,
+            pRes.rows[0].end_date
+          );
+          if (!yearEnd) {
+            throw new AccountingError(
+              403,
+              'Your current subscription plan supports year-end accounting period locks only. Monthly or partial period close requires finance.period_close.',
+              'ENTITLEMENT_REQUIRED'
+            );
+          }
+        }
+        if (useAdvancedChecklist) {
+          await enforcePeriodCloseChecklist(tx, auth.companyId, periodId);
+        }
         return closeFiscalPeriod(tx, auth.companyId, toActor(req), periodId, {
           generateClosingEntry: Boolean(req.body?.generateClosingEntry),
           retainedEarningsAccountId: req.body?.retainedEarningsAccountId
@@ -565,10 +715,68 @@ export function createAccountingRouter(db: ServerDatabase): Router {
       if (!Number.isInteger(periodId) || periodId <= 0) {
         return res.status(400).json({ error: 'Invalid fiscal period id' });
       }
-      const period = await db.withCompanyDb(auth.companyId, tx =>
-        reopenFiscalPeriod(tx, auth.companyId, toActor(req), periodId, String(req.body?.reason || ''))
-      );
-      return res.json({ companyId: auth.companyId, period });
+      const cleanReason = validateReopenReason(req.body?.reason);
+      const idempotencyKey =
+        (req.headers['idempotency-key'] as string | undefined) || req.body?.idempotencyKey || undefined;
+      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+      const useApprovalWorkflow = hasEntitlement(ent, 'finance.journal_approvals');
+
+      const outcome = await db.withCompanyDb(auth.companyId, async tx => {
+        const pRes = await tx.query<{
+          id: number;
+          period_name: string;
+          start_date: string;
+          end_date: string;
+          status: string;
+        }>(
+          `SELECT id, period_name, start_date::text AS start_date, end_date::text AS end_date, status
+             FROM fiscal_periods
+            WHERE company_id = $1 AND id = $2
+            LIMIT 1`,
+          [auth.companyId, periodId]
+        );
+        if (pRes.rows.length === 0) {
+          throw new AccountingError(404, 'Fiscal period not found', 'PERIOD_NOT_FOUND');
+        }
+        if (pRes.rows[0].status === 'open') {
+          throw new AccountingError(409, 'Fiscal period is already open', 'PERIOD_ALREADY_OPEN');
+        }
+
+        let approvalRequestId: number | null = null;
+        if (useApprovalWorkflow) {
+          const gate = await evaluateApprovalGate(tx, auth.companyId, toActor(req), {
+            actionType: 'period_reopen',
+            entityType: 'fiscal_period',
+            amount: 0n,
+            businessDate: pRes.rows[0].end_date,
+            payload: { periodId, reason: cleanReason },
+            approvalRequestId: req.body?.approvalRequestId ? Number(req.body.approvalRequestId) : null,
+            idempotencyKey,
+          });
+          if (gate.requiresApproval) {
+            return { gate, period: null };
+          }
+          approvalRequestId = gate.request?.id ?? null;
+        }
+
+        const period = await reopenFiscalPeriod(tx, auth.companyId, toActor(req), periodId, cleanReason, {
+          approvalRequestId,
+        });
+        if (approvalRequestId) {
+          await consumeApprovalRequest(tx, auth.companyId, toActor(req), approvalRequestId, 'fiscal_period', periodId);
+        }
+        return { gate: null, period };
+      });
+
+      if (outcome.gate?.requiresApproval) {
+        return res.status(202).json({
+          approvalRequired: true,
+          approvalRequest: outcome.gate.request,
+          message: 'Period reopening requires maker-checker approval before taking effect.',
+        });
+      }
+
+      return res.json({ companyId: auth.companyId, period: outcome.period });
     } catch (err) {
       return handleAccountingError(res, err);
     }
@@ -610,6 +818,23 @@ export function createAccountingRouter(db: ServerDatabase): Router {
     try {
       const auth = req.auth!;
       const body = req.body || {};
+      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+      if (body.status === 'soft_closed' && !hasEntitlement(ent, 'finance.period_close')) {
+        return res.status(403).json({
+          error: 'Soft-closing a financial year requires finance.period_close.',
+          code: 'ENTITLEMENT_REQUIRED',
+          feature: 'finance.period_close',
+          planSlug: ent.planSlug,
+        });
+      }
+      if (body.autoCreatePeriods && !hasEntitlement(ent, 'finance.period_close')) {
+        return res.status(403).json({
+          error: 'Auto-creating monthly accounting periods requires finance.period_close.',
+          code: 'ENTITLEMENT_REQUIRED',
+          feature: 'finance.period_close',
+          planSlug: ent.planSlug,
+        });
+      }
       const financialYear = await db.withCompanyDb(auth.companyId, tx =>
         createFinancialYear(tx, auth.companyId, toActor(req), {
           code: String(body.code || ''),
@@ -637,8 +862,61 @@ export function createAccountingRouter(db: ServerDatabase): Router {
         return res.status(400).json({ error: 'Invalid financial year id' });
       }
       const body = req.body || {};
-      const financialYear = await db.withCompanyDb(auth.companyId, tx =>
-        updateFinancialYear(tx, auth.companyId, toActor(req), fyId, {
+      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+      const useApprovalWorkflow = hasEntitlement(ent, 'finance.journal_approvals');
+      const idempotencyKey =
+        (req.headers['idempotency-key'] as string | undefined) || body?.idempotencyKey || undefined;
+
+      const outcome = await db.withCompanyDb(auth.companyId, async tx => {
+        const currentFy = await getFinancialYearById(tx, auth.companyId, fyId);
+        const nextStatus = body.status !== undefined ? String(body.status) : currentFy.status;
+        const isReopening =
+          nextStatus === 'open' && (currentFy.status === 'closed' || currentFy.status === 'soft_closed');
+        const isSoftClosing = nextStatus === 'soft_closed' && currentFy.status !== 'soft_closed';
+
+        if (isSoftClosing && !hasEntitlement(ent, 'finance.period_close')) {
+          throw new AccountingError(
+            403,
+            'Soft-closing a financial year requires finance.period_close.',
+            'ENTITLEMENT_REQUIRED'
+          );
+        }
+
+        let approvalRequestId: number | null = null;
+        if (isReopening) {
+          if (!hasPermission(auth.role, 'periods:reopen')) {
+            throw new AccountingError(
+              403,
+              'Reopening a locked financial year requires the periods:reopen permission.',
+              'FORBIDDEN'
+            );
+          }
+          if (!hasEntitlement(ent, 'finance.period_close')) {
+            throw new AccountingError(
+              403,
+              'Controlled reopening of a locked financial year requires finance.period_close.',
+              'ENTITLEMENT_REQUIRED'
+            );
+          }
+          const cleanReason = validateReopenReason(body.reason);
+          if (useApprovalWorkflow) {
+            const gate = await evaluateApprovalGate(tx, auth.companyId, toActor(req), {
+              actionType: 'period_reopen',
+              entityType: 'financial_year',
+              amount: 0n,
+              businessDate: currentFy.endDate,
+              payload: { financialYearId: fyId, reason: cleanReason },
+              approvalRequestId: body.approvalRequestId ? Number(body.approvalRequestId) : null,
+              idempotencyKey,
+            });
+            if (gate.requiresApproval) {
+              return { gate, financialYear: null };
+            }
+            approvalRequestId = gate.request?.id ?? null;
+          }
+        }
+
+        const financialYear = await updateFinancialYear(tx, auth.companyId, toActor(req), fyId, {
           code: body.code,
           label: body.label,
           yearNumber: body.yearNumber !== undefined ? Number(body.yearNumber) : undefined,
@@ -647,9 +925,24 @@ export function createAccountingRouter(db: ServerDatabase): Router {
           status: body.status,
           isCurrent: body.isCurrent !== undefined ? Boolean(body.isCurrent) : undefined,
           notes: body.notes,
-        })
-      );
-      return res.json({ companyId: auth.companyId, financialYear });
+          reason: body.reason,
+          approvalRequestId,
+        });
+        if (approvalRequestId) {
+          await consumeApprovalRequest(tx, auth.companyId, toActor(req), approvalRequestId, 'financial_year', fyId);
+        }
+        return { gate: null, financialYear };
+      });
+
+      if (outcome.gate?.requiresApproval) {
+        return res.status(202).json({
+          approvalRequired: true,
+          approvalRequest: outcome.gate.request,
+          message: 'Financial year reopening requires maker-checker approval before taking effect.',
+        });
+      }
+
+      return res.json({ companyId: auth.companyId, financialYear: outcome.financialYear });
     } catch (err) {
       return handleAccountingError(res, err);
     }
@@ -685,9 +978,18 @@ export function createAccountingRouter(db: ServerDatabase): Router {
       if (!Number.isInteger(fyId) || fyId <= 0) {
         return res.status(400).json({ error: 'Invalid financial year id' });
       }
-      const result = await db.withCompanyDb(auth.companyId, tx =>
-        deleteFinancialYear(tx, auth.companyId, toActor(req), fyId)
-      );
+      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
+      const result = await db.withCompanyDb(auth.companyId, async tx => {
+        const fy = await getFinancialYearById(tx, auth.companyId, fyId);
+        if (fy.status === 'soft_closed' && !hasEntitlement(ent, 'finance.period_close')) {
+          throw new AccountingError(
+            403,
+            'Deleting a soft-closed financial year requires finance.period_close.',
+            'ENTITLEMENT_REQUIRED'
+          );
+        }
+        return deleteFinancialYear(tx, auth.companyId, toActor(req), fyId);
+      });
       return res.json({ companyId: auth.companyId, ...result });
     } catch (err) {
       return handleAccountingError(res, err);

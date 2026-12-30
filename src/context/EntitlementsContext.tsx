@@ -11,7 +11,31 @@ import React, {
 import {
   tenantSubscriptionsApi,
   type TenantCurrentSubscriptionResponse,
+  type TenantHistoricalEntitlement,
+  type TenantPeriodCloseCapabilities,
 } from '../services/tenantSubscriptionsApi';
+
+const DEFAULT_PERIOD_CLOSE_CAPABILITIES: TenantPeriodCloseCapabilities = {
+  canYearEndLock: true,
+  canMonthlyPeriodCreate: true,
+  canMonthlySoftClose: true,
+  canMonthlyHardClose: true,
+  canControlledReopen: true,
+  canUseAdvancedChecklist: true,
+  canConfigureChecklistPolicy: true,
+  canUseReopenApprovalWorkflow: true,
+};
+
+const EMPTY_PERIOD_CLOSE_CAPABILITIES: TenantPeriodCloseCapabilities = {
+  canYearEndLock: false,
+  canMonthlyPeriodCreate: false,
+  canMonthlySoftClose: false,
+  canMonthlyHardClose: false,
+  canControlledReopen: false,
+  canUseAdvancedChecklist: false,
+  canConfigureChecklistPolicy: false,
+  canUseReopenApprovalWorkflow: false,
+};
 
 export interface EntitlementsContextValue {
   /** True when wrapped in <EntitlementsProvider>; false in standalone unit tests. */
@@ -24,10 +48,18 @@ export interface EntitlementsContextValue {
   subscription: TenantCurrentSubscriptionResponse | null;
   /** Non-null if fetching entitlements failed (fails closed). */
   error: string | null;
+  /** Resolved accounting period-close workflow capabilities from the backend. */
+  periodCloseCapabilities: TenantPeriodCloseCapabilities;
+  /** Historical entitlements retained in scoped read-only mode after downgrade. */
+  historicalEntitlements: TenantHistoricalEntitlement[];
   /** True if the active plan/subscription includes the given entitlement key. */
   hasEntitlement: (key: string) => boolean;
   /** True if the active plan/subscription includes at least one of the given entitlement keys. */
   hasAnyEntitlement: (keys: readonly string[]) => boolean;
+  /** Returns historical downgrade metadata when a feature is read-only after downgrade. */
+  getHistoricalEntitlement: (key: string) => TenantHistoricalEntitlement | null;
+  /** True when the given feature is not active but retained read-only after downgrade. */
+  isHistoricalReadOnly: (key: string) => boolean;
   /** Forces a fresh fetch of GET /api/subscriptions/current. */
   refreshEntitlements: () => Promise<void>;
 }
@@ -38,8 +70,12 @@ const DEFAULT_UNMANAGED_CONTEXT: EntitlementsContextValue = {
   companyId: null,
   subscription: null,
   error: null,
+  periodCloseCapabilities: DEFAULT_PERIOD_CLOSE_CAPABILITIES,
+  historicalEntitlements: [],
   hasEntitlement: () => true,
   hasAnyEntitlement: () => true,
+  getHistoricalEntitlement: () => null,
+  isHistoricalReadOnly: () => false,
   refreshEntitlements: async () => {},
 };
 
@@ -130,6 +166,61 @@ export const EntitlementsProvider: React.FC<EntitlementsProviderProps> = ({
     [featureSet, isCurrentCompanyLoaded, isTestDemo, subscription]
   );
 
+  const historicalEntitlements = useMemo<TenantHistoricalEntitlement[]>(() => {
+    if (!isCurrentCompanyLoaded || !subscription || !Array.isArray(subscription.historicalEntitlements)) {
+      return [];
+    }
+    return subscription.historicalEntitlements;
+  }, [isCurrentCompanyLoaded, subscription]);
+
+  const historicalMap = useMemo(() => {
+    const map = new Map<string, TenantHistoricalEntitlement>();
+    for (const item of historicalEntitlements) {
+      map.set(item.feature, item);
+    }
+    return map;
+  }, [historicalEntitlements]);
+
+  const periodCloseCapabilities = useMemo<TenantPeriodCloseCapabilities>(() => {
+    if (!isCurrentCompanyLoaded || !subscription) {
+      return EMPTY_PERIOD_CLOSE_CAPABILITIES;
+    }
+    if (subscription.periodCloseCapabilities) {
+      return subscription.periodCloseCapabilities;
+    }
+    if (isTestDemo) {
+      return DEFAULT_PERIOD_CLOSE_CAPABILITIES;
+    }
+    const isWritable = Boolean(subscription.isWritable);
+    const hasCore = featureSet.has('finance.core');
+    const hasPeriodClose = featureSet.has('finance.period_close');
+    const hasApprovals = featureSet.has('finance.journal_approvals');
+    return {
+      canYearEndLock: isWritable && hasCore,
+      canMonthlyPeriodCreate: isWritable && hasPeriodClose,
+      canMonthlySoftClose: isWritable && hasPeriodClose,
+      canMonthlyHardClose: isWritable && hasPeriodClose,
+      canControlledReopen: isWritable && hasPeriodClose,
+      canUseAdvancedChecklist: hasApprovals,
+      canConfigureChecklistPolicy: isWritable && hasApprovals,
+      canUseReopenApprovalWorkflow: isWritable && hasApprovals,
+    };
+  }, [featureSet, isCurrentCompanyLoaded, isTestDemo, subscription]);
+
+  const getHistoricalEntitlement = useCallback(
+    (key: string) => {
+      if (!isCurrentCompanyLoaded || !subscription || isTestDemo) return null;
+      if (featureSet.has(key)) return null;
+      return historicalMap.get(key) ?? null;
+    },
+    [featureSet, historicalMap, isCurrentCompanyLoaded, isTestDemo, subscription]
+  );
+
+  const isHistoricalReadOnly = useCallback(
+    (key: string) => Boolean(getHistoricalEntitlement(key)),
+    [getHistoricalEntitlement]
+  );
+
   const refreshEntitlements = useCallback(async () => {
     await load(companyId);
   }, [companyId, load]);
@@ -141,16 +232,24 @@ export const EntitlementsProvider: React.FC<EntitlementsProviderProps> = ({
       companyId,
       subscription: isCurrentCompanyLoaded ? subscription : null,
       error: isCurrentCompanyLoaded ? error : null,
+      periodCloseCapabilities,
+      historicalEntitlements,
       hasEntitlement,
       hasAnyEntitlement,
+      getHistoricalEntitlement,
+      isHistoricalReadOnly,
       refreshEntitlements,
     }),
     [
       companyId,
       error,
+      getHistoricalEntitlement,
       hasAnyEntitlement,
       hasEntitlement,
+      historicalEntitlements,
       isCurrentCompanyLoaded,
+      isHistoricalReadOnly,
+      periodCloseCapabilities,
       refreshEntitlements,
       subscription,
     ]

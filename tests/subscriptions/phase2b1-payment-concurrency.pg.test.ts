@@ -50,6 +50,11 @@ import { migrateUp } from '../../db/migrator.ts';
 import type { PgPoolClient } from '../../src/server/dbPostgres.ts';
 import { seedTestSellerProfile } from '../helpers/testSellerProfile.ts';
 import {
+  redactPgSecrets,
+  resolveSafePgTarget,
+  verifyConnectedDisposablePg16,
+} from '../helpers/pgTestSafety.ts';
+import {
   addCalendarMonths,
   createStandardSubscriptionInvoice,
   createSubscriptionInvoice,
@@ -233,27 +238,14 @@ async function runMigrationsOnSingleClient(pool: PgPoolInstance, targetVersion: 
 }
 
 async function main() {
-  const url = (process.env.TEST_POSTGRES_URL || '').trim();
-  const requirePg = ['1', 'true', 'yes'].includes(
-    (process.env.REQUIRE_TEST_POSTGRES || '').trim().toLowerCase()
-  );
-
-  if (!url) {
-    const msg =
-      'TEST_POSTGRES_URL is not set. Real multi-connection PostgreSQL concurrency was NOT executed in this environment.';
-    if (requirePg) {
-      throw new Error(`REQUIRED CHECK FAILED: ${msg}`);
-    }
-    console.log(`SKIPPED: ${msg}`);
-    return;
-  }
-
-  const parsedUrl = enforcePreConnectSafetyGate(url);
+  const target = resolveSafePgTarget('Real multi-connection PostgreSQL payment/upgrade concurrency');
+  if (!target) return;
+  const { url, ssl } = target;
 
   const pool = new PgPool({
     connectionString: url,
     max: 10,
-    ssl: safeSslForUrl(parsedUrl),
+    ssl,
     connectionTimeoutMillis: 15000,
   });
 
@@ -292,66 +284,31 @@ async function main() {
   };
 
   try {
-    // Post-connect safety gate: verify disposable DB identity & two distinct backend PIDs.
+    // Post-connect safety gate: verify disposable PostgreSQL 16+ identity & two distinct backend PIDs.
     const probeA = await pool.connect();
     const probeB = await pool.connect();
     try {
+      const conn = await verifyConnectedDisposablePg16(probeA, {
+        checkUnknownSchema: true,
+        minMajorVersion: 16,
+      });
       const [rA, rB] = await Promise.all([
-        probeA.query<{ pid: number; db: string }>(
-          `SELECT pg_backend_pid() AS pid, current_database() AS db`
-        ),
+        probeA.query<{ pid: number }>(`SELECT pg_backend_pid() AS pid`),
         probeB.query<{ pid: number }>(`SELECT pg_backend_pid() AS pid`),
       ]);
-      const dbName = String(rA.rows[0].db || '');
       const pidA = Number(rA.rows[0].pid);
       const pidB = Number(rB.rows[0].pid);
       assert.notEqual(pidA, pidB, 'Expected two independent PostgreSQL backend PIDs');
 
-      if (/^(prod|production|live|main)$/i.test(dbName)) {
-        throw new Error(
-          `SAFETY STOP: Connected database "${dbName}" looks like a production database name.`
-        );
-      }
-
-      const expectedDb = (process.env.TEST_POSTGRES_EXPECTED_DB || '').trim();
-      if (expectedDb) {
-        if (dbName !== expectedDb) {
-          throw new Error(
-            `SAFETY STOP: Connected database "${dbName}" does not match TEST_POSTGRES_EXPECTED_DB ("${expectedDb}").`
-          );
-        }
-      } else if (!/(^|[_-])(test|ci|disposable|ephemeral|sandbox|local)([_-]|$)/i.test(dbName)) {
-        throw new Error(
-          `SAFETY STOP: Database "${dbName}" does not match a disposable naming pattern. Set TEST_POSTGRES_EXPECTED_DB="${dbName}" to explicitly confirm this disposable target.`
-        );
-      }
-
-      const migCheck = await probeA.query<{ exists: boolean }>(
-        `SELECT EXISTS (
-           SELECT 1 FROM information_schema.tables
-            WHERE table_schema = 'public' AND table_name = 'schema_migrations'
-         ) AS exists`
-      );
-      if (!migCheck.rows[0]?.exists) {
-        const tblCount = await probeA.query<{ cnt: string }>(
-          `SELECT COUNT(*)::text AS cnt FROM information_schema.tables WHERE table_schema = 'public'`
-        );
-        if (Number(tblCount.rows[0].cnt) > 0) {
-          throw new Error(
-            'SAFETY STOP: Target public schema is non-empty and has no schema_migrations table. Refusing to run migrations on an unrecognized database.'
-          );
-        }
-      }
-
       console.log(
-        `Connected to verified disposable PostgreSQL db="${dbName}" with independent PIDs (${pidA}, ${pidB}).`
+        `Connected to verified disposable PostgreSQL db="${conn.dbName}" (${conn.versionLine}) with independent PIDs (${pidA}, ${pidB}).`
       );
     } finally {
       probeA.release();
       probeB.release();
     }
 
-    await runMigrationsOnSingleClient(pool, '0176');
+    await runMigrationsOnSingleClient(pool, '0180');
 
     const runTag = crypto.randomBytes(4).toString('hex');
     const setup = await withTx(async tx => {

@@ -419,6 +419,7 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
           onJumpToInvoices={handleJumpToInvoices}
           onJumpToPlans={() => setActiveTab('platform-plans')}
           onJumpToSellerProfile={() => setActiveTab('platform-seller-profile')}
+          onJumpToNotifications={() => setActiveTab('platform-notifications')}
         />
       )}
 

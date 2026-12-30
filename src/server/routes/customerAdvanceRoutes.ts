@@ -2,7 +2,12 @@ import { Router, Request, Response } from 'express';
 import { ServerDatabase } from '../db.ts';
 import { createAuthMiddleware } from '../middleware/auth.ts';
 import { csrfProtection } from '../middleware/csrf.ts';
-import { createEntitlementMiddleware, hasEntitlement, resolveCompanyEntitlements } from '../services/entitlements.ts';
+import {
+  createEntitlementMiddleware,
+  filterHistoricalRows,
+  hasEntitlement,
+  resolveCompanyEntitlements,
+} from '../services/entitlements.ts';
 import { parsePositiveIntParam } from '../lib/params.ts';
 import { AccountingError, ActorContext } from '../services/accountingEngine.ts';
 import {
@@ -86,9 +91,9 @@ function handleError(res: Response, err: unknown): Response {
 export function createCustomerAdvanceRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, rejectCrossCompanyParams, requirePermission } = createAuthMiddleware(db);
-  const { requireEntitlement } = createEntitlementMiddleware(db);
+  const { requireEntitlement, requireEntitlementOrHistoricalRead } = createEntitlementMiddleware(db);
   const coreAdvanceGuard = requireEntitlement('customer_advances.core');
-  const enterpriseAdvanceGuard = requireEntitlement('customer_advances.enterprise');
+  const enterpriseAdvanceHistoricalGuard = requireEntitlementOrHistoricalRead('customer_advances.enterprise');
   const enterpriseAdvanceReportsGuard = requireEntitlement('customer_advances.reports');
   const silverSalesGuard = requireEntitlement('sales.core');
 
@@ -98,7 +103,8 @@ export function createCustomerAdvanceRouter(db: ServerDatabase): Router {
   // Note: Matrix F-B29 mentions Gold "manual refund" vs Diamond "full SoD transfer/refund workflow".
   // Because no separate non-SoD manual refund endpoint exists, /refunds remains default-deny
   // behind Diamond customer_advances.enterprise pending commercial sign-off.
-  router.use(['/customer-advances/transfers', '/customer-advances/refunds'], enterpriseAdvanceGuard);
+  // Decision 6: former Diamond tenants keep scoped read-only access to pre-downgrade records.
+  router.use(['/customer-advances/transfers', '/customer-advances/refunds'], enterpriseAdvanceHistoricalGuard);
 
   // Tiered 10-report suite (Matrix F-I11):
   //   Silver: register, available
@@ -271,7 +277,7 @@ export function createCustomerAdvanceRouter(db: ServerDatabase): Router {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.auth!.companyId;
-        const transfers = await db.withCompanyDb(
+        const rawTransfers = await db.withCompanyDb(
           companyId,
           tx =>
             listAdvanceTransfers(
@@ -285,7 +291,16 @@ export function createCustomerAdvanceRouter(db: ServerDatabase): Router {
             ),
           req.auth!.userId
         );
-        return res.json({ transfers });
+        const transfers = filterHistoricalRows(rawTransfers as Record<string, any>[], req.historicalAccess, [
+          'requested_at',
+          'created_at',
+        ]);
+        return res.json({
+          transfers,
+          historicalReadOnly: Boolean(req.historicalAccess?.active),
+          downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+          previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+        });
       } catch (err) {
         return handleError(res, err);
       }
@@ -370,7 +385,7 @@ export function createCustomerAdvanceRouter(db: ServerDatabase): Router {
     async (req: Request, res: Response) => {
       try {
         const companyId = req.auth!.companyId;
-        const refunds = await db.withCompanyDb(
+        const rawRefunds = await db.withCompanyDb(
           companyId,
           tx =>
             listAdvanceRefunds(
@@ -384,7 +399,16 @@ export function createCustomerAdvanceRouter(db: ServerDatabase): Router {
             ),
           req.auth!.userId
         );
-        return res.json({ refunds });
+        const refunds = filterHistoricalRows(rawRefunds as Record<string, any>[], req.historicalAccess, [
+          'requested_at',
+          'created_at',
+        ]);
+        return res.json({
+          refunds,
+          historicalReadOnly: Boolean(req.historicalAccess?.active),
+          downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+          previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+        });
       } catch (err) {
         return handleError(res, err);
       }

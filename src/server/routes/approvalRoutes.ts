@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { ServerDatabase } from '../db.ts';
 import { createAuthMiddleware } from '../middleware/auth.ts';
 import { csrfProtection } from '../middleware/csrf.ts';
-import { createEntitlementMiddleware } from '../services/entitlements.ts';
+import { createEntitlementMiddleware, filterHistoricalRows, isRecordHistorical } from '../services/entitlements.ts';
 import { AccountingError, ActorContext } from '../services/accountingEngine.ts';
 import {
   ApprovalStatus,
@@ -38,17 +38,48 @@ const VALID_STATUSES: ApprovalStatus[] = ['pending', 'approved', 'rejected', 'ca
 export function createApprovalRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, rejectCrossCompanyParams, requirePermission } = createAuthMiddleware(db);
-  const { requireEntitlement } = createEntitlementMiddleware(db);
+  const { requireEntitlementOrHistoricalRead } = createEntitlementMiddleware(db);
   router.use(requireAuth, csrfProtection, rejectCrossCompanyParams);
-  router.use('/approvals/policies', requireEntitlement('finance.journal_approvals'));
-  router.use('/approvals', requireEntitlement('finance.budgets'));
+  router.use('/approvals/policies', requireEntitlementOrHistoricalRead('finance.journal_approvals'));
+  router.use('/approvals', requireEntitlementOrHistoricalRead('finance.budgets'));
 
   router.get('/approvals/policies', requirePermission('approvals:read'), async (req: Request, res: Response) => {
     try {
-      const policies = await db.withCompanyDb(req.auth!.companyId, tx =>
-        listApprovalPolicies(tx, req.auth!.companyId)
-      );
-      return res.json({ companyId: req.auth!.companyId, policies });
+      const policies = await db.withCompanyDb(req.auth!.companyId, tx => {
+        if (req.historicalAccess?.active) {
+          // Do NOT insert/ensure missing policies during historical read-only mode.
+          return tx
+            .query<Record<string, unknown>>(
+              `SELECT id, company_id, action_type, threshold_amount::text AS threshold_amount,
+                      is_enabled, require_note, created_at::text AS created_at, updated_at::text AS updated_at
+                 FROM approval_policies
+                WHERE company_id = $1
+                  AND created_at <= $2::TIMESTAMPTZ
+                ORDER BY action_type ASC`,
+              [req.auth!.companyId, req.historicalAccess.downgradedAt]
+            )
+            .then(r =>
+              r.rows.map(row => ({
+                id: Number(row.id),
+                company_id: Number(row.company_id),
+                action_type: row.action_type,
+                threshold_amount: String(row.threshold_amount ?? '0.0000'),
+                is_enabled: Boolean(row.is_enabled),
+                require_note: Boolean(row.require_note),
+                created_at: String(row.created_at),
+                updated_at: String(row.updated_at),
+              }))
+            );
+        }
+        return listApprovalPolicies(tx, req.auth!.companyId);
+      });
+      return res.json({
+        companyId: req.auth!.companyId,
+        policies,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+        previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+      });
     } catch (err) {
       return handleError(res, err);
     }
@@ -76,10 +107,18 @@ export function createApprovalRouter(db: ServerDatabase): Router {
       const status = VALID_STATUSES.includes(rawStatus as ApprovalStatus)
         ? (rawStatus as ApprovalStatus)
         : 'pending';
-      const requests = await db.withCompanyDb(req.auth!.companyId, tx =>
+      const rawRequests = await db.withCompanyDb(req.auth!.companyId, tx =>
         listApprovalRequests(tx, req.auth!.companyId, status === 'pending' ? 'pending' : status)
       );
-      return res.json({ companyId: req.auth!.companyId, status, requests });
+      const requests = filterHistoricalRows(rawRequests, req.historicalAccess, ['requested_at', 'created_at']);
+      return res.json({
+        companyId: req.auth!.companyId,
+        status,
+        requests,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+        previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+      });
     } catch (err) {
       return handleError(res, err);
     }
@@ -94,7 +133,21 @@ export function createApprovalRouter(db: ServerDatabase): Router {
       const request = await db.withCompanyDb(req.auth!.companyId, tx =>
         getApprovalRequest(tx, req.auth!.companyId, id)
       );
-      return res.json({ request });
+      if (
+        req.historicalAccess?.active &&
+        !isRecordHistorical(request.requested_at || request.created_at, req.historicalAccess.downgradedAt)
+      ) {
+        return res.status(403).json({
+          error: 'This approval record was created after your subscription downgrade and is not accessible on your current plan.',
+          code: 'ENTITLEMENT_REQUIRED',
+          feature: req.historicalAccess.feature,
+        });
+      }
+      return res.json({
+        request,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+      });
     } catch (err) {
       return handleError(res, err);
     }

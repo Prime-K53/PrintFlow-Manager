@@ -921,6 +921,48 @@ export async function createFiscalPeriod(
   return row;
 }
 
+export function validateReopenReason(reason: unknown): string {
+  const cleanReason = String(reason ?? '').trim();
+  if (!cleanReason) {
+    throw new AccountingError(
+      400,
+      'A meaningful audit reason is required to reopen a locked accounting period.',
+      'INVALID_REOPEN_REASON'
+    );
+  }
+  const alnumCount = (cleanReason.match(/[a-zA-Z0-9]/g) || []).length;
+  if (cleanReason.length < 10 || alnumCount < 3) {
+    throw new AccountingError(
+      400,
+      'Reopening reason must be at least 10 characters and describe why the period is being reopened.',
+      'INVALID_REOPEN_REASON'
+    );
+  }
+  return cleanReason;
+}
+
+export async function isYearEndFiscalPeriod(
+  tx: Transaction,
+  companyId: number,
+  startDate: string,
+  endDate: string
+): Promise<boolean> {
+  const fyMatch = await tx.query<{ id: number }>(
+    `SELECT id FROM financial_years
+      WHERE company_id = $1
+        AND start_date = $2::DATE
+        AND end_date = $3::DATE
+      LIMIT 1`,
+    [companyId, startDate, endDate]
+  );
+  if (fyMatch.rows.length > 0) return true;
+  const startMs = new Date(`${startDate}T00:00:00Z`).getTime();
+  const endMs = new Date(`${endDate}T00:00:00Z`).getTime();
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return false;
+  const inclusiveDays = Math.floor((endMs - startMs) / 86_400_000) + 1;
+  return inclusiveDays >= 360;
+}
+
 export async function assertPeriodOpenForDate(
   tx: Transaction,
   companyId: number,
@@ -948,6 +990,33 @@ export async function assertPeriodOpenForDate(
       throw new AccountingError(
         403,
         `Fiscal period "${p.period_name}" is soft-closed. Only adjusting entries are permitted.`,
+        'PERIOD_SOFT_CLOSED'
+      );
+    }
+  }
+
+  // Also enforce financial_years lock status so year-end locks cannot be bypassed.
+  const fyRes = await tx.query<{ id: number; label: string; status: string }>(
+    `SELECT id, label, status
+       FROM financial_years
+      WHERE company_id = $1
+        AND $2::DATE BETWEEN start_date AND end_date
+      LIMIT 1`,
+    [companyId, txnDate]
+  );
+  if (fyRes.rows.length > 0) {
+    const fy = fyRes.rows[0];
+    if (fy.status === 'closed') {
+      throw new AccountingError(
+        403,
+        `Transaction date ${txnDate} falls in closed financial year "${fy.label}". Modifications to closed financial years are not allowed.`,
+        'PERIOD_CLOSED'
+      );
+    }
+    if (fy.status === 'soft_closed' && !options.isAdjusting && !options.allowSoftClosed) {
+      throw new AccountingError(
+        403,
+        `Financial year "${fy.label}" is soft-closed. Only adjusting entries are permitted.`,
         'PERIOD_SOFT_CLOSED'
       );
     }
@@ -1189,25 +1258,47 @@ export async function reopenFiscalPeriod(
   companyId: number,
   actor: ActorContext,
   periodId: number,
-  reason: string
+  reason: string,
+  options: { approvalRequestId?: number | null } = {}
 ): Promise<FiscalPeriodRow> {
-  const cleanReason = String(reason || '').trim();
-  if (!cleanReason) {
-    throw new AccountingError(400, 'An audit reason is required to reopen a closed fiscal period');
-  }
+  const cleanReason = validateReopenReason(reason);
 
   const res = await tx.query<FiscalPeriodRow>(
-    `SELECT id, period_name, status, closing_txn_id FROM fiscal_periods WHERE company_id = $1 AND id = $2 FOR UPDATE`,
+    `SELECT id, period_name, start_date::text, end_date::text, status,
+            closed_by, closed_at::text, closing_txn_id, notes
+       FROM fiscal_periods
+      WHERE company_id = $1 AND id = $2
+      FOR UPDATE`,
     [companyId, periodId]
   );
   if (res.rows.length === 0) {
     throw new AccountingError(404, 'Fiscal period not found', 'PERIOD_NOT_FOUND');
   }
-  if (res.rows[0].status === 'open') {
-    throw new AccountingError(409, 'Fiscal period is already open');
+  const existing = res.rows[0];
+  if (existing.status === 'open') {
+    throw new AccountingError(409, 'Fiscal period is already open', 'PERIOD_ALREADY_OPEN');
   }
 
-  const origClosingTxnId = res.rows[0].closing_txn_id ? Number(res.rows[0].closing_txn_id) : null;
+  // Prevent reopening if a company closing_date lock still covers the period.
+  const closingDateRes = await tx.query<{ setting_value: string | null }>(
+    `SELECT setting_value FROM company_settings WHERE company_id = $1 AND setting_key = 'closing_date' LIMIT 1`,
+    [companyId]
+  );
+  const closingDate = String(closingDateRes.rows[0]?.setting_value || '').trim();
+  if (closingDate && /^\d{4}-\d{2}-\d{2}$/.test(closingDate) && closingDate >= existing.start_date) {
+    throw new AccountingError(
+      409,
+      `Cannot reopen fiscal period "${existing.period_name}" while the company closing date lock (${closingDate}) covers this period. Adjust the closing date lock first with an audit reason.`,
+      'CLOSING_DATE_LOCK_ACTIVE'
+    );
+  }
+
+  const origClosingTxnId = existing.closing_txn_id ? Number(existing.closing_txn_id) : null;
+  const origClosedBy = existing.closed_by !== null && existing.closed_by !== undefined ? Number(existing.closed_by) : null;
+  const origClosedAt = existing.closed_at ? String(existing.closed_at) : null;
+  const origNotes = existing.notes ? String(existing.notes).trim() : '';
+  const reopenNote = `[Reopened ${new Date().toISOString().slice(0, 10)} by ${actor.username}] ${cleanReason}`;
+  const combinedNotes = origNotes ? `${origNotes}\n${reopenNote}` : reopenNote;
 
   // Open the period inside this atomic transaction BEFORE reversing the closing entry so
   // assertPeriodOpenForDate allows the reversal posting on the period end date.
@@ -1222,14 +1313,14 @@ export async function reopenFiscalPeriod(
       WHERE company_id = $1 AND id = $2
       RETURNING id, company_id, period_name, start_date::text, end_date::text, status,
                 closed_by, closed_at::text, closing_txn_id, notes, reopened_by, reopened_at::text`,
-    [companyId, periodId, actor.userId, cleanReason]
+    [companyId, periodId, actor.userId, combinedNotes]
   );
 
   // Reverse the period-closing journal entry on reopen so P&L accounts retain their true activity
   let reversalClosingTxnId: number | null = null;
   if (origClosingTxnId) {
     const rev = await reverseJournalEntry(tx, companyId, actor, origClosingTxnId, {
-      reason: `Auto-reversal on reopen of ${res.rows[0].period_name}: ${cleanReason}`,
+      reason: `Auto-reversal on reopen of ${existing.period_name}: ${cleanReason}`,
       idempotencyKey: `reopen-close-rev-${companyId}-${periodId}-${origClosingTxnId}`,
     });
     reversalClosingTxnId = rev.reversal.id;
@@ -1242,15 +1333,30 @@ export async function reopenFiscalPeriod(
     action: 'PERIOD_REOPENED',
     tableName: 'fiscal_periods',
     recordId: periodId,
-    oldValues: { status: res.rows[0].status, closing_txn_id: origClosingTxnId },
-    newValues: { status: 'open', reason: cleanReason, reversalClosingTxnId },
+    oldValues: {
+      status: existing.status,
+      closed_by: origClosedBy,
+      closed_at: origClosedAt,
+      closing_txn_id: origClosingTxnId,
+      notes: existing.notes ?? null,
+    },
+    newValues: {
+      status: 'open',
+      reason: cleanReason,
+      reopenedBy: actor.userId,
+      reopenedByUsername: actor.username,
+      reversalClosingTxnId,
+      approvalRequestId: options.approvalRequestId ?? null,
+    },
   });
 
   return {
     ...upd.rows[0],
     id: Number(upd.rows[0].id),
     company_id: Number(upd.rows[0].company_id),
+    closed_by: upd.rows[0].closed_by !== null ? Number(upd.rows[0].closed_by) : null,
     closing_txn_id: upd.rows[0].closing_txn_id !== null ? Number(upd.rows[0].closing_txn_id) : null,
+    reopened_by: upd.rows[0].reopened_by !== null ? Number(upd.rows[0].reopened_by) : null,
   };
 }
 

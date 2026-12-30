@@ -41,13 +41,13 @@ function handleFinancialMgmtError(res: Response, err: unknown): Response {
 export function createFinancialManagementRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, rejectCrossCompanyParams, requirePermission } = createAuthMiddleware(db);
-  const { requireEntitlement } = createEntitlementMiddleware(db);
+  const { requireEntitlement, requireEntitlementOrHistoricalRead } = createEntitlementMiddleware(db);
 
   router.use(requireAuth, csrfProtection, rejectCrossCompanyParams);
   router.use('/tax/mappings', requireEntitlement('tax.compliance'));
+  router.use('/budgets', requireEntitlementOrHistoricalRead('finance.budgets'));
   router.use(
     [
-      '/budgets',
       '/reports/budget-vs-actual',
       '/fx/rates',
       '/saved-reports',
@@ -61,9 +61,17 @@ export function createFinancialManagementRouter(db: ServerDatabase): Router {
     try {
       const fiscalYear = Number(req.query.fiscalYear || new Date().getFullYear());
       const budget = await db.withCompanyDb(req.auth!.companyId, tx =>
-        getBudgetMatrix(tx, req.auth!.companyId, fiscalYear)
+        getBudgetMatrix(tx, req.auth!.companyId, fiscalYear, {
+          updatedAtBefore: req.historicalAccess?.active ? req.historicalAccess.downgradedAt : undefined,
+        })
       );
-      return res.json({ companyId: req.auth!.companyId, ...budget });
+      return res.json({
+        companyId: req.auth!.companyId,
+        ...budget,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+        previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+      });
     } catch (err) {
       return handleFinancialMgmtError(res, err);
     }

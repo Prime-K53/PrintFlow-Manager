@@ -60,6 +60,7 @@ export const APPROVAL_ACTION_TYPES = [
   'contract_credit_suspension',
   'contract_payment_extension',
   'sig_batch_correction',
+  'period_reopen',
 ] as const;
 
 export type ApprovalActionType = (typeof APPROVAL_ACTION_TYPES)[number];

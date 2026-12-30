@@ -1,6 +1,8 @@
 import type { Transaction } from '@electric-sql/pglite';
 import { writeAuditLog } from '../audit.ts';
-import { AccountingError, ActorContext } from './accountingEngine.ts';
+import { AccountingError, ActorContext, validateReopenReason } from './accountingEngine.ts';
+import { hasPermission } from '../permissions.ts';
+import { hasEntitlement, resolveCompanyEntitlements } from './entitlements.ts';
 import {
   DEFAULT_MASTER_SETTINGS,
   MasterSettingsBundle,
@@ -845,15 +847,68 @@ export async function updateSettingsSection(
         if (closingDate && !/^\d{4}-\d{2}-\d{2}$/.test(closingDate)) {
           throw new AccountingError(400, 'closingDate must be YYYY-MM-DD or empty');
         }
-        await upsertSettingKey(tx, companyId, 'closing_date', closingDate);
+        const prevClosingDate = strVal(beforeAll.financialYears.closingDate, '', 10);
+        if (closingDate !== prevClosingDate) {
+          const isWeakening = Boolean(prevClosingDate) && (!closingDate || closingDate < prevClosingDate);
+          if (isWeakening) {
+            if (!hasPermission(actor.role, 'periods:reopen')) {
+              throw new AccountingError(
+                403,
+                'Reopening or clearing the closing date lock requires the periods:reopen permission.',
+                'FORBIDDEN'
+              );
+            }
+            const ent = await resolveCompanyEntitlements(tx, companyId);
+            if (!hasEntitlement(ent, 'finance.period_close')) {
+              throw new AccountingError(
+                403,
+                'Controlled reopening or clearing of the closing date lock requires finance.period_close.',
+                'ENTITLEMENT_REQUIRED'
+              );
+            }
+            const reason = validateReopenReason(patch.closingDateReason);
+            await writeAuditLog(tx, {
+              companyId,
+              actorUserId: actor.userId,
+              actorUsername: actor.username,
+              action: 'CLOSING_DATE_LOCK_REOPENED',
+              tableName: 'company_settings',
+              recordId: companyId,
+              oldValues: { closingDate: prevClosingDate },
+              newValues: { closingDate: closingDate || null, reason },
+            });
+          } else if (closingDate && !hasPermission(actor.role, 'periods:close')) {
+            throw new AccountingError(
+              403,
+              'Setting or advancing the closing date lock requires the periods:close permission.',
+              'FORBIDDEN'
+            );
+          }
+          await upsertSettingKey(tx, companyId, 'closing_date', closingDate);
+        }
       }
       if (patch.enforcePeriodChecklist !== undefined) {
-        await upsertSettingKey(
-          tx,
-          companyId,
-          'period_close.enforce_checklist',
-          boolVal(patch.enforcePeriodChecklist, true) ? 'true' : 'false'
-        );
+        const nextEnforce = boolVal(patch.enforcePeriodChecklist, true);
+        if (nextEnforce !== beforeAll.financialYears.enforcePeriodChecklist) {
+          if (!hasPermission(actor.role, 'periods:close')) {
+            throw new AccountingError(
+              403,
+              'Changing the period close checklist policy requires the periods:close permission.',
+              'FORBIDDEN'
+            );
+          }
+          const ent = await resolveCompanyEntitlements(tx, companyId);
+          if (!hasEntitlement(ent, 'finance.journal_approvals')) {
+            throw new AccountingError(
+              403,
+              'Configuring period-close checklist enforcement requires finance.journal_approvals.',
+              'ENTITLEMENT_REQUIRED'
+            );
+          }
+          const valStr = nextEnforce ? 'true' : 'false';
+          await upsertSettingKey(tx, companyId, 'period_close.enforce_checklist', valStr);
+          await upsertSettingKey(tx, companyId, 'period_close_requires_checklist', valStr);
+        }
       }
       const next = {
         autoLockClosedPeriods: boolVal(patch.autoLockClosedPeriods, beforeAll.financialYears.autoLockClosedPeriods),

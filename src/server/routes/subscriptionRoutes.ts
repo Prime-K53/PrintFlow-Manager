@@ -316,6 +316,8 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
             graceEndsAt: ent.graceEndsAt,
             allowances: ent.allowances,
             features: Array.from(ent.features).sort(),
+            periodCloseCapabilities: ent.periodCloseCapabilities,
+            historicalEntitlements: Array.from(ent.historicalFeatures.values()),
             activeAddons: ent.activeAddons,
             subscription: sub,
             planTransitions,

@@ -525,7 +525,14 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                     {quoteLoading ? (
                       <div className="text-slate-500">Calculating prorated quote from server…</div>
                     ) : quoteError ? (
-                      <InlineAlert tone="error">{quoteError}</InlineAlert>
+                      <InlineAlert tone={quoteError.includes('PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW') ? 'warning' : 'error'}>
+                        <div>{quoteError}</div>
+                        {quoteError.includes('PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW') && (
+                          <div className="mt-1 text-2xs">
+                            Your prepaid renewal period is fully protected and has not been shortened. Contact Platform Administration to review an upgrade across stacked prepaid periods.
+                          </div>
+                        )}
+                      </InlineAlert>
                     ) : quote ? (
                       <dl className="space-y-1.5">
                         <div className="flex justify-between">

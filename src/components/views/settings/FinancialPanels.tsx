@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAccounting } from '../../../context/AccountingContext';
 import { useAuth } from '../../../context/AuthContext';
+import { useEntitlements } from '../../../context/EntitlementsContext';
 import { appDialog } from '../../../design-system';
 import type { ApiFinancialYear, FinancialYearStatus } from '../../../services/accountingApi';
 import { financeControlsApi } from '../../../services/financeControlsApi';
@@ -67,7 +68,13 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
     deleteFinancialYear,
   } = useAccounting();
   const { hasPermission } = useAuth();
+  const { periodCloseCapabilities, loaded: entitlementsLoaded } = useEntitlements();
   const canManageYears = canEdit || hasPermission('periods:close');
+  const canSoftClose = !entitlementsLoaded || periodCloseCapabilities.canMonthlySoftClose;
+  const canControlledReopen = !entitlementsLoaded || periodCloseCapabilities.canControlledReopen;
+  const canConfigureChecklistPolicy =
+    !entitlementsLoaded || periodCloseCapabilities.canConfigureChecklistPolicy;
+  const canReopenPermission = hasPermission('periods:reopen');
   const currency = companyProfile.currency || 'K';
   const s = payload.settings;
 
@@ -110,6 +117,8 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
   const [fyIsCurrent, setFyIsCurrent] = useState(false);
   const [fyNotes, setFyNotes] = useState('');
   const [fyAutoPeriods, setFyAutoPeriods] = useState(true);
+  const [fyReopenReason, setFyReopenReason] = useState('');
+  const [closingDateReason, setClosingDateReason] = useState('');
   const [fySaving, setFySaving] = useState(false);
   const [fyError, setFyError] = useState<string | null>(null);
   const [fyBannerError, setFyBannerError] = useState<string | null>(null);
@@ -203,6 +212,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
       setFyStatus(fy.status);
       setFyIsCurrent(fy.isCurrent);
       setFyNotes(fy.notes || '');
+      setFyReopenReason('');
       setFyAutoPeriods(false);
       setFyModalOpen(true);
     };
@@ -214,6 +224,13 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
       setFyBannerError(null);
       try {
         if (editingFy) {
+          const isReopening =
+            fyStatus === 'open' && (editingFy.status === 'closed' || editingFy.status === 'soft_closed');
+          if (isReopening && fyReopenReason.trim().length < 10) {
+            setFyError('Please provide a meaningful audit reason (at least 10 characters) to reopen this financial year.');
+            setFySaving(false);
+            return;
+          }
           await updateFinancialYear(editingFy.id, {
             code: fyCode.trim(),
             label: fyLabel.trim(),
@@ -223,6 +240,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
             status: fyStatus,
             isCurrent: fyIsCurrent,
             notes: fyNotes.trim() || null,
+            ...(isReopening ? { reason: fyReopenReason.trim() } : {}),
           });
           triggerShortcutNotice(`Updated ${fyLabel.trim()}`);
         } else {
@@ -235,12 +253,13 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
             status: fyStatus,
             isCurrent: fyIsCurrent,
             notes: fyNotes.trim() || null,
-            autoCreatePeriods: fyAutoPeriods,
+            autoCreatePeriods: canSoftClose && fyAutoPeriods,
           });
           setActiveFinancialYearId(created.id);
           triggerShortcutNotice(`Created ${created.label}`);
         }
         setFyModalOpen(false);
+        setFyReopenReason('');
         financeControlsApi.listPeriods().then(setPeriods).catch(() => {});
       } catch (err: any) {
         setFyError(err?.message || 'Unable to save financial year');
@@ -587,11 +606,35 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
             </FieldRow>
           </div>
           <div className="space-y-2.5">
+            {Boolean(s.financialYears.closingDate) &&
+              (!fyForm.closingDate || fyForm.closingDate < s.financialYears.closingDate) && (
+                <FieldRow
+                  label="Audit Reason for Reopening / Clearing Closing Date Lock"
+                  hint={
+                    canControlledReopen && canReopenPermission
+                      ? 'Required (min. 10 characters) when clearing or moving the closing date lock earlier.'
+                      : 'Restricted: clearing or moving the closing date lock earlier requires periods:reopen permission and the period-close entitlement.'
+                  }
+                >
+                  <input
+                    type="text"
+                    className="app-input w-full"
+                    value={closingDateReason}
+                    disabled={!canEdit || !canControlledReopen || !canReopenPermission}
+                    onChange={e => setClosingDateReason(e.target.value)}
+                    placeholder="Explain why the closing date lock is being adjusted..."
+                  />
+                </FieldRow>
+              )}
             <ToggleRow
               label="Enforce Period-Close Checklist Before Locking"
-              description="Requires all mandatory reconciliation tasks to be complete or waived before closing an accounting period."
+              description={
+                canConfigureChecklistPolicy
+                  ? 'Requires all mandatory reconciliation tasks to be complete or waived before closing an accounting period.'
+                  : 'Requires the advanced approvals and close-checklist entitlement.'
+              }
               checked={fyForm.enforcePeriodChecklist}
-              disabled={!canEdit}
+              disabled={!canEdit || !canConfigureChecklistPolicy}
               onChange={v => setFyForm({ ...fyForm, enforcePeriodChecklist: v })}
             />
             <ToggleRow
@@ -655,8 +698,18 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
           canEdit={canEdit}
           dirty={dirty}
           saving={savingSection === 'financialYears'}
-          onReset={() => setFyForm(s.financialYears)}
-          onSave={() => void onSaveSection('financialYears', fyForm)}
+          onReset={() => {
+            setFyForm(s.financialYears);
+            setClosingDateReason('');
+          }}
+          onSave={() => {
+            const payloadToSave =
+              Boolean(s.financialYears.closingDate) &&
+              (!fyForm.closingDate || fyForm.closingDate < s.financialYears.closingDate)
+                ? { ...fyForm, closingDateReason: closingDateReason.trim() }
+                : fyForm;
+            void onSaveSection('financialYears', payloadToSave);
+          }}
         />
 
         <ModalShell
@@ -730,12 +783,42 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                     value={fyStatus}
                     onChange={e => setFyStatus(e.target.value as FinancialYearStatus)}
                   >
-                    <option value="open">Open</option>
-                    <option value="soft_closed">Soft-Closed</option>
+                    <option
+                      value="open"
+                      disabled={
+                        Boolean(editingFy) &&
+                        editingFy!.status !== 'open' &&
+                        (!canControlledReopen || !canReopenPermission)
+                      }
+                    >
+                      Open
+                    </option>
+                    <option
+                      value="soft_closed"
+                      disabled={!canSoftClose && editingFy?.status !== 'soft_closed'}
+                    >
+                      Soft-Closed{!canSoftClose ? ' (requires period-close plan)' : ''}
+                    </option>
                     <option value="closed">Closed</option>
                   </select>
                 </FormField>
               </div>
+
+              {editingFy &&
+                fyStatus === 'open' &&
+                (editingFy.status === 'closed' || editingFy.status === 'soft_closed') && (
+                  <FormField label="Mandatory Reopening Audit Reason (min. 10 characters)" required>
+                    <input
+                      type="text"
+                      className="app-input w-full"
+                      placeholder="Explain why this locked financial year is being reopened..."
+                      value={fyReopenReason}
+                      onChange={e => setFyReopenReason(e.target.value)}
+                      minLength={10}
+                      required
+                    />
+                  </FormField>
+                )}
 
               <FormField label="Display Label" required>
                 <input
@@ -789,7 +872,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                   />
                   <span>Set as the company&apos;s current active financial year</span>
                 </label>
-                {!editingFy && (
+                {!editingFy && canSoftClose && (
                   <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
                     <input
                       type="checkbox"

@@ -228,8 +228,14 @@ async function main() {
       assert.equal(putRes.json.financialYear.label, `Year 3 — FY ${nextYearNum} Revised`);
       assert.equal(putRes.json.financialYear.status, 'soft_closed');
 
-      const patchRes = await adminClient.request('PATCH', `/api/financial-years/${year3Id}`, {
+      const missingReasonRes = await adminClient.request('PATCH', `/api/financial-years/${year3Id}`, {
         body: { status: 'open' },
+      });
+      assert.equal(missingReasonRes.status, 400);
+      assert.equal(missingReasonRes.json.code, 'INVALID_REOPEN_REASON');
+
+      const patchRes = await adminClient.request('PATCH', `/api/financial-years/${year3Id}`, {
+        body: { status: 'open', reason: 'Reopen year 3 after budget prep adjustments' },
       });
       assert.equal(patchRes.status, 200);
       assert.equal(patchRes.json.financialYear.status, 'open');
@@ -399,9 +405,15 @@ async function main() {
       assert.equal(blockedDel.status, 409);
       assert.equal(blockedDel.json.code, 'FY_CLOSED_DELETE');
 
-      // Promote Year 3 to current and reopen -> DELETE succeeds and auto-promotes fallback Year 2
-      const reopenRes = await adminClient.request('PUT', `/api/financial-years/${year3Id}`, {
+      // Promote Year 3 to current and reopen -> requires meaningful reason, then DELETE succeeds and auto-promotes fallback Year 2
+      const blockedReopen = await adminClient.request('PUT', `/api/financial-years/${year3Id}`, {
         body: { status: 'open', isCurrent: true },
+      });
+      assert.equal(blockedReopen.status, 400);
+      assert.equal(blockedReopen.json.code, 'INVALID_REOPEN_REASON');
+
+      const reopenRes = await adminClient.request('PUT', `/api/financial-years/${year3Id}`, {
+        body: { status: 'open', isCurrent: true, reason: 'Reopen year 3 to verify deletion guard' },
       });
       assert.equal(reopenRes.status, 200);
       assert.equal(reopenRes.json.financialYear.isCurrent, true);

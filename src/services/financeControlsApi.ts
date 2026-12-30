@@ -50,6 +50,9 @@ export interface PeriodChecklist {
   allRequiredComplete: boolean;
   canClose: boolean;
   enforced: boolean;
+  historicalReadOnly?: boolean;
+  downgradedAt?: string | null;
+  previousPlanSlug?: string | null;
 }
 
 export interface ReportSchedule {

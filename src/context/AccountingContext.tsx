@@ -482,6 +482,8 @@ interface AccountingContextType {
       status?: FinancialYearStatus;
       isCurrent?: boolean;
       notes?: string | null;
+      reason?: string | null;
+      approvalRequestId?: number | null;
     }
   ) => Promise<ApiFinancialYear>;
   setCurrentFinancialYear: (id: number) => Promise<ApiFinancialYear>;
@@ -1189,6 +1191,8 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
         status?: FinancialYearStatus;
         isCurrent?: boolean;
         notes?: string | null;
+        reason?: string | null;
+        approvalRequestId?: number | null;
       }
     ) => {
       const updated = await accountingApi.updateFinancialYear(id, payload);

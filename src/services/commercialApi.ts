@@ -895,10 +895,17 @@ export const commercialApi = {
     const d = await requestJson<{ permits: any[] }>(`/api/reseller-permits${buildQuery({ customerId })}`);
     return d.permits;
   },
-  async createResellerPermit(payload: { customerId: number; permitNumber: string; jurisdiction?: string; expiresAt?: string; notes?: string }) {
+  async createResellerPermit(payload: { customerId: number; permitNumber: string; jurisdiction?: string; issuedAt?: string; expiresAt?: string; notes?: string }) {
     const d = await requestJson<{ permit: any }>('/api/reseller-permits', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+    return d.permit;
+  },
+  async setResellerPermitActive(permitId: number, isActive: boolean, notes?: string) {
+    const d = await requestJson<{ permit: any }>(`/api/reseller-permits/${permitId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive, notes }),
     });
     return d.permit;
   },

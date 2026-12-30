@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { ServerDatabase } from '../db.ts';
 import { createAuthMiddleware } from '../middleware/auth.ts';
-import { createEntitlementMiddleware } from '../services/entitlements.ts';
+import { createEntitlementMiddleware, filterHistoricalRows, isRecordHistorical } from '../services/entitlements.ts';
 import { csrfProtection } from '../middleware/csrf.ts';
 import { AccountingError, ActorContext } from '../services/accountingEngine.ts';
 import { parseDecimal4 } from '../../shared/decimal.ts';
@@ -134,7 +134,7 @@ function handlePrintingError(res: Response, err: unknown): Response {
 export function createPrintingRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, rejectCrossCompanyParams, requirePermission } = createAuthMiddleware(db);
-  const { requireEntitlement, requireAnyEntitlement } = createEntitlementMiddleware(db);
+  const { requireEntitlement, requireAnyEntitlement, requireEntitlementOrHistoricalRead } = createEntitlementMiddleware(db);
 
   // Contract money movements are capped per user so a runaway client cannot
   // flood the ledger with journals (G-23).
@@ -162,6 +162,7 @@ export function createPrintingRouter(db: ServerDatabase): Router {
   // Diamond-only enterprise contract amendments & assessment change approvals (Matrix F-E24–E26).
   const enterpriseContractGuard = requireEntitlement('printing.contracts.enterprise');
   const standardContractGuard = requireEntitlement('printing.contracts');
+  const standardContractHistoricalGuard = requireEntitlementOrHistoricalRead('printing.contracts');
   router.use(
     [
       '/printing/contracts/:id/amendments',
@@ -171,10 +172,14 @@ export function createPrintingRouter(db: ServerDatabase): Router {
   );
   // Gold+ standard retainer contracts (Matrix F-E24–E26).
   // Universal (deliberately NOT gated): GET /printing/contracts/reconciliation (GL 2300 integrity).
+  // Decision 6: downgraded tenants retain scoped read-only access to pre-downgrade contract records.
   router.use('/printing/contracts', (req: Request, res: Response, next: NextFunction) => {
     const p = req.path.toLowerCase();
     if (req.method === 'GET' && p === '/reconciliation') {
       return next();
+    }
+    if (p === '/' || p === '' || /^\/\d+$/.test(p)) {
+      return standardContractHistoricalGuard(req, res, next);
     }
     return standardContractGuard(req, res, next);
   });
@@ -1009,10 +1014,22 @@ export function createPrintingRouter(db: ServerDatabase): Router {
 
   router.get('/printing/contracts', requirePermission('printing:read'), async (req: Request, res: Response) => {
     try {
-      const contracts = await db.withCompanyDb(req.auth!.companyId, tx =>
+      const rawContracts = await db.withCompanyDb(req.auth!.companyId, tx =>
         listPrintingContracts(tx, req.auth!.companyId)
       );
-      return res.json({ companyId: req.auth!.companyId, contracts });
+      const contracts = filterHistoricalRows(rawContracts as Record<string, any>[], req.historicalAccess, [
+        'created_at',
+        'createdAt',
+        'start_date',
+        'startDate',
+      ]);
+      return res.json({
+        companyId: req.auth!.companyId,
+        contracts,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+        previousPlanSlug: req.historicalAccess?.previousPlanSlug ?? null,
+      });
     } catch (err) {
       return handlePrintingError(res, err);
     }
@@ -1025,7 +1042,22 @@ export function createPrintingRouter(db: ServerDatabase): Router {
       const contract = await db.withCompanyDb(req.auth!.companyId, tx =>
         getPrintingContract(tx, req.auth!.companyId, id)
       );
-      return res.json({ contract });
+      if (req.historicalAccess?.active) {
+        const rec = contract as Record<string, any>;
+        const ts = rec.created_at ?? rec.createdAt ?? rec.start_date ?? rec.startDate;
+        if (!isRecordHistorical(ts, req.historicalAccess.downgradedAt)) {
+          return res.status(403).json({
+            error: 'This contract was created after your subscription downgrade and is not accessible on your current plan.',
+            code: 'ENTITLEMENT_REQUIRED',
+            feature: req.historicalAccess.feature,
+          });
+        }
+      }
+      return res.json({
+        contract,
+        historicalReadOnly: Boolean(req.historicalAccess?.active),
+        downgradedAt: req.historicalAccess?.downgradedAt ?? null,
+      });
     } catch (err) {
       return handlePrintingError(res, err);
     }

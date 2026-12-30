@@ -206,7 +206,12 @@ export async function getVendor1099Summary(
   tx: Transaction,
   companyId: number,
   year: number
-): Promise<{ year: number; vendors: Vendor1099Row[]; totalPaid: number }> {
+): Promise<{
+  year: number;
+  vendors: Vendor1099Row[];
+  totalPaid: number;
+  taxComplianceStatus: 'pending_business_confirmation';
+}> {
   const res = await tx.query<{
             vendor_id: number;
             vendor_name: string;
@@ -253,5 +258,10 @@ export async function getVendor1099Summary(
     recordId: 0,
     newValues: { year, vendorCount: vendors.length, totalPaid },
   });
-  return { year, vendors, totalPaid };
+  return {
+    year,
+    vendors,
+    totalPaid,
+    taxComplianceStatus: 'pending_business_confirmation',
+  };
 }

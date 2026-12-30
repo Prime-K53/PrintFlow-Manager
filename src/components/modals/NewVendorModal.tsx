@@ -227,7 +227,7 @@ export const NewVendorModal: React.FC = () => {
           <div className="border-b border-slate-200 pb-4 dark:border-white/[0.06]">
             <p className="mb-2 flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <AlertTriangle className="h-3 w-3" />
-              Tax &amp; 1099
+              Tax &amp; Reporting
             </p>
 
             <label className="flex cursor-pointer items-start gap-2.5">
@@ -238,9 +238,9 @@ export const NewVendorModal: React.FC = () => {
                 className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
               />
               <span className="text-caption leading-relaxed text-slate-600 dark:text-slate-300">
-                Eligible for 1099 reporting
+                Include in annual vendor tax summary
                 <span className="mt-0.5 block text-2xs text-slate-400 dark:text-slate-500">
-                  Track this vendor for year-end 1099 tax forms.
+                  Flag this supplier for annual disbursement &amp; withholding review.
                 </span>
               </span>
             </label>
@@ -474,7 +474,7 @@ export const NewVendorModal: React.FC = () => {
                       : 'text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  {is1099Eligible ? '1099 eligible' : 'Standard'}
+                  {is1099Eligible ? 'Reportable' : 'Standard'}
                 </span>
               </div>
               <div className="flex items-center justify-between">

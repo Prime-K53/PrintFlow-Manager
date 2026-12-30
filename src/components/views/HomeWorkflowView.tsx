@@ -701,7 +701,7 @@ export const HomeWorkflowView: React.FC = () => {
           <FlowNode
             icon={<FileCheck2 className="h-5 w-5" />}
             label="Tax Forms & Filings"
-            meta="941 · 940 · W-2 · 1099"
+            meta="VAT · PAYE · Withholding"
             tone="indigo"
             onClick={() => setCurrentView('tax-forms')}
           />

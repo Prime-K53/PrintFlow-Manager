@@ -1061,10 +1061,11 @@ export async function listResellerPermits(tx: Transaction, companyId: number, cu
     last_verified_at: string | null;
     notes: string | null;
     is_active: boolean;
+    created_at: string | null;
   }>(
     `SELECT rp.id, rp.customer_id, c.company_name AS customer_name, rp.jurisdiction,
             rp.permit_number, rp.issued_at::text, rp.expires_at::text, rp.last_verified_at::text,
-            rp.notes, rp.is_active
+            rp.notes, rp.is_active, rp.created_at::text AS created_at
        FROM reseller_permits rp
        JOIN customers c ON c.company_id = rp.company_id AND c.id = rp.customer_id
       WHERE rp.company_id = $1 ${customerId ? 'AND rp.customer_id = $2' : ''}
@@ -1082,6 +1083,8 @@ export async function listResellerPermits(tx: Transaction, companyId: number, cu
     lastVerifiedAt: r.last_verified_at,
     notes: r.notes,
     isActive: Boolean(r.is_active),
+    createdAt: r.created_at,
+    created_at: r.created_at,
   }));
 }
 
@@ -1098,26 +1101,75 @@ export async function createResellerPermit(
     notes?: string | null;
   }
 ) {
-  const ins = await tx.query<{ id: number }>(
-    `INSERT INTO reseller_permits (
-       company_id, customer_id, jurisdiction, permit_number, issued_at, expires_at,
-       last_verified_at, verified_by, notes
-     ) VALUES ($1, $2, $3, $4, $5::DATE, $6::DATE, NOW(), $7, $8)
-     RETURNING id`,
-    [
-      companyId,
-      Number(input.customerId),
-      String(input.jurisdiction || 'ZRA').trim(),
-      String(input.permitNumber || '').trim(),
-      input.issuedAt || null,
-      input.expiresAt || null,
-      actor.userId,
-      input.notes?.trim() || null,
-    ]
+  const customerId = Number(input.customerId);
+  if (!Number.isInteger(customerId) || customerId <= 0) {
+    throw new AccountingError(400, 'Valid customerId is required', 'INVALID_CUSTOMER_ID');
+  }
+  const permitNumber = String(input.permitNumber || '').trim();
+  if (!permitNumber) {
+    throw new AccountingError(400, 'Permit / certificate number is required', 'INVALID_PERMIT_NUMBER');
+  }
+  if (permitNumber.length > 100) {
+    throw new AccountingError(400, 'Permit number must be 100 characters or fewer', 'INVALID_PERMIT_NUMBER');
+  }
+  const jurisdiction = String(input.jurisdiction || 'ZRA').trim();
+  if (!jurisdiction || jurisdiction.length > 80) {
+    throw new AccountingError(400, 'Jurisdiction must be between 1 and 80 characters', 'INVALID_JURISDICTION');
+  }
+  const issuedAt = input.issuedAt ? String(input.issuedAt).trim() : null;
+  const expiresAt = input.expiresAt ? String(input.expiresAt).trim() : null;
+  const isoDateRe = /^\d{4}-\d{2}-\d{2}$/;
+  if (issuedAt && !isoDateRe.test(issuedAt)) {
+    throw new AccountingError(400, 'issuedAt must be formatted as YYYY-MM-DD', 'INVALID_PERMIT_DATES');
+  }
+  if (expiresAt && !isoDateRe.test(expiresAt)) {
+    throw new AccountingError(400, 'expiresAt must be formatted as YYYY-MM-DD', 'INVALID_PERMIT_DATES');
+  }
+  if (issuedAt && expiresAt && expiresAt < issuedAt) {
+    throw new AccountingError(400, 'Expiry date cannot be earlier than issue date', 'INVALID_PERMIT_DATES');
+  }
+  const custCheck = await tx.query<{ id: number }>(
+    `SELECT id FROM customers WHERE company_id = $1 AND id = $2 LIMIT 1`,
+    [companyId, customerId]
   );
+  if (custCheck.rows.length === 0) {
+    throw new AccountingError(404, 'Customer not found', 'CUSTOMER_NOT_FOUND');
+  }
+
+  let insId: number;
+  try {
+    const ins = await tx.query<{ id: number }>(
+      `INSERT INTO reseller_permits (
+         company_id, customer_id, jurisdiction, permit_number, issued_at, expires_at,
+         last_verified_at, verified_by, notes
+       ) VALUES ($1, $2, $3, $4, $5::DATE, $6::DATE, NOW(), $7, $8)
+       RETURNING id`,
+      [
+        companyId,
+        customerId,
+        jurisdiction,
+        permitNumber,
+        issuedAt,
+        expiresAt,
+        actor.userId,
+        input.notes?.trim() || null,
+      ]
+    );
+    insId = Number(ins.rows[0].id);
+  } catch (err: any) {
+    if (err?.code === '23505') {
+      throw new AccountingError(
+        409,
+        'A permit with this jurisdiction and permit number already exists',
+        'DUPLICATE_RESELLER_PERMIT'
+      );
+    }
+    throw err;
+  }
+
   await tx.query(`UPDATE customers SET is_tax_exempt = TRUE WHERE company_id = $1 AND id = $2`, [
     companyId,
-    Number(input.customerId),
+    customerId,
   ]);
   await writeAuditLog(tx, {
     companyId,
@@ -1125,11 +1177,83 @@ export async function createResellerPermit(
     actorUsername: actor.username,
     action: 'RESELLER_PERMIT_ADDED',
     tableName: 'reseller_permits',
-    recordId: Number(ins.rows[0].id),
-    newValues: input,
+    recordId: insId,
+    newValues: { customerId, jurisdiction, permitNumber, issuedAt, expiresAt, notes: input.notes?.trim() || null },
   });
-  const all = await listResellerPermits(tx, companyId, Number(input.customerId));
-  return all.find(p => p.id === Number(ins.rows[0].id))!;
+  const all = await listResellerPermits(tx, companyId, customerId);
+  return all.find(p => p.id === insId)!;
+}
+
+export async function setResellerPermitActive(
+  tx: Transaction,
+  companyId: number,
+  actor: ActorContext,
+  permitId: number,
+  isActive: boolean,
+  notes?: string | null
+) {
+  const id = Number(permitId);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AccountingError(400, 'Invalid permit ID', 'INVALID_PERMIT_ID');
+  }
+  const existing = await tx.query<{
+    id: number;
+    customer_id: number;
+    is_active: boolean;
+    notes: string | null;
+    permit_number: string;
+    jurisdiction: string;
+  }>(
+    `SELECT id, customer_id, is_active, notes, permit_number, jurisdiction
+       FROM reseller_permits
+      WHERE company_id = $1 AND id = $2
+      FOR UPDATE`,
+    [companyId, id]
+  );
+  if (existing.rows.length === 0) {
+    throw new AccountingError(404, 'Reseller permit not found', 'RESELLER_PERMIT_NOT_FOUND');
+  }
+  const row = existing.rows[0];
+  const noteSuffix = notes?.trim() ? `${row.notes ? `${row.notes}\n` : ''}[${isActive ? 'Reactivated' : 'Revoked'}] ${notes.trim()}` : row.notes;
+
+  await tx.query(
+    `UPDATE reseller_permits
+        SET is_active = $3,
+            notes = $4,
+            last_verified_at = CASE WHEN $3 = TRUE THEN NOW() ELSE last_verified_at END,
+            verified_by = CASE WHEN $3 = TRUE THEN $5 ELSE verified_by END
+      WHERE company_id = $1 AND id = $2`,
+    [companyId, id, Boolean(isActive), noteSuffix, actor.userId]
+  );
+
+  // Sync customer tax-exempt flag based on remaining active, unexpired permits.
+  const activeCountRes = await tx.query<{ cnt: string }>(
+    `SELECT COUNT(*)::text AS cnt
+       FROM reseller_permits
+      WHERE company_id = $1 AND customer_id = $2
+        AND is_active = TRUE
+        AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)`,
+    [companyId, Number(row.customer_id)]
+  );
+  const hasActiveValid = Number(activeCountRes.rows[0]?.cnt || 0) > 0;
+  await tx.query(
+    `UPDATE customers SET is_tax_exempt = $3 WHERE company_id = $1 AND id = $2`,
+    [companyId, Number(row.customer_id), hasActiveValid]
+  );
+
+  await writeAuditLog(tx, {
+    companyId,
+    actorUserId: actor.userId,
+    actorUsername: actor.username,
+    action: isActive ? 'RESELLER_PERMIT_REACTIVATED' : 'RESELLER_PERMIT_REVOKED',
+    tableName: 'reseller_permits',
+    recordId: id,
+    oldValues: { isActive: Boolean(row.is_active) },
+    newValues: { isActive: Boolean(isActive), notes: notes?.trim() || null, permitNumber: row.permit_number, jurisdiction: row.jurisdiction },
+  });
+
+  const all = await listResellerPermits(tx, companyId, Number(row.customer_id));
+  return all.find(p => p.id === id)!;
 }
 
 // ============================================================================

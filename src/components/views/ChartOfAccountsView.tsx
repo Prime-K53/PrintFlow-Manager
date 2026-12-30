@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AiAssistPanel } from '../ai/AiAssistPanel';
 import { useAccounting } from '../../context/AccountingContext';
 import { useAuth } from '../../context/AuthContext';
+import { useEntitlements } from '../../context/EntitlementsContext';
 import {
   ACCOUNTING_UPDATED_EVENT,
   accountingApi,
@@ -880,6 +881,7 @@ export const ChartOfAccountsView: React.FC = () => {
     openSettingsDestination,
   } = useAccounting();
   const { activeCompany, hasPermission, authenticated, permissions } = useAuth();
+  const { periodCloseCapabilities, loaded: entitlementsLoaded } = useEntitlements();
   const currency = companyProfile.currency || 'K';
 
   const canWriteAccounts = hasPermission('accounts:write');
@@ -888,6 +890,9 @@ export const ChartOfAccountsView: React.FC = () => {
   const canWriteJournals = hasPermission('journals:write');
   const canClosePeriods = hasPermission('periods:close');
   const canReopenPeriods = hasPermission('periods:reopen');
+  const canMonthlyClose = !entitlementsLoaded || periodCloseCapabilities.canMonthlyHardClose;
+  const canControlledReopen = !entitlementsLoaded || periodCloseCapabilities.canControlledReopen;
+  const canUseAdvancedChecklist = !entitlementsLoaded || periodCloseCapabilities.canUseAdvancedChecklist;
 
   const [activeTab, setActiveTab] = useState<CoaTab>('accounts');
   // Seed from the tenant-scoped cache (initial variant: active accounts only,
@@ -1412,10 +1417,22 @@ export const ChartOfAccountsView: React.FC = () => {
   const handleConfirmReopenPeriod = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reopenTargetPeriod) return;
+    const trimmed = reopenReason.trim();
+    if (trimmed.length < 10) {
+      setErrorBanner('Please provide a meaningful reopening reason of at least 10 characters.');
+      return;
+    }
     setErrorBanner(null);
     try {
-      await accountingApi.reopenPeriod(reopenTargetPeriod.id, reopenReason.trim());
-      triggerShortcutNotice(`Reopened "${reopenTargetPeriod.period_name}"`);
+      const res = await accountingApi.reopenPeriod(reopenTargetPeriod.id, trimmed);
+      if (res.approvalRequired) {
+        triggerShortcutNotice(
+          `Reopening request submitted for maker-checker approval ("${reopenTargetPeriod.period_name}").`,
+          'info'
+        );
+      } else {
+        triggerShortcutNotice(`Reopened "${reopenTargetPeriod.period_name}"`);
+      }
       setReopenTargetPeriod(null);
       setReopenReason('');
     } catch (err: any) {
@@ -1479,11 +1496,56 @@ export const ChartOfAccountsView: React.FC = () => {
   }, []);
 
   const renderPeriodActions = (p: any) => {
+    const startMs = new Date(`${String(p.start_date).slice(0, 10)}T00:00:00Z`).getTime();
+    const endMs = new Date(`${String(p.end_date).slice(0, 10)}T00:00:00Z`).getTime();
+    const isYearEndSpan =
+      Number.isFinite(startMs) && Number.isFinite(endMs) && Math.floor((endMs - startMs) / 86_400_000) + 1 >= 360;
     const defs: AdvancedActionDefinition<any>[] = [];
-    if (canClosePeriods && p.status === 'open') defs.push({ id: 'soft-close', label: 'Soft-Close (Adjusting Only)', icon: <Lock className="w-3.5 h-3.5 text-amber-600" />, group: 'process', groupLabel: 'Period', requiredPermission: 'accounting:close', execute: async () => handleSoftClosePeriod(p) });
-    if (canClosePeriods && p.status !== 'closed') defs.push({ id: 'hard-close', label: 'Close Period & Lock', icon: <CheckCircle2 className="w-3.5 h-3.5 text-rose-600" />, group: 'danger', groupLabel: 'Period', destructive: true, risk: 'destructive', requiredPermission: 'accounting:close', confirmation: { title: `Close ${p.period_name}`, message: 'Close this period?', confirmLabel: 'Close', destructive: true }, execute: async () => { setClosingTargetPeriod(p); setGenerateClosingEntry(true); setClosingNotes(''); } });
-    if (canReopenPeriods && p.status !== 'open') defs.push({ id: 'reopen', label: 'Reopen Period', icon: <RotateCcw className="w-3.5 h-3.5 text-brand-600" />, group: 'admin', groupLabel: 'Period', requiredPermission: 'accounting:reopen', execute: async () => { setReopenTargetPeriod(p); setReopenReason(''); } });
-    defs.push({ id: 'copy-period', label: 'Copy Period Name', icon: <Copy className="w-3.5 h-3.5" />, group: 'admin', groupLabel: 'Other', requiredPermission: 'accounting:read', execute: async () => { await navigator.clipboard?.writeText(p.period_name); triggerShortcutNotice(`Copied ${p.period_name}`); } });
+    if (canClosePeriods && p.status === 'open' && canMonthlyClose) {
+      defs.push({
+        id: 'soft-close',
+        label: 'Soft-Close (Adjusting Only)',
+        icon: <Lock className="w-3.5 h-3.5 text-amber-600" />,
+        group: 'process',
+        groupLabel: 'Period',
+        requiredPermission: 'periods:close',
+        execute: async () => handleSoftClosePeriod(p),
+      });
+    }
+    if (canClosePeriods && p.status !== 'closed' && (canMonthlyClose || isYearEndSpan)) {
+      defs.push({
+        id: 'hard-close',
+        label: isYearEndSpan && !canMonthlyClose ? 'Lock Year-End Period' : 'Close Period & Lock',
+        icon: <CheckCircle2 className="w-3.5 h-3.5 text-rose-600" />,
+        group: 'danger',
+        groupLabel: 'Period',
+        destructive: true,
+        risk: 'destructive',
+        requiredPermission: 'periods:close',
+        confirmation: { title: `Close ${p.period_name}`, message: 'Close and lock this accounting period?', confirmLabel: 'Close', destructive: true },
+        execute: async () => { setClosingTargetPeriod(p); setGenerateClosingEntry(true); setClosingNotes(''); },
+      });
+    }
+    if (canReopenPeriods && p.status !== 'open' && canControlledReopen) {
+      defs.push({
+        id: 'reopen',
+        label: 'Controlled Reopen',
+        icon: <RotateCcw className="w-3.5 h-3.5 text-brand-600" />,
+        group: 'admin',
+        groupLabel: 'Period',
+        requiredPermission: 'periods:reopen',
+        execute: async () => { setReopenTargetPeriod(p); setReopenReason(''); },
+      });
+    }
+    defs.push({
+      id: 'copy-period',
+      label: 'Copy Period Name',
+      icon: <Copy className="w-3.5 h-3.5" />,
+      group: 'admin',
+      groupLabel: 'Other',
+      requiredPermission: 'periods:read',
+      execute: async () => { await navigator.clipboard?.writeText(p.period_name); triggerShortcutNotice(`Copied ${p.period_name}`); },
+    });
     const ctx = buildCoaActionContext(p, null);
     const resolved = resolveActions(defs, ctx);
     if (resolved.length === 0) return null;
@@ -2214,6 +2276,24 @@ export const ChartOfAccountsView: React.FC = () => {
             </div>
           </div>
 
+          {entitlementsLoaded && (
+            <InlineAlert tone={canMonthlyClose ? 'info' : 'warning'}>
+              {!canMonthlyClose ? (
+                <span>
+                  Your current subscription includes <strong>year-end accounting period lock</strong> with full GL balance and audit integrity. Monthly soft close, monthly hard close, and controlled reopening require the period-close workflow entitlement.
+                </span>
+              ) : canUseAdvancedChecklist ? (
+                <span>
+                  Monthly soft/hard close, controlled reopening, and <strong>advanced close checklists &amp; maker-checker reopening approvals</strong> are enabled for this workspace.
+                </span>
+              ) : (
+                <span>
+                  Monthly soft close, monthly hard close, and controlled reopening are enabled for this workspace. Advanced close checklists and reopening approval policies require the advanced approvals entitlement.
+                </span>
+              )}
+            </InlineAlert>
+          )}
+
           {canClosePeriods && (
             <form
               onSubmit={handleCreatePeriod}
@@ -2620,13 +2700,17 @@ export const ChartOfAccountsView: React.FC = () => {
         {reopenTargetPeriod && (
           <form onSubmit={handleConfirmReopenPeriod} className="flex min-h-0 flex-1 flex-col">
             <ModalBody className="space-y-4">
-              <FormField label="Mandatory Audit Reason" required>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Original close records and notes are preserved permanently in the audit trail. This reopening event will record your account, timestamp, previous state, and reason.
+              </p>
+              <FormField label="Mandatory Audit Reason (min. 10 characters)" required>
                 <input
                   type="text"
                   value={reopenReason}
                   onChange={e => setReopenReason(e.target.value)}
                   placeholder="Explain why this locked period is being reopened..."
                   className="app-input"
+                  minLength={10}
                   required
                 />
               </FormField>

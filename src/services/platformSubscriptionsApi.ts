@@ -99,12 +99,12 @@ export type CommercialReadinessCheckStatus = 'ready' | 'blocked' | 'pending_veri
 
 export interface CommercialReadinessCheck {
   id: string;
-  category: 'pricing' | 'seller' | 'invoicing' | 'payments' | 'verification';
+  category: 'pricing' | 'seller' | 'invoicing' | 'payments' | 'notifications' | 'verification';
   label: string;
   status: CommercialReadinessCheckStatus;
   blocking: boolean;
   detail: string;
-  actionTab?: 'platform-plans' | 'platform-seller-profile' | 'platform-payments';
+  actionTab?: 'platform-plans' | 'platform-seller-profile' | 'platform-payments' | 'platform-notifications';
 }
 
 export interface CommercialReadinessReport {

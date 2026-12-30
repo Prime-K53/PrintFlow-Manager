@@ -1,4 +1,4 @@
-name: Phase 2B-2 PostgreSQL Migration Acceptance
+name: Phase 2B-2 PostgreSQL 16 Migration Acceptance
 
 on:
   push:
@@ -8,11 +8,14 @@ on:
       - 'db/migrations/**'
       - 'src/server/services/entitlements.ts'
       - 'src/server/services/platformSellerProfileService.ts'
+      - 'src/server/services/subscriptionNotificationService.ts'
       - 'src/server/services/subscriptionService.ts'
       - 'src/server/routes/subscriptionRoutes.ts'
       - 'src/server/scheduler.ts'
+      - 'tests/helpers/pgTestSafety.ts'
       - 'tests/subscriptions/phase2b1-payment-concurrency.pg.test.ts'
       - 'tests/subscriptions/phase2b2-migration-0172.pg.test.ts'
+      - 'tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts'
       - '.github/workflows/phase2b2-pg-migration.yml'
   pull_request:
     paths:
@@ -20,11 +23,14 @@ on:
       - 'db/migrations/**'
       - 'src/server/services/entitlements.ts'
       - 'src/server/services/platformSellerProfileService.ts'
+      - 'src/server/services/subscriptionNotificationService.ts'
       - 'src/server/services/subscriptionService.ts'
       - 'src/server/routes/subscriptionRoutes.ts'
       - 'src/server/scheduler.ts'
+      - 'tests/helpers/pgTestSafety.ts'
       - 'tests/subscriptions/phase2b1-payment-concurrency.pg.test.ts'
       - 'tests/subscriptions/phase2b2-migration-0172.pg.test.ts'
+      - 'tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts'
       - '.github/workflows/phase2b2-pg-migration.yml'
   workflow_dispatch:
 
@@ -32,7 +38,7 @@ permissions:
   contents: read
 
 jobs:
-  ephemeral-postgres-migration-0172:
+  ephemeral-postgres-migration-0172-0180:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -51,19 +57,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
-      - name: Run migration 0172–0177 real PostgreSQL 16 acceptance
+      - name: Run migration 0172–0180 real PostgreSQL 16 acceptance
         env:
           TEST_POSTGRES_URL: postgresql://pms_ci:pms_ci_ephemeral_only@localhost:5432/pms_test_disposable
           TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'

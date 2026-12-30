@@ -114,7 +114,13 @@ function makeSubscription(features: string[], status = 'active'): TenantCurrentS
 }
 
 const Probe: React.FC = () => {
-  const { loaded, hasEntitlement } = useEntitlements();
+  const {
+    loaded,
+    hasEntitlement,
+    periodCloseCapabilities,
+    isHistoricalReadOnly,
+    getHistoricalEntitlement,
+  } = useEntitlements();
   const { financialData } = useAccounting();
   return (
     <div>
@@ -123,6 +129,10 @@ const Probe: React.FC = () => {
       <span data-testid="exams-status">{financialData.examPapers.status}</span>
       <span data-testid="payroll-status">{financialData.payrollRuns.status}</span>
       <span data-testid="has-exams">{String(hasEntitlement('printing.exams.basic'))}</span>
+      <span data-testid="monthly-soft">{String(periodCloseCapabilities?.canMonthlySoftClose ?? false)}</span>
+      <span data-testid="year-end-lock">{String(periodCloseCapabilities?.canYearEndLock ?? false)}</span>
+      <span data-testid="hist-budgets">{String(isHistoricalReadOnly('finance.budgets'))}</span>
+      <span data-testid="hist-prev-plan">{getHistoricalEntitlement('finance.budgets')?.previousPlanSlug ?? ''}</span>
     </div>
   );
 };
@@ -204,5 +214,43 @@ describe('EntitlementsContext shell fetch gating', () => {
     expect(mockListContracts).not.toHaveBeenCalled();
     expect(mockListExamPapers).not.toHaveBeenCalled();
     expect(mockListRuns).not.toHaveBeenCalled();
+  });
+
+  it('exposes periodCloseCapabilities and historicalEntitlements after downgrade', async () => {
+    const sub = makeSubscription(['finance.core'], 'active');
+    sub.periodCloseCapabilities = {
+      canYearEndLock: true,
+      canMonthlyPeriodCreate: false,
+      canMonthlySoftClose: false,
+      canMonthlyHardClose: false,
+      canControlledReopen: false,
+      canUseAdvancedChecklist: false,
+      canConfigureChecklistPolicy: false,
+      canUseReopenApprovalWorkflow: false,
+    };
+    sub.historicalEntitlements = [
+      {
+        feature: 'finance.budgets',
+        downgradedAt: '2026-12-20T00:00:00.000Z',
+        previousPlanSlug: 'gold',
+      },
+    ];
+    mockGetCurrent.mockResolvedValue(sub);
+
+    render(
+      <EntitlementsProvider companyId={13}>
+        <AccountingProvider>
+          <Probe />
+        </AccountingProvider>
+      </EntitlementsProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loaded')).toHaveTextContent('true');
+      expect(screen.getByTestId('year-end-lock')).toHaveTextContent('true');
+      expect(screen.getByTestId('monthly-soft')).toHaveTextContent('false');
+      expect(screen.getByTestId('hist-budgets')).toHaveTextContent('true');
+      expect(screen.getByTestId('hist-prev-plan')).toHaveTextContent('gold');
+    });
   });
 });

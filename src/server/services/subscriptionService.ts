@@ -28,7 +28,7 @@ import {
   requireCompleteSellerProfileForInvoicing,
 } from './platformSellerProfileService.ts';
 import type { StorageHealthReport } from './fileVault.ts';
-import { enqueueSubscriptionNotification } from './subscriptionNotificationService.ts';
+import { enqueueSubscriptionNotification, getSmtpProviderStatus } from './subscriptionNotificationService.ts';
 
 export type AccountClassification = 'test_demo' | 'production';
 export type BillingCycle = 'monthly' | 'annual' | 'custom';
@@ -3829,12 +3829,12 @@ export type CommercialReadinessCheckStatus = 'ready' | 'blocked' | 'pending_veri
 
 export interface CommercialReadinessCheck {
   id: string;
-  category: 'pricing' | 'seller' | 'invoicing' | 'payments' | 'verification';
+  category: 'pricing' | 'seller' | 'invoicing' | 'payments' | 'notifications' | 'verification';
   label: string;
   status: CommercialReadinessCheckStatus;
   blocking: boolean;
   detail: string;
-  actionTab?: 'platform-plans' | 'platform-seller-profile' | 'platform-payments';
+  actionTab?: 'platform-plans' | 'platform-seller-profile' | 'platform-payments' | 'platform-notifications';
 }
 
 export interface CommercialReadinessReport {
@@ -4145,8 +4145,8 @@ export async function evaluateCommercialReadiness(
     status: 'pending_verification',
     blocking: false,
     detail: sellerSummary.profile.tpin
-      ? 'TPIN recorded on seller profile; confirm VAT/withholding treatment with your tax advisor before commercial launch.'
-      : 'TPIN not entered and no tax rate is assumed; confirm Malawi tax registration & treatment before commercial launch.',
+      ? 'TPIN recorded on seller profile; status is pending_business_confirmation. Confirm VAT/withholding rules and MRA terminology (Decision 4) before commercial launch.'
+      : 'TPIN not entered and no tax rate is assumed (pending_business_confirmation). Confirm Malawi tax registration, MRA terminology (Decision 4), and withholding rules before commercial launch.',
     actionTab: 'platform-seller-profile',
   });
 
@@ -4198,14 +4198,31 @@ export async function evaluateCommercialReadiness(
     });
   }
 
-  // 9. Deferred PG16 & browser E2E gates
+  // 9. Operational notification SMTP readiness (Phase 7B.3)
+  const smtpStatus = getSmtpProviderStatus();
+  const smtpMisconfigured = smtpStatus.partialAuth || !smtpStatus.portValid;
+  checks.push({
+    id: 'notifications_smtp',
+    category: 'notifications',
+    label: 'Operational notification email delivery (SMTP)',
+    status: smtpMisconfigured ? 'blocked' : 'pending_verification',
+    blocking: smtpMisconfigured,
+    detail: smtpMisconfigured
+      ? `SMTP configuration is incomplete or invalid (missing/invalid: ${smtpStatus.missingEnv.join(', ')}).`
+      : smtpStatus.configured
+        ? 'SMTP variables are configured, but live external email delivery has not been externally verified.'
+        : `SMTP is not configured (missing: ${smtpStatus.missingEnv.join(', ') || 'SMTP_HOST, SMTP_FROM'}). Outbox notifications record skipped_unconfigured safely.`,
+    actionTab: 'platform-notifications',
+  });
+
+  // 10. Deferred PG16 & browser E2E gates
   checks.push({
     id: 'pg16_acceptance',
     category: 'verification',
     label: 'PostgreSQL 16 concurrency & migration acceptance',
     status: 'pending_verification',
     blocking: false,
-    detail: 'Deferred to the PostgreSQL 16 verification phase (migrations 0172–0178 & concurrency scenarios).',
+    detail: 'Deferred to final real PostgreSQL 16 acceptance phase (migrations 0172–0180, concurrency, RLS, and workflow suites prepared in Phase 7C.1).',
   });
 
   const readyCount = checks.filter(c => c.status === 'ready').length;

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useAccounting } from '../../context/AccountingContext';
 import { downloadSafeCsv } from '../../utils/csv';
 import { useAuth } from '../../context/AuthContext';
+import { useEntitlements } from '../../context/EntitlementsContext';
 import { ACCOUNTING_UPDATED_EVENT } from '../../services/accountingApi';
 import {
   OPEN_CUSTOMER_EVENT,
@@ -156,6 +157,11 @@ export const CustomersView: React.FC = () => {
   const canRevalueFx = hasPermission('fx:revalue');
   const canUpload = hasPermission('attachments:write');
   const canReadTransportReserve = hasPermission('transport_reserve:read');
+  const { hasEntitlement, isHistoricalReadOnly, getHistoricalEntitlement } = useEntitlements();
+  const canUseResellerPermits = hasEntitlement('customers.reseller_permits');
+  const resellerPermitsHistorical = isHistoricalReadOnly('customers.reseller_permits');
+  const resellerPermitsHistoricalMeta = getHistoricalEntitlement('customers.reseller_permits');
+  const canReadResellerPermits = canUseResellerPermits || resellerPermitsHistorical;
 
   const initialCustCache = useMemo(
     () =>
@@ -255,7 +261,7 @@ export const CustomersView: React.FC = () => {
 
   // Reseller Permit Modal
   const [showAddPermit, setShowAddPermit] = useState(false);
-  const [newPermit, setNewPermit] = useState({ permitNumber: '', jurisdiction: 'ZM', expiresAt: '', notes: '' });
+  const [newPermit, setNewPermit] = useState({ permitNumber: '', jurisdiction: 'ZM', issuedAt: '', expiresAt: '', notes: '' });
 
   // Unified Statement Modal Target
   const [statementModalTarget, setStatementModalTarget] = useState<{
@@ -286,7 +292,9 @@ export const CustomersView: React.FC = () => {
       const [custs, invs, perms, segs, pls, dists, zns] = await Promise.all([
         commercialApi.listCustomers(),
         commercialApi.listInvoices(),
-        commercialApi.listResellerPermits().catch(() => []),
+        canReadResellerPermits
+          ? commercialApi.listResellerPermits().catch(() => [])
+          : Promise.resolve([]),
         commercialApi.listCustomerSegments().catch(() => []),
         commercialApi.listPriceLists().catch(() => []),
         schoolLocationsApi.listDistricts(false).catch(() => []),
@@ -310,7 +318,7 @@ export const CustomersView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [activeCompany?.id, triggerShortcutNotice]);
+  }, [activeCompany?.id, canReadResellerPermits, triggerShortcutNotice]);
 
   useEffect(() => {
     loadData();
@@ -1134,21 +1142,43 @@ export const CustomersView: React.FC = () => {
 
   const handleCreatePermit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCustomer) return;
+    if (!selectedCustomer || !canUseResellerPermits) return;
+    const trimmedPermit = newPermit.permitNumber.trim();
+    if (!trimmedPermit) {
+      setErrorMsg('Permit / certificate number is required.');
+      return;
+    }
+    if (newPermit.issuedAt && newPermit.expiresAt && newPermit.expiresAt < newPermit.issuedAt) {
+      setErrorMsg('Expiry date cannot be earlier than issue date.');
+      return;
+    }
     try {
       await commercialApi.createResellerPermit({
         customerId: selectedCustomer.id,
-        permitNumber: newPermit.permitNumber,
-        jurisdiction: newPermit.jurisdiction,
+        permitNumber: trimmedPermit,
+        jurisdiction: newPermit.jurisdiction.trim() || undefined,
+        issuedAt: newPermit.issuedAt || undefined,
         expiresAt: newPermit.expiresAt || undefined,
-        notes: newPermit.notes,
+        notes: newPermit.notes.trim() || undefined,
       });
       setShowAddPermit(false);
-      setNewPermit({ permitNumber: '', jurisdiction: 'ZM', expiresAt: '', notes: '' });
+      setNewPermit({ permitNumber: '', jurisdiction: 'ZM', issuedAt: '', expiresAt: '', notes: '' });
       await loadData();
       triggerShortcutNotice('Reseller/Tax Exemption Permit saved');
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to add permit');
+    }
+  };
+
+  const handleTogglePermitStatus = async (permit: any) => {
+    if (!canUseResellerPermits || !canWrite) return;
+    const nextActive = !Boolean(permit.isActive);
+    try {
+      await commercialApi.setResellerPermitActive(permit.id, nextActive);
+      await loadData();
+      triggerShortcutNotice(nextActive ? 'Permit reactivated' : 'Permit revoked');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to update permit status');
     }
   };
 
@@ -3102,9 +3132,9 @@ export const CustomersView: React.FC = () => {
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                       Reseller &amp; Tax Exemption Permits
                     </h3>
-                    <p className="text-2xs text-slate-500">Active certificates override tax calculation on customer invoices.</p>
+                    <p className="text-2xs text-slate-500">Active, unexpired certificates override tax calculation on customer invoices.</p>
                   </div>
-                  {canWrite && (
+                  {canWrite && canUseResellerPermits && (
                     <Button variant="secondary" size="sm" onClick={() => setShowAddPermit(true)}>
                       <Plus className="h-3.5 w-3.5 text-emerald-600" />
                       Add Permit
@@ -3112,7 +3142,24 @@ export const CustomersView: React.FC = () => {
                   )}
                 </div>
 
-                {customerPermits.length === 0 ? (
+                {!canUseResellerPermits && !resellerPermitsHistorical && (
+                  <InlineAlert tone="info">
+                    Reseller and tax exemption permit management requires the Diamond subscription tier (<code>customers.reseller_permits</code>).
+                  </InlineAlert>
+                )}
+
+                {resellerPermitsHistorical && (
+                  <InlineAlert tone="warning">
+                    <strong>Historical read-only access.</strong>{' '}
+                    Showing reseller permits created on or before{' '}
+                    {resellerPermitsHistoricalMeta?.downgradedAt
+                      ? String(resellerPermitsHistoricalMeta.downgradedAt).slice(0, 10)
+                      : 'your plan downgrade'}
+                    . Creating, revoking, or reactivating permits requires upgrading your subscription.
+                  </InlineAlert>
+                )}
+
+                {canReadResellerPermits && (customerPermits.length === 0 ? (
                   <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400 dark:border-white/10">
                     No reseller or tax exemption permits recorded for this customer.
                   </div>
@@ -3123,23 +3170,54 @@ export const CustomersView: React.FC = () => {
                         <tr>
                           <th>Permit #</th>
                           <th>Jurisdiction</th>
+                          <th>Status</th>
+                          <th>Issued</th>
                           <th>Expires</th>
                           <th>Notes</th>
+                          {canWrite && canUseResellerPermits && <th className="text-right">Action</th>}
                         </tr>
                       </thead>
                       <tbody>
-                        {customerPermits.map(p => (
-                          <tr key={p.id}>
-                            <td className="font-mono font-bold">#{p.permitNumber}</td>
-                            <td>{p.jurisdiction || p.state || 'N/A'}</td>
-                            <td className="font-mono">{p.expiresAt || 'No expiry'}</td>
-                            <td className="text-slate-500">{p.notes || '—'}</td>
-                          </tr>
-                        ))}
+                        {customerPermits.map(p => {
+                          const isExpired = Boolean(p.expiresAt && p.expiresAt < todayStr);
+                          const statusLabel = !p.isActive
+                            ? 'Revoked'
+                            : isExpired
+                              ? 'Expired'
+                              : 'Active';
+                          const statusTone = !p.isActive
+                            ? 'danger'
+                            : isExpired
+                              ? 'warning'
+                              : 'success';
+                          return (
+                            <tr key={p.id}>
+                              <td className="font-mono font-bold">#{p.permitNumber}</td>
+                              <td>{p.jurisdiction || p.state || 'N/A'}</td>
+                              <td>
+                                <StatusBadge tone={statusTone}>{statusLabel}</StatusBadge>
+                              </td>
+                              <td className="font-mono">{p.issuedAt || '—'}</td>
+                              <td className="font-mono">{p.expiresAt || 'No expiry'}</td>
+                              <td className="text-slate-500">{p.notes || '—'}</td>
+                              {canWrite && canUseResellerPermits && (
+                                <td className="text-right">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => void handleTogglePermitStatus(p)}
+                                  >
+                                    {p.isActive ? 'Revoke' : 'Reactivate'}
+                                  </Button>
+                                </td>
+                              )}
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
-                )}
+                ))}
 
                 {canRevalueFx && (
                   <div className="border-t border-slate-200 pt-4 dark:border-white/[0.08] space-y-3">
@@ -3296,12 +3374,28 @@ export const CustomersView: React.FC = () => {
                   className="app-input"
                 />
               </FormField>
+              <FormField label="Issue Date">
+                <input
+                  type="date"
+                  value={newPermit.issuedAt}
+                  onChange={e => setNewPermit(p => ({ ...p, issuedAt: e.target.value }))}
+                  className="app-input font-mono"
+                />
+              </FormField>
               <FormField label="Expiry Date">
                 <input
                   type="date"
                   value={newPermit.expiresAt}
                   onChange={e => setNewPermit(p => ({ ...p, expiresAt: e.target.value }))}
                   className="app-input font-mono"
+                />
+              </FormField>
+              <FormField label="Notes">
+                <input
+                  value={newPermit.notes}
+                  onChange={e => setNewPermit(p => ({ ...p, notes: e.target.value }))}
+                  className="app-input"
+                  placeholder="Optional reference notes"
                 />
               </FormField>
             </div>
