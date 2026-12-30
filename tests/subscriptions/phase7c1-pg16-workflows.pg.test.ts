@@ -426,6 +426,15 @@ async function main() {
         },
       };
 
+      // Isolate A4 from leftover outbox rows queued by prior suites on the shared disposable CI DB.
+      await adapter.withSystemDb(tx =>
+        tx.query(
+          `DELETE FROM public.subscription_notification_outbox
+            WHERE status IN ('pending', 'failed_retryable', 'processing')
+              AND recipient_email <> 'stale@p7c1.test'`
+        )
+      );
+
       const recovered = await claimAndProcessNotificationBatch(adapter, {
         workerId: `recover-${runTag}`,
         batchSize: 5,
