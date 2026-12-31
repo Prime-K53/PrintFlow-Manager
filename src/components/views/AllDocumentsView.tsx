@@ -176,7 +176,7 @@ export const AllDocumentsView: React.FC = () => {
   const { activeCompany, hasPermission, authenticated, permissions } = useAuth();
 
   const { width: viewportWidth } = useResponsiveHeader();
-  const isCompactCardLayout = viewportWidth < 1200;
+  const isCompactCardLayout = viewportWidth < 600;
 
   const currency = companyProfile.currency || 'K';
   const canReadBills = hasPermission('bills:read');
@@ -639,7 +639,7 @@ export const AllDocumentsView: React.FC = () => {
       {/* Header */}
       <PageHeader
         title="All Documents & File Vault"
-        subtitle="Stores uploaded files and attachments only. Invoices, quotes, contracts, exams, bills, and purchase orders remain in their own modules."
+        subtitle="Uploaded files and attachments linked to your records."
         icon={<FileText className="h-5 w-5" />}
         actions={
           canWriteAttachments ? (
@@ -709,20 +709,22 @@ export const AllDocumentsView: React.FC = () => {
 
       {/* Uploaded Documents Register */}
       <div className="register-shell">
-        <div className="register-toolbar justify-between gap-3">
-          <Tabs
-            tabs={fileTypeTabs}
-            value={fileTypeFilter}
-            onChange={setFileTypeFilter}
-            ariaLabel="Uploaded file types"
-          />
+        <div className="register-toolbar register-toolbar-nowrap justify-between gap-2.5">
+          <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <Tabs
+              tabs={fileTypeTabs}
+              value={fileTypeFilter}
+              onChange={setFileTypeFilter}
+              ariaLabel="Uploaded file types"
+            />
+          </div>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="flex w-full shrink-0 min-[600px]:flex-nowrap flex-wrap items-center gap-2 min-[900px]:w-auto">
             <select
               aria-label="Filter by linked module"
               value={entityFilter}
               onChange={e => setEntityFilter(e.target.value)}
-              className="app-input w-auto"
+              className="app-input w-full min-[600px]:w-44 shrink-0"
             >
               <option value="all">All Linked Modules</option>
               {entityTypes.map(et => (
@@ -732,7 +734,7 @@ export const AllDocumentsView: React.FC = () => {
               ))}
             </select>
 
-            <div className="relative flex-1 sm:w-64">
+            <div className="relative flex-1 min-[600px]:w-56 min-[600px]:flex-none">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
               <input
                 type="text"
@@ -814,14 +816,14 @@ export const AllDocumentsView: React.FC = () => {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>FILE #</th>
-                  <th>TYPE</th>
-                  <th>FILE NAME &amp; NOTES</th>
-                  <th>LINKED TO</th>
-                  <th>UPLOADED</th>
-                  <th className="numeric-cell">SIZE</th>
-                  <th className="text-center">STATUS</th>
-                  <th className="text-right">ACTIONS</th>
+                  <th>File #</th>
+                  <th>Type</th>
+                  <th>File name &amp; notes</th>
+                  <th>Linked to</th>
+                  <th>Uploaded</th>
+                  <th className="numeric-cell">Size</th>
+                  <th className="text-center">Status</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>

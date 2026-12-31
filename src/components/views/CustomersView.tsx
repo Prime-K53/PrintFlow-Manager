@@ -148,7 +148,7 @@ export const CustomersView: React.FC = () => {
   } = useAccounting();
   const { activeCompany, hasPermission, authenticated, permissions } = useAuth();
   const { width: viewportWidth } = useResponsiveHeader();
-  const isMobileView = viewportWidth < 1200;
+  const isMobileView = viewportWidth < 600;
   const currency = companyProfile.currency || 'K';
   const canWrite = hasPermission('customers:write');
   const canChangeCredit = hasPermission('customers:change_credit_limit');
@@ -1424,10 +1424,10 @@ export const CustomersView: React.FC = () => {
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>Code</th>
+                        <th className="hidden min-[900px]:table-cell">Code</th>
                         <th>Customer / Company</th>
                         <th className="hidden min-[900px]:table-cell">Primary Contact</th>
-                        <th>Email &amp; Phone</th>
+                        <th className="hidden min-[1100px]:table-cell">Email &amp; Phone</th>
                         <th className="hidden min-[900px]:table-cell">Terms</th>
                         <th>Status</th>
                         <th className="numeric-cell">Balance Due</th>
@@ -1457,7 +1457,7 @@ export const CustomersView: React.FC = () => {
                             }}
                             className="cursor-pointer focus:outline-none focus-visible:bg-slate-50 dark:focus-visible:bg-white/[0.04]"
                           >
-                            <td className="font-mono font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            <td className="hidden min-[900px]:table-cell font-mono font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                               {cust.customerCode}
                             </td>
                             <td>
@@ -1466,6 +1466,9 @@ export const CustomersView: React.FC = () => {
                                 <div className="min-w-0">
                                   <div className="font-semibold text-slate-900 dark:text-white truncate">
                                     {cust.companyName}
+                                  </div>
+                                  <div className="min-[900px]:hidden font-mono text-xs text-slate-500 dark:text-slate-400">
+                                    {cust.customerCode}
                                   </div>
                                   {stats && stats.total > 0 && (
                                     <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -1477,7 +1480,7 @@ export const CustomersView: React.FC = () => {
                               </div>
                             </td>
                             <td className="hidden min-[900px]:table-cell text-slate-700 dark:text-slate-200">{cust.name || '—'}</td>
-                            <td>
+                            <td className="hidden min-[1100px]:table-cell">
                               <div className="text-xs text-slate-700 dark:text-slate-300 truncate max-w-[210px]">
                                 {cust.email || '—'}
                               </div>
@@ -1686,16 +1689,16 @@ export const CustomersView: React.FC = () => {
             <FileText className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
             Customer Statement
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setCurrentView('invoices')}>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-            New Invoice
-          </Button>
           {canWrite && (
-            <Button variant="primary" size="sm" onClick={() => setIsNewCustomerOpen(true)}>
+            <Button variant="secondary" size="sm" onClick={() => setIsNewCustomerOpen(true)}>
               <Plus className="h-3.5 w-3.5" />
               New customer
             </Button>
           )}
+          <Button variant="primary" size="sm" onClick={() => setCurrentView('invoices')}>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+            New Invoice
+          </Button>
         </div>
       </div>
 

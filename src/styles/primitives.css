@@ -358,13 +358,91 @@
   }
 
   .data-table.data-table-compact tbody tr {
-    height: 40px;
+    height: 36px;
   }
 
   .data-table.data-table-compact td,
   .data-table.data-table-compact tfoot td,
   .data-table.data-table-compact tfoot th {
-    padding: var(--space-2) var(--space-2);
+    padding: 4px var(--space-2);
+  }
+}
+
+/* Ensure muted secondary text, dates, and icons keep >= 4.5:1 contrast in dark mode */
+.dark .data-table td.text-slate-500,
+.dark .data-table th.text-slate-500,
+.dark .text-slate-500:not([class*='dark:text-']),
+.dark .text-slate-600:not([class*='dark:text-']),
+.dark .dark\:text-slate-500,
+.dark .dark\:text-slate-600,
+.dark .text-slate-400:not([class*='dark:text-']),
+.dark .dark\:text-slate-400 {
+  color: var(--color-fg-subtle);
+}
+
+/* Comfortable dark-mode screen styling for financial reports (print stays pure white) */
+@media screen {
+  .dark .report-paper .bg-white {
+    background-color: var(--color-surface);
+  }
+  .dark .report-paper .bg-slate-50,
+  .dark .report-paper .bg-slate-100 {
+    background-color: var(--color-surface-inset);
+  }
+  .dark .report-paper .bg-brand-50 {
+    background-color: color-mix(in srgb, var(--color-brand-500) 14%, var(--color-surface-inset));
+  }
+  .dark .report-paper .bg-emerald-50 {
+    background-color: color-mix(in srgb, #10b981 14%, var(--color-surface-inset));
+  }
+  .dark .report-paper .bg-rose-50 {
+    background-color: color-mix(in srgb, #f43f5e 14%, var(--color-surface-inset));
+  }
+  .dark .report-paper .bg-amber-50 {
+    background-color: color-mix(in srgb, #f59e0b 14%, var(--color-surface-inset));
+  }
+  .dark .report-paper .border-brand-200 {
+    border-color: color-mix(in srgb, var(--color-brand-400) 35%, transparent);
+  }
+  .dark .report-paper .border-emerald-400 {
+    border-color: color-mix(in srgb, #34d399 45%, transparent);
+  }
+  .dark .report-paper .border-rose-400 {
+    border-color: color-mix(in srgb, #fb7185 45%, transparent);
+  }
+  .dark .report-paper .text-emerald-950,
+  .dark .report-paper .text-emerald-900,
+  .dark .report-paper .text-emerald-800 {
+    color: #a7f3d0;
+  }
+  .dark .report-paper .text-rose-950,
+  .dark .report-paper .text-rose-900,
+  .dark .report-paper .text-rose-800 {
+    color: #fecdd3;
+  }
+  .dark .report-paper .text-slate-900,
+  .dark .report-paper .text-slate-800 {
+    color: var(--color-fg-heading);
+  }
+  .dark .report-paper .text-slate-700,
+  .dark .report-paper .text-slate-600 {
+    color: var(--color-fg-muted);
+  }
+  .dark .report-paper .text-brand-800,
+  .dark .report-paper .text-brand-700 {
+    color: var(--color-brand-300);
+  }
+  .dark .report-paper .border-slate-200,
+  .dark .report-paper .border-slate-300,
+  .dark .report-paper .border-slate-400,
+  .dark .report-paper .border-b,
+  .dark .report-paper .border-t,
+  .dark .report-paper .border-r {
+    border-color: var(--color-line);
+  }
+  .dark .report-paper .divide-slate-100 > :not(:first-child),
+  .dark .report-paper .divide-slate-200 > :not(:first-child) {
+    border-color: var(--color-line);
   }
 }
 
@@ -739,7 +817,7 @@
   display: block;
 }
 
-@container data-table (min-width: 700px) {
+@container data-table (min-width: 600px) {
   .rt-desktop-view {
     display: block;
   }

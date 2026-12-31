@@ -140,7 +140,7 @@ export const QuotesView: React.FC = () => {
   const { companyProfile, triggerShortcutNotice, openPrimePreview, setCurrentView } = useAccounting();
   const { activeCompany, hasPermission } = useAuth();
   const { width: viewportWidth } = useResponsiveHeader();
-  const isCompactCardLayout = viewportWidth < 1200;
+  const isCompactCardLayout = viewportWidth < 600;
   const currency = companyProfile.currency || 'K';
   const canWrite = hasPermission('estimates:write');
   const canConvertInvoice = hasPermission('invoices:write');

@@ -703,22 +703,21 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             />
           )}
 
-          {/* Global New button: quick create transactions and jobs */}
+          {/* Quick create button - subtle outline design */}
           <div className="hdr-menu-wrap">
             <button
               ref={tasksTriggerRef}
               id="hdr-tasks-button"
               type="button"
-              className="inline-flex h-[34px] shrink-0 items-center gap-1 rounded-full bg-brand-600 px-3.5 text-[13px] font-semibold text-white shadow-[0_1px_2px_rgba(15,84,76,0.22)] transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-600/40"
+              className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-700 transition-colors hover:bg-brand-100 hover:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-600/40"
+              aria-label="Create new transaction or task"
               aria-haspopup="menu"
               aria-expanded={openMenuId === 'tasks'}
               aria-controls="hdr-tasks-menu"
-              aria-label="New transaction, job, or task"
               title="New"
               onClick={() => toggleMenu('tasks')}
             >
-              <Plus aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
-              <span className="hidden sm:inline">New</span>
+              <Plus className="h-4 w-4" strokeWidth={2.5} />
             </button>
 
             <DropdownPanel

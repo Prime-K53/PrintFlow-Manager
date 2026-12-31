@@ -150,7 +150,7 @@ function buildBankSections(
         { label: 'Payee / payer', value: tx.payee },
         { label: 'Memo', value: tx.memo || '—', span: 2 },
         { label: 'Journal txn', value: tx.journalTxnId ? `#${tx.journalTxnId}` : '—', mono: true },
-        { label: 'Check #', value: tx.checkNumber || '—', mono: true },
+        { label: 'Cheque #', value: tx.checkNumber || '—', mono: true },
         { label: 'Print later', value: tx.printLater ? 'Yes' : 'No' },
         { label: 'Printed at', value: tx.printedAt || '—' },
       ],
@@ -199,7 +199,7 @@ function BankRegisterInner({
   notify,
 }: BankRegisterTableProps) {
   const { width } = useResponsiveHeader();
-  const isCompactCardLayout = width < 1200;
+  const isCompactCardLayout = width < 600;
   const selection = useTransactionSelection();
   const [detail, setDetail] = useState<ApiBankTransaction | null>(null);
   const [contextMenu, setContextMenu] = useState<{
@@ -277,7 +277,7 @@ function BankRegisterInner({
       if (canWrite && tx.status === 'posted' && tx.printLater && !tx.printedAt) {
         defs.push({
           id: 'mark-printed',
-          label: 'Mark Check Printed',
+          label: 'Mark Cheque Printed',
           icon: <Printer className="w-3.5 h-3.5" />,
           group: 'process',
           groupLabel: 'Reconciliation',
@@ -380,8 +380,8 @@ function BankRegisterInner({
         : { enabled: false, reason: 'Not queued for printing' };
     },
     confirmation: {
-      title: 'Mark selected checks printed',
-      message: 'Mark the selected queued checks as printed?',
+      title: 'Mark selected cheques printed',
+      message: 'Mark the selected queued cheques as printed?',
       confirmLabel: 'Mark Printed',
     },
     execute: async (ctx) => {
@@ -700,7 +700,7 @@ export const BankRegisterTable: React.FC<BankRegisterTableProps> = (props) => (
 
 export const BankingRegisterView: React.FC = () => {
   const { width: statementViewportWidth } = useResponsiveHeader();
-  const isCompactCardLayout = statementViewportWidth < 1200;
+  const isCompactCardLayout = statementViewportWidth < 600;
   const { setCurrentView, companyProfile, tableDensity, triggerShortcutNotice } = useAccounting();
   const { activeCompany, hasPermission, authenticated, permissions } = useAuth();
   const currency = companyProfile.currency || 'K';
@@ -1206,7 +1206,7 @@ export const BankingRegisterView: React.FC = () => {
                   }}
                   icon={<CreditCard className="w-3.5 h-3.5" />}
                 >
-                  Record Payment / Check
+                  Record Payment / Cheque
                 </Button>
               </>
             )}
@@ -1359,7 +1359,7 @@ export const BankingRegisterView: React.FC = () => {
       </div>
 
       {/* Financial Account Cards Grid */}
-      <div className="grid grid-cols-1 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3 gap-4">
+      <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 min-[600px]:grid min-[600px]:grid-cols-2 min-[900px]:grid-cols-3 min-[600px]:gap-4 min-[600px]:overflow-visible min-[600px]:pb-0">
         {visibleBankAccounts.map(b => {
           const isSelected = b.glAccountId === selectedGlAccountId;
           const badge = categoryBadge(b);
@@ -1381,7 +1381,7 @@ export const BankingRegisterView: React.FC = () => {
             Boolean(rawDesc) && rawDesc.toLowerCase() !== categoryLabel.toLowerCase();
           const footerLeft =
             b.accountCategory === 'bank' && b.nextCheckNumber != null
-              ? `Next Check #${b.nextCheckNumber}`
+              ? `Next Cheque #${b.nextCheckNumber}`
               : hasDistinctDesc
                 ? rawDesc
                 : isSelected
@@ -1400,7 +1400,7 @@ export const BankingRegisterView: React.FC = () => {
                   setSelectedGlAccountId(b.glAccountId);
                 }
               }}
-              className={`surface group relative flex flex-col justify-between p-4 text-left transition-all cursor-pointer ${
+              className={`surface group relative flex min-w-[230px] shrink-0 snap-start flex-col justify-between p-3 text-left transition-all cursor-pointer min-[600px]:min-w-0 min-[600px]:p-4 ${
                 isSelected
                   ? 'border-brand-600 bg-brand-50/45 dark:border-brand-500 dark:bg-brand-500/10 ring-1 ring-brand-600/35 shadow-sm'
                   : 'hover:border-slate-300 hover:bg-slate-50/70 dark:hover:border-white/15 dark:hover:bg-white/[0.03]'
@@ -1502,7 +1502,7 @@ export const BankingRegisterView: React.FC = () => {
               size="sm"
               onClick={async () => {
                 await commercialApi.markChecksPrinted(printQueueChecks.map(c => c.id));
-                triggerShortcutNotice(`Marked ${printQueueChecks.length} check(s) as printed`);
+                triggerShortcutNotice(`Marked ${printQueueChecks.length} cheque(s) as printed`);
                 await loadData();
               }}
             >
@@ -1512,7 +1512,7 @@ export const BankingRegisterView: React.FC = () => {
         >
           <span className="inline-flex items-center gap-2 font-semibold">
             <Printer className="w-4 h-4 shrink-0" />
-            <span>{printQueueChecks.length} check(s) queued for printing ({printQueueChecks.map(c => c.checkNumber || c.refNumber).join(', ')})</span>
+            <span>{printQueueChecks.length} cheque(s) queued for printing ({printQueueChecks.map(c => c.checkNumber || c.refNumber).join(', ')})</span>
           </span>
         </InlineAlert>
       )}
@@ -1799,7 +1799,7 @@ export const BankingRegisterView: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Search payee, check #, category..."
+                  placeholder="Search payee, cheque #, category..."
                   className="app-input !pl-9 text-xs"
                 />
               </div>
@@ -1856,7 +1856,7 @@ export const BankingRegisterView: React.FC = () => {
       {/* EXPENSE / CHECK MODAL */}
       <ModalShell open={modalKind === 'expense'} onClose={() => setModalKind(null)} size="lg">
         <ModalHeader
-          title="Record Check, Expense, or Card Charge"
+          title="Record Cheque, Expense, or Card Charge"
           icon={<CreditCard className="w-4 h-4" strokeWidth={1.75} />}
           tone="brand"
           onClose={() => setModalKind(null)}
@@ -1877,7 +1877,7 @@ export const BankingRegisterView: React.FC = () => {
             <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3 text-xs">
               <FormField label="Type">
                 <select value={expType} onChange={e => setExpType(e.target.value as any)} className="app-input">
-                  <option value="Check">Check</option>
+                  <option value="Check">Cheque</option>
                   <option value="Debit">Expense / Debit</option>
                   <option value="Credit Card Charge">Credit Card Charge</option>
                   <option value="Fee">Bank Fee</option>
@@ -1918,12 +1918,12 @@ export const BankingRegisterView: React.FC = () => {
             </div>
             {expType === 'Check' && (
               <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3 items-center text-xs">
-                <FormField label="Check # (Auto if blank)">
+                <FormField label="Cheque # (Auto if blank)">
                   <input type="text" value={expCheckNum} onChange={e => setExpCheckNum(e.target.value)} className="app-input app-input-mono" />
                 </FormField>
                 <label className="inline-flex items-center gap-2 min-[600px]:pt-5 cursor-pointer text-slate-700 dark:text-slate-200">
                   <input type="checkbox" checked={expPrintLater} onChange={e => setExpPrintLater(e.target.checked)} />
-                  <span>Queue check for printing</span>
+                  <span>Queue cheque for printing</span>
                 </label>
               </div>
             )}

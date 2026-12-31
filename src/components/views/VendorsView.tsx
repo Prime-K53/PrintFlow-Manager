@@ -157,7 +157,7 @@ export const VendorsView: React.FC = () => {
   } = useAccounting();
   const { activeCompany, hasPermission, authenticated, permissions } = useAuth();
   const { width } = useResponsiveHeader();
-  const isMobileLayout = width < 1200;
+  const isMobileLayout = width < 600;
   const currency = companyProfile.currency || 'K';
   const canWrite = hasPermission('vendors:write');
   const canSendStatements = hasPermission('statements:send');
@@ -887,8 +887,8 @@ export const VendorsView: React.FC = () => {
     return (
       <PageShell>
         <PageHeader
-          title="Vendor & Supplier Center"
-          subtitle="Select a supplier row to view their full AP profile, bills, aging, bank details, statements, and files."
+          title="Suppliers"
+          subtitle="Manage supplier profiles, bills, aging, and statements."
           icon={loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Building2 className="h-4 w-4" />}
           actions={
             <>
@@ -918,7 +918,7 @@ export const VendorsView: React.FC = () => {
               {canWrite && (
                 <Button variant="primary" size="sm" onClick={() => setIsNewVendorOpen(true)}>
                   <Plus className="h-3.5 w-3.5" />
-                  Add Vendor
+                  Add Supplier
                 </Button>
               )}
             </>
@@ -950,7 +950,7 @@ export const VendorsView: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search vendor, code, tax ID or email..."
+                placeholder="Search supplier, code, tax ID or email..."
                 className="app-input pl-8"
               />
             </div>
@@ -974,7 +974,7 @@ export const VendorsView: React.FC = () => {
                 canWrite && vendors.length === 0 ? (
                   <Button variant="primary" size="sm" onClick={() => setIsNewVendorOpen(true)}>
                     <Plus className="h-3.5 w-3.5" />
-                    Add Vendor
+                    Add Supplier
                   </Button>
                 ) : undefined
               }
@@ -1274,7 +1274,7 @@ export const VendorsView: React.FC = () => {
             }}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Vendor List
+            Supplier List
           </Button>
           <div className="min-w-0">
             <h1 className="page-title truncate flex items-center gap-2">
@@ -1289,7 +1289,7 @@ export const VendorsView: React.FC = () => {
                 onClick={() => setViewMode('list')}
                 className="hover:text-brand-600 dark:hover:text-brand-300 transition-colors"
               >
-                Vendors
+                Suppliers
               </button>
               <span aria-hidden="true">›</span>
               <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
@@ -1311,7 +1311,7 @@ export const VendorsView: React.FC = () => {
           {canWrite && (
             <Button variant="primary" size="sm" onClick={() => setIsNewVendorOpen(true)}>
               <Plus className="h-3.5 w-3.5" />
-              Add Vendor
+              Add Supplier
             </Button>
           )}
         </div>
@@ -1334,13 +1334,13 @@ export const VendorsView: React.FC = () => {
                 ) : (
                   <Building2 className="h-4 w-4 text-brand-600 dark:text-brand-400" />
                 )}
-                <h2 className="section-title">Vendor Information</h2>
+                <h2 className="section-title">Supplier Information</h2>
               </div>
               {canWrite && (
                 <button
                   type="button"
                   onClick={() => setEditing(v => !v)}
-                  aria-label="Edit vendor details"
+                  aria-label="Edit supplier details"
                   title="Edit supplier details"
                   className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                 >

@@ -145,7 +145,7 @@ export const ExpensesView: React.FC = () => {
   } = useAccounting();
   const { activeCompany, hasPermission } = useAuth();
   const { width } = useResponsiveHeader();
-  const isCompactCardLayout = width < 1200;
+  const isCompactCardLayout = width < 600;
   const currency = companyProfile.currency || 'MWK';
 
   const canWriteBanking = hasPermission('banking:write');
@@ -275,7 +275,7 @@ export const ExpensesView: React.FC = () => {
         recordId: tx.id,
         date: String(tx.date || '').slice(0, 10),
         refNumber: tx.checkNumber || tx.refNumber || `TX-${tx.id}`,
-        txnTypeLabel: tx.type || 'Debit',
+        txnTypeLabel: tx.type === 'Check' ? 'Cheque' : tx.type || 'Debit',
         payee: tx.payee || 'Unassigned Payee',
         expenseAccountId: tx.offsetAccountId ?? null,
         expenseAccountName: tx.offsetAccountName || tx.category || 'Uncategorized',
@@ -421,14 +421,14 @@ export const ExpensesView: React.FC = () => {
     setTxnDate(new Date().toISOString().slice(0, 10));
     setRefNumber('');
     setMemo('');
-    setLines([makeSplitLine(expenseAccounts[0] ? String(expenseAccounts[0].id) : '')]);
+    setLines([makeSplitLine('')]);
     setIsRecordOpen(true);
   };
 
   const handleAddLine = () => {
     setLines(prev => [
       ...prev,
-      makeSplitLine(expenseAccounts[0] ? String(expenseAccounts[0].id) : ''),
+      makeSplitLine(''),
     ]);
   };
 
@@ -491,7 +491,7 @@ export const ExpensesView: React.FC = () => {
       triggerShortcutNotice(`Recorded ${txnType} ${tx.refNumber || ''} for ${payee.trim()}`, 'success');
       showTransactionSuccess({
         title: 'Expense Recorded',
-        subtitle: 'Disbursement posted to General Ledger and Check Register.',
+        subtitle: 'Disbursement posted to General Ledger and Cheque Register.',
         documentType: txnType,
         documentNumber: tx.checkNumber || tx.refNumber || 'EXP',
         amountLabel: formatCurrency(splitTotal, currency),
@@ -607,10 +607,23 @@ export const ExpensesView: React.FC = () => {
     <PageShell>
       <PageHeader
         title="Expenses"
-        subtitle="Record direct cash, bank, and card operating expenses alongside supplier bills and reimbursed claims."
+        subtitle="Track direct operating expenses, supplier bills, and staff claims."
         icon={<Receipt className="h-5 w-5" />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setIsOcrScannerOpen(true)}
+              title="Scan a receipt or bill using OCR"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Scan Receipt
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => void loadExpensesData()} disabled={loading}>
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
             <Button size="sm" variant="secondary" onClick={handleExportCsv}>
               <Download className="h-3.5 w-3.5" />
               Export CSV
@@ -655,19 +668,19 @@ export const ExpensesView: React.FC = () => {
         <MetricTile
           label="Total Operating Spend"
           value={formatCurrency(metrics.totalSpend, currency)}
-          hint="Direct expenses + vendor bills + reimbursed claims"
+          hint="Expenses, bills & claims"
           icon={<Wallet className="h-4 w-4" />}
           tone="blue"
         />
         <MetricTile
-          label="Direct Expenses & Checks"
+          label="Direct Expenses & Cheques"
           value={formatCurrency(metrics.directTotal, currency)}
-          hint={`${metrics.directCount} posted bank / cash / card disbursements`}
+          hint={`${metrics.directCount} posted disbursements`}
           icon={<CreditCard className="h-4 w-4" />}
           tone="neutral"
         />
         <MetricTile
-          label="Vendor Bills (A/P)"
+          label="Supplier Bills (A/P)"
           value={formatCurrency(metrics.billsTotal, currency)}
           hint={`${metrics.billsCount} bills · ${formatCurrency(metrics.billsUnpaid, currency)} unpaid`}
           icon={<Building2 className="h-4 w-4" />}
@@ -678,8 +691,8 @@ export const ExpensesView: React.FC = () => {
           value={formatCurrency(metrics.reimbursedTotal, currency)}
           hint={
             metrics.pendingClaimsCount > 0
-              ? `${metrics.reimbursedCount} settled · ${metrics.pendingClaimsCount} awaiting settlement`
-              : `${metrics.reimbursedCount} settled employee claims`
+              ? `${metrics.reimbursedCount} settled · ${metrics.pendingClaimsCount} pending`
+              : `${metrics.reimbursedCount} settled claims`
           }
           icon={<Landmark className="h-4 w-4" />}
           tone="emerald"
@@ -746,25 +759,10 @@ export const ExpensesView: React.FC = () => {
             tabs={[
               { id: 'all', label: 'All Expenses', badge: unifiedRows.length },
               { id: 'direct', label: 'Direct Expenses', badge: directExpenseTxns.length },
-              { id: 'bills', label: 'Vendor Bills', badge: bills.length },
+              { id: 'bills', label: 'Supplier Bills', badge: bills.length },
               { id: 'claims', label: 'Expense Claims', badge: claims.length },
             ]}
           />
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setIsOcrScannerOpen(true)}
-              title="Scan a receipt or bill using AI OCR"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Scan Receipt
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => void loadExpensesData()} disabled={loading}>
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
-          </div>
         </div>
 
         {/* Filters Toolbar */}
@@ -955,12 +953,12 @@ export const ExpensesView: React.FC = () => {
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Ref #</th>
-                  <th>Source</th>
+                  <th className="hidden min-[1200px]:table-cell">Ref #</th>
+                  <th className="hidden min-[1200px]:table-cell">Source</th>
                   <th>Payee / Claimant</th>
-                  <th>Expense Category</th>
-                  <th>Paid From</th>
-                  <th>Memo</th>
+                  <th className="hidden min-[900px]:table-cell">Expense Category</th>
+                  <th className="hidden min-[900px]:table-cell">Paid From</th>
+                  <th className="hidden min-[1200px]:table-cell">Memo</th>
                   <th>Status</th>
                   <th className="text-right">Amount</th>
                   <th className="text-right">Open</th>
@@ -986,22 +984,25 @@ export const ExpensesView: React.FC = () => {
                     <td className="font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {row.date || '—'}
                     </td>
-                    <td className="font-mono font-semibold text-blue-700 dark:text-blue-400 whitespace-nowrap">
+                    <td className="hidden min-[1200px]:table-cell font-mono font-semibold text-blue-700 dark:text-blue-400 whitespace-nowrap">
                       {row.refNumber}
                     </td>
-                    <td className="whitespace-nowrap">
+                    <td className="hidden min-[1200px]:table-cell whitespace-nowrap">
                       <span className="text-slate-700 dark:text-slate-200">{row.txnTypeLabel}</span>
                     </td>
                     <td className="font-medium text-slate-900 dark:text-slate-100">
-                      {row.payee}
+                      <div>{row.payee}</div>
+                      <div className="min-[900px]:hidden text-xs font-normal text-slate-500 dark:text-slate-400 truncate max-w-[200px]">
+                        {row.expenseAccountName}
+                      </div>
                     </td>
-                    <td className="text-slate-700 dark:text-slate-300">
+                    <td className="hidden min-[900px]:table-cell text-slate-700 dark:text-slate-300">
                       {row.expenseAccountName}
                     </td>
-                    <td className="text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <td className="hidden min-[900px]:table-cell text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       {row.paymentAccountName}
                     </td>
-                    <td className="max-w-[200px] truncate text-slate-500 dark:text-slate-400" title={row.memo}>
+                    <td className="hidden min-[1200px]:table-cell max-w-[200px] truncate text-slate-500 dark:text-slate-400" title={row.memo}>
                       {row.memo || '—'}
                     </td>
                     <td className="whitespace-nowrap">
@@ -1059,7 +1060,7 @@ export const ExpensesView: React.FC = () => {
         onClose={() => setSelectedDirectTx(null)}
         title={
           selectedDirectTx
-            ? `${selectedDirectTx.type} ${selectedDirectTx.checkNumber || selectedDirectTx.refNumber || ''}`.trim()
+            ? `${selectedDirectTx.type === 'Check' ? 'Cheque' : selectedDirectTx.type} ${selectedDirectTx.checkNumber || selectedDirectTx.refNumber || ''}`.trim()
             : 'Expense Details'
         }
         subtitle={selectedDirectTx?.payee || undefined}
@@ -1109,7 +1110,7 @@ export const ExpensesView: React.FC = () => {
         <ModalHeader
           titleId="record-direct-expense-title"
           title="Record Direct Expense"
-          subtitle="Post a cash, bank, card, or cheque disbursement directly to the General Ledger and Check Register"
+          subtitle="Post a cash, bank, card, or cheque disbursement directly to the General Ledger and Cheque Register"
           icon={<Receipt className="h-4 w-4" />}
           tone="brand"
           onClose={() => setIsRecordOpen(false)}
@@ -1118,7 +1119,7 @@ export const ExpensesView: React.FC = () => {
           <ModalBody className="space-y-4">
             {formError && <InlineAlert tone="error">{formError}</InlineAlert>}
 
-            <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2 min-[900px]:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2">
               <FormField label="Payment Type" required>
                 <select
                   value={txnType}
@@ -1239,6 +1240,7 @@ export const ExpensesView: React.FC = () => {
                       className="app-input text-xs"
                       required
                     >
+                      <option value="">Select account</option>
                       {expenseAccounts.map(a => (
                         <option key={a.id} value={a.id}>
                           {a.code} · {a.name}

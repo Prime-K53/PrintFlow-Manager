@@ -181,7 +181,7 @@ const CustomerAdvancesViewInner: React.FC = () => {
   const { user, hasPermission, permissions } = useAuth();
   const { openPrimePreview } = useAccounting();
   const { width: viewportWidth } = useResponsiveHeader();
-  const isCompactCardLayout = viewportWidth < 1200;
+  const isCompactCardLayout = viewportWidth < 600;
   const selection = useTransactionSelection();
   const currentUserId = user?.id ?? null;
 

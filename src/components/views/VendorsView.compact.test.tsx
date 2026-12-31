@@ -32,9 +32,9 @@ vi.mock('../../context/AuthContext', () => ({
   }),
 }));
 
-// Tablet/small-screen width: directory renders compact entity cards (<1200px).
+// Phone width: directory renders compact entity cards (<600px).
 vi.mock('../../hooks/useResponsiveHeader', () => ({
-  useResponsiveHeader: () => ({ width: 800, isMobile: false, isTablet: true, isDesktop: false }),
+  useResponsiveHeader: () => ({ width: 390, isPhone: true, isTablet: false, isDesktop: false }),
 }));
 
 vi.mock('../../services/commercialApi', async (importOriginal) => {

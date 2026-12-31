@@ -157,6 +157,7 @@ interface CustomerPaymentsTableProps {
   canWrite: boolean;
   highlightedId?: number | null;
   headerAction?: React.ReactNode;
+  onRecordPayment?: () => void;
   onPreview: (id: number) => void;
   onOpenWorkspace?: (id: number) => void;
   onOpenCustomer: (customerId: number) => void;
@@ -405,6 +406,7 @@ function CustomerPaymentsInner({
   canWrite,
   highlightedId = null,
   headerAction,
+  onRecordPayment,
   onPreview,
   onOpenWorkspace,
   onOpenCustomer,
@@ -413,7 +415,7 @@ function CustomerPaymentsInner({
   notify,
 }: CustomerPaymentsTableProps) {
   const { width } = useResponsiveHeader();
-  const isCompactCardLayout = width < 1200;
+  const isCompactCardLayout = width < 600;
   const selection = useTransactionSelection();
   const [paymentSearch, setPaymentSearch] = useState('');
   const [paymentSort, setPaymentSort] = useState<'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc' | 'number_asc'>('date_desc');
@@ -636,20 +638,29 @@ function CustomerPaymentsInner({
                     onChange={() => (allSelected ? selection.clear() : selection.selectAll(filteredPayments.map((p) => p.id)))}
                   />
                 </th>
-                <th>PAYMENT #</th>
-                <th>CUSTOMER</th>
-                <th>DATE</th>
-                <th className="hidden min-[900px]:table-cell">METHOD / DEPOSIT ACCT</th>
-                <th className="hidden min-[900px]:table-cell">APPLIED INVOICES</th>
-                <th className="text-right">AMOUNT</th>
-                <th className="text-center">STATUS</th>
-                <th className="text-right">ACTIONS</th>
+                <th>Payment #</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th className="hidden min-[900px]:table-cell">Method / deposit acct</th>
+                <th className="hidden min-[900px]:table-cell">Applied invoices</th>
+                <th className="text-right">Amount</th>
+                <th className="text-center">Status</th>
+                <th className="text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="font-mono">
               {filteredPayments.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-slate-500 font-sans">{payments.length === 0 ? 'No payments posted yet.' : 'No payments match your search.'}</td>
+                  <td colSpan={9} className="px-4 py-10 text-center text-slate-500 font-sans">
+                    <div className="flex flex-col items-center gap-3">
+                      <span>{payments.length === 0 ? 'No payments posted yet.' : 'No payments match your search.'}</span>
+                      {payments.length === 0 && canWrite && onRecordPayment && (
+                        <Button variant="primary" size="sm" onClick={onRecordPayment} icon={<Plus className="w-3.5 h-3.5" />}>
+                          Record payment
+                        </Button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ) : (
                 filteredPayments.map((p) => {
@@ -743,8 +754,13 @@ function CustomerPaymentsInner({
 
       {isCompactCardLayout && (
         filteredPayments.length === 0 ? (
-          <div className="surface py-10 text-center text-xs text-slate-500">
-            {payments.length === 0 ? 'No payments posted yet.' : 'No payments match your search.'}
+          <div className="surface flex flex-col items-center gap-3 py-10 text-center text-xs text-slate-500">
+            <span>{payments.length === 0 ? 'No payments posted yet.' : 'No payments match your search.'}</span>
+            {payments.length === 0 && canWrite && onRecordPayment && (
+              <Button variant="primary" size="sm" onClick={onRecordPayment} icon={<Plus className="w-3.5 h-3.5" />}>
+                Record payment
+              </Button>
+            )}
           </div>
         ) : (
           <>
@@ -1230,7 +1246,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
   } = useAccounting();
   const { activeCompany, hasPermission, authenticated, permissions } = useAuth();
   const { width } = useResponsiveHeader();
-  const isCompactCardLayout = width < 1200;
+  const isCompactCardLayout = width < 600;
   const currency = companyProfile.currency || 'K';
   const canWrite = hasPermission('invoices:write');
   const { options: fxOptions, baseCurrency, rateFor: fxRateFor } = useFxRates();
@@ -3474,18 +3490,18 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                 }}
                 renderHeader={() => (
                   <>
-                    <th className="w-[140px]">
+                    <th className="hidden min-[900px]:table-cell w-[140px]">
                       <button type="button" onClick={() => toggleSort('invoiceNumber')} className="inline-flex items-center gap-1">
                         <span>Doc #</span> <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
                     <th>Customer</th>
-                    <th className="hidden md:table-cell w-[116px]">
+                    <th className="hidden min-[900px]:table-cell w-[116px]">
                       <button type="button" onClick={() => toggleSort('date')} className="inline-flex items-center gap-1">
                         <span>Date</span> <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
-                    <th className="text-right w-[124px]">
+                    <th className="hidden min-[900px]:table-cell text-right w-[124px]">
                       <button type="button" onClick={() => toggleSort('total')} className="inline-flex items-center gap-1 ml-auto">
                         <span>Total</span> <ArrowUpDown className="w-3 h-3" />
                       </button>
@@ -3586,7 +3602,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                   const party = resolveInvoicePartyDisplay(inv, customers);
                   return (
                     <>
-                      <td className={`${cellPad} whitespace-nowrap`}>
+                      <td className={`${cellPad} hidden min-[900px]:table-cell whitespace-nowrap`}>
                         <RecordNumberLink
                           number={inv.invoiceNumber}
                           title={`Open ${inv.invoiceNumber}`}
@@ -3606,14 +3622,18 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                         <div className="max-w-[260px] truncate font-semibold text-slate-900 dark:text-white" title={party.parentCustomer}>
                           {party.parentCustomer}
                         </div>
+                        <div className="min-[900px]:hidden text-xs font-mono text-slate-500 dark:text-slate-400">
+                          {inv.invoiceNumber}
+                          {inv.dueDate ? ` · Due ${formatShortCardDate(inv.dueDate)}` : ''}
+                        </div>
                         {party.departmentBranch && (
                           <div className="max-w-[260px] truncate text-xs font-normal text-slate-500 dark:text-slate-400" title={party.departmentBranch}>
                             {party.departmentBranch}
                           </div>
                         )}
                       </td>
-                      <td className={`${cellPad} hidden md:table-cell text-slate-500 whitespace-nowrap`}>{formatDisplayDate(inv.invoiceDate)}</td>
-                      <td className={`${cellPad} text-right font-semibold tabular-nums whitespace-nowrap text-slate-900 dark:text-white`}>
+                      <td className={`${cellPad} hidden min-[900px]:table-cell text-slate-500 whitespace-nowrap`}>{formatDisplayDate(inv.invoiceDate)}</td>
+                      <td className={`${cellPad} hidden min-[900px]:table-cell text-right font-semibold tabular-nums whitespace-nowrap text-slate-900 dark:text-white`}>
                         {formatCurrency(inv.total, currency)}
                       </td>
                       {showProfitColumns && costDetailsIncluded && (

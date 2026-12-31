@@ -149,7 +149,7 @@ export const PrintingContractsView: React.FC = () => {
   const currency = companyProfile.currency || 'K';
   const currencySymbol = getCurrencySymbol(currency);
   const { width } = useResponsiveHeader();
-  const isCompactCardLayout = width < 1200;
+  const isCompactCardLayout = width < 600;
   const contractsFigureState = useFinancialFigureState(['printingContracts']);
   const customerById = useMemo(() => new Map(customers.map(c => [String(c.id), c])), [customers]);
 

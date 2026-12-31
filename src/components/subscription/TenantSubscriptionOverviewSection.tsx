@@ -378,7 +378,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
                 <th className="text-left">Resource</th>
                 <th className="text-right">Current usage</th>
                 <th className="text-right">Plan limit</th>
-                <th className="w-40 text-left">Utilization</th>
+                <th className="hidden min-[600px]:table-cell w-40 text-left">Utilization</th>
                 <th className="text-left">State</th>
               </tr>
             </thead>
@@ -400,6 +400,23 @@ export const TenantSubscriptionOverviewSection: React.FC<
                           ? ` · Period ${usage.primeAiPeriod}`
                           : ''}
                       </div>
+                      {pct !== null && (
+                        <div
+                          className="min-[600px]:hidden mt-1.5 h-1.5 w-24 overflow-hidden rounded bg-slate-100 dark:bg-white/10"
+                          aria-hidden="true"
+                        >
+                          <div
+                            className={`h-full rounded transition-all duration-200 ${
+                              tone === 'critical'
+                                ? 'bg-rose-600 dark:bg-rose-400'
+                                : tone === 'warning'
+                                  ? 'bg-amber-500 dark:bg-amber-400'
+                                  : 'bg-brand-600 dark:bg-brand-400'
+                            }`}
+                            style={{ width: `${Math.max(used > 0 ? 4 : 0, pct)}%` }}
+                          />
+                        </div>
+                      )}
                     </td>
                     <td className="numeric-cell font-mono tabular-nums">{label}</td>
                     <td className="numeric-cell font-mono tabular-nums">
@@ -409,7 +426,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
                         formatLimitNumber(max, field.format)
                       )}
                     </td>
-                    <td>
+                    <td className="hidden min-[600px]:table-cell">
                       {pct !== null && (
                         <div
                           className="h-2 w-full overflow-hidden rounded bg-slate-100 dark:bg-white/10"

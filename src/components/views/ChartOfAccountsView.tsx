@@ -399,7 +399,7 @@ function JournalLedgerInner({
   notify,
 }: JournalLedgerTableProps) {
   const { width } = useResponsiveHeader();
-  const isCompactCardLayout = width < 1200;
+  const isCompactCardLayout = width < 600;
   const selection = useTransactionSelection();
   const [detail, setDetail] = useState<ApiJournalEntry | null>(null);
   const [contextMenu, setContextMenu] = useState<{
@@ -868,7 +868,7 @@ export const JournalLedgerTable: React.FC<JournalLedgerTableProps> = (props) => 
 
 export const ChartOfAccountsView: React.FC = () => {
   const { width: viewportWidth } = useResponsiveHeader();
-  const isMobileLayout = viewportWidth < 1200;
+  const isMobileLayout = viewportWidth < 600;
   const {
     companyProfile,
     setCurrentView,
@@ -1468,7 +1468,7 @@ export const ChartOfAccountsView: React.FC = () => {
         <button
           type="button"
           onClick={() => setSelectedAccountId(acc.id)}
-          className="inline-flex min-h-8 items-center rounded-md border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
+          className="inline-flex min-h-7 items-center rounded-md border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent px-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
         >
           Ledger
         </button>
@@ -1801,12 +1801,12 @@ export const ChartOfAccountsView: React.FC = () => {
               </div>
             ) : (
               <div className="overflow-x-auto max-h-[640px] overflow-y-auto">
-                <table className="data-table">
+                <table className="data-table data-table-compact">
                   <thead className="sticky top-0 z-10">
                     <tr>
-                      <th className="w-20 normal-case tracking-normal text-xs">Code</th>
+                      <th className="hidden min-[900px]:table-cell w-20 normal-case tracking-normal text-xs">Code</th>
                       <th className="normal-case tracking-normal text-xs">Account name</th>
-                      <th className="normal-case tracking-normal text-xs whitespace-nowrap">Type</th>
+                      <th className="hidden min-[900px]:table-cell normal-case tracking-normal text-xs whitespace-nowrap">Type</th>
                       <th className="text-right normal-case tracking-normal text-xs">Balance</th>
                       <th className="text-right normal-case tracking-normal text-xs">Actions</th>
                     </tr>
@@ -1850,7 +1850,7 @@ export const ChartOfAccountsView: React.FC = () => {
                                   isSelected ? 'row-selected' : ''
                                 }`}
                               >
-                                <td className="font-mono text-xs font-medium text-slate-500 whitespace-nowrap">
+                                <td className="hidden min-[900px]:table-cell font-mono text-xs font-medium text-slate-500 whitespace-nowrap">
                                   {acc.code || '—'}
                                 </td>
                                 <td>
@@ -1869,12 +1869,16 @@ export const ChartOfAccountsView: React.FC = () => {
                                       <span className="text-xs font-normal text-slate-500">Inactive</span>
                                     )}
                                   </div>
+                                  <div className="min-[900px]:hidden text-xs text-slate-500 dark:text-slate-400">
+                                    <span className="font-mono">{acc.code || 'No code'}</span>
+                                    <span> · {getShortAccountTypeLabel(acc)}</span>
+                                  </div>
                                 </td>
-                                <td className="text-xs text-slate-500 whitespace-nowrap">
+                                <td className="hidden min-[900px]:table-cell text-xs text-slate-500 whitespace-nowrap">
                                   {getShortAccountTypeLabel(acc)}
                                 </td>
                                 <td
-                                  className={`px-4 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap ${
+                                  className={`px-3 text-right tabular-nums font-semibold whitespace-nowrap ${
                                     acc.balanceNum < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'
                                   }`}
                                 >

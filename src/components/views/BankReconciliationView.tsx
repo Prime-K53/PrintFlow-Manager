@@ -41,7 +41,7 @@ import {
 
 export const BankReconciliationView: React.FC = () => {
   const { width } = useResponsiveHeader();
-  const isCompactCardLayout = width < 1200;
+  const isCompactCardLayout = width < 600;
   const { companyProfile, triggerShortcutNotice } = useAccounting();
   const { activeCompany, hasPermission } = useAuth();
   const currency = companyProfile.currency || 'K';
@@ -161,8 +161,15 @@ export const BankReconciliationView: React.FC = () => {
     setClearedIds(current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
   };
 
+  const hasStatementBalance =
+    statementEndingBalance.trim() !== '' && Number.isFinite(Number(statementEndingBalance));
+  const hasItemsToReconcile = items.length > 0;
+  const canLockReconciliation = Boolean(
+    preview?.differenceExactZero && hasStatementBalance && hasItemsToReconcile
+  );
+
   const handleComplete = async () => {
-    if (!preview?.differenceExactZero) return;
+    if (!canLockReconciliation) return;
     setBusy(true);
     setErrorMsg(null);
     try {
@@ -299,7 +306,9 @@ export const BankReconciliationView: React.FC = () => {
                 Checks &amp; Payments ({payments.filter(p => p.selected).length}/{payments.length})
               </span>
               <span className="font-mono font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-                -{formatCurrency(preview?.clearedPayments ?? 0, currency)}
+                {Number(preview?.clearedPayments ?? 0) === 0
+                  ? formatCurrency(0, currency)
+                  : `-${formatCurrency(preview?.clearedPayments ?? 0, currency)}`}
               </span>
             </div>
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-200 dark:divide-white/[0.06] text-xs font-mono">
@@ -333,7 +342,9 @@ export const BankReconciliationView: React.FC = () => {
                 Deposits &amp; Credits ({deposits.filter(d => d.selected).length}/{deposits.length})
               </span>
               <span className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                +{formatCurrency(preview?.clearedDeposits ?? 0, currency)}
+                {Number(preview?.clearedDeposits ?? 0) === 0
+                  ? formatCurrency(0, currency)
+                  : `+${formatCurrency(preview?.clearedDeposits ?? 0, currency)}`}
               </span>
             </div>
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-200 dark:divide-white/[0.06] text-xs font-mono">
@@ -365,18 +376,34 @@ export const BankReconciliationView: React.FC = () => {
       {/* Difference Settlement Bar */}
       <div
         className={`surface p-5 font-mono ${
-          preview?.differenceExactZero
+          canLockReconciliation
             ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-500/10'
-            : 'border-amber-300 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-500/10'
+            : !hasItemsToReconcile || !hasStatementBalance
+              ? 'border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-white/[0.03]'
+              : 'border-amber-300 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-500/10'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="flex items-center gap-2">
-            {preview?.differenceExactZero ? (
+            {canLockReconciliation ? (
               <>
                 <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                 <span className="font-sans font-bold text-base text-emerald-900 dark:text-emerald-100">
                   Balanced to Zero ({formatCurrency(0, currency)}) — Ready to Lock
+                </span>
+              </>
+            ) : !hasStatementBalance ? (
+              <>
+                <AlertTriangle className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+                <span className="font-sans font-semibold text-base text-slate-700 dark:text-slate-200">
+                  Enter a statement ending balance to reconcile
+                </span>
+              </>
+            ) : !hasItemsToReconcile ? (
+              <>
+                <CheckCircle2 className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+                <span className="font-sans font-semibold text-base text-slate-700 dark:text-slate-200">
+                  No unreconciled transactions to lock for this period
                 </span>
               </>
             ) : (
@@ -395,7 +422,7 @@ export const BankReconciliationView: React.FC = () => {
             </div>
             <div>
               <div className="text-slate-500 dark:text-slate-400 text-xs uppercase">Difference</div>
-              <div className={`text-lg font-bold tabular-nums ${preview?.differenceExactZero ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+              <div className={`text-lg font-bold tabular-nums ${canLockReconciliation ? 'text-emerald-700 dark:text-emerald-400' : !hasItemsToReconcile || !hasStatementBalance ? 'text-slate-600 dark:text-slate-300' : 'text-amber-700 dark:text-amber-400'}`}>
                 {formatCurrency(preview?.difference ?? 0, currency)}
               </div>
             </div>
@@ -404,7 +431,7 @@ export const BankReconciliationView: React.FC = () => {
                 variant="emerald"
                 onClick={handleComplete}
                 loading={busy}
-                disabled={!preview?.differenceExactZero}
+                disabled={!canLockReconciliation}
                 className="w-full min-[600px]:w-auto"
               >
                 {busy ? 'Locking...' : 'Reconcile Now'}

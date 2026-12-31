@@ -14,6 +14,7 @@ import {
   ITEM_TYPE_LABELS,
   STOCKED_ITEM_TYPES,
 } from '../../types/accounting';
+import { isItemLowStock } from '../../shared/itemCapabilities';
 import { formatCurrency, getCurrencySymbol } from '../../utils/currency';
 import { appDialog } from '../../design-system';
 import { AdvancedActionsMenu } from '../actions/AdvancedActionsMenu';
@@ -146,7 +147,7 @@ function InventoryTableInner<TRow extends { id: string | number }>({
   exportRows,
 }: InventoryTableProps<TRow>) {
   const { width } = useResponsiveHeader();
-  const isMobileLayout = Boolean(renderMobileCard) && width < 1200;
+  const isMobileLayout = Boolean(renderMobileCard) && width < 600;
   const selection = useTransactionSelection();
   useEffect(() => {
     selection.setOrderedIds(rows.map((r) => r.id));
@@ -460,7 +461,13 @@ export const InventoryView: React.FC = () => {
       );
 
     if (!matchesSearch) return false;
-    if (filterType === 'low_stock') return STOCKED_ITEM_TYPES.includes(item.type) && item.onHand <= item.reorderPoint;
+    if (filterType === 'low_stock') {
+      const effectiveQty =
+        item.type === 'stationery' && item.variants?.length
+          ? item.variants.reduce((sum, v) => sum + (Number(v.onHand) || 0), 0)
+          : (Number(item.onHand) || 0);
+      return isItemLowStock(item.type, effectiveQty, 0, item.reorderPoint, item.isStockManaged);
+    }
     if (filterType !== 'all') return item.type === filterType;
     return true;
   });
@@ -503,9 +510,13 @@ export const InventoryView: React.FC = () => {
   }, [hasPermission]);
   const totalValuation = backendValuation ? backendValuation.value : clientValuation;
 
-  const lowStockItems = inventoryItems.filter(
-    i => STOCKED_ITEM_TYPES.includes(i.type) && i.onHand <= i.reorderPoint
-  );
+  const lowStockItems = inventoryItems.filter(i => {
+    const effectiveQty =
+      i.type === 'stationery' && i.variants?.length
+        ? i.variants.reduce((sum, v) => sum + (Number(v.onHand) || 0), 0)
+        : (Number(i.onHand) || 0);
+    return isItemLowStock(i.type, effectiveQty, 0, i.reorderPoint, i.isStockManaged);
+  });
 
   const printedProductCount = inventoryItems.filter(i => i.type === 'printed_product').length;
   const invoiceableCount = inventoryItems.filter(i => INVOICEABLE_ITEM_TYPES.includes(i.type)).length;
@@ -1319,7 +1330,7 @@ export const InventoryView: React.FC = () => {
             const variantOnHandTotal = item.variants?.reduce((sum, v) => sum + (Number(v.onHand) || 0), 0) ?? 0;
             const effectiveOnHand =
               item.type === 'stationery' && item.variants?.length ? variantOnHandTotal : (Number(item.onHand) || 0);
-            const isLow = isStocked && effectiveOnHand <= item.reorderPoint;
+            const isLow = isItemLowStock(item.type, effectiveOnHand, 0, item.reorderPoint, item.isStockManaged);
             const liveUnitCost = getItemUnitCost(item);
             const variantEconomics = (item.variants || []).map(v => {
               const vCost = getItemUnitCost(item, v.id);
@@ -1410,26 +1421,14 @@ export const InventoryView: React.FC = () => {
                 meta={
                   <CompactTxnMeta
                     items={[
-                      `On hand ${onHandLabel}`,
-                      item.reorderPoint != null && item.reorderPoint !== undefined ? `Reorder ${item.reorderPoint}` : null,
-                      item.usageUnit ? `Unit ${item.usageUnit}` : null,
-                      `Cost price ${
+                      onHandLabel,
+                      `Cost ${
                         item.type === 'raw_material' || isStationeryMultiUnit
-                          ? `${formatCurrency(usageCost, currency)}`
+                          ? formatCurrency(usageCost, currency)
                           : hasVariantCostRange
-                            ? `${formatCurrency(minVariantCost, currency)} – ${formatCurrency(maxVariantCost, currency)}`
-                            : `${formatCurrency(minVariantCost, currency)}`
+                            ? `${formatCurrency(minVariantCost, currency)}–${formatCurrency(maxVariantCost, currency)}`
+                            : formatCurrency(minVariantCost, currency)
                       }`,
-                      isInvoiceable
-                        ? `Unit profit ${
-                            hasVariantProfitRange
-                              ? `${formatCurrency(minVariantProfit, currency)} – ${formatCurrency(maxVariantProfit, currency)}`
-                              : `${formatCurrency(unitProfit, currency)} (${unitMarginPct.toFixed(1)}%)`
-                          }`
-                        : null,
-                      item.type === 'raw_material' || isStationeryMultiUnit
-                        ? `Unit conversion: 1 ${item.purchaseUnit || (item.type === 'stationery' ? 'Box' : 'Unit')} = ${conv.toLocaleString()} ${item.usageUnit || (item.type === 'stationery' ? 'Piece' : 'Unit')}s`
-                        : null,
                     ]}
                   />
                 }
@@ -1439,14 +1438,14 @@ export const InventoryView: React.FC = () => {
           }}
           renderHeader={() => (
             <>
-              <th className="px-2.5">SKU</th>
+              <th className="hidden min-[900px]:table-cell px-2.5">SKU</th>
               <th className="px-2.5 max-w-[260px]">Item / Details</th>
               <th className="hidden min-[1100px]:table-cell px-2.5">Category</th>
-              <th className="px-2.5 text-right">Cost</th>
+              <th className="hidden min-[900px]:table-cell px-2.5 text-right">Cost</th>
               <th className="px-2.5 text-right">Price</th>
               <th className="hidden min-[1280px]:table-cell px-2.5 text-right">Profit</th>
               <th className="px-2.5 text-right">On hand</th>
-              <th className="hidden min-[1024px]:table-cell px-2.5 text-center">Status</th>
+              <th className="px-2.5 text-center">Status</th>
               <th className="sticky right-0 z-10 border-l border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 text-right">Actions</th>
             </>
           )}
@@ -1456,7 +1455,7 @@ export const InventoryView: React.FC = () => {
             const variantOnHandTotal = item.variants?.reduce((sum, v) => sum + (Number(v.onHand) || 0), 0) ?? 0;
             const effectiveOnHand =
               item.type === 'stationery' && item.variants?.length ? variantOnHandTotal : (Number(item.onHand) || 0);
-            const isLow = isStocked && effectiveOnHand <= item.reorderPoint;
+            const isLow = isItemLowStock(item.type, effectiveOnHand, 0, item.reorderPoint, item.isStockManaged);
             const liveUnitCost = getItemUnitCost(item);
             const variantEconomics = (item.variants || []).map(v => {
               const vCost = getItemUnitCost(item, v.id);
@@ -1518,7 +1517,7 @@ export const InventoryView: React.FC = () => {
             ).length;
             return (
               <>
-                <td className="font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                <td className="hidden min-[900px]:table-cell font-bold text-slate-900 dark:text-white whitespace-nowrap">
                   <RecordNumberLink
                     number={item.sku}
                     title={`Open workspace for ${item.sku}`}
@@ -1553,6 +1552,9 @@ export const InventoryView: React.FC = () => {
                       {item.type !== 'raw_material' && item.description ? (
                         <div className="text-xs text-slate-500">{item.description}</div>
                       ) : null}
+                      <div className="min-[900px]:hidden text-xs font-mono text-slate-500 dark:text-slate-400">
+                        {item.sku}
+                      </div>
                     </div>
                   </div>
                   {(item.type === 'raw_material' || isStationeryMultiUnit) && (
@@ -1576,7 +1578,7 @@ export const InventoryView: React.FC = () => {
                   )}
                 </td>
                 <td className="px-2.5 font-sans text-slate-700 dark:text-slate-300 text-xs font-medium whitespace-nowrap hidden min-[1100px]:table-cell">{ITEM_TYPE_LABELS[item.type]}</td>
-                <td className="px-2.5 text-right tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                <td className="hidden min-[900px]:table-cell px-2.5 text-right tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
                   {item.type === 'raw_material' || isStationeryMultiUnit ? (
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">
@@ -1640,7 +1642,7 @@ export const InventoryView: React.FC = () => {
                     </div>
                   ) : item.type === 'stationery' ? Number(effectiveOnHand || 0).toLocaleString() : 'No stock'}
                 </td>
-                <td className="px-2.5 text-center font-sans text-xs hidden min-[1024px]:table-cell whitespace-nowrap">
+                <td className="px-2.5 text-center font-sans text-xs whitespace-nowrap">
                   {item.type === 'raw_material' ? (
                     <div className="space-y-0.5">
                       <div className={isLow ? 'font-bold text-rose-600 dark:text-rose-400' : 'font-semibold text-emerald-700 dark:text-emerald-400'}>{isLow ? `Reorder (${item.reorderPoint} min)` : 'Stock OK'}</div>

@@ -81,7 +81,7 @@ export const SalesOrdersView: React.FC = () => {
 const openDocumentPreviewFor = useBackendDocumentPreview();
   const { activeCompany, hasPermission } = useAuth();
   const { width: viewportWidth } = useResponsiveHeader();
-  const isCompactCardLayout = viewportWidth < 1200;
+  const isCompactCardLayout = viewportWidth < 600;
   const currency = companyProfile.currency || 'K';
   const fmt = (n: number) => formatCurrency(Number.isFinite(n) ? n : 0, currency);
 
