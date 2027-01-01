@@ -95,7 +95,7 @@ async function main() {
     // 1. Migration 0165 Verification, Forced RLS, Indexes & Idempotency
     // ════════════════════════════════════════════════════════════════════
     await db.withSystemDb(async (tx: Transaction) => {
-      const mig = await tx.query<any>(`SELECT * FROM schema_migrations ORDER BY 1 DESC LIMIT 20`);
+      const mig = await tx.query<any>(`SELECT * FROM schema_migrations WHERE version = '0165'`);
       assert.ok(
         mig.rows.some((r: any) => JSON.stringify(r).includes('0165')),
         `Expected 0165 in schema_migrations, got: ${JSON.stringify(mig.rows)}`

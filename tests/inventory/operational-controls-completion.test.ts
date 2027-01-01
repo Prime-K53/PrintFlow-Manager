@@ -459,10 +459,11 @@ async function main() {
       const dspId = Number(createDsp.json.dispute.id);
       assert.equal(createDsp.json.dispute.evidenceNote, 'Signed waybill exception #WB-881');
 
-      // Filtering works by status, customerId, and date
+      // Filtering works by status, customerId, and date (dispute list date filter uses dispute created date)
+      const createdDate = String(createDsp.json.dispute.createdAt).slice(0, 10);
       const filtered = await admin.request(
         'GET',
-        `/api/delivery/disputes?status=open&customerId=${custId}&startDate=2026-01-01&endDate=2026-12-31`
+        `/api/delivery/disputes?status=open&customerId=${custId}&startDate=${createdDate}&endDate=${createdDate}`
       );
       assert.equal(filtered.status, 200, filtered.text);
       assert.ok(filtered.json.disputes.some((d: any) => Number(d.id) === dspId));

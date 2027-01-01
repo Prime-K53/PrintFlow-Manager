@@ -618,12 +618,44 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
               now
             );
           if (isPrepaidStacked) {
+            await syncEffectivePriceVersions(tx, now);
+            const curCycle = sub.billingCycle === 'annual' ? 'annual' : 'monthly';
+            const tgtCycle = billingCycle === 'annual' ? 'annual' : 'monthly';
+            const [resolvedCur, resolvedTarget] = await Promise.all([
+              resolveEffectivePrice(tx, {
+                companyId: auth.companyId,
+                itemType: 'plan',
+                itemKey: curPlan.slug,
+                billingCycle: curCycle,
+                asOf: now,
+                isRenewal: false,
+              }),
+              resolveEffectivePrice(tx, {
+                companyId: auth.companyId,
+                itemType: 'plan',
+                itemKey: targetPlan.slug,
+                billingCycle: tgtCycle,
+                asOf: now,
+                isRenewal: false,
+              }),
+            ]);
+            // Eligibility pricing must use the authoritative versioned prices resolved for
+            // this tenant, not cached legacy subscription_plans columns that can lag behind
+            // active price versions.
+            const eligibilityCurrentPlan =
+              curCycle === 'annual'
+                ? { ...curPlan, annualPrice: resolvedCur.unitPrice }
+                : { ...curPlan, monthlyPrice: resolvedCur.unitPrice };
+            const eligibilityTargetPlan =
+              tgtCycle === 'annual'
+                ? { ...targetPlan, annualPrice: resolvedTarget.unitPrice }
+                : { ...targetPlan, monthlyPrice: resolvedTarget.unitPrice };
             assertPlanTransitionEligibility({
               action: 'upgrade_proration',
               stage: 'quote',
               effectiveStatus: effective.status,
-              currentPlan: curPlan,
-              targetPlan,
+              currentPlan: eligibilityCurrentPlan,
+              targetPlan: eligibilityTargetPlan,
               currentBillingCycle: sub.billingCycle,
               targetBillingCycle: billingCycle,
               currentPeriodStart: sub.currentPeriodStart,

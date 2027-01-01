@@ -25,6 +25,7 @@ import {
   bootstrapPlatformSuperAdmin,
   getCompanySubscription,
   getPlanBySlug,
+  grantPlatformAdmin,
 } from '../../src/server/services/subscriptionService.ts';
 import { recordPriceVersion } from '../../src/server/services/subscriptionPricingService.ts';
 import {
@@ -341,7 +342,7 @@ async function main() {
         body: { status: 'open', reason: 'Attempt Silver FY reopen' },
       });
       assert.equal(fyReopenBlocked.status, 403);
-      assert.equal(fyReopenBlocked.json.code, 'ENTITLEMENT_REQUIRED');
+      assert.equal(fyReopenBlocked.json.code, 'PLATFORM_ADMIN_REQUIRED');
 
       // Silver closingDate: advance forward allowed, clear/backdate blocked
       const fwdCloseDate = await reqJson(baseUrl, 'PUT', '/api/settings/sections/financialYears', {
@@ -355,7 +356,7 @@ async function main() {
         body: { closingDate: '', closingDateReason: 'Clearing lock date on Silver' },
       });
       assert.equal(clearCloseDate.status, 403);
-      assert.equal(clearCloseDate.json.code, 'ENTITLEMENT_REQUIRED');
+      assert.equal(clearCloseDate.json.code, 'PLATFORM_ADMIN_REQUIRED');
 
       // Universal GL integrity: balanced journal rejected in closed period & unbalanced journal rejected
       const accts = await reqJson(baseUrl, 'GET', '/api/accounts', { token: silver.token });
@@ -469,11 +470,11 @@ async function main() {
       // Grant a verified platform superuser session for Gold company to test 0189 controlled reopen
       const platGold = await addCompanyUser(db, baseUrl, gold.companyId, 'plat_super_gold_p7b4', 'Administrator');
       await db.withSystemDb(async tx => {
-        await tx.query(
-          `INSERT INTO platform_admins (user_id, is_active, granted_at, grant_reason)
-           VALUES ($1, TRUE, NOW(), 'Phase 7B.4 platform superuser reopen verification')
-           ON CONFLICT (user_id) DO UPDATE SET is_active = TRUE, revoked_at = NULL`,
-          [platGold.userId]
+        await grantPlatformAdmin(
+          tx,
+          { userId: platGold.userId, username: 'plat_super_gold_p7b4' },
+          platGold.userId,
+          'Phase 7B.4 platform superuser reopen verification'
         );
       });
 
@@ -509,14 +510,39 @@ async function main() {
       assert.equal(lockedByClosingDate.json.code, 'CLOSING_DATE_LOCK_ACTIVE');
 
       // Clearing closingDate on Gold requires meaningful reason
-      const clearBad = await reqJson(baseUrl, 'PUT', '/api/settings/sections/financialYears', {
+      // Clearing/weakening the closing date lock is restricted to the platform superuser (0189)
+      const clearTenantDenied = await reqJson(baseUrl, 'PUT', '/api/settings/sections/financialYears', {
         token: gold.token,
-        body: { closingDate: '' },
+        body: {
+          closingDate: '',
+          closingDateReason: 'Tenant attempt to clear closing date lock for review',
+          confirmReopen: true,
+        },
+      });
+      assert.equal(clearTenantDenied.status, 403);
+      assert.equal(clearTenantDenied.json.code, 'PLATFORM_ADMIN_REQUIRED');
+
+      const clearBad = await reqJson(baseUrl, 'PUT', '/api/settings/sections/financialYears', {
+        token: platGold.token,
+        body: { closingDate: '', confirmReopen: true },
       });
       assert.equal(clearBad.status, 400);
-      const clearOk = await reqJson(baseUrl, 'PUT', '/api/settings/sections/financialYears', {
-        token: gold.token,
+      assert.equal(clearBad.json.code, 'PERIOD_JUSTIFICATION_REQUIRED');
+
+      const clearUnconfirmed = await reqJson(baseUrl, 'PUT', '/api/settings/sections/financialYears', {
+        token: platGold.token,
         body: { closingDate: '', closingDateReason: 'Clearing closing date for controlled March audit adjustment' },
+      });
+      assert.equal(clearUnconfirmed.status, 400);
+      assert.equal(clearUnconfirmed.json.code, 'PERIOD_CONFIRMATION_REQUIRED');
+
+      const clearOk = await reqJson(baseUrl, 'PUT', '/api/settings/sections/financialYears', {
+        token: platGold.token,
+        body: {
+          closingDate: '',
+          closingDateReason: 'Clearing closing date for controlled March audit adjustment',
+          confirmReopen: true,
+        },
       });
       assert.equal(clearOk.status, 200);
 
@@ -532,7 +558,7 @@ async function main() {
       assert.equal(reopenRes.json.period.closed_at, originalClosedAt);
       assert.ok(String(reopenRes.json.period.notes).includes('Original Gold month-end close note'));
       assert.ok(String(reopenRes.json.period.notes).includes(reopenReason));
-      assert.ok(reopenRes.json.reopenAudit?.id, 'Must return append-only accounting_period_reopen_audit record');
+      assert.ok(reopenRes.json.audit?.id, 'Must return append-only accounting_period_reopen_audit record');
 
       // Repeated reopen returns 409 PERIOD_ALREADY_OPEN
       const repeatReopen = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
@@ -668,11 +694,11 @@ async function main() {
       // Verified platform superuser reopens Diamond period with justification, confirmation, and append-only audit
       const platDiamond = await addCompanyUser(db, baseUrl, diamond.companyId, 'plat_super_diamond_p7b4', 'Administrator');
       await db.withSystemDb(async tx => {
-        await tx.query(
-          `INSERT INTO platform_admins (user_id, is_active, granted_at, grant_reason)
-           VALUES ($1, TRUE, NOW(), 'Phase 7B.4 Diamond platform superuser reopen')
-           ON CONFLICT (user_id) DO UPDATE SET is_active = TRUE, revoked_at = NULL`,
-          [platDiamond.userId]
+        await grantPlatformAdmin(
+          tx,
+          { userId: platDiamond.userId, username: 'plat_super_diamond_p7b4' },
+          platDiamond.userId,
+          'Phase 7B.4 Diamond platform superuser reopen'
         );
       });
       const finalReopen = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
@@ -684,7 +710,7 @@ async function main() {
       });
       assert.equal(finalReopen.status, 200, `Superuser reopen failed: ${JSON.stringify(finalReopen.json)}`);
       assert.equal(finalReopen.json.period.status, 'open');
-      assert.ok(finalReopen.json.reopenAudit?.id, 'Append-only reopen audit record must exist');
+      assert.ok(finalReopen.json.audit?.id, 'Append-only reopen audit record must exist');
       await db.withSystemDb(async tx => {
         const ra = await tx.query<{ superuser_user_id: number; confirmed: boolean }>(
           `SELECT superuser_user_id, confirmed FROM accounting_period_reopen_audit WHERE company_id = $1 AND period_id = $2 AND action = 'reopen'`,

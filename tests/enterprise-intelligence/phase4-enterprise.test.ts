@@ -80,7 +80,7 @@ async function main() {
 
     // ── 1. Migration 0166, FORCE RLS, Rollback/Re-apply idempotency ────────
     await db.withSystemDb(async (tx: Transaction) => {
-      const mig = await tx.query<any>(`SELECT * FROM schema_migrations ORDER BY 1 DESC LIMIT 20`);
+      const mig = await tx.query<any>(`SELECT * FROM schema_migrations WHERE version = '0166'`);
       assert.ok(mig.rows.some((r: any) => JSON.stringify(r).includes('0166')), '0166 must be in schema_migrations');
 
       for (const tbl of ['ai_finding_history', 'ai_monitoring_config']) {

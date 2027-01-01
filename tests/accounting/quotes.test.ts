@@ -84,7 +84,7 @@ async function main() {
       quoteId = Number(res.json.quote.id);
       assert.equal(res.json.versions.length, 1, 'expected one version');
       assert.ok(Math.abs(Number(res.json.versions[0].total) - 1750) < 0.01, `expected total 1750, got ${res.json.versions[0].total}`);
-      assert.match(res.json.quote.quote_number, /^QT-\d{4}-\d{5}$/);
+      assert.match(res.json.quote.quote_number, /^EST-P\d+-\d{4,}$/);
       return `quote ${res.json.quote.quote_number} v1 total ${res.json.versions[0].total}`;
     });
 

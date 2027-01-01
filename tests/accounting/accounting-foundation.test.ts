@@ -569,17 +569,59 @@ async function main() {
       });
       assert.equal(revInClosed.status, 403);
 
-      // Non-admin blocked from reopening (403); Admin without reason rejected (400); Admin with reason succeeds (200)
-      assert.equal(
-        (await accountantClient.request('POST', `/api/periods/${periodId}/reopen`, { body: { reason: 'Try' } })).status,
-        403
-      );
-      assert.equal(
-        (await adminClient.request('POST', `/api/periods/${periodId}/reopen`, { body: { reason: '' } })).status,
-        400
-      );
-      const reopenRes = await adminClient.request('POST', `/api/periods/${periodId}/reopen`, {
+      // Migration 0189 single-superuser policy: tenant administrators and non-admins
+      // can never reopen closed periods (403 PLATFORM_ADMIN_REQUIRED).
+      const tenantAdminReopen = await adminClient.request('POST', `/api/periods/${periodId}/reopen`, {
+        body: { reason: 'Audit adjustment verification', confirmReopen: true },
+      });
+      assert.equal(tenantAdminReopen.status, 403);
+      assert.equal(tenantAdminReopen.json.code, 'PLATFORM_ADMIN_REQUIRED');
+
+      const accountantReopen = await accountantClient.request('POST', `/api/periods/${periodId}/reopen`, {
+        body: { reason: 'Try', confirmReopen: true },
+      });
+      assert.equal(accountantReopen.status, 403);
+      assert.equal(accountantReopen.json.code, 'PLATFORM_ADMIN_REQUIRED');
+
+      // Grant the seeded Administrator active platform-superuser membership to exercise
+      // controlled superuser reopen (mandatory justification + explicit confirmation).
+      await db.withSystemDb(async tx => {
+        const adminRes = await tx.query<{ id: number; email: string }>(
+          `SELECT id, email FROM users WHERE username = 'admin' LIMIT 1`
+        );
+        const admin = adminRes.rows[0];
+        assert.ok(admin, 'Seeded demo Administrator must exist');
+        await tx.query(
+          `INSERT INTO platform_admins (user_id, email, is_active, granted_via, granted_by, notes)
+           VALUES ($1, $2, TRUE, 'platform_admin', $1, 'Accounting foundation suite platform superuser')
+           ON CONFLICT (user_id) DO UPDATE
+             SET is_active = TRUE, revoked_at = NULL, revoked_by = NULL, revoke_reason = NULL`,
+          [Number(admin.id), admin.email]
+        );
+      });
+
+      // Empty/trivial justification rejected (400 PERIOD_JUSTIFICATION_REQUIRED)
+      const emptyReasonRes = await adminClient.request('POST', `/api/periods/${periodId}/reopen`, {
+        body: { reason: '', confirmReopen: true },
+      });
+      assert.equal(emptyReasonRes.status, 400);
+      assert.equal(emptyReasonRes.json.code, 'PERIOD_JUSTIFICATION_REQUIRED');
+
+      const shortReasonRes = await adminClient.request('POST', `/api/periods/${periodId}/reopen`, {
+        body: { reason: 'Too short', confirmReopen: true },
+      });
+      assert.equal(shortReasonRes.status, 400);
+      assert.equal(shortReasonRes.json.code, 'PERIOD_JUSTIFICATION_REQUIRED');
+
+      // Missing explicit confirmation rejected (400 PERIOD_CONFIRMATION_REQUIRED)
+      const unconfirmedRes = await adminClient.request('POST', `/api/periods/${periodId}/reopen`, {
         body: { reason: 'Audit adjustment verification' },
+      });
+      assert.equal(unconfirmedRes.status, 400);
+      assert.equal(unconfirmedRes.json.code, 'PERIOD_CONFIRMATION_REQUIRED');
+
+      const reopenRes = await adminClient.request('POST', `/api/periods/${periodId}/reopen`, {
+        body: { reason: 'Audit adjustment verification', confirmReopen: true },
       });
       assert.equal(reopenRes.status, 200, `reopen failed: ${JSON.stringify(reopenRes.json)}`);
       assert.equal(reopenRes.json.period.status, 'open');

@@ -117,7 +117,9 @@ async function main() {
     });
 
     await runTest('3. Vendor 1099 summary', 'Summary includes withheld amount for 1099-eligible vendor', async () => {
-      const year = new Date().getFullYear();
+      // Payment dates are fixed to 2026-11-15 above; query that calendar year explicitly
+      // so the assertion doesn't break when the suite runs after Jan 1.
+      const year = 2026;
       const sum = await admin.request('GET', `/api/reports/vendor-1099-summary?year=${year}`);
       assert.equal(sum.status, 200, `1099 summary failed: ${sum.text}`);
       const row = (sum.json.vendors as any[]).find((v: any) => v.vendorId === vendorId);

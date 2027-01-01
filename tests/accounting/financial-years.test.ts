@@ -107,6 +107,24 @@ async function main() {
       200
     );
 
+    // Migration 0189: exceptional closed-period reopen is restricted to the verified
+    // platform superuser. Grant the seeded demo Administrator platform-superuser
+    // membership so the reopen policy paths can be exercised below.
+    await db.withSystemDb(async tx => {
+      const adminRes = await tx.query<{ id: number; email: string }>(
+        `SELECT id, email FROM users WHERE username = 'admin' LIMIT 1`
+      );
+      const admin = adminRes.rows[0];
+      assert.ok(admin, 'Seeded demo Administrator must exist');
+      await tx.query(
+        `INSERT INTO platform_admins (user_id, email, is_active, granted_via, granted_by, notes)
+         VALUES ($1, $2, TRUE, 'platform_admin', $1, 'Financial years suite platform superuser')
+         ON CONFLICT (user_id) DO UPDATE
+           SET is_active = TRUE, revoked_at = NULL, revoked_by = NULL, revoke_reason = NULL`,
+        [Number(admin.id), admin.email]
+      );
+    });
+
     let year1Id = 0;
     let year2Id = 0;
     let year3Id = 0;
@@ -232,10 +250,14 @@ async function main() {
         body: { status: 'open' },
       });
       assert.equal(missingReasonRes.status, 400);
-      assert.equal(missingReasonRes.json.code, 'INVALID_REOPEN_REASON');
+      assert.equal(missingReasonRes.json.code, 'PERIOD_JUSTIFICATION_REQUIRED');
 
       const patchRes = await adminClient.request('PATCH', `/api/financial-years/${year3Id}`, {
-        body: { status: 'open', reason: 'Reopen year 3 after budget prep adjustments' },
+        body: {
+          status: 'open',
+          reason: 'Reopen year 3 after budget prep adjustments',
+          confirmReopen: true,
+        },
       });
       assert.equal(patchRes.status, 200);
       assert.equal(patchRes.json.financialYear.status, 'open');
@@ -263,6 +285,16 @@ async function main() {
 
       const midY1Date = `${y1.startDate.slice(0, 4)}-06-15`;
       const midY2Date = `${y2.startDate.slice(0, 4)}-06-15`;
+
+      // Capture Year 1 revenue before posting historical entries so date-sensitive seeded
+      // data (e.g. the demo invoice dated 2026-11-01 falling in Year 1 after Jan 1 2027)
+      // is accounted for without weakening the isolation assertions below.
+      const y1BaselineRes = await adminClient.request(
+        'GET',
+        `/api/analytics/overview?startDate=${y1.startDate}&endDate=${y1.endDate}`
+      );
+      assert.equal(y1BaselineRes.status, 200);
+      const baselineY1Revenue = Number(y1BaselineRes.json.overview.kpis.ytdRevenue);
 
       // Look up accounts, customer, vendor, and invoiceable item
       const [acctsRes, custsRes, vendsRes, invItemsRes] = await Promise.all([
@@ -378,7 +410,11 @@ async function main() {
       assert.equal(overviewY1.json.overview.period.startDate, y1.startDate);
       assert.equal(overviewY1.json.overview.period.endDate, y1.endDate);
       assert.equal(overviewY2.json.overview.period.startDate, y2.startDate);
-      assert.equal(overviewY1.json.overview.kpis.ytdRevenue, 3700, 'Year 1 overview ytdRevenue should equal 3700 (2500 invoice + 1200 journal)');
+      assert.equal(
+        overviewY1.json.overview.kpis.ytdRevenue,
+        baselineY1Revenue + 3700,
+        `Year 1 overview ytdRevenue should equal baseline ${baselineY1Revenue} + 3700 (2500 invoice + 1200 journal)`
+      );
       assert.ok(
         overviewY2.json.overview.kpis.ytdRevenue !== overviewY1.json.overview.kpis.ytdRevenue,
         'Year 2 overview revenue should differ from Year 1 historical overview'
@@ -405,25 +441,61 @@ async function main() {
       assert.equal(blockedDel.status, 409);
       assert.equal(blockedDel.json.code, 'FY_CLOSED_DELETE');
 
-      // Promote Year 3 to current and reopen -> requires meaningful reason, then DELETE succeeds and auto-promotes fallback Year 2
+      // Reopening a closed FY requires meaningful justification + explicit confirmation; then promote it to current
       const blockedReopen = await adminClient.request('PUT', `/api/financial-years/${year3Id}`, {
         body: { status: 'open', isCurrent: true },
       });
       assert.equal(blockedReopen.status, 400);
-      assert.equal(blockedReopen.json.code, 'INVALID_REOPEN_REASON');
+      assert.equal(blockedReopen.json.code, 'PERIOD_JUSTIFICATION_REQUIRED');
 
       const reopenRes = await adminClient.request('PUT', `/api/financial-years/${year3Id}`, {
-        body: { status: 'open', isCurrent: true, reason: 'Reopen year 3 to verify deletion guard' },
+        body: {
+          status: 'open',
+          isCurrent: true,
+          reason: 'Reopen year 3 to verify deletion guard',
+          confirmReopen: true,
+        },
       });
       assert.equal(reopenRes.status, 200);
       assert.equal(reopenRes.json.financialYear.isCurrent, true);
 
-      const delRes = await adminClient.request('DELETE', `/api/financial-years/${year3Id}`);
-      assert.equal(delRes.status, 200);
-      assert.equal(delRes.json.deletedId, year3Id);
-      assert.equal(delRes.json.promotedCurrentId, year2Id, 'Deleting current Year 3 should auto-promote Year 2');
+      // Migration 0189 append-only reopen audit retains financial_year_id with ON DELETE RESTRICT,
+      // so a reopened FY can no longer be deleted (preserving the immutable audit trail).
+      const delAuditedRes = await adminClient.request('DELETE', `/api/financial-years/${year3Id}`);
+      assert.equal(delAuditedRes.status, 409, `Audited reopened FY delete should be blocked: ${delAuditedRes.text}`);
+      await db.withSystemDb(async tx => {
+        const auditRows = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt FROM accounting_period_reopen_audit
+            WHERE company_id = $1 AND financial_year_id = $2`,
+          [1, year3Id]
+        );
+        assert.ok(Number(auditRows.rows[0].cnt) >= 1, 'Expected append-only FY reopen audit rows');
+      });
 
-      const missingAfter = await adminClient.request('GET', `/api/financial-years/${year3Id}`);
+      // Create an unaudited open current Year 4 after Year 3, then DELETE it and auto-promote Year 3.
+      const y3Res = await adminClient.request('GET', `/api/financial-years/${year3Id}`);
+      assert.equal(y3Res.status, 200);
+      const y4YearNum = Number(String(y3Res.json.financialYear.endDate).slice(0, 4)) + 1;
+      const createY4 = await adminClient.request('POST', '/api/financial-years', {
+        body: {
+          code: `FY-${y4YearNum}`,
+          label: `Year 4 — FY ${y4YearNum}`,
+          yearNumber: 4,
+          startDate: `${y4YearNum}-01-01`,
+          endDate: `${y4YearNum}-12-31`,
+          status: 'open',
+          isCurrent: true,
+        },
+      });
+      assert.equal(createY4.status, 201, `Create FY4 failed: ${createY4.text}`);
+      const year4Id = createY4.json.financialYear.id;
+
+      const delRes = await adminClient.request('DELETE', `/api/financial-years/${year4Id}`);
+      assert.equal(delRes.status, 200, `Delete Year 4 failed: ${delRes.text}`);
+      assert.equal(delRes.json.deletedId, year4Id);
+      assert.equal(delRes.json.promotedCurrentId, year3Id, 'Deleting current Year 4 should auto-promote Year 3');
+
+      const missingAfter = await adminClient.request('GET', `/api/financial-years/${year4Id}`);
       assert.equal(missingAfter.status, 404);
 
       // Verify audit logs captured full CRUD lifecycle

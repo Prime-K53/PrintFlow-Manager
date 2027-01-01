@@ -384,7 +384,13 @@ async function main() {
 
       // Customer-charged reprint stays draft with selling price preserved
       const custReprint = await admin.request('POST', `/api/printing/jobs/${jobId}/reprint`, {
-        body: { reprintReason: 'Customer requested extra batch', chargeType: 'customer_charged', manualSellingPrice: 250, copies: 50 },
+        body: {
+          reprintReason: 'Customer requested extra batch',
+          chargeType: 'customer_charged',
+          manualSellingPrice: 250,
+          copies: 50,
+          jobDate: '2026-11-13',
+        },
       });
       assert.equal(custReprint.status, 201, custReprint.text);
       assert.equal(custReprint.json.job.status, 'draft');

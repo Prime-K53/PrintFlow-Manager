@@ -455,8 +455,8 @@ test('G-13 sequential creates produce unique, increasing contract numbers', asyn
     }
     assert.equal(new Set(numbers).size, numbers.length, 'every contract number must be unique');
     assert.ok(
-      numbers.every(n => /^CTR-\d{4}-\d+$/.test(n)),
-      `numbers must use CTR-YYYY-NNN, got ${numbers[0]}`
+      numbers.every(n => /^CTR-P\d+-\d{4,}$/.test(n)),
+      `numbers must use unified numbering CTR-P<design>-NNNN, got ${numbers[0]}`
     );
   } finally {
     await ctx.db.close();

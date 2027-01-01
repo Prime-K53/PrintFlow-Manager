@@ -61,7 +61,7 @@ async function main() {
     // 1. Migration 0164 Verification, Immutability Trigger & Idempotency
     // ════════════════════════════════════════════════════════════════════
     await db.withSystemDb(async tx => {
-      const mig = await tx.query<any>(`SELECT * FROM schema_migrations ORDER BY 1 DESC LIMIT 20`);
+      const mig = await tx.query<any>(`SELECT * FROM schema_migrations WHERE version = '0164'`);
       assert.ok(mig.rows.length > 0, 'Migration table should contain 0164');
       const has0164 = mig.rows.some(r => JSON.stringify(r).includes('0164'));
       assert.ok(has0164, `Expected 0164 in schema_migrations, got: ${JSON.stringify(mig.rows)}`);
