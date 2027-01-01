@@ -472,6 +472,7 @@ export function evaluatePlanTransitionEligibility(params: {
   invoiceType?: 'new' | 'renewal' | 'upgrade_proration' | 'addon' | 'top_up';
   requireNonZeroPrice?: boolean;
   allowPrepaidStackedUpgrade?: boolean;
+  allowCustomQuoteActivation?: boolean;
   now?: Date;
 }): PlanEligibilityResult {
   const target = params.targetPlan;
@@ -551,6 +552,15 @@ export function evaluatePlanTransitionEligibility(params: {
     isPlatform &&
     !isManual &&
     effectiveAction !== 'upgrade_proration'
+  ) {
+    return { allowed: true };
+  }
+
+  // Invoices backed by a DB-verified accepted custom quote authorize custom plans/cycles/terms.
+  if (
+    params.allowCustomQuoteActivation &&
+    params.action === 'payment_activation' &&
+    (params.stage === 'submit' || params.stage === 'approve')
   ) {
     return { allowed: true };
   }
@@ -2458,6 +2468,11 @@ export async function activateOrRenewSubscription(
     preservePrepaidPeriod?: boolean;
     applyPendingSeatReduction?: boolean;
     renewalPurchasedSeats?: number | null;
+    allowCustomQuoteActivation?: boolean;
+    customPeriodMonths?: number | null;
+    customPeriodStart?: string | null;
+    customPeriodEnd?: string | null;
+    customExtraSeats?: number | null;
     actor: { userId: number | null; username: string; scope: ActorScope };
     now?: Date;
   }
@@ -2509,39 +2524,64 @@ export async function activateOrRenewSubscription(
     isPlatformAdmin: params.actor.scope === 'platform_admin' || params.actor.scope === 'system',
     isManualPayment: source === 'manual_payment',
     allowPrepaidStackedUpgrade,
+    allowCustomQuoteActivation: Boolean(params.allowCustomQuoteActivation),
     now,
   });
   // Standard upgrades start immediately at `now` so credited remaining days are never double-stacked.
   // Option 3 prepaid stacked upgrades preserve the full existing prepaid period window untouched.
   const isUpgrade = params.invoiceType === 'upgrade_proration';
-  const periodStart = allowPrepaidStackedUpgrade && cur.current_period_start
-    ? new Date(cur.current_period_start)
-    : !isUpgrade &&
-        cur.status === 'active' &&
-        cur.current_period_end &&
-        new Date(cur.current_period_end).getTime() > now.getTime()
+  const hasExplicitCustomBounds = Boolean(
+    params.allowCustomQuoteActivation && params.customPeriodStart && params.customPeriodEnd
+  );
+  const periodStart = hasExplicitCustomBounds
+    ? new Date(params.customPeriodStart!)
+    : allowPrepaidStackedUpgrade && cur.current_period_start
+      ? new Date(cur.current_period_start)
+      : !isUpgrade &&
+          cur.status === 'active' &&
+          cur.current_period_end &&
+          new Date(cur.current_period_end).getTime() > now.getTime()
+        ? new Date(cur.current_period_end)
+        : now;
+  const monthsToAdd =
+    params.allowCustomQuoteActivation &&
+    params.customPeriodMonths &&
+    Number.isInteger(params.customPeriodMonths) &&
+    params.customPeriodMonths >= 1
+      ? params.customPeriodMonths
+      : params.billingCycle === 'annual'
+        ? 12
+        : 1;
+  const periodEnd = hasExplicitCustomBounds
+    ? new Date(params.customPeriodEnd!)
+    : allowPrepaidStackedUpgrade && cur.current_period_end
       ? new Date(cur.current_period_end)
-      : now;
-  const monthsToAdd = params.billingCycle === 'annual' ? 12 : 1;
-  const periodEnd = allowPrepaidStackedUpgrade && cur.current_period_end
-    ? new Date(cur.current_period_end)
-    : addCalendarMonths(periodStart, monthsToAdd);
+      : addCalendarMonths(periodStart, monthsToAdd);
   const graceEnd = addDays(periodEnd, GRACE_PERIOD_DAYS);
 
   const isRenewalApply = params.invoiceType === 'renewal';
   const nextPurchasedExtraSeats =
-    isRenewalApply && params.renewalPurchasedSeats !== undefined && params.renewalPurchasedSeats !== null
-      ? Math.max(0, Number(params.renewalPurchasedSeats))
-      : isRenewalApply &&
-          params.applyPendingSeatReduction !== false &&
-          cur.pending_purchased_extra_seats !== null &&
-          cur.pending_purchased_extra_seats !== undefined
-        ? Number(cur.pending_purchased_extra_seats)
-        : Number(cur.purchased_extra_seats ?? 0);
+    params.allowCustomQuoteActivation &&
+    params.customExtraSeats !== undefined &&
+    params.customExtraSeats !== null &&
+    Number.isInteger(params.customExtraSeats) &&
+    params.customExtraSeats >= 0
+      ? Number(params.customExtraSeats)
+      : isRenewalApply && params.renewalPurchasedSeats !== undefined && params.renewalPurchasedSeats !== null
+        ? Math.max(0, Number(params.renewalPurchasedSeats))
+        : isRenewalApply &&
+            params.applyPendingSeatReduction !== false &&
+            cur.pending_purchased_extra_seats !== null &&
+            cur.pending_purchased_extra_seats !== undefined
+          ? Number(cur.pending_purchased_extra_seats)
+          : Number(cur.purchased_extra_seats ?? 0);
   const clearPendingSeats =
-    isRenewalApply &&
-    (params.applyPendingSeatReduction === true ||
-      (cur.pending_purchased_extra_seats !== null && cur.pending_purchased_extra_seats !== undefined));
+    (Boolean(params.allowCustomQuoteActivation) &&
+      params.customExtraSeats !== undefined &&
+      params.customExtraSeats !== null) ||
+    (isRenewalApply &&
+      (params.applyPendingSeatReduction === true ||
+        (cur.pending_purchased_extra_seats !== null && cur.pending_purchased_extra_seats !== undefined)));
 
   await tx.query(
     `UPDATE subscriptions
@@ -2967,7 +3007,7 @@ export async function createSubscriptionInvoice(
     subscriptionId: number;
     invoiceType: 'new' | 'renewal' | 'upgrade_proration' | 'addon' | 'top_up';
     planId?: number | null;
-    billingCycle: BillingCycle;
+    billingCycle: BillingCycle | 'one_time';
     subtotal: string | number;
     prorationCredit?: string | number;
     notes?: string | null;
@@ -3884,6 +3924,18 @@ export async function submitManualPayment(
           throw new AccountingError(check.statusCode || 409, check.message || 'Prepaid upgrade invoice is stale.', check.code || 'UPGRADE_PERIOD_ROLLED_OVER');
         }
       }
+      let isAcceptedQuoteInv = false;
+      const metaQuoteId =
+        inv.metadata && typeof inv.metadata === 'object' ? Number((inv.metadata as any).quoteId ?? 0) : 0;
+      if (Number.isInteger(metaQuoteId) && metaQuoteId > 0) {
+        const qCheck = await tx.query<{ id: number }>(
+          `SELECT id FROM subscription_quotes
+            WHERE id = $1 AND company_id = $2 AND status = 'accepted' AND converted_invoice_id = $3
+            LIMIT 1`,
+          [metaQuoteId, params.companyId, Number(inv.id)]
+        );
+        isAcceptedQuoteInv = qCheck.rows.length > 0;
+      }
       assertPlanTransitionEligibility({
         action: 'payment_activation',
         stage: 'submit',
@@ -3899,6 +3951,7 @@ export async function submitManualPayment(
         isPlatformAdmin: params.actor.scope === 'platform_admin',
         isManualPayment: true,
         allowPrepaidStackedUpgrade: isPrepaidStackedInv,
+        allowCustomQuoteActivation: isAcceptedQuoteInv,
         now: submitNow,
       });
     }
@@ -4342,6 +4395,21 @@ export async function verifyManualPayment(
         throw new AccountingError(check.statusCode || 409, check.message || 'Prepaid upgrade invoice is stale.', check.code || 'UPGRADE_PERIOD_ROLLED_OVER');
       }
     }
+    let verifiedQuoteRow: any = null;
+    const invQuoteId =
+      inv.metadata && typeof inv.metadata === 'object' ? Number((inv.metadata as any).quoteId ?? 0) : 0;
+    if (Number.isInteger(invQuoteId) && invQuoteId > 0) {
+      const qCheck = await tx.query<any>(
+        `SELECT id, period_months, period_start, period_end, extra_seats, addons_json
+           FROM subscription_quotes
+          WHERE id = $1 AND company_id = $2 AND status = 'accepted' AND converted_invoice_id = $3
+          LIMIT 1`,
+        [invQuoteId, companyId, invoiceId]
+      );
+      if (qCheck.rows.length > 0) {
+        verifiedQuoteRow = qCheck.rows[0];
+      }
+    }
     if (isPlanInvoice) {
       const [currentPlan, targetPlan] = await Promise.all([
         getPlanById(tx, Number(lockedSubRow.plan_id)),
@@ -4362,9 +4430,11 @@ export async function verifyManualPayment(
         isPlatformAdmin: true,
         isManualPayment: true,
         allowPrepaidStackedUpgrade: isPrepaidStackedInv,
+        allowCustomQuoteActivation: Boolean(verifiedQuoteRow),
         now: approvalNow,
       });
     }
+    (inv as any).__verifiedQuoteRow = verifiedQuoteRow;
   }
 
   try {
@@ -4396,7 +4466,9 @@ export async function verifyManualPayment(
   const preApprovalSubSnapshot = serializeSubSnapshot(lockedSubRow);
 
   let subscription: CompanySubscriptionRecord | null = null;
+  let activatedAddon: import('./subscriptionAddonService.ts').CompanySubscriptionAddonRecord | null = null;
   if (isPlanInvoice) {
+    const verifiedQuote = (inv as any).__verifiedQuoteRow as any;
     const renewalMeta =
       inv.invoice_type === 'renewal' && inv.metadata && typeof inv.metadata === 'object'
         ? (inv.metadata as Record<string, unknown>)
@@ -4418,9 +4490,43 @@ export async function verifyManualPayment(
         renewalPurchasedSeats !== null && Number.isInteger(renewalPurchasedSeats) && renewalPurchasedSeats >= 0
           ? renewalPurchasedSeats
           : null,
+      allowCustomQuoteActivation: Boolean(verifiedQuote),
+      customPeriodMonths: verifiedQuote ? Number(verifiedQuote.period_months) : null,
+      customPeriodStart: verifiedQuote ? toIsoOrNull(verifiedQuote.period_start) : null,
+      customPeriodEnd: verifiedQuote ? toIsoOrNull(verifiedQuote.period_end) : null,
+      customExtraSeats: verifiedQuote ? Number(verifiedQuote.extra_seats ?? 0) : null,
       actor: { userId: params.actor.userId, username: params.actor.username, scope: 'platform_admin' },
       now: approvalNow,
     });
+    // Activate any add-ons bundled inside an accepted custom quote atomically.
+    if (verifiedQuote && Array.isArray(verifiedQuote.addons_json) && verifiedQuote.addons_json.length > 0) {
+      for (const spec of verifiedQuote.addons_json) {
+        const slug = String(spec?.addonSlug ?? spec?.slug ?? '').trim();
+        const qty = Number(spec?.quantity ?? 1);
+        if (!slug || !Number.isInteger(qty) || qty <= 0) continue;
+        const addonLookup = await tx.query<{ id: number }>(
+          `SELECT id FROM subscription_addons WHERE slug = $1 AND is_active = TRUE LIMIT 1`,
+          [slug]
+        );
+        if (addonLookup.rows.length > 0) {
+          await tx.query(
+            `INSERT INTO company_subscription_addons (
+               company_id, subscription_id, addon_id, quantity, status,
+               activated_at, expires_at, activated_by
+             ) VALUES ($1, $2, $3, $4, 'active', $5, $6, $7)`,
+            [
+              companyId,
+              Number(inv.subscription_id),
+              Number(addonLookup.rows[0].id),
+              qty,
+              approvalNow.toISOString(),
+              subscription?.currentPeriodEnd ?? null,
+              params.actor.userId,
+            ]
+          );
+        }
+      }
+    }
   } else if (isSeatAddonInv && validatedSeatMeta) {
     await applySeatPurchaseActivation(tx, {
       companyId,
@@ -4433,6 +4539,18 @@ export async function verifyManualPayment(
       actor: { userId: params.actor.userId, username: params.actor.username },
     });
     subscription = await getCompanySubscription(tx, companyId);
+  } else if (inv.invoice_type === 'addon') {
+    subscription = await getCompanySubscription(tx, companyId);
+    const { activateAddonFromPaidInvoice } = await import('./subscriptionAddonService.ts');
+    activatedAddon = await activateAddonFromPaidInvoice(tx, {
+      companyId,
+      subscriptionId: Number(inv.subscription_id),
+      invoice: inv,
+      paymentSubmissionId: params.submissionId,
+      subscriptionCurrentPeriodEnd: subscription?.currentPeriodEnd ?? null,
+      actor: { userId: params.actor.userId, username: params.actor.username },
+      now: approvalNow,
+    });
   } else {
     subscription = await getCompanySubscription(tx, companyId);
   }
@@ -4559,6 +4677,7 @@ export async function verifyManualPayment(
     status: 'approved' as const,
     companyId,
     subscription,
+    activatedAddon,
     receipt,
     idempotentReplay: false,
   };

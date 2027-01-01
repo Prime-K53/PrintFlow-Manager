@@ -1375,7 +1375,291 @@ export const platformSubscriptionsApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  listAddons(params: { includeRetired?: boolean } = {}) {
+    return requestJson<{ addons: PlatformAddonView[] }>(
+      `/api/platform/addons${buildQuery({
+        includeRetired: params.includeRetired !== undefined ? String(params.includeRetired) : undefined,
+      })}`
+    );
+  },
+
+  createAddon(payload: {
+    slug: string;
+    displayName: string;
+    description?: string | null;
+    addonType?: AddonType;
+    billingPeriod?: AddonBillingPeriod;
+    currency?: string;
+    monthlyPrice?: string | number;
+    annualPrice?: string | number;
+    oneTimePrice?: string | number;
+    compatibleTiers?: string[];
+    requiredEntitlements?: string[];
+    grantedEntitlements?: string[];
+    allowanceDelta?: Record<string, unknown>;
+    allowMultiple?: boolean;
+    reason?: string | null;
+  }) {
+    return requestJson<{ addon: PlatformAddonView }>('/api/platform/addons', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateAddon(
+    addonId: number,
+    payload: {
+      displayName?: string;
+      description?: string | null;
+      billingPeriod?: AddonBillingPeriod;
+      compatibleTiers?: string[];
+      requiredEntitlements?: string[];
+      grantedEntitlements?: string[];
+      allowanceDelta?: Record<string, unknown>;
+      allowMultiple?: boolean;
+      monthlyPrice?: string | number;
+      annualPrice?: string | number;
+      oneTimePrice?: string | number;
+      effectiveFrom?: string | null;
+      notifyTenants?: boolean;
+      reason?: string | null;
+    }
+  ) {
+    return requestJson<{
+      addon: PlatformAddonView;
+      priceChanges: Array<{
+        cycle: AddonBillingCycle;
+        appliedImmediately: boolean;
+        changeKind: string;
+        version: PriceVersionRow;
+        notificationsQueued: number;
+      }>;
+    }>(`/api/platform/addons/${encodeURIComponent(String(addonId))}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  retireAddon(addonId: number, reason: string) {
+    return requestJson<{ addon: PlatformAddonView }>(
+      `/api/platform/addons/${encodeURIComponent(String(addonId))}/retire`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }
+    );
+  },
+
+  reactivateAddon(addonId: number, reason?: string) {
+    return requestJson<{ addon: PlatformAddonView }>(
+      `/api/platform/addons/${encodeURIComponent(String(addonId))}/reactivate`,
+      {
+        method: 'POST',
+        body: JSON.stringify(reason ? { reason } : {}),
+      }
+    );
+  },
+
+  listQuoteRequests(params: { status?: string; companyId?: number } = {}) {
+    return requestJson<{ requests: PlatformQuoteRequestRow[] }>(
+      `/api/platform/quote-requests${buildQuery(params)}`
+    );
+  },
+
+  listQuotes(params: { status?: string; companyId?: number; latestOnly?: boolean } = {}) {
+    return requestJson<{ quotes: PlatformQuoteRow[]; approvalPolicy: PlatformQuoteApprovalPolicy }>(
+      `/api/platform/quotes${buildQuery(params)}`
+    );
+  },
+
+  getQuoteDetail(quoteId: number) {
+    return requestJson<{ quote: PlatformQuoteRow; revisions: PlatformQuoteRow[] }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}`
+    );
+  },
+
+  createQuoteDraft(payload: PlatformQuoteDraftPayload) {
+    return requestJson<{ quote: PlatformQuoteRow }>('/api/platform/quotes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateQuoteDraft(quoteId: number, payload: Partial<PlatformQuoteDraftPayload>) {
+    return requestJson<{ quote: PlatformQuoteRow }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  reviseQuote(quoteId: number, payload: Partial<PlatformQuoteDraftPayload>) {
+    return requestJson<{ quote: PlatformQuoteRow }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}/revise`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  submitQuoteForApproval(quoteId: number) {
+    return requestJson<{ quote: PlatformQuoteRow }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}/submit`,
+      { method: 'POST' }
+    );
+  },
+
+  approveQuote(
+    quoteId: number,
+    payload: { confirmApproval: boolean; approvalNotes?: string; autoSend?: boolean }
+  ) {
+    return requestJson<{ quote: PlatformQuoteRow }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}/approve`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  rejectQuoteApproval(quoteId: number, rejectionReason: string) {
+    return requestJson<{ quote: PlatformQuoteRow }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}/reject`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ rejectionReason }),
+      }
+    );
+  },
+
+  sendQuote(quoteId: number) {
+    return requestJson<{ quote: PlatformQuoteRow }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}/send`,
+      { method: 'POST' }
+    );
+  },
+
+  cancelQuote(quoteId: number, reason?: string) {
+    return requestJson<{ quote: PlatformQuoteRow }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}/cancel`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }
+    );
+  },
+
+  createRenewalQuoteDraft(quoteId: number, payload: { validUntil?: string; internalNotes?: string } = {}) {
+    return requestJson<{ quote: PlatformQuoteRow }>(
+      `/api/platform/quotes/${encodeURIComponent(String(quoteId))}/renew-draft`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  sweepExpiredQuotes() {
+    return requestJson<{ summary: { expiredCount: number; expiringSoonNotified: number } }>(
+      '/api/platform/quotes/sweep-expiry',
+      { method: 'POST' }
+    );
+  },
+
+  listAccountingPeriods(params: { companyId?: number; status?: string } = {}) {
+    const qs = new URLSearchParams();
+    if (params.companyId) qs.set('companyId', String(params.companyId));
+    if (params.status) qs.set('status', params.status);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<{ periods: PlatformAccountingPeriodRow[] }>(
+      `/api/platform/accounting-periods${suffix}`
+    );
+  },
+
+  listPeriodReopenAudit(params: { companyId?: number; periodId?: number } = {}) {
+    const qs = new URLSearchParams();
+    if (params.companyId) qs.set('companyId', String(params.companyId));
+    if (params.periodId) qs.set('periodId', String(params.periodId));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return requestJson<{ audit: PlatformPeriodReopenAuditRow[] }>(
+      `/api/platform/accounting-periods/audit${suffix}`
+    );
+  },
+
+  reopenAccountingPeriod(
+    periodId: number,
+    payload: { companyId?: number; justification: string; confirmReopen: boolean }
+  ) {
+    return requestJson<{
+      period: Record<string, unknown>;
+      audit: PlatformPeriodReopenAuditRow;
+      reconciliation: PlatformPeriodReopenAuditRow['reconciliationSnapshot'];
+    }>(`/api/platform/accounting-periods/${encodeURIComponent(String(periodId))}/reopen`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  recloseAccountingPeriod(
+    periodId: number,
+    payload: {
+      companyId?: number;
+      justification: string;
+      confirmReclose: boolean;
+      generateClosingEntry?: boolean;
+    }
+  ) {
+    return requestJson<{
+      period: Record<string, unknown>;
+      audit: PlatformPeriodReopenAuditRow;
+      reconciliation: PlatformPeriodReopenAuditRow['reconciliationSnapshot'];
+    }>(`/api/platform/accounting-periods/${encodeURIComponent(String(periodId))}/reclose`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
+
+export type AddonType = 'seats' | 'storage' | 'ai_allowance' | 'ocr_allowance' | 'module';
+export type AddonBillingPeriod = 'monthly' | 'annual' | 'one_time' | 'both';
+export type AddonBillingCycle = 'monthly' | 'annual' | 'one_time';
+
+export interface PlatformAddonView {
+  id: number;
+  slug: string;
+  displayName: string;
+  description: string | null;
+  addonType: AddonType;
+  billingPeriod: AddonBillingPeriod;
+  currency: string;
+  monthlyPrice: string;
+  annualPrice: string;
+  compatibleTiers: string[];
+  requiredEntitlements: string[];
+  grantedEntitlements: string[];
+  allowanceDelta: Record<string, unknown>;
+  allowMultiple: boolean;
+  isRecurring: boolean;
+  isActive: boolean;
+  retiredAt: string | null;
+  retiredBy: number | null;
+  retireReason: string | null;
+  createdBy: number | null;
+  createdAt: string;
+  updatedAt: string;
+  activeSubscriberCount: number;
+  scheduledPriceChanges: PriceVersionRow[];
+  effectiveMonthlyPrice: string;
+  effectiveAnnualPrice: string;
+  effectiveOneTimePrice: string;
+  monthlyPriceVersionId: number | null;
+  annualPriceVersionId: number | null;
+  oneTimePriceVersionId: number | null;
+}
 
 export interface PlatformSeatPolicy {
   eligiblePlanSlugs: string[] | null;
@@ -1493,5 +1777,177 @@ export interface PlatformRenewalFlagRow {
   resolvedBy: number | null;
   resolvedAt: string | null;
   resolutionNotes: string | null;
+}
+
+export interface PlatformQuoteApprovalPolicy {
+  mode: 'single_platform_superuser';
+  requiresSecondAdmin: false;
+  explicitConfirmationRequired: true;
+  autoApproveThresholdConfigured: false;
+  periodReopeningPolicy: 'platform_superuser_exceptional_only';
+}
+
+export interface PlatformQuoteLineItemInput {
+  itemType: 'plan' | 'seats' | 'addon' | 'custom' | 'discount';
+  itemKey?: string | null;
+  description: string;
+  quantity: number;
+  unitPrice: string;
+}
+
+export interface PlatformQuoteDraftPayload {
+  companyId: number;
+  requestId?: number | null;
+  renewalOfQuoteId?: number | null;
+  planId?: number | null;
+  planSlug?: string | null;
+  billingCycle: 'monthly' | 'annual' | 'custom';
+  periodMonths: number;
+  periodStart?: string | null;
+  periodEnd?: string | null;
+  includedSeats?: number;
+  extraSeats?: number;
+  addons?: Array<{ addonSlug: string; displayName?: string | null; quantity: number }>;
+  discountAmount?: string | null;
+  validUntil: string;
+  termsAndConditions: string;
+  internalNotes?: string | null;
+  lineItems: PlatformQuoteLineItemInput[];
+}
+
+export interface PlatformQuoteRequestRow {
+  id: number;
+  companyId: number;
+  companyName?: string | null;
+  requestNumber: string;
+  planId: number | null;
+  planSlug: string | null;
+  planDisplayName?: string | null;
+  requestedBy: number;
+  requestedByName?: string | null;
+  requestedSeats: number | null;
+  requestedPeriodMonths: number | null;
+  requestedBillingCycle: 'monthly' | 'annual' | 'custom';
+  requestedAddons: Array<{ addonSlug: string; displayName?: string | null; quantity: number }>;
+  requirements: string;
+  contactName: string | null;
+  contactEmail: string | null;
+  status: 'open' | 'quoted' | 'closed' | 'cancelled';
+  closedReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlatformQuoteRow {
+  id: number;
+  companyId: number;
+  companyName?: string | null;
+  requestId: number | null;
+  quoteGroupId: string;
+  quoteNumber: string;
+  revisionNumber: number;
+  supersedesQuoteId: number | null;
+  isLatestRevision: boolean;
+  renewalOfQuoteId: number | null;
+  planId: number;
+  planSlug: string;
+  planDisplayName?: string | null;
+  billingCycle: 'monthly' | 'annual' | 'custom';
+  periodMonths: number;
+  periodStart: string | null;
+  periodEnd: string | null;
+  includedSeats: number;
+  extraSeats: number;
+  addons: Array<{ addonSlug: string; displayName?: string | null; quantity: number }>;
+  currency: string;
+  subtotal: string;
+  discountAmount: string;
+  totalAmount: string;
+  validUntil: string;
+  termsAndConditions: string;
+  internalNotes: string | null;
+  status: 'draft' | 'pending_approval' | 'approved' | 'sent' | 'accepted' | 'declined' | 'expired' | 'superseded' | 'cancelled';
+  effectiveStatus: 'draft' | 'pending_approval' | 'approved' | 'sent' | 'accepted' | 'declined' | 'expired' | 'superseded' | 'cancelled';
+  declineReason: string | null;
+  createdBy: number;
+  createdByName?: string | null;
+  submittedForApprovalBy: number | null;
+  submittedForApprovalAt: string | null;
+  approvedBy: number | null;
+  approvedByName?: string | null;
+  approvedAt: string | null;
+  approvalConfirmedAt: string | null;
+  approvedRevisionNumber: number | null;
+  approvedAmount: string | null;
+  approvalNotes: string | null;
+  rejectedBy: number | null;
+  rejectedAt: string | null;
+  rejectionReason: string | null;
+  sentAt: string | null;
+  acceptedAt: string | null;
+  declinedAt: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  convertedInvoiceId: number | null;
+  convertedInvoiceNumber?: string | null;
+  convertedInvoiceStatus?: string | null;
+  lineItems: Array<{
+    id: number;
+    sortOrder: number;
+    itemType: string;
+    itemKey: string | null;
+    description: string;
+    quantity: number;
+    unitPrice: string;
+    lineTotal: string;
+    metadata: Record<string, unknown>;
+  }>;
+  approvalPolicy: PlatformQuoteApprovalPolicy;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlatformAccountingPeriodRow {
+  id: number;
+  companyId: number;
+  companyName: string;
+  periodName: string;
+  startDate: string;
+  endDate: string;
+  status: 'open' | 'soft_closed' | 'closed';
+  closedBy: number | null;
+  closedAt: string | null;
+  closingTxnId: number | null;
+  reopenedBy: number | null;
+  reopenedAt: string | null;
+  notes: string | null;
+}
+
+export interface PlatformPeriodReopenAuditRow {
+  id: number;
+  companyId: number;
+  companyName?: string | null;
+  periodId: number | null;
+  financialYearId: number | null;
+  entityType: 'fiscal_period' | 'financial_year' | 'closing_date_lock';
+  periodLabel: string;
+  action: 'reopen' | 'reclose';
+  superuserUserId: number;
+  superuserUsername: string;
+  justification: string;
+  confirmed: boolean;
+  beforeState: Record<string, unknown>;
+  afterState: Record<string, unknown>;
+  reconciliationSnapshot: {
+    periodStart: string;
+    periodEnd: string;
+    transactionCount: number;
+    postedLineCount: number;
+    totalDebits: string;
+    totalCredits: string;
+    difference: string;
+    isBalanced: boolean;
+  };
+  createdAt: string;
 }
 

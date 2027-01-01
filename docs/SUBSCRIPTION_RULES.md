@@ -57,11 +57,11 @@ This document records the exact rules enforced by the PrintFlow Manager subscrip
 - `rejected`: Payment submission rejected with a recorded reason; invoice returns to payable state according to eligibility rules while rejected payment reference remains blocked by `uq_sub_pay_normalized_ref`.
 - `void`: Open invoice voided by a platform admin (`voidPlatformInvoice`) with mandatory reason (`>= 3` characters). Blocked if already `paid`, `void`, `cancelled`, or if a `pending_verification` payment exists (`409 PENDING_PAYMENT_EXISTS`).
 - `cancelled`: Cancelled invoice status preserved from migration `0170`.
-- `reversed`: An approved payment against the invoice was reversed via a maker-checker reversal record (`subscription_payment_reversals`).
+- `reversed`: An approved payment against the invoice was reversed via a platform-superuser reversal record (`subscription_payment_reversals`).
 
-### Receipts, Reversals, Refunds & Tenant Credits (`0181`)
+### Receipts, Reversals, Refunds & Tenant Credits (`0181`, updated in `0189`)
 - **Immutable receipts (`subscription_payment_receipts`) & append-only credits (`subscription_tenant_credits`):** Protected by `trg_sub_receipt_immutable` and `trg_sub_tenant_credits_immutable` (`prevent_subscription_ledger_mutation()`). Original approved payments are never mutated or deleted.
-- **Strict maker-checker (platform admins only):** Both payment reversals (`subscription_payment_reversals`) and manual refunds (`subscription_refunds`) require a second active platform admin to approve or reject (`403 SELF_APPROVAL_FORBIDDEN` and DB `CHECK (approved_by IS NULL OR approved_by <> requested_by)`).
+- **Single platform superuser approval (`0189`):** PrintFlow Manager has **one platform superuser** (it is not Prime ERP). Payment reversals (`subscription_payment_reversals`), manual refunds (`subscription_refunds`), and custom quotes do **not** require a second platform admin, while strictly verifying active `platform_admins` membership in the database and recording full audit trails. Tenant admins never receive platform-level approval privileges.
 - **Partial refunds & net-paid math:** Partial and full refunds are allowed up to `net_paid = approved_amount - approved_reversals - paid_refunds` (with `requested`/`approved` refunds reserved in `available_to_refund`). Unpaid `requested`/`approved` refunds block payment reversals (`409 PENDING_REFUND_EXISTS`).
 - **Manual refund payouts:** Require `bank_transfer` or `mobile_money` plus a non-empty reference (`chk_sub_refund_payout_complete`).
 - **Reversal access policy:** Reversing the latest payment restores `pre_approval_sub_snapshot` (`exact_revert`). Reversing an earlier payment after a later paid upgrade keeps the newer plan record and immediately moves the subscription to `read_only` grace (`after_later_upgrade_read_only`).
@@ -175,12 +175,12 @@ Trackable statuses: `trial`, `active`, `grace`, `read_only`, `pending_payment`, 
 | 5 | Custom billing cycles (`'custom'`) | **Renewals**, **Diamond quotes** |
 | 6 | ~~60-day price change notice & grandfathering~~ (**Resolved in Phase 11 / `0182`**) | Approved: **30-day minimum notice** for increases, **immediate price decreases** with optional email, default **`until_next_renewal`** grandfathering, and optional admin fixed-date or indefinite locks via `resolveEffectivePrice`. |
 | 7 | Additional seat & add-on pricing / SKU launch (`extra_seats` & `subscription_addons` unpriced) | **Add-ons** (`printing.exams.basic` Gold paid add-on), **seats** |
-| 8 | Diamond quotation workflow (`is_quote_only = TRUE`; no quote table/approval flow) | **Diamond quotes** |
+| 8 | ~~Diamond quotation workflow~~ (**Implemented — single platform superuser policy**) | Quote requests, versioned quotes, explicit single-superuser approval confirmation (`0189`), revisions, expiry, single-invoice conversion, custom-term renewals, and notifications implemented (`docs/subscriptions/CUSTOM_QUOTES.md`). No monetary auto-approval thresholds. Closed accounting periods remain locked by default and allow exceptional reopening only by the platform superuser with written justification, explicit confirmation, reconciliation, append-only audit (`accounting_period_reopen_audit`), and explicit reclosure. |
 | 9 | ~~Prepaid stacked-period upgrade pricing rule~~ (**Resolved — Part B Option 3 approved & implemented**) | Approved: **Option 3** — price every prepaid future period at today's target rate, deduct actual paid amount per period, preserve paid-through window, switch entitlements only after manual payment approval, keep scheduled increases for the next unbilled renewal, guard rollover/reversals, and keep uncovered cases in manual review (`409 PREPAID_RENEWAL_UPGRADE_REQUIRES_REVIEW`). |
 
 Additional open confirmations for Phase 10 / tax compliance:
 - **Receipt numbering format:** Currently `RCP-YYYYMMDD-XXXXXX` (mirroring `SUB-YYYYMMDD-XXXXXX`). Confirm with the accountant whether MRA requires strict gapless sequential receipt numbers instead.
-- **Two-admin operational requirement:** Strict maker-checker has no bypass; production needs **at least two active platform admin accounts** to approve any reversal or refund.
+- **Platform approval model:** PrintFlow Manager operates with **one platform superuser** (no second platform admin required for quotes, reversals, or refunds); explicit confirmation and immutable audit logs apply to approvals and exceptional closed-period reopening.
 - **Reversal-after-upgrade policy:** Reversing an earlier payment after a later paid upgrade preserves the newer plan record and immediately moves access to `read_only` grace pending manual reconciliation.
 - **Accountant/MRA tax review:** Pending (`docs/subscriptions/ACCOUNTANT_TAX_QUESTIONS.md`).
 

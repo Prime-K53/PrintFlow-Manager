@@ -442,9 +442,16 @@ export function buildInvoiceLineDescription(params: {
       ? metadata.targetPlanSlug.trim()
       : '';
   const planLabel = String(params.planDisplayName || params.planSlug || metaSlug || '').trim();
+  const quoteNumber =
+    metadata && typeof metadata.quoteNumber === 'string' ? metadata.quoteNumber.trim() : '';
   const parts = [typeLabel];
   if (planLabel) parts.push(planLabel);
-  if (cycleLabel) parts.push(`(${cycleLabel})`);
+  if (quoteNumber) {
+    const rev = Number(metadata?.quoteVersion ?? 0);
+    parts.push(`(Quote ${quoteNumber}${rev > 1 ? ` Rev ${rev}` : ''})`);
+  } else if (cycleLabel) {
+    parts.push(`(${cycleLabel})`);
+  }
   const billedSeats =
     metadata && Number(metadata.purchasedSeatsBilled ?? 0) > 0
       ? Number(metadata.purchasedSeatsBilled)

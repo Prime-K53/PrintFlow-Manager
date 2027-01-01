@@ -680,7 +680,7 @@ describe('TenantBillingPage', () => {
     expect(screen.queryByText('Legacy Inactive')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Free$/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pricing pending' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Custom quote required' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Request custom quote' })).toBeEnabled();
 
     // Existing monthly subscriber: Annual cycle toggle is disabled with clear explanation
     const annualBtn = screen.getByRole('button', { name: 'Annual' });

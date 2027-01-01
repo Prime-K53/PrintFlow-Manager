@@ -54,13 +54,27 @@ export const HealthDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
   const checks = health?.checks || [];
   const failing = checks.filter(c => c.status === 'error');
-  const degraded = health?.status === 'degraded' || failing.length > 0;
+  const unavailable = !loading && (Boolean(error) || !health || checks.length === 0);
+  const degraded = !unavailable && (health?.status === 'degraded' || failing.length > 0);
+
+  const badgeTone = loading
+    ? 'neutral'
+    : unavailable
+      ? 'danger'
+      : degraded
+        ? 'warning'
+        : 'success';
+  const badgeLabel = loading
+    ? 'Checking…'
+    : unavailable
+      ? 'Status unavailable'
+      : degraded
+        ? 'Degraded'
+        : 'All systems operational';
 
   const statusActions = (
     <div className="flex items-center gap-2">
-      <StatusBadge tone={degraded ? 'warning' : 'success'}>
-        {loading ? 'Checking…' : degraded ? 'Degraded' : 'All systems operational'}
-      </StatusBadge>
+      <StatusBadge tone={badgeTone}>{badgeLabel}</StatusBadge>
       <Button
         variant="secondary"
         size="sm"
@@ -68,7 +82,7 @@ export const HealthDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = f
         disabled={loading}
         icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />}
       >
-        Refresh
+        {unavailable ? 'Retry' : 'Refresh'}
       </Button>
     </div>
   );
@@ -76,35 +90,46 @@ export const HealthDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = f
   const summaryBody = (
     <>
         {error && (
-          <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-body text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-body text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
+              Retry
+            </Button>
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard
             label="Overall status"
-            value={health ? health.status.toUpperCase() : '—'}
-            hint={health ? new Date(health.timestamp).toLocaleString() : ''}
+            value={unavailable ? 'UNAVAILABLE' : health ? health.status.toUpperCase() : '—'}
+            hint={unavailable ? 'Could not verify subsystem status' : health ? new Date(health.timestamp).toLocaleString() : ''}
             icon={<Activity className="h-4 w-4" />}
-            tone={degraded ? 'rose' : 'emerald'}
+            tone={unavailable || degraded ? 'rose' : 'emerald'}
             loading={loading}
           />
           <StatCard
             label="Uptime"
-            value={health ? formatUptime(health.uptimeSeconds) : '—'}
-            hint={`${checks.length} checks`}
+            value={health && !error ? formatUptime(health.uptimeSeconds) : '—'}
+            hint={unavailable ? 'No checks available' : `${checks.length} checks`}
             icon={<RefreshCw className="h-4 w-4" />}
             tone="blue"
             loading={loading}
           />
           <StatCard
             label="Failing checks"
-            value={failing.length}
-            hint={failing.length === 0 ? 'No failures' : failing.map(f => f.name).join(', ')}
+            value={unavailable ? '—' : failing.length}
+            hint={
+              unavailable
+                ? 'Status unavailable'
+                : failing.length === 0
+                  ? 'No failures'
+                  : failing.map(f => f.name).join(', ')
+            }
             icon={<XCircle className="h-4 w-4" />}
-            tone={failing.length > 0 ? 'rose' : 'emerald'}
+            tone={unavailable ? 'neutral' : failing.length > 0 ? 'rose' : 'emerald'}
             loading={loading}
           />
         </div>
@@ -115,9 +140,14 @@ export const HealthDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = f
     <>
         {checks.length === 0 && !loading ? (
           <EmptyState
-            title="No checks reported"
-            description="The health endpoint returned no subsystem checks."
+            title="Status unavailable"
+            description="No subsystem checks could be loaded from the health endpoint."
             icon={<Activity className="h-6 w-6" />}
+            action={
+              <Button variant="secondary" size="sm" onClick={load}>
+                Retry
+              </Button>
+            }
           />
         ) : (
           <ul className="space-y-2">

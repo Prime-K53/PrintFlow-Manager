@@ -24,7 +24,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useAccounting } from '../../context/AccountingContext';
 import { Button, InlineAlert, LoadingState, StatusBadge } from '../common/ui';
 
-export const CustomerIntelligenceDashboard: React.FC = () => {
+export const CustomerIntelligenceDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { activeCompany, companies, hasPermission } = useAuth();
   const { setCurrentView } = useAccounting();
   const activeCompanyMeta = companies.find(c => c.id === activeCompany?.id);
@@ -111,17 +111,19 @@ export const CustomerIntelligenceDashboard: React.FC = () => {
   const totalDist = Math.max(1, kpis?.totalCustomers ?? 1);
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-5 p-4 md:p-6 text-xs">
+    <div className={embedded ? 'space-y-4 text-xs' : 'mx-auto max-w-[1440px] space-y-5 p-4 md:p-6 text-xs'}>
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white">
-            <Users className="h-5 w-5 text-brand-600" /> Customer Intelligence &amp; Retention
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            Authoritative profitability, explainable health scoring, reorder radar, and retention risk signals sourced from live ERP records.
-          </p>
-        </div>
+        {!embedded && (
+          <div>
+            <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white">
+              <Users className="h-5 w-5 text-brand-600" /> Customer Intelligence &amp; Retention
+            </h1>
+            <p className="mt-1 text-xs text-slate-500">
+              Authoritative profitability, explainable health scoring, reorder radar, and retention risk signals sourced from live ERP records.
+            </p>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} aria-label="From date" className="app-input h-8 w-36 text-xs" />
           <span className="text-slate-500">to</span>
@@ -261,30 +263,51 @@ export const CustomerIntelligenceDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Section Tabs */}
-      <div className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-700">
-        {([
-          ['overview', 'Portfolio Overview'],
-          ['profitability', 'Profitability'],
-          ['risks', `Risk Radar (${data?.riskRadar.length ?? 0})`],
-          ['reorders', `Reorder Radar (${data?.reorderRadar.length ?? 0})`],
-          ['opportunities', `Opportunities (${data?.opportunityRadar.length ?? 0})`],
-          ['followups', `Follow-ups (${data?.followUpsNeedingAttention.length ?? 0})`],
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setActiveTab(id)}
-            className={`px-3.5 py-2 text-xs font-semibold transition-colors border-b-2 ${
-              activeTab === id
-                ? 'border-brand-600 text-brand-600 dark:border-teal-400 dark:text-teal-300'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
+      {/* Section Navigation */}
+      {embedded ? (
+        <div className="flex items-center gap-2">
+          <label htmlFor="ci-section-select" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            Section
+          </label>
+          <select
+            id="ci-section-select"
+            value={activeTab}
+            onChange={e => setActiveTab(e.target.value as typeof activeTab)}
+            className="app-input w-auto min-w-[200px] py-1 text-xs font-medium"
           >
-            {label}
-          </button>
-        ))}
-      </div>
+            <option value="overview">Portfolio Overview</option>
+            <option value="profitability">Profitability</option>
+            <option value="risks">Risk Radar ({data?.riskRadar.length ?? 0})</option>
+            <option value="reorders">Reorder Radar ({data?.reorderRadar.length ?? 0})</option>
+            <option value="opportunities">Opportunities ({data?.opportunityRadar.length ?? 0})</option>
+            <option value="followups">Follow-ups ({data?.followUpsNeedingAttention.length ?? 0})</option>
+          </select>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-700">
+          {([
+            ['overview', 'Portfolio Overview'],
+            ['profitability', 'Profitability'],
+            ['risks', `Risk Radar (${data?.riskRadar.length ?? 0})`],
+            ['reorders', `Reorder Radar (${data?.reorderRadar.length ?? 0})`],
+            ['opportunities', `Opportunities (${data?.opportunityRadar.length ?? 0})`],
+            ['followups', `Follow-ups (${data?.followUpsNeedingAttention.length ?? 0})`],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              className={`px-3.5 py-2 text-xs font-semibold transition-colors border-b-2 ${
+                activeTab === id
+                  ? 'border-brand-600 text-brand-600 dark:border-teal-400 dark:text-teal-300'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Overview Tab */}
       {activeTab === 'overview' && data && (

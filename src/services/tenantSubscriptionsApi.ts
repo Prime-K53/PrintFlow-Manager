@@ -663,7 +663,256 @@ export const tenantSubscriptionsApi = {
       { method: 'DELETE' }
     );
   },
+
+  listAddons() {
+    return requestJson<TenantAddonCatalogueResponse>('/api/subscriptions/addons');
+  },
+
+  previewAddonPurchase(payload: {
+    addonSlug: string;
+    billingCycle?: 'monthly' | 'annual' | 'one_time';
+    quantity?: number;
+  }) {
+    return requestJson<TenantAddonPreviewResponse>('/api/subscriptions/addons/preview', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  purchaseAddon(payload: {
+    addonSlug: string;
+    billingCycle?: 'monthly' | 'annual' | 'one_time';
+    quantity?: number;
+    idempotencyKey?: string;
+  }) {
+    const headers: Record<string, string> = {};
+    if (payload.idempotencyKey?.trim()) {
+      headers['Idempotency-Key'] = payload.idempotencyKey.trim();
+    }
+    return requestJson<{
+      invoice: TenantInvoiceRow;
+      idempotentReplay: boolean;
+      proration: TenantAddonProration | null;
+    }>('/api/subscriptions/addons/purchase', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  cancelAddonAtPeriodEnd(companyAddonId: number, reason?: string) {
+    return requestJson<{ addon: TenantOwnedAddonRecord }>(
+      `/api/subscriptions/addons/${encodeURIComponent(String(companyAddonId))}/cancel`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason?.trim() || null }),
+      }
+    );
+  },
+
+  listQuoteRequests() {
+    return requestJson<{ requests: TenantQuoteRequestRow[] }>('/api/subscriptions/quote-requests');
+  },
+
+  createQuoteRequest(
+    payload: {
+      planId?: number | null;
+      planSlug?: string | null;
+      requestedSeats?: number | null;
+      requestedPeriodMonths?: number | null;
+      requestedBillingCycle?: 'monthly' | 'annual' | 'custom';
+      requestedAddons?: Array<{ addonSlug: string; displayName?: string | null; quantity: number }>;
+      requirements: string;
+      contactName?: string | null;
+      contactEmail?: string | null;
+    },
+    idempotencyKey?: string
+  ) {
+    const headers: Record<string, string> = {};
+    if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+    return requestJson<{ request: TenantQuoteRequestRow }>('/api/subscriptions/quote-requests', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  cancelQuoteRequest(requestId: number, reason?: string) {
+    return requestJson<{ request: TenantQuoteRequestRow }>(
+      `/api/subscriptions/quote-requests/${encodeURIComponent(String(requestId))}/cancel`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason?.trim() || null }),
+      }
+    );
+  },
+
+  listQuotes() {
+    return requestJson<{ quotes: TenantQuoteRow[] }>('/api/subscriptions/quotes');
+  },
+
+  getQuoteDetail(quoteId: number) {
+    return requestJson<{ quote: TenantQuoteRow; revisions: TenantQuoteRow[] }>(
+      `/api/subscriptions/quotes/${encodeURIComponent(String(quoteId))}`
+    );
+  },
+
+  acceptQuote(quoteId: number, idempotencyKey: string) {
+    return requestJson<{ quote: TenantQuoteRow; invoice: TenantInvoiceRow; replayed: boolean }>(
+      `/api/subscriptions/quotes/${encodeURIComponent(String(quoteId))}/accept`,
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }
+    );
+  },
+
+  declineQuote(quoteId: number, reason?: string) {
+    return requestJson<{ quote: TenantQuoteRow }>(
+      `/api/subscriptions/quotes/${encodeURIComponent(String(quoteId))}/decline`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason?.trim() || null }),
+      }
+    );
+  },
+
+  resumeAddon(companyAddonId: number, reason?: string) {
+    return requestJson<{ addon: TenantOwnedAddonRecord }>(
+      `/api/subscriptions/addons/${encodeURIComponent(String(companyAddonId))}/resume`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason?.trim() || null }),
+      }
+    );
+  },
 };
+
+export interface TenantAddonProration {
+  totalDays: number;
+  remainingDays: number;
+  unitPrice: string;
+  quantity: number;
+  fullPeriodAmount: string;
+  proratedAmount: string;
+  isProrated: boolean;
+}
+
+export interface TenantAddonPriceEntry {
+  unitPrice: string;
+  currency: string;
+  isConfigured: boolean;
+  priceVersionId: number | null;
+  priceSource: string;
+  scheduledNext: unknown | null;
+}
+
+export interface TenantAddonEligibility {
+  allowed: boolean;
+  code?: string;
+  reason?: string;
+  includedInPlan?: boolean;
+}
+
+export interface TenantAddonOpenInvoice {
+  id: number;
+  invoiceNumber: string;
+  status: string;
+  totalAmount: string;
+  currency: string;
+}
+
+export interface TenantAddonCatalogueItem {
+  id: number;
+  slug: string;
+  displayName: string;
+  description: string | null;
+  addonType: 'seats' | 'storage' | 'ai_allowance' | 'ocr_allowance' | 'module';
+  billingPeriod: 'monthly' | 'annual' | 'one_time' | 'both';
+  currency: string;
+  monthlyPrice: string;
+  annualPrice: string;
+  compatibleTiers: string[];
+  requiredEntitlements: string[];
+  grantedEntitlements: string[];
+  allowanceDelta: Record<string, unknown>;
+  allowMultiple: boolean;
+  isRecurring: boolean;
+  isActive: boolean;
+  retiredAt: string | null;
+  allowedBillingCycles: Array<'monthly' | 'annual' | 'one_time'>;
+  prices: Partial<Record<'monthly' | 'annual' | 'one_time', TenantAddonPriceEntry>>;
+  eligibility: TenantAddonEligibility;
+  openInvoice: TenantAddonOpenInvoice | null;
+}
+
+export interface TenantOwnedAddonRecord {
+  id: number;
+  companyId: number;
+  subscriptionId: number;
+  addonId: number;
+  addonSlug: string;
+  addonDisplayName: string;
+  addonType: 'seats' | 'storage' | 'ai_allowance' | 'ocr_allowance' | 'module';
+  addonIsActive: boolean;
+  addonRetiredAt: string | null;
+  isRecurring: boolean;
+  quantity: number;
+  status: 'active' | 'cancelled' | 'expired' | 'reversed' | 'refunded';
+  billingCycle: 'monthly' | 'annual' | 'one_time' | null;
+  unitPrice: string | null;
+  currency: string | null;
+  priceVersionId: number | null;
+  sourceInvoiceId: number | null;
+  sourcePaymentSubmissionId: number | null;
+  activatedAt: string;
+  expiresAt: string | null;
+  cancelledAt: string | null;
+  cancelAtPeriodEnd: boolean;
+  cancelReason: string | null;
+  reversedAt: string | null;
+  refundedAt: string | null;
+  planChangeStatus: 'included_review_required' | 'ineligible_review_required' | null;
+  planChangeNote: string | null;
+  grantedEntitlements: string[];
+  allowanceDelta: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TenantAddonCatalogueResponse {
+  subscriptionStatus: string | null;
+  planSlug: string;
+  planDisplayName: string | null;
+  billingCycle: TenantBillingCycle | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  minPriceIncreaseNoticeDays: number;
+  catalogue: TenantAddonCatalogueItem[];
+  ownedAddons: TenantOwnedAddonRecord[];
+}
+
+export interface TenantAddonPreviewResponse {
+  addon: {
+    id: number;
+    slug: string;
+    displayName: string;
+    addonType: 'seats' | 'storage' | 'ai_allowance' | 'ocr_allowance' | 'module';
+    billingPeriod: 'monthly' | 'annual' | 'one_time' | 'both';
+    isRecurring: boolean;
+    grantedEntitlements: string[];
+  };
+  billingCycle: 'monthly' | 'annual' | 'one_time';
+  currency: string;
+  unitPrice: string;
+  priceVersionId: number | null;
+  priceVersionNumber: number | null;
+  priceSource: string;
+  scheduledNext: unknown | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  proration: TenantAddonProration;
+}
 
 export interface TenantSeatSummaryResponse {
   companyId: number;
@@ -730,7 +979,7 @@ export interface BillingNotificationItem {
   invoiceId: number | null;
   paymentSubmissionId: number | null;
   eventType: string;
-  category: 'invoice' | 'renewal' | 'payment' | 'lifecycle' | 'refund' | 'reversal';
+  category: 'invoice' | 'renewal' | 'payment' | 'lifecycle' | 'refund' | 'reversal' | 'quote';
   severity: 'info' | 'success' | 'warning' | 'danger';
   title: string;
   body: string;
@@ -740,4 +989,86 @@ export interface BillingNotificationItem {
   isRead: boolean;
   readAt: string | null;
   createdAt: string;
+}
+
+export interface QuoteAddonItem {
+  addonSlug: string;
+  displayName?: string | null;
+  quantity: number;
+}
+
+export interface QuoteLineItemView {
+  id: number;
+  sortOrder: number;
+  itemType: 'plan' | 'seats' | 'addon' | 'custom' | 'discount' | string;
+  itemKey: string | null;
+  description: string;
+  quantity: number;
+  unitPrice: string;
+  lineTotal: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface TenantQuoteRequestRow {
+  id: number;
+  companyId: number;
+  requestNumber: string;
+  planId: number | null;
+  planSlug: string | null;
+  planDisplayName?: string | null;
+  requestedBy: number;
+  requestedByName?: string | null;
+  requestedSeats: number | null;
+  requestedPeriodMonths: number | null;
+  requestedBillingCycle: 'monthly' | 'annual' | 'custom';
+  requestedAddons: QuoteAddonItem[];
+  requirements: string;
+  contactName: string | null;
+  contactEmail: string | null;
+  status: 'open' | 'quoted' | 'closed' | 'cancelled';
+  closedReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TenantQuoteRow {
+  id: number;
+  companyId: number;
+  requestId: number | null;
+  quoteGroupId: string;
+  quoteNumber: string;
+  revisionNumber: number;
+  supersedesQuoteId: number | null;
+  isLatestRevision: boolean;
+  renewalOfQuoteId: number | null;
+  planId: number;
+  planSlug: string;
+  planDisplayName?: string | null;
+  billingCycle: 'monthly' | 'annual' | 'custom';
+  periodMonths: number;
+  periodStart: string | null;
+  periodEnd: string | null;
+  includedSeats: number;
+  extraSeats: number;
+  addons: QuoteAddonItem[];
+  currency: string;
+  subtotal: string;
+  discountAmount: string;
+  totalAmount: string;
+  validUntil: string;
+  termsAndConditions: string;
+  status: 'draft' | 'pending_approval' | 'approved' | 'sent' | 'accepted' | 'declined' | 'expired' | 'superseded' | 'cancelled';
+  effectiveStatus: 'draft' | 'pending_approval' | 'approved' | 'sent' | 'accepted' | 'declined' | 'expired' | 'superseded' | 'cancelled';
+  declineReason: string | null;
+  sentAt: string | null;
+  acceptedAt: string | null;
+  declinedAt: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  convertedInvoiceId: number | null;
+  convertedInvoiceNumber?: string | null;
+  convertedInvoiceStatus?: string | null;
+  lineItems: QuoteLineItemView[];
+  createdAt: string;
+  updatedAt: string;
 }

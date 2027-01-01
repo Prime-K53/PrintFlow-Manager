@@ -34,7 +34,7 @@ const PERIODS: Array<{ value: Period; label: string }> = [
   { value: 'yearly', label: 'Yearly' },
 ];
 
-export const SalesTrendsView: React.FC = () => {
+export const SalesTrendsView: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { companyProfile, triggerShortcutNotice } = useAccounting();
   const { activeCompany } = useAuth();
   const currency = companyProfile.currency || 'K';
@@ -86,13 +86,18 @@ export const SalesTrendsView: React.FC = () => {
     { revenue: 0, cost: 0, margin: 0, invoices: 0 }
   );
 
+  const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+    embedded ? <div className="space-y-4">{children}</div> : <PageShell>{children}</PageShell>;
+
   return (
-    <PageShell>
-      <PageHeader
-        title="Sales Trends"
-        subtitle="Revenue, cost and margin over time, sourced from posted invoices."
-        icon={<TrendingUp className="h-4 w-4" strokeWidth={1.75} />}
-      />
+    <Wrapper>
+      {!embedded && (
+        <PageHeader
+          title="Sales Trends"
+          subtitle="Revenue, cost and margin over time, sourced from posted invoices."
+          icon={<TrendingUp className="h-4 w-4" strokeWidth={1.75} />}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -252,11 +257,11 @@ export const SalesTrendsView: React.FC = () => {
           </div>
         </Panel>
       )}
-    </PageShell>
+    </Wrapper>
   );
 };
 
-export const KpiScorecardView: React.FC = () => {
+export const KpiScorecardView: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { companyProfile, triggerShortcutNotice } = useAccounting();
   const currency = companyProfile.currency || 'K';
 
@@ -283,13 +288,34 @@ export const KpiScorecardView: React.FC = () => {
 
   const k = kpis as (KpiScorecard & Record<string, any>) | null;
 
+  const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+    embedded ? <div className="space-y-4">{children}</div> : <PageShell>{children}</PageShell>;
+
   return (
-    <PageShell>
-      <PageHeader
-        title="KPI Scorecard"
-        subtitle="Headline measures for the company, drawn from the same records as the financial reports."
-        icon={<Target className="h-4 w-4" strokeWidth={1.75} />}
-        actions={
+    <Wrapper>
+      {!embedded && (
+        <PageHeader
+          title="KPI Scorecard"
+          subtitle="Headline measures for the company, drawn from the same records as the financial reports."
+          icon={<Target className="h-4 w-4" strokeWidth={1.75} />}
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                load();
+                triggerShortcutNotice?.('Refreshing KPIs');
+              }}
+              disabled={loading}
+              icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />}
+            >
+              Refresh
+            </Button>
+          }
+        />
+      )}
+      {embedded && (
+        <div className="flex justify-end">
           <Button
             variant="secondary"
             size="sm"
@@ -302,8 +328,8 @@ export const KpiScorecardView: React.FC = () => {
           >
             Refresh
           </Button>
-        }
-      />
+        </div>
+      )}
       <Panel>
       {error && (
         <InlineAlert tone="error" onDismiss={() => setError(null)}>
@@ -363,6 +389,6 @@ export const KpiScorecardView: React.FC = () => {
         />
       </div>
       </Panel>
-    </PageShell>
+    </Wrapper>
   );
 };

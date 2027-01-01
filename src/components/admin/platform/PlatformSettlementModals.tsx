@@ -80,7 +80,7 @@ export const RequestReversalModal: React.FC<RequestReversalModalProps> = ({
         idemKey
       );
       onSuccess(
-        `Reversal request #${res.reversal.id} submitted for payment #${payment.id}. A second platform admin must approve it.`
+        `Reversal request #${res.reversal.id} submitted for payment #${payment.id}. Review and approve it in the Reversals queue.`
       );
       onClose();
     } catch (err) {
@@ -107,7 +107,7 @@ export const RequestReversalModal: React.FC<RequestReversalModalProps> = ({
       <form onSubmit={handleSubmit} className="flex flex-col">
         <ModalBody>
           <InlineAlert tone="warning">
-            Reversals require <strong>maker-checker approval</strong>: a different platform admin must approve this request before the invoice is marked reversed and access reverts to its prior state or read-only grace.
+            Reversals require <strong>explicit platform superuser approval</strong> before the invoice is marked reversed and access reverts to its prior state or read-only grace.
           </InlineAlert>
           {error && <InlineAlert tone="error">{error}</InlineAlert>}
           <FormField label="Reason category" required>
@@ -210,7 +210,7 @@ export const RequestRefundModal: React.FC<RequestRefundModalProps> = ({
         idemKey
       );
       onSuccess(
-        `Refund request #${res.refund.id} for ${formatMoneyString(res.refund.amount, res.refund.currency)} submitted. A second platform admin must approve it.`
+        `Refund request #${res.refund.id} for ${formatMoneyString(res.refund.amount, res.refund.currency)} submitted. Review and approve it in the Refunds queue.`
       );
       onClose();
     } catch (err) {
@@ -665,7 +665,7 @@ export const InvoiceAdjustmentModal: React.FC<InvoiceAdjustmentModalProps> = ({
           idemKey
         );
         onSuccess(
-          `Credit refund request #${res.refund.id} submitted for ${formatMoneyString(res.refund.amount, res.refund.currency)}. A second platform admin must approve it.`
+          `Credit refund request #${res.refund.id} submitted for ${formatMoneyString(res.refund.amount, res.refund.currency)}. Review and approve it in the Refunds queue.`
         );
       }
       onClose();

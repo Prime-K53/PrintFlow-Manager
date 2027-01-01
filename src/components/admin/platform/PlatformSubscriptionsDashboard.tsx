@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Building2,
   ClipboardList,
+  FileText,
   Landmark,
   Layers,
   LayoutDashboard,
@@ -25,6 +26,8 @@ import { PlatformPlansSection } from './PlatformPlansSection';
 import { PlatformPaymentsSection } from './PlatformPaymentsSection';
 import { PlatformSellerProfileSection } from './PlatformSellerProfileSection';
 import { PlatformNotificationsSection } from './PlatformNotificationsSection';
+import { PlatformQuotesSection } from './PlatformQuotesSection';
+import { PlatformClosedPeriodsSection } from './PlatformClosedPeriodsSection';
 import { PlatformAuditSection } from './PlatformAuditSection';
 import { TenantSubscriptionDetailModal } from './TenantSubscriptionDetailModal';
 import { extractApiErrorInfo, type LifecycleAction } from './subscriptionUiHelpers';
@@ -33,7 +36,9 @@ type DashboardTab =
   | 'platform-overview'
   | 'platform-tenants'
   | 'platform-plans'
+  | 'platform-quotes'
   | 'platform-payments'
+  | 'platform-periods'
   | 'platform-seller-profile'
   | 'platform-notifications'
   | 'platform-audit';
@@ -382,10 +387,20 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
             icon: <Layers className="h-3.5 w-3.5" strokeWidth={1.75} />,
           },
           {
+            id: 'platform-quotes',
+            label: 'Quotes',
+            icon: <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+          {
             id: 'platform-payments',
             label: 'Payments',
             badge: pendingPaymentsCount > 0 ? pendingPaymentsCount : undefined,
             icon: <ReceiptText className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+          {
+            id: 'platform-periods',
+            label: 'Closed periods',
+            icon: <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />,
           },
           {
             id: 'platform-seller-profile',
@@ -443,6 +458,17 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
         />
       )}
 
+      {activeTab === 'platform-quotes' && (
+        <PlatformQuotesSection
+          plans={plans}
+          refreshTick={refreshTick}
+          onStatusMessage={msg => {
+            setStatusBanner(msg);
+            setRefreshTick(t => t + 1);
+          }}
+        />
+      )}
+
       {activeTab === 'platform-payments' && (
         <PlatformPaymentsSection
           refreshTick={refreshTick}
@@ -450,6 +476,16 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
           initialInvoiceEligibility={invoiceEligibilityFilter}
           jumpNonce={paymentJumpNonce}
           onPaymentDecided={handleDataMutated}
+        />
+      )}
+
+      {activeTab === 'platform-periods' && (
+        <PlatformClosedPeriodsSection
+          refreshTick={refreshTick}
+          onStatusMessage={msg => {
+            setStatusBanner(msg);
+            setRefreshTick(t => t + 1);
+          }}
         />
       )}
 

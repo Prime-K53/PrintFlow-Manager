@@ -155,14 +155,14 @@ export const TenantSeatsPanel: React.FC<TenantSeatsPanelProps> = ({
       description="Purchased extra seats renew with your subscription. Admin-granted seats are never billed."
     >
       {error && (
-        <InlineAlert tone="error" className="mb-3">
-          {error}
-        </InlineAlert>
+        <div className="mb-3">
+          <InlineAlert tone="error">{error}</InlineAlert>
+        </div>
       )}
       {notice && (
-        <InlineAlert tone="success" className="mb-3">
-          {notice}
-        </InlineAlert>
+        <div className="mb-3">
+          <InlineAlert tone="success">{notice}</InlineAlert>
+        </div>
       )}
 
       {loading && !summary ? (
@@ -265,7 +265,6 @@ export const TenantSeatsPanel: React.FC<TenantSeatsPanelProps> = ({
                 <div className="flex flex-wrap items-end gap-2">
                   <FormField
                     label="Quantity to add"
-                    htmlFor={qtyInputId}
                     hint={
                       summary.maxPurchasedSeats !== null
                         ? `Up to ${Math.max(0, summary.maxPurchasedSeats - summary.purchasedExtraSeats)} more (${summary.maxPurchasedSeats} max purchased)`
@@ -346,7 +345,7 @@ export const TenantSeatsPanel: React.FC<TenantSeatsPanelProps> = ({
                 Reductions take effect on your next renewal so you keep seats you already paid for. Existing users are never deleted automatically.
               </p>
               <div className="flex flex-wrap items-end gap-2">
-                <FormField label="New purchased seats count" htmlFor={reduceInputId} className="w-56">
+                <FormField label="New purchased seats count" className="w-56">
                   <Input
                     id={reduceInputId}
                     type="number"

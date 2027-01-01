@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Bell,
   CreditCard,
+  FileText,
   Layers,
   LayoutDashboard,
   Lock,
@@ -43,12 +44,14 @@ import {
   TenantBillingWorkspaceSection,
   type TenantBillingAlertSummary,
 } from './TenantBillingWorkspaceSection';
+import { TenantQuotesSection } from './TenantQuotesSection';
 import { BillingNotificationsPanel, BillingUnreadBellChip } from './BillingNotificationsPanel';
 import { extractTenantApiError, formatShortDate } from './tenantSubscriptionHelpers';
 
 type TenantBillingTab =
   | 'tenant-sub-overview'
   | 'tenant-sub-plans'
+  | 'tenant-sub-quotes'
   | 'tenant-sub-billing'
   | 'tenant-sub-notifications';
 
@@ -57,6 +60,8 @@ const TAB_ALIAS_MAP: Record<string, TenantBillingTab> = {
   'tenant-sub-overview': 'tenant-sub-overview',
   plans: 'tenant-sub-plans',
   'tenant-sub-plans': 'tenant-sub-plans',
+  quotes: 'tenant-sub-quotes',
+  'tenant-sub-quotes': 'tenant-sub-quotes',
   billing: 'tenant-sub-billing',
   invoices: 'tenant-sub-billing',
   payments: 'tenant-sub-billing',
@@ -103,6 +108,7 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
   const [banner, setBanner] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [billingSummary, setBillingSummary] = useState<TenantBillingAlertSummary | null>(null);
+  const [quoteRequestPlanSlug, setQuoteRequestPlanSlug] = useState<string | null>(null);
   const [unreadBillingNotifs, setUnreadBillingNotifs] = useState(0);
   const [focusInvoiceId, setFocusInvoiceId] = useState<number | null>(null);
 
@@ -497,6 +503,15 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
                 label: 'Plans & Changes',
                 icon: <Layers className="h-3.5 w-3.5" strokeWidth={1.75} />,
               },
+              ...(current.authority.canManageBilling
+                ? [
+                    {
+                      id: 'tenant-sub-quotes' as TenantBillingTab,
+                      label: 'Quotes',
+                      icon: <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />,
+                    },
+                  ]
+                : []),
               {
                 id: 'tenant-sub-billing',
                 label: 'Invoices & Payments',
@@ -566,6 +581,30 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
             current={current}
             plans={plans}
             onMutated={handleMutated}
+            onRequestCustomQuote={slug => {
+              setQuoteRequestPlanSlug(slug);
+              setActiveTab('tenant-sub-quotes');
+            }}
+          />
+        )}
+
+        {activeTab === 'tenant-sub-quotes' && current.authority.canManageBilling && (
+          <TenantQuotesSection
+            current={current}
+            plans={plans}
+            refreshTick={refreshTick}
+            initialPlanSlug={quoteRequestPlanSlug}
+            onQuoteAccepted={(invoiceId, msg) => {
+              setQuoteRequestPlanSlug(null);
+              setFocusInvoiceId(invoiceId);
+              setBanner(msg);
+              setActiveTab('tenant-sub-billing');
+              setRefreshTick(t => t + 1);
+            }}
+            onMutated={msg => {
+              setQuoteRequestPlanSlug(null);
+              handleMutated(msg);
+            }}
           />
         )}
 
@@ -586,7 +625,9 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
             onUnreadCountChange={setUnreadBillingNotifs}
             onNavigateLink={(item: BillingNotificationItem) => {
               const link = item.linkPath || '';
-              if (link.includes('tab=plans')) {
+              if (link.includes('tab=quotes')) {
+                setActiveTab('tenant-sub-quotes');
+              } else if (link.includes('tab=plans')) {
                 setActiveTab('tenant-sub-plans');
               } else if (link.includes('tab=billing')) {
                 const match = link.match(/[?&]invoiceId=(\d+)/);

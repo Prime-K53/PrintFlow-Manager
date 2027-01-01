@@ -59,6 +59,15 @@ import {
   setCurrentFinancialYear,
   updateFinancialYear,
 } from '../services/financialYearService.ts';
+import {
+  assertActivePlatformSuperuser,
+  assertSuperuserPeriodConfirmation,
+  buildPeriodReconciliationSnapshot,
+  reopenPeriodAsPlatformSuperuser,
+  validateSuperuserPeriodJustification,
+  writePeriodReopenAudit,
+} from '../services/periodReopenControlService.ts';
+import { isPlatformAdmin } from '../services/subscriptionService.ts';
 
 function toActor(req: Request): ActorContext {
   const auth = req.auth!;
@@ -102,7 +111,7 @@ export function createAccountingRouter(db: ServerDatabase): Router {
     requireEntitlementOrHistoricalRead('finance.journal_approvals')
   );
   router.use(
-    ['/periods/:id/soft-close', '/periods/:id/reopen'],
+    ['/periods/:id/soft-close'],
     requireEntitlement('finance.period_close')
   );
 
@@ -472,7 +481,7 @@ export function createAccountingRouter(db: ServerDatabase): Router {
         permissions: {
           canRead: hasPermission(auth.role, 'periods:read'),
           canClose: hasPermission(auth.role, 'periods:close'),
-          canReopen: hasPermission(auth.role, 'periods:reopen'),
+          canReopen: await db.withSystemDb(tx => isPlatformAdmin(tx, auth.userId)),
         },
       });
     } catch (err) {
@@ -708,75 +717,30 @@ export function createAccountingRouter(db: ServerDatabase): Router {
     }
   });
 
-  router.post('/periods/:id/reopen', requirePermission('periods:reopen'), async (req: Request, res: Response) => {
+  router.post('/periods/:id/reopen', async (req: Request, res: Response) => {
     try {
       const auth = req.auth!;
       const periodId = Number(req.params.id);
       if (!Number.isInteger(periodId) || periodId <= 0) {
         return res.status(400).json({ error: 'Invalid fiscal period id' });
       }
-      const cleanReason = validateReopenReason(req.body?.reason);
-      const idempotencyKey =
-        (req.headers['idempotency-key'] as string | undefined) || req.body?.idempotencyKey || undefined;
-      const ent = await db.withSystemDb(tx => resolveCompanyEntitlements(tx, auth.companyId));
-      const useApprovalWorkflow = hasEntitlement(ent, 'finance.journal_approvals');
-
-      const outcome = await db.withCompanyDb(auth.companyId, async tx => {
-        const pRes = await tx.query<{
-          id: number;
-          period_name: string;
-          start_date: string;
-          end_date: string;
-          status: string;
-        }>(
-          `SELECT id, period_name, start_date::text AS start_date, end_date::text AS end_date, status
-             FROM fiscal_periods
-            WHERE company_id = $1 AND id = $2
-            LIMIT 1`,
-          [auth.companyId, periodId]
-        );
-        if (pRes.rows.length === 0) {
-          throw new AccountingError(404, 'Fiscal period not found', 'PERIOD_NOT_FOUND');
-        }
-        if (pRes.rows[0].status === 'open') {
-          throw new AccountingError(409, 'Fiscal period is already open', 'PERIOD_ALREADY_OPEN');
-        }
-
-        let approvalRequestId: number | null = null;
-        if (useApprovalWorkflow) {
-          const gate = await evaluateApprovalGate(tx, auth.companyId, toActor(req), {
-            actionType: 'period_reopen',
-            entityType: 'fiscal_period',
-            amount: 0n,
-            businessDate: pRes.rows[0].end_date,
-            payload: { periodId, reason: cleanReason },
-            approvalRequestId: req.body?.approvalRequestId ? Number(req.body.approvalRequestId) : null,
-            idempotencyKey,
-          });
-          if (gate.requiresApproval) {
-            return { gate, period: null };
-          }
-          approvalRequestId = gate.request?.id ?? null;
-        }
-
-        const period = await reopenFiscalPeriod(tx, auth.companyId, toActor(req), periodId, cleanReason, {
-          approvalRequestId,
+      // Closed accounting periods are locked by default. Reopening is restricted strictly
+      // to the platform superuser (never tenant administrators), with mandatory written
+      // justification, explicit confirmation, financial reconciliation, and append-only audit.
+      const outcome = await db.withSystemDb(async tx => {
+        await assertActivePlatformSuperuser(tx, auth.userId, 'reopen closed accounting periods');
+        const justification = validateSuperuserPeriodJustification(req.body?.justification ?? req.body?.reason);
+        assertSuperuserPeriodConfirmation(req.body?.confirmReopen, 'reopen');
+        return reopenPeriodAsPlatformSuperuser(tx, {
+          companyId: auth.companyId,
+          periodId,
+          justification,
+          confirmReopen: true,
+          actor: toActor(req),
         });
-        if (approvalRequestId) {
-          await consumeApprovalRequest(tx, auth.companyId, toActor(req), approvalRequestId, 'fiscal_period', periodId);
-        }
-        return { gate: null, period };
       });
 
-      if (outcome.gate?.requiresApproval) {
-        return res.status(202).json({
-          approvalRequired: true,
-          approvalRequest: outcome.gate.request,
-          message: 'Period reopening requires maker-checker approval before taking effect.',
-        });
-      }
-
-      return res.json({ companyId: auth.companyId, period: outcome.period });
+      return res.json({ companyId: auth.companyId, ...outcome });
     } catch (err) {
       return handleAccountingError(res, err);
     }
@@ -883,37 +847,21 @@ export function createAccountingRouter(db: ServerDatabase): Router {
         }
 
         let approvalRequestId: number | null = null;
+        let fyReopenJustification: string | null = null;
+        let fyReopenBeforeState: Record<string, unknown> | null = null;
         if (isReopening) {
-          if (!hasPermission(auth.role, 'periods:reopen')) {
-            throw new AccountingError(
-              403,
-              'Reopening a locked financial year requires the periods:reopen permission.',
-              'FORBIDDEN'
-            );
-          }
-          if (!hasEntitlement(ent, 'finance.period_close')) {
-            throw new AccountingError(
-              403,
-              'Controlled reopening of a locked financial year requires finance.period_close.',
-              'ENTITLEMENT_REQUIRED'
-            );
-          }
-          const cleanReason = validateReopenReason(body.reason);
-          if (useApprovalWorkflow) {
-            const gate = await evaluateApprovalGate(tx, auth.companyId, toActor(req), {
-              actionType: 'period_reopen',
-              entityType: 'financial_year',
-              amount: 0n,
-              businessDate: currentFy.endDate,
-              payload: { financialYearId: fyId, reason: cleanReason },
-              approvalRequestId: body.approvalRequestId ? Number(body.approvalRequestId) : null,
-              idempotencyKey,
-            });
-            if (gate.requiresApproval) {
-              return { gate, financialYear: null };
-            }
-            approvalRequestId = gate.request?.id ?? null;
-          }
+          // Closed financial years are locked by default — reopening is restricted strictly
+          // to the verified platform superuser (never tenant administrators).
+          await assertActivePlatformSuperuser(tx, auth.userId, 'reopen closed financial years');
+          fyReopenJustification = validateSuperuserPeriodJustification(body.justification ?? body.reason);
+          assertSuperuserPeriodConfirmation(body.confirmReopen, 'reopen');
+          fyReopenBeforeState = {
+            status: currentFy.status,
+            code: currentFy.code,
+            label: currentFy.label,
+            startDate: currentFy.startDate,
+            endDate: currentFy.endDate,
+          };
         }
 
         const financialYear = await updateFinancialYear(tx, auth.companyId, toActor(req), fyId, {
@@ -925,22 +873,37 @@ export function createAccountingRouter(db: ServerDatabase): Router {
           status: body.status,
           isCurrent: body.isCurrent !== undefined ? Boolean(body.isCurrent) : undefined,
           notes: body.notes,
-          reason: body.reason,
+          reason: fyReopenJustification ?? body.reason,
           approvalRequestId,
         });
+
+        if (isReopening && fyReopenJustification && fyReopenBeforeState) {
+          const recon = await buildPeriodReconciliationSnapshot(
+            tx,
+            auth.companyId,
+            String(currentFy.startDate),
+            String(currentFy.endDate)
+          );
+          await writePeriodReopenAudit(tx, {
+            companyId: auth.companyId,
+            financialYearId: fyId,
+            entityType: 'financial_year',
+            periodLabel: `${currentFy.code} — ${currentFy.label}`,
+            action: 'reopen',
+            superuserUserId: auth.userId,
+            superuserUsername: auth.username,
+            justification: fyReopenJustification,
+            confirmed: true,
+            beforeState: fyReopenBeforeState,
+            afterState: { status: financialYear.status },
+            reconciliationSnapshot: recon,
+          });
+        }
         if (approvalRequestId) {
           await consumeApprovalRequest(tx, auth.companyId, toActor(req), approvalRequestId, 'financial_year', fyId);
         }
-        return { gate: null, financialYear };
+        return { financialYear };
       });
-
-      if (outcome.gate?.requiresApproval) {
-        return res.status(202).json({
-          approvalRequired: true,
-          approvalRequest: outcome.gate.request,
-          message: 'Financial year reopening requires maker-checker approval before taking effect.',
-        });
-      }
 
       return res.json({ companyId: auth.companyId, financialYear: outcome.financialYear });
     } catch (err) {

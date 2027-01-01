@@ -331,7 +331,10 @@ export async function runScheduledRenewalInvoicingForCompany(
   }
 
   // Flag custom-priced / quote-only (Diamond) plans instead of guessing an amount.
-  if (targetPlan.isQuoteOnly) {
+  if (targetPlan.isQuoteOnly || targetCycle === 'custom') {
+    const flagReason = targetPlan.isQuoteOnly ? 'quote_only_plan' : 'custom_billing_cycle';
+    const { getLatestAcceptedQuoteForCompany } = await import('./subscriptionQuoteService.ts');
+    const latestQuote = await getLatestAcceptedQuoteForCompany(tx, companyId);
     const flag = await upsertRenewalFlag(tx, {
       companyId,
       subscriptionId: subId,
@@ -339,38 +342,44 @@ export async function runScheduledRenewalInvoicingForCompany(
       billingCycle: targetCycle,
       targetPeriodStart,
       targetPeriodEnd,
-      flagReason: 'quote_only_plan',
-      details: { planSlug: targetPlan.slug, planDisplayName: targetPlan.displayName },
+      flagReason,
+      details: {
+        planSlug: targetPlan.slug,
+        planDisplayName: targetPlan.displayName,
+        ...(latestQuote
+          ? {
+              latestQuoteId: latestQuote.id,
+              latestQuoteNumber: latestQuote.quoteNumber,
+              latestQuoteRevision: latestQuote.revisionNumber,
+              latestQuoteTotal: latestQuote.totalAmount,
+              latestQuoteCurrency: latestQuote.currency,
+              latestQuotePeriodMonths: latestQuote.periodMonths,
+              latestQuoteExtraSeats: latestQuote.extraSeats,
+              customTermsSummary: latestQuote.termsAndConditions.slice(0, 240),
+            }
+          : {}),
+      },
       now,
     });
-    return {
-      companyId,
-      action: 'flagged',
-      flagId: flag.id,
-      flagReason: 'quote_only_plan',
-      targetPeriodStart: targetPeriodStart.toISOString(),
-      targetPeriodEnd: targetPeriodEnd.toISOString(),
-      daysUntilEnd,
-    };
-  }
-
-  if (targetCycle === 'custom') {
-    const flag = await upsertRenewalFlag(tx, {
+    await enqueueSubscriptionNotification(tx, {
       companyId,
       subscriptionId: subId,
-      planId: targetPlan.id,
-      billingCycle: targetCycle,
-      targetPeriodStart,
-      targetPeriodEnd,
-      flagReason: 'custom_billing_cycle',
-      details: { planSlug: targetPlan.slug, planDisplayName: targetPlan.displayName },
+      eventType: 'quote_renewal_due',
+      eventIdempotencyKey: `quote_renewal_due:${subId}:${targetPeriodStart.toISOString().slice(0, 10)}`,
+      entityType: 'subscription_renewal_flags',
+      entityId: flag.id,
+      data: {
+        planName: targetPlan.displayName,
+        renewalDate: targetPeriodStart.toISOString(),
+        quoteNumber: latestQuote?.quoteNumber ?? null,
+      },
       now,
     });
     return {
       companyId,
       action: 'flagged',
       flagId: flag.id,
-      flagReason: 'custom_billing_cycle',
+      flagReason,
       targetPeriodStart: targetPeriodStart.toISOString(),
       targetPeriodEnd: targetPeriodEnd.toISOString(),
       daysUntilEnd,

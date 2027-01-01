@@ -1135,7 +1135,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
       {subTab === 'reversals' && (
         <Panel
           title="Payment reversals"
-          description="Maker-checker queue for reversing approved payments. A second platform admin must approve or reject each request."
+          description="Platform superuser review queue for reversing approved payments with full audit history."
           bodyClassName="p-0"
         >
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-white/[0.06]">
@@ -1258,7 +1258,7 @@ export const PlatformPaymentsSection: React.FC<PlatformPaymentsSectionProps> = (
       {subTab === 'refunds' && (
         <Panel
           title="Manual refunds"
-          description="Request, approve (maker-checker), and record manual bank or mobile-money refund payouts."
+          description="Request, explicitly approve (platform superuser), and record manual bank or mobile-money refund payouts."
           bodyClassName="p-0"
         >
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-white/[0.06]">

@@ -44,7 +44,8 @@ type ChatMessage = AiMessage & {
   asOf?: string;
   domain?: string;
 };
-import { Button, InlineAlert, PageHeader, PageShell, Panel, StatCard, StatusBadge, Tabs } from '../common/ui';
+import { Button, InlineAlert, PageHeader, PageShell, Panel, StatCard, StatusBadge } from '../common/ui';
+import { GroupedTabs } from '../common/GroupedTabs';
 import { appDialog } from '../../design-system';
 import { AnalyseTab, AutomateTab, ExecuteTab, ForecastTab } from './ai/PrimeIntelligenceTabs';
 import { EnterpriseDashboardTab } from './ai/EnterpriseDashboardTab';
@@ -104,16 +105,18 @@ export const AiAgentView: React.FC = () => {
         }
       />
 
-      <Tabs
+      <GroupedTabs<Tab>
         ariaLabel="Prime Intelligence sections"
         value={tab}
-        onChange={(id) => setTab(id as Tab)}
-        tabs={[
+        onChange={setTab}
+        primaryTabs={[
           { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-3.5 w-3.5" /> },
-          { id: 'action-centre', label: 'Action Centre', icon: <ClipboardList className="h-3.5 w-3.5" /> },
           { id: 'chat', label: 'Ask & Chat', icon: <MessageSquare className="h-3.5 w-3.5" /> },
           { id: 'analyse', label: 'Analyse', icon: <Search className="h-3.5 w-3.5" /> },
+          { id: 'action-centre', label: 'Action Centre', icon: <ClipboardList className="h-3.5 w-3.5" /> },
           { id: 'anomalies', label: 'Monitor', icon: <ShieldAlert className="h-3.5 w-3.5" /> },
+        ]}
+        moreTabs={[
           { id: 'execute', label: 'Execute', icon: <Workflow className="h-3.5 w-3.5" /> },
           { id: 'forecast', label: 'Forecast', icon: <TrendingUp className="h-3.5 w-3.5" /> },
           { id: 'automate', label: 'Automate', icon: <CalendarClock className="h-3.5 w-3.5" /> },

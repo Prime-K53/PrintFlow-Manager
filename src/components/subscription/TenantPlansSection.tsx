@@ -35,6 +35,7 @@ interface TenantPlansSectionProps {
   current: TenantCurrentSubscriptionResponse;
   plans: TenantPublicPlan[];
   onMutated: (message: string, options?: { openBilling?: boolean }) => void;
+  onRequestCustomQuote?: (planSlug: string) => void;
 }
 
 interface PendingPlanAction {
@@ -48,6 +49,7 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
   current,
   plans,
   onMutated,
+  onRequestCustomQuote,
 }) => {
   const [cycle, setCycle] = useState<'monthly' | 'annual'>(
     current.subscription?.billingCycle === 'annual' ? 'annual' : 'monthly'
@@ -314,7 +316,7 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                 )}
                 {priceInfo.quoteOnly && (
                   <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Contact sales for a custom quotation.
+                    Tailored pricing and terms — submit a quote request for review.
                   </div>
                 )}
               </div>
@@ -382,7 +384,18 @@ export const TenantPlansSection: React.FC<TenantPlansSectionProps> = ({
                   </Button>
                 )}
 
-                {canManage && !option.allowed && (
+                {canManage && !option.allowed && plan.isQuoteOnly && onRequestCustomQuote && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => onRequestCustomQuote(plan.slug)}
+                  >
+                    Request custom quote
+                  </Button>
+                )}
+
+                {canManage && !option.allowed && !(plan.isQuoteOnly && onRequestCustomQuote) && (
                   <Button variant="secondary" size="sm" className="w-full" disabled>
                     {option.label}
                   </Button>

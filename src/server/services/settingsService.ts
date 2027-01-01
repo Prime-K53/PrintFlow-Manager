@@ -4,6 +4,13 @@ import { AccountingError, ActorContext, validateReopenReason } from './accountin
 import { hasPermission } from '../permissions.ts';
 import { hasEntitlement, resolveCompanyEntitlements } from './entitlements.ts';
 import {
+  assertActivePlatformSuperuser,
+  assertSuperuserPeriodConfirmation,
+  buildPeriodReconciliationSnapshot,
+  validateSuperuserPeriodJustification,
+  writePeriodReopenAudit,
+} from './periodReopenControlService.ts';
+import {
   ActiveFinancialYearSummary,
   ActiveNumberingPeriod,
   buildPhaseDesignCode,
@@ -998,22 +1005,30 @@ export async function updateSettingsSection(
         if (closingDate !== prevClosingDate) {
           const isWeakening = Boolean(prevClosingDate) && (!closingDate || closingDate < prevClosingDate);
           if (isWeakening) {
-            if (!hasPermission(actor.role, 'periods:reopen')) {
-              throw new AccountingError(
-                403,
-                'Reopening or clearing the closing date lock requires the periods:reopen permission.',
-                'FORBIDDEN'
-              );
-            }
-            const ent = await resolveCompanyEntitlements(tx, companyId);
-            if (!hasEntitlement(ent, 'finance.period_close')) {
-              throw new AccountingError(
-                403,
-                'Controlled reopening or clearing of the closing date lock requires finance.period_close.',
-                'ENTITLEMENT_REQUIRED'
-              );
-            }
-            const reason = validateReopenReason(patch.closingDateReason);
+            // Closing date locks may only be weakened or cleared by the platform superuser
+            // (never tenant administrators), with mandatory written justification and explicit confirmation.
+            await assertActivePlatformSuperuser(tx, actor.userId, 'weaken or clear the closing date lock');
+            const reason = validateSuperuserPeriodJustification(patch.closingDateReason ?? patch.justification);
+            assertSuperuserPeriodConfirmation(patch.confirmReopen, 'reopen');
+            const recon = await buildPeriodReconciliationSnapshot(
+              tx,
+              companyId,
+              closingDate || '1970-01-01',
+              prevClosingDate
+            );
+            await writePeriodReopenAudit(tx, {
+              companyId,
+              entityType: 'closing_date_lock',
+              periodLabel: `Closing date lock (${prevClosingDate} → ${closingDate || 'cleared'})`,
+              action: 'reopen',
+              superuserUserId: actor.userId,
+              superuserUsername: actor.username,
+              justification: reason,
+              confirmed: true,
+              beforeState: { closingDate: prevClosingDate },
+              afterState: { closingDate: closingDate || null },
+              reconciliationSnapshot: recon,
+            });
             await writeAuditLog(tx, {
               companyId,
               actorUserId: actor.userId,

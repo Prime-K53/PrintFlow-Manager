@@ -104,7 +104,7 @@ const BI_TABS: ReadonlyArray<TabOption<BiTab>> = [
  * KPI tiles carry a drill-down so the number can always be traced back to the
  * transactions behind it.
  */
-export const BiDashboard: React.FC = () => {
+export const BiDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { companyProfile, triggerShortcutNotice } = useAccounting();
   const { activeCompany } = useAuth();
   const currency = companyProfile.currency || 'K';
@@ -279,28 +279,61 @@ export const BiDashboard: React.FC = () => {
     ...trendRows.map(r => Number((r as any).revenue || 0))
   );
 
+  const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+    embedded ? <div className="space-y-4">{children}</div> : <PageShell>{children}</PageShell>;
+
   return (
-    <PageShell>
-      <PageHeader
-        title="Business Intelligence & Forecasting"
-        subtitle="GL-reconciled scorecards alongside deterministic cash-flow, demand, customer, supplier, machine efficiency, and pricing scenario models."
-        icon={<TrendingUp className="h-5 w-5" />}
-        actions={
-          activeTab === 'overview' ? (
-            <button type="button" onClick={loadAll} disabled={loading} className="btn btn-secondary">
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+    <Wrapper>
+      {!embedded && (
+        <PageHeader
+          title="Business Intelligence & Forecasting"
+          subtitle="GL-reconciled scorecards alongside deterministic cash-flow, demand, customer, supplier, machine efficiency, and pricing scenario models."
+          icon={<TrendingUp className="h-5 w-5" />}
+          actions={
+            activeTab === 'overview' ? (
+              <button type="button" onClick={loadAll} disabled={loading} className="btn btn-secondary">
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            ) : undefined
+          }
+        />
+      )}
+
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <label htmlFor="bi-view-select" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Section
+            </label>
+            <select
+              id="bi-view-select"
+              value={activeTab}
+              onChange={e => setActiveTab(e.target.value as BiTab)}
+              className="app-input w-auto min-w-[200px] py-1 text-xs font-medium"
+            >
+              {BI_TABS.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {activeTab === 'overview' && (
+            <button type="button" onClick={loadAll} disabled={loading} className="btn btn-secondary btn-sm">
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </button>
-          ) : undefined
-        }
-      />
-
-      <Tabs
-        tabs={BI_TABS}
-        value={activeTab}
-        onChange={setActiveTab}
-        ariaLabel="Business Intelligence Modules"
-      />
+          )}
+        </div>
+      ) : (
+        <Tabs
+          tabs={BI_TABS}
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Business Intelligence Modules"
+        />
+      )}
 
       {/* Unified Reporting Period & Branch Filter Bar */}
       {['overview', 'branches', 'products', 'customers', 'production'].includes(activeTab) && (
@@ -836,6 +869,6 @@ export const BiDashboard: React.FC = () => {
         </>
       )}
       </PageTransition>
-    </PageShell>
+    </Wrapper>
   );
 };

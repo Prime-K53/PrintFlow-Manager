@@ -9,7 +9,7 @@ export async function listTaxFilingPeriods(tx: Transaction, companyId: number) {
 const ALLOWED_FILING_STATUSES = new Set(['open', 'filed', 'paid', 'overdue', 'voided']);
 
 export async function upsertTaxFilingPeriod(tx: Transaction, companyId: number, actor: ActorContext, input: any) {
-  const jurisdiction = String(input.jurisdiction || 'ZRA').trim() || 'ZRA';
+  const jurisdiction = String(input.jurisdiction || 'MRA').trim() || 'MRA';
   const periodStart = String(input.periodStart || '').slice(0, 10);
   const periodEnd = String(input.periodEnd || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd)) {
@@ -98,11 +98,11 @@ export async function upsertTaxAccountMapping(tx: Transaction, companyId: number
   const accountId = Number(input.accountId);
   if (!taxBox || !Number.isInteger(accountId) || accountId <= 0) throw new AccountingError(400, 'taxBox and accountId are required', 'INVALID_MAPPING');
   if (input.id) {
-    const res = await tx.query<any>(`UPDATE tax_account_mappings SET jurisdiction=$3, tax_box=$4, account_id=$5, direction=$6, is_active=$7 WHERE company_id=$1 AND id=$2 RETURNING id`, [companyId, Number(input.id), String(input.jurisdiction || 'ZRA'), taxBox, accountId, String(input.direction || 'both'), input.isActive !== false]);
+    const res = await tx.query<any>(`UPDATE tax_account_mappings SET jurisdiction=$3, tax_box=$4, account_id=$5, direction=$6, is_active=$7 WHERE company_id=$1 AND id=$2 RETURNING id`, [companyId, Number(input.id), String(input.jurisdiction || 'MRA'), taxBox, accountId, String(input.direction || 'both'), input.isActive !== false]);
     if (res.rows.length === 0) throw new AccountingError(404, 'Mapping not found', 'NOT_FOUND');
     return { id: Number(res.rows[0].id) };
   }
-  const ins = await tx.query<any>(`INSERT INTO tax_account_mappings (company_id, jurisdiction, tax_box, account_id, direction, is_active) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [companyId, String(input.jurisdiction || 'ZRA'), taxBox, accountId, String(input.direction || 'both'), input.isActive !== false]);
+  const ins = await tx.query<any>(`INSERT INTO tax_account_mappings (company_id, jurisdiction, tax_box, account_id, direction, is_active) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [companyId, String(input.jurisdiction || 'MRA'), taxBox, accountId, String(input.direction || 'both'), input.isActive !== false]);
   await writeAuditLog(tx, { companyId, actorUserId: actor.userId, actorUsername: actor.username, action: 'TAX_ACCOUNT_MAPPING_SAVED', tableName: 'tax_account_mappings', recordId: Number(ins.rows[0].id), newValues: { taxBox, accountId } });
   return { id: Number(ins.rows[0].id) };
 }

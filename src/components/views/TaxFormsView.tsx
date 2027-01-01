@@ -20,7 +20,10 @@ import { Button, InlineAlert, LoadingState, MetricTile, MobileRecordCard, PageHe
 import { printWorkspaceWithVerifiedQr } from '../../pdf/verifiedPrint';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 
+import { parseWorkspaceLocation } from '../../routing/workspaceRoutes';
+
 type TaxForm = 'salesTax' | 'payeQuarter' | 'payeAnnual' | 'p45' | 'contractor' | 'vendor1099';
+type TaxScope = 'all' | 'vat' | 'workforce';
 
 /**
  * Statutory tax summaries.
@@ -54,7 +57,21 @@ export const TaxFormsView: React.FC = () => {
       )
     : [];
 
-  const [activeForm, setActiveForm] = useState<TaxForm>('salesTax');
+  const scope: TaxScope = (() => {
+    if (typeof window === 'undefined') return 'all';
+    const raw = parseWorkspaceLocation(window.location)?.query?.scope;
+    if (raw === 'vat' || raw === 'workforce') return raw;
+    return 'all';
+  })();
+
+  const [activeForm, setActiveForm] = useState<TaxForm>(
+    scope === 'workforce' ? 'payeQuarter' : 'salesTax'
+  );
+
+  useEffect(() => {
+    if (scope === 'vat') setActiveForm('salesTax');
+    else if (scope === 'workforce' && activeForm === 'salesTax') setActiveForm('payeQuarter');
+  }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const [startDate, setStartDate] = useState(() => {
     const now = new Date();
     return `${now.getFullYear()}-01-01`;
@@ -241,8 +258,20 @@ export const TaxFormsView: React.FC = () => {
   return (
     <PageShell>
       <PageHeader
-        title="Statutory Tax Summaries"
-        subtitle="VAT return aggregated live from the general ledger. PAYE, P45 and contractor statements are draft summaries computed from the payroll and purchase ledgers."
+        title={
+          scope === 'vat'
+            ? 'VAT Return'
+            : scope === 'workforce'
+              ? 'Payroll Tax Forms'
+              : 'Statutory Tax Summaries'
+        }
+        subtitle={
+          scope === 'vat'
+            ? 'Live VAT return aggregated from the general ledger, plus MRA filing periods and account mappings.'
+            : scope === 'workforce'
+              ? 'Draft PAYE, P45, contractor, and vendor disbursement summaries computed from the payroll and purchase ledgers.'
+              : 'VAT return aggregated live from the general ledger. PAYE, P45 and contractor statements are draft summaries computed from the payroll and purchase ledgers.'
+        }
         icon={<Percent className="w-5 h-5" strokeWidth={1.75} />}
         actions={
           <Button
@@ -321,19 +350,23 @@ export const TaxFormsView: React.FC = () => {
       </div>
 
       {/* Forms Nav Tabs */}
-      <Tabs
-        ariaLabel="Tax summary forms"
-        value={activeForm}
-        onChange={(id) => setActiveForm(id as TaxForm)}
-        tabs={[
-          { id: 'salesTax', label: 'Sales & Use Tax Return (VAT)', icon: <Percent className="w-3.5 h-3.5" /> },
-          { id: 'payeQuarter', label: 'PAYE Summary (Period)' },
-          { id: 'payeAnnual', label: 'Annual PAYE Reconciliation' },
-          { id: 'p45', label: 'Employee P45 (Draft)' },
-          { id: 'contractor', label: 'Contractor Statement (Draft)' },
-          { id: 'vendor1099', label: 'Vendor Disbursement Summary' },
-        ]}
-      />
+      {scope !== 'vat' && (
+        <Tabs
+          ariaLabel="Tax summary forms"
+          value={activeForm}
+          onChange={(id) => setActiveForm(id as TaxForm)}
+          tabs={[
+            ...(scope === 'all'
+              ? [{ id: 'salesTax', label: 'Sales & Use Tax Return (VAT)', icon: <Percent className="w-3.5 h-3.5" /> }]
+              : []),
+            { id: 'payeQuarter', label: 'PAYE Summary (Period)' },
+            { id: 'payeAnnual', label: 'Annual PAYE Reconciliation' },
+            { id: 'p45', label: 'Employee P45 (Draft)' },
+            { id: 'contractor', label: 'Contractor Statement (Draft)' },
+            { id: 'vendor1099', label: 'Vendor Disbursement Summary' },
+          ]}
+        />
+      )}
 
       {/* LIVE SALES & USE TAX RETURN (VAT) */}
       {activeForm === 'salesTax' && (
@@ -490,7 +523,7 @@ export const TaxFormsView: React.FC = () => {
                   title: 'Add Tax Filing Period',
                   message: 'Enter the tax authority or jurisdiction code.',
                   label: 'Jurisdiction',
-                  defaultValue: 'ZRA',
+                  defaultValue: 'MRA',
                   required: true,
                 });
                 if (!jurisdiction) return;
@@ -665,7 +698,7 @@ export const TaxFormsView: React.FC = () => {
 
           <div className="p-3 bg-slate-50 border rounded-lg text-xs text-slate-600">
             Draft computed from {runsInRange.length} payroll run(s). Verify against the payroll
-            liability accounts before the annual ZRA filing.
+            liability accounts before the annual MRA filing.
           </div>
         </div>
       )}

@@ -465,7 +465,7 @@ export const CustomerContractsAdminView: React.FC = () => {
           </h1>
           <p className="mt-0.5 text-xs text-slate-500">
             Create payment agreements, manage digital signing, track SIG receipt &amp; 14-day
-            windows, review 10% p.a. simple interest, and approve recovery actions.
+            windows, review configured simple interest, and approve recovery actions.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1192,7 +1192,7 @@ export const CustomerContractsAdminView: React.FC = () => {
                         <span className="ml-2 text-slate-500">
                           (Delivery {v.deliveryWorkingDays}d • Due {v.paymentDueDays}d •{' '}
                           {v.interestMethod === 'simple_annual_365'
-                            ? `${v.interestRateAnnualPct ?? 10}% p.a. simple interest`
+                            ? `${v.interestRateAnnualPct ?? 20}% p.a. simple interest`
                             : `Legacy ${v.latePaymentFeePct}%/mo`}
                           )
                         </span>

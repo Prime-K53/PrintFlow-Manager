@@ -1228,9 +1228,49 @@ export interface InvoicesViewProps {
   lockedTab?: SalesTab;
   title?: string;
   subtitle?: string;
+  hideHeader?: boolean;
 }
 
-export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, subtitle }) => {
+const REMINDER_TOKEN_LABELS: Record<string, string> = {
+  invoiceNumber: 'Invoice number',
+  customerName: 'Customer name',
+  dueDate: 'Due date',
+  total: 'Total amount',
+  balance: 'Balance due',
+  companyName: 'Company name',
+};
+
+function renderReminderTemplateText(text: string): React.ReactNode {
+  if (!text) return null;
+  const parts = String(text).split(/(\{\{[a-zA-Z0-9_]+\}\})/g);
+  return parts.map((part, idx) => {
+    const match = /^\{\{([a-zA-Z0-9_]+)\}\}$/.exec(part);
+    if (!match) return <React.Fragment key={idx}>{part}</React.Fragment>;
+    const key = match[1];
+    const label = REMINDER_TOKEN_LABELS[key] || key.replace(/([A-Z])/g, ' $1').trim();
+    return (
+      <span
+        key={idx}
+        className="mx-0.5 inline-flex items-center rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-medium text-brand-700 ring-1 ring-inset ring-brand-200 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30"
+        title={`Replaced automatically when sent (${label})`}
+      >
+        {label}
+      </span>
+    );
+  });
+}
+
+function previewReminderTemplateText(text: string): string {
+  return String(text || '')
+    .replace(/\{\{invoiceNumber\}\}/g, 'INV-2026-0042')
+    .replace(/\{\{customerName\}\}/g, 'Acme Printing')
+    .replace(/\{\{dueDate\}\}/g, '31/01/2027')
+    .replace(/\{\{total\}\}/g, 'K150,000')
+    .replace(/\{\{balance\}\}/g, 'K150,000')
+    .replace(/\{\{companyName\}\}/g, 'Prime Educational Press');
+}
+
+export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, subtitle, hideHeader = false }) => {
   const {
     companyProfile,
     tableDensity,
@@ -1379,6 +1419,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
   );
   const [logFilter, setLogFilter] = useState<'all' | 'queued' | 'sent' | 'failed'>('all');
   const [ruleForm, setRuleForm] = useState({ daysFromDue: '7', subject: 'Payment Reminder', body: 'Dear customer, this is a reminder that your invoice is outstanding. Thank you.', channel: 'whatsapp' });
+  const [openRuleMenuId, setOpenRuleMenuId] = useState<number | null>(null);
   const [customers, setCustomers] = useState<ApiCustomer[]>(() => initialInvoicesCache?.customers ?? []);
   const [inventoryItems, setInventoryItems] = useState<any[]>(() => initialInvoicesCache?.inventoryItems ?? []);
   const [accounts, setAccounts] = useState<ApiAccount[]>(() => initialInvoicesCache?.accounts ?? []);
@@ -3356,10 +3397,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
         />
       ) : (
         <>
-      <PageHeader
-        title={title ?? 'Invoices'}
-        subtitle={subtitle ?? 'Track billing, due dates, and open balances.'}
-        actions={lockedTab ? undefined : (
+      {!hideHeader && (
+        <PageHeader
+          title={title ?? 'Invoices'}
+          subtitle={subtitle ?? 'Track billing, due dates, and open balances.'}
+          actions={lockedTab ? undefined : (
           <>
             <Button
               variant="secondary"
@@ -3398,7 +3440,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
             )}
           </>
         )}
-      />
+        />
+      )}
 
       {errorMsg && (
         <InlineAlert tone="error" onDismiss={() => setErrorMsg(null)}>
@@ -4303,6 +4346,27 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                         variant="secondary"
                         size="sm"
                         onClick={async () => {
+                          const todayIso = new Date().toISOString().slice(0, 10);
+                          const dueSchedules = recurringList.filter(
+                            (r: any) =>
+                              r.isActive &&
+                              !r.isPaused &&
+                              String(r.nextDue || '').slice(0, 10) <= todayIso
+                          );
+                          const dueCount = dueSchedules.length;
+                          if (dueCount === 0) {
+                            await appDialog.alert({
+                              title: 'No due schedules',
+                              message: 'There are no active recurring schedules due today. No invoices will be created.',
+                            });
+                            return;
+                          }
+                          const confirmed = await appDialog.confirm({
+                            title: `Run ${dueCount} due schedule${dueCount === 1 ? '' : 's'}?`,
+                            message: `This will create ${dueCount} invoice${dueCount === 1 ? '' : 's'} for active recurring schedules due on or before today.`,
+                            confirmLabel: `Create ${dueCount} invoice${dueCount === 1 ? '' : 's'}`,
+                          });
+                          if (!confirmed) return;
                           try {
                             const res = await commercialApi.runDueRecurringInvoices();
                             triggerShortcutNotice(`Generated ${res.generatedCount} due recurring invoice(s)`);
@@ -4435,18 +4499,68 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
           {activeTab === 'collections' && (
             <>
               {lockedTab === 'collections' ? (
-                <div className="surface p-4">
-                  <div className="section-title mb-2">Reminder Rules</div>
-                  <div className="grid grid-cols-1 gap-2 min-[600px]:grid-cols-2 min-[900px]:grid-cols-4">
-                    <input type="number" value={ruleForm.daysFromDue} onChange={e => setRuleForm(f => ({ ...f, daysFromDue: e.target.value }))} className="app-input" aria-label="Days from due" />
-                    <select value={ruleForm.channel} onChange={e => setRuleForm(f => ({ ...f, channel: e.target.value }))} className="app-input" aria-label="Channel">
-                      <option value="whatsapp">WhatsApp</option>
-                      <option value="email">Email</option>
-                    </select>
-                    <input type="text" value={ruleForm.subject} onChange={e => setRuleForm(f => ({ ...f, subject: e.target.value }))} className="app-input" aria-label="Subject" />
-                    <input type="text" value={ruleForm.body} onChange={e => setRuleForm(f => ({ ...f, body: e.target.value }))} className="app-input min-[600px]:col-span-2" aria-label="Body" />
+                <div className="surface p-4 space-y-4">
+                  <div className="section-title">Reminder Rules</div>
+                  <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2 min-[900px]:grid-cols-4">
+                    <FormField label="Days overdue" hint="Days after the due date">
+                      <input
+                        type="number"
+                        min="0"
+                        value={ruleForm.daysFromDue}
+                        onChange={e => setRuleForm(f => ({ ...f, daysFromDue: e.target.value }))}
+                        className="app-input font-mono"
+                      />
+                    </FormField>
+                    <FormField label="Channel">
+                      <select
+                        value={ruleForm.channel}
+                        onChange={e => setRuleForm(f => ({ ...f, channel: e.target.value }))}
+                        className="app-input"
+                      >
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="email">Email</option>
+                      </select>
+                    </FormField>
+                    <FormField label="Subject" className="min-[900px]:col-span-2">
+                      <input
+                        type="text"
+                        value={ruleForm.subject}
+                        onChange={e => setRuleForm(f => ({ ...f, subject: e.target.value }))}
+                        className="app-input"
+                        placeholder="e.g. Overdue invoice reminder"
+                      />
+                    </FormField>
+                    <FormField
+                      label="Message"
+                      className="min-[600px]:col-span-2 min-[900px]:col-span-4"
+                      hint={
+                        <span className="inline-flex flex-wrap items-center gap-1">
+                          Preview: {previewReminderTemplateText(ruleForm.body)}
+                        </span>
+                      }
+                    >
+                      <input
+                        type="text"
+                        value={ruleForm.body}
+                        onChange={e => setRuleForm(f => ({ ...f, body: e.target.value }))}
+                        className="app-input"
+                        placeholder="Reminder message sent to the customer"
+                      />
+                    </FormField>
                   </div>
-                  <div className="mt-2 flex justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() =>
+                        setRuleForm(f => ({
+                          ...f,
+                          body: `${f.body}${f.body.endsWith(' ') || !f.body ? '' : ' '}{{invoiceNumber}}`,
+                        }))
+                      }
+                    >
+                      Insert Invoice number
+                    </button>
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
@@ -4463,26 +4577,62 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                       Add Rule
                     </button>
                   </div>
-                  <div className="mt-2 divide-y divide-slate-100 dark:divide-white/5">
+                  <div className="divide-y divide-slate-100 dark:divide-white/5">
                     {comms.reminderRules.length === 0 && <div className="py-2 text-xs text-slate-500">No reminder rules yet.</div>}
                     {comms.reminderRules.map((r: any) => (
-                      <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs">
-                        <span className="font-semibold text-slate-700 dark:text-slate-200">{r.daysFromDue}d · {r.subject} · {r.channel || 'whatsapp'}</span>
-                        <button
-                          type="button"
-                          className="text-rose-500 hover:underline"
-                          onClick={async () => {
-                            try {
-                              await commercialApi.deleteReminderRule(r.id);
-                              triggerShortcutNotice('Rule deleted');
-                              await loadData();
-                            } catch (e: any) {
-                              triggerShortcutNotice(e?.message || 'Delete failed', 'error');
-                            }
-                          }}
-                        >
-                          Delete
-                        </button>
+                      <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-100">
+                            <span className="font-mono text-slate-600 dark:text-slate-300">{r.daysFromDue}d overdue</span>
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span>{renderReminderTemplateText(r.subject)}</span>
+                            <span aria-hidden="true" className="text-slate-300">·</span>
+                            <span className="capitalize text-slate-500">{r.channel || 'whatsapp'}</span>
+                          </div>
+                          {r.body && (
+                            <div className="text-slate-500 dark:text-slate-400">
+                              {renderReminderTemplateText(r.body)}
+                            </div>
+                          )}
+                        </div>
+                        <div className="relative shrink-0">
+                          <button
+                            type="button"
+                            aria-label={`Actions for reminder rule ${r.daysFromDue} days overdue`}
+                            aria-expanded={openRuleMenuId === r.id}
+                            onClick={() => setOpenRuleMenuId(prev => (prev === r.id ? null : r.id))}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-800 dark:hover:border-white/10 dark:hover:bg-white/[0.06] dark:hover:text-slate-100"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </button>
+                          {openRuleMenuId === r.id && (
+                            <div className="absolute right-0 z-30 mt-1 w-36 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-slate-900">
+                              <button
+                                type="button"
+                                className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                                onClick={async () => {
+                                  setOpenRuleMenuId(null);
+                                  const confirmed = await appDialog.confirm({
+                                    title: 'Delete reminder rule?',
+                                    message: `Remove the ${r.daysFromDue}-day overdue ${r.channel || 'whatsapp'} reminder rule?`,
+                                    confirmLabel: 'Delete rule',
+                                    destructive: true,
+                                  });
+                                  if (!confirmed) return;
+                                  try {
+                                    await commercialApi.deleteReminderRule(r.id);
+                                    triggerShortcutNotice('Rule deleted');
+                                    await loadData();
+                                  } catch (e: any) {
+                                    triggerShortcutNotice(e?.message || 'Delete failed', 'error');
+                                  }
+                                }}
+                              >
+                                Delete rule
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

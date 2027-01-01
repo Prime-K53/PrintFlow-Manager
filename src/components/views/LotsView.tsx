@@ -60,6 +60,7 @@ export const LotsView: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [form, setForm] = useState({ itemId: '', lotNumber: '', quantityOnHand: '', receiptDate: '', expiryDate: '' });
 
   // Edit modal state
@@ -110,6 +111,7 @@ export const LotsView: React.FC = () => {
       });
       triggerShortcutNotice(`Lot ${form.lotNumber} created`);
       setForm({ itemId: '', lotNumber: '', quantityOnHand: '', receiptDate: '', expiryDate: '' });
+      setIsCreateOpen(false);
       await load();
     } catch (e: any) {
       setError(e?.message || 'Failed to create lot');
@@ -201,41 +203,70 @@ export const LotsView: React.FC = () => {
         title="Inventory Lots"
         subtitle="Lot / batch tracking for stocked materials"
         icon={<Layers className="h-5 w-5" />}
-      />
-      {error && <InlineAlert tone="error">{error}</InlineAlert>}
-
-      <Panel className="p-4">
-        <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2 min-[900px]:grid-cols-5">
-          <FormField label="Item" required>
-            <select value={form.itemId} onChange={e => setForm(f => ({ ...f, itemId: e.target.value }))} className="app-input">
-              <option value="">Select item…</option>
-              {items.map(i => (
-                <option key={i.id} value={i.id}>{i.sku} — {i.name}</option>
-              ))}
-            </select>
-          </FormField>
-          <FormField label="Lot number" required>
-            <input value={form.lotNumber} onChange={e => setForm(f => ({ ...f, lotNumber: e.target.value }))} className="app-input font-mono" placeholder="e.g. LOT-2026-001" />
-          </FormField>
-          <FormField label="Quantity on hand">
-            <input type="number" min="0" step="0.0001" value={form.quantityOnHand} onChange={e => setForm(f => ({ ...f, quantityOnHand: e.target.value }))} className="app-input font-mono" />
-          </FormField>
-          <FormField label="Receipt date">
-            <input type="date" value={form.receiptDate} onChange={e => setForm(f => ({ ...f, receiptDate: e.target.value }))} className="app-input" />
-          </FormField>
-          <FormField label="Expiry date">
-            <input type="date" value={form.expiryDate} onChange={e => setForm(f => ({ ...f, expiryDate: e.target.value }))} className="app-input" />
-          </FormField>
-        </div>
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          Registers lot/batch metadata only. Add stock quantities via Goods Receipt or Stock Adjustment so inventory and GL stay reconciled.
-        </p>
-        <div className="mt-3 flex justify-end">
-          <Button onClick={submit} disabled={saving} icon={<Plus className="h-4 w-4" />}>
-            {saving ? 'Saving…' : 'Register Lot'}
+        actions={
+          <Button
+            onClick={() => {
+              setError(null);
+              setIsCreateOpen(true);
+            }}
+            icon={<Plus className="h-4 w-4" />}
+          >
+            Register lot
           </Button>
-        </div>
-      </Panel>
+        }
+      />
+      {error && !isCreateOpen && <InlineAlert tone="error">{error}</InlineAlert>}
+
+      <ModalShell open={isCreateOpen} onClose={() => !saving && setIsCreateOpen(false)} size="md">
+        <ModalHeader
+          title="Register lot"
+          subtitle="Track lot or batch metadata for stocked materials."
+          icon={<Plus className="h-4 w-4" />}
+          tone="brand"
+          onClose={() => !saving && setIsCreateOpen(false)}
+        />
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <ModalBody className="space-y-3">
+            {error && <InlineAlert tone="error">{error}</InlineAlert>}
+            <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2">
+              <FormField label="Item" required>
+                <select value={form.itemId} onChange={e => setForm(f => ({ ...f, itemId: e.target.value }))} className="app-input" required>
+                  <option value="">Select item…</option>
+                  {items.map(i => (
+                    <option key={i.id} value={i.id}>{i.sku} — {i.name}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Lot number" required>
+                <input value={form.lotNumber} onChange={e => setForm(f => ({ ...f, lotNumber: e.target.value }))} className="app-input font-mono" placeholder="e.g. LOT-2026-001" required />
+              </FormField>
+              <FormField label="Quantity on hand">
+                <input type="number" min="0" step="0.0001" value={form.quantityOnHand} onChange={e => setForm(f => ({ ...f, quantityOnHand: e.target.value }))} className="app-input font-mono" />
+              </FormField>
+              <FormField label="Receipt date">
+                <input type="date" value={form.receiptDate} onChange={e => setForm(f => ({ ...f, receiptDate: e.target.value }))} className="app-input" />
+              </FormField>
+              <FormField label="Expiry date">
+                <input type="date" value={form.expiryDate} onChange={e => setForm(f => ({ ...f, expiryDate: e.target.value }))} className="app-input" />
+              </FormField>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Registers lot/batch metadata only. Add stock quantities via Goods Receipt or Stock Adjustment so inventory and GL stay reconciled.
+            </p>
+          </ModalBody>
+          <ModalFooter
+            onCancel={() => !saving && setIsCreateOpen(false)}
+            submitLabel={saving ? 'Saving…' : 'Register lot'}
+            busy={saving}
+            disabled={saving}
+          />
+        </form>
+      </ModalShell>
 
       <Panel className="p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/[0.08]">

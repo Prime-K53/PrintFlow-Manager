@@ -37,6 +37,7 @@ const CATEGORY_LABEL: Record<BillingNotificationItem['category'], string> = {
   lifecycle: 'Subscription',
   refund: 'Refund',
   reversal: 'Reversal',
+  quote: 'Quote',
 };
 
 export const BillingNotificationsPanel: React.FC<BillingNotificationsPanelProps> = ({

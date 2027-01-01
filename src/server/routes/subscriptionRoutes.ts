@@ -98,6 +98,35 @@ import {
   type SeatProrationRule,
 } from '../services/subscriptionSeatsService.ts';
 import {
+  acceptTenantQuote,
+  approvePlatformQuote,
+  cancelPlatformQuote,
+  cancelQuoteRequest,
+  createCustomTermRenewalQuoteDraft,
+  createPlatformQuoteDraft,
+  createQuoteRequest,
+  declineTenantQuote,
+  expireDueQuotesAndNotify,
+  getPlatformQuoteDetail,
+  getTenantQuoteDetail,
+  listPlatformQuoteRequests,
+  listPlatformQuotes,
+  listTenantQuoteRequests,
+  listTenantQuotes,
+  rejectPlatformQuoteApproval,
+  revisePlatformQuote,
+  sendPlatformQuote,
+  submitQuoteForApproval,
+  updatePlatformQuoteDraft,
+} from '../services/subscriptionQuoteService.ts';
+import { evaluateQuoteApprovalPolicy } from '../services/subscriptionQuoteMath.ts';
+import {
+  listPlatformAccountingPeriods,
+  listPlatformPeriodReopenAudit,
+  reclosePeriodAsPlatformSuperuser,
+  reopenPeriodAsPlatformSuperuser,
+} from '../services/periodReopenControlService.ts';
+import {
   renderSubscriptionInvoicePdfBuffer,
   type SubscriptionInvoicePdfRow,
 } from '../services/subscriptionInvoicePdfService.ts';
@@ -1857,6 +1886,169 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           })
         );
         return res.json({ summary });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // ─── Tenant Custom Quote Requests & Quotes (/api/subscriptions/quote*) ──────
+  router.get(
+    '/subscriptions/quote-requests',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const requests = await db.withSystemDb(tx => listTenantQuoteRequests(tx, auth.companyId));
+        return res.json({ requests });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/quote-requests',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const actorScope = (await db.withSystemDb(tx => isSubscriptionOwner(tx, auth.companyId, auth.userId)))
+          ? 'owner'
+          : 'billing_admin';
+        const request = await db.withSystemDb(tx =>
+          createQuoteRequest(tx, {
+            companyId: auth.companyId,
+            planId: req.body?.planId ? Number(req.body.planId) : null,
+            planSlug: req.body?.planSlug ?? null,
+            requestedSeats: req.body?.requestedSeats ?? null,
+            requestedPeriodMonths: req.body?.requestedPeriodMonths ?? null,
+            requestedBillingCycle: req.body?.requestedBillingCycle ?? 'custom',
+            requestedAddons: Array.isArray(req.body?.requestedAddons) ? req.body.requestedAddons : [],
+            requirements: req.body?.requirements ?? '',
+            contactName: req.body?.contactName ?? null,
+            contactEmail: req.body?.contactEmail ?? null,
+            idempotencyKey: readIdempotencyKey(req),
+            actor: { userId: auth.userId, username: auth.username, scope: actorScope },
+          })
+        );
+        return res.status(201).json({ request });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/quote-requests/:requestId/cancel',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const requestId = parsePositiveIntParam(req.params.requestId, 'requestId');
+        const request = await db.withSystemDb(tx =>
+          cancelQuoteRequest(tx, {
+            companyId: auth.companyId,
+            requestId,
+            reason: req.body?.reason ?? null,
+            actor: { userId: auth.userId, username: auth.username, scope: 'billing_admin' },
+          })
+        );
+        return res.json({ request });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/quotes',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const quotes = await db.withSystemDb(tx => listTenantQuotes(tx, auth.companyId));
+        return res.json({ quotes });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.get(
+    '/subscriptions/quotes/:quoteId',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+        const detail = await db.withSystemDb(tx => getTenantQuoteDetail(tx, auth.companyId, quoteId));
+        return res.json(detail);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/quotes/:quoteId/accept',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+        const actorScope = (await db.withSystemDb(tx => isSubscriptionOwner(tx, auth.companyId, auth.userId)))
+          ? 'owner'
+          : 'billing_admin';
+        const result = await db.withSystemDb(tx =>
+          acceptTenantQuote(tx, {
+            companyId: auth.companyId,
+            quoteId,
+            idempotencyKey: readIdempotencyKey(req),
+            actor: { userId: auth.userId, username: auth.username, scope: actorScope },
+          })
+        );
+        return res.status(result.replayed ? 200 : 201).json(result);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/quotes/:quoteId/decline',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+        const quote = await db.withSystemDb(tx =>
+          declineTenantQuote(tx, {
+            companyId: auth.companyId,
+            quoteId,
+            reason: req.body?.reason ?? null,
+            actor: { userId: auth.userId, username: auth.username, scope: 'billing_admin' },
+          })
+        );
+        return res.json({ quote });
       } catch (err) {
         return handleErr(res, err);
       }
@@ -4150,6 +4342,335 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
         });
       });
       return res.status(result.idempotentReplay ? 200 : 201).json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // ─── Platform Custom Quotes Workflow (/api/platform/quote*) ────────────────
+  router.get('/platform/quote-requests', async (req: Request, res: Response) => {
+    try {
+      const status = typeof req.query?.status === 'string' && req.query.status.trim() ? req.query.status.trim() : null;
+      const companyId = req.query?.companyId ? Number(req.query.companyId) : null;
+      const requests = await db.withSystemDb(tx =>
+        listPlatformQuoteRequests(tx, {
+          status,
+          companyId: companyId && Number.isInteger(companyId) && companyId > 0 ? companyId : null,
+        })
+      );
+      return res.json({ requests });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/quotes', async (req: Request, res: Response) => {
+    try {
+      const status = typeof req.query?.status === 'string' && req.query.status.trim() ? req.query.status.trim() : null;
+      const companyId = req.query?.companyId ? Number(req.query.companyId) : null;
+      const latestOnly = req.query?.latestOnly === 'true' || req.query?.latestOnly === '1';
+      const quotes = await db.withSystemDb(tx =>
+        listPlatformQuotes(tx, {
+          status,
+          companyId: companyId && Number.isInteger(companyId) && companyId > 0 ? companyId : null,
+          latestOnly,
+        })
+      );
+      return res.json({ quotes, approvalPolicy: evaluateQuoteApprovalPolicy() });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes/sweep-expiry', async (_req: Request, res: Response) => {
+    try {
+      const summary = await db.withSystemDb(tx => expireDueQuotesAndNotify(tx));
+      return res.json({ summary });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/quotes/:quoteId', async (req: Request, res: Response) => {
+    try {
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const detail = await db.withSystemDb(tx => getPlatformQuoteDetail(tx, quoteId));
+      return res.json(detail);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const companyId = Number(req.body?.companyId);
+      if (!Number.isInteger(companyId) || companyId <= 0) {
+        throw new AccountingError(400, 'A valid companyId is required.', 'INVALID_COMPANY_ID');
+      }
+      const quote = await db.withSystemDb(tx =>
+        createPlatformQuoteDraft(tx, {
+          companyId,
+          requestId: req.body?.requestId ? Number(req.body.requestId) : null,
+          renewalOfQuoteId: req.body?.renewalOfQuoteId ? Number(req.body.renewalOfQuoteId) : null,
+          planId: req.body?.planId ? Number(req.body.planId) : null,
+          planSlug: req.body?.planSlug ?? null,
+          billingCycle: req.body?.billingCycle ?? 'custom',
+          periodMonths: Number(req.body?.periodMonths ?? 12),
+          periodStart: req.body?.periodStart ?? null,
+          periodEnd: req.body?.periodEnd ?? null,
+          includedSeats: req.body?.includedSeats,
+          extraSeats: req.body?.extraSeats,
+          addons: Array.isArray(req.body?.addons) ? req.body.addons : [],
+          discountAmount: req.body?.discountAmount ?? null,
+          validUntil: String(req.body?.validUntil ?? ''),
+          termsAndConditions: String(req.body?.termsAndConditions ?? ''),
+          internalNotes: req.body?.internalNotes ?? null,
+          lineItems: Array.isArray(req.body?.lineItems) ? req.body.lineItems : [],
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.status(201).json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.put('/platform/quotes/:quoteId', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const quote = await db.withSystemDb(tx =>
+        updatePlatformQuoteDraft(tx, {
+          quoteId,
+          planId: req.body?.planId !== undefined ? (req.body.planId ? Number(req.body.planId) : null) : undefined,
+          planSlug: req.body?.planSlug,
+          billingCycle: req.body?.billingCycle,
+          periodMonths: req.body?.periodMonths !== undefined ? Number(req.body.periodMonths) : undefined,
+          periodStart: req.body?.periodStart,
+          periodEnd: req.body?.periodEnd,
+          includedSeats: req.body?.includedSeats,
+          extraSeats: req.body?.extraSeats,
+          addons: req.body?.addons,
+          discountAmount: req.body?.discountAmount,
+          validUntil: req.body?.validUntil,
+          termsAndConditions: req.body?.termsAndConditions,
+          internalNotes: req.body?.internalNotes,
+          lineItems: Array.isArray(req.body?.lineItems) ? req.body.lineItems : undefined,
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes/:quoteId/revise', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const quote = await db.withSystemDb(tx =>
+        revisePlatformQuote(tx, {
+          quoteId,
+          planId: req.body?.planId ? Number(req.body.planId) : undefined,
+          planSlug: req.body?.planSlug,
+          billingCycle: req.body?.billingCycle,
+          periodMonths: req.body?.periodMonths !== undefined ? Number(req.body.periodMonths) : undefined,
+          periodStart: req.body?.periodStart,
+          periodEnd: req.body?.periodEnd,
+          includedSeats: req.body?.includedSeats,
+          extraSeats: req.body?.extraSeats,
+          addons: req.body?.addons,
+          discountAmount: req.body?.discountAmount,
+          validUntil: req.body?.validUntil,
+          termsAndConditions: req.body?.termsAndConditions,
+          internalNotes: req.body?.internalNotes,
+          lineItems: Array.isArray(req.body?.lineItems) ? req.body.lineItems : undefined,
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.status(201).json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes/:quoteId/submit', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const quote = await db.withSystemDb(tx =>
+        submitQuoteForApproval(tx, {
+          quoteId,
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes/:quoteId/approve', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const quote = await db.withSystemDb(tx =>
+        approvePlatformQuote(tx, {
+          quoteId,
+          confirmApproval: req.body?.confirmApproval === true,
+          approvalNotes: req.body?.approvalNotes ?? null,
+          autoSend: Boolean(req.body?.autoSend),
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes/:quoteId/reject', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const quote = await db.withSystemDb(tx =>
+        rejectPlatformQuoteApproval(tx, {
+          quoteId,
+          rejectionReason: String(req.body?.rejectionReason ?? ''),
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes/:quoteId/send', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const quote = await db.withSystemDb(tx =>
+        sendPlatformQuote(tx, {
+          quoteId,
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes/:quoteId/cancel', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const quote = await db.withSystemDb(tx =>
+        cancelPlatformQuote(tx, {
+          quoteId,
+          reason: req.body?.reason ?? null,
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/quotes/:quoteId/renew-draft', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const quoteId = parsePositiveIntParam(req.params.quoteId, 'quoteId');
+      const quote = await db.withSystemDb(tx =>
+        createCustomTermRenewalQuoteDraft(tx, {
+          sourceQuoteId: quoteId,
+          validUntil: req.body?.validUntil,
+          internalNotes: req.body?.internalNotes ?? null,
+          actor: { userId: auth.userId, username: auth.username, scope: 'platform_admin' },
+        })
+      );
+      return res.status(201).json({ quote });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // ─── Exceptional Closed Accounting Period Controls (Platform Superuser Only) ─
+  router.get('/platform/accounting-periods', async (req: Request, res: Response) => {
+    try {
+      const companyId = req.query?.companyId
+        ? parsePositiveIntParam(String(req.query.companyId), 'companyId')
+        : null;
+      const status = req.query?.status ? String(req.query.status).trim() : null;
+      const periods = await db.withSystemDb(tx =>
+        listPlatformAccountingPeriods(tx, { companyId, status })
+      );
+      return res.json({ periods });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.get('/platform/accounting-periods/audit', async (req: Request, res: Response) => {
+    try {
+      const companyId = req.query?.companyId
+        ? parsePositiveIntParam(String(req.query.companyId), 'companyId')
+        : null;
+      const periodId = req.query?.periodId
+        ? parsePositiveIntParam(String(req.query.periodId), 'periodId')
+        : null;
+      const audit = await db.withSystemDb(tx =>
+        listPlatformPeriodReopenAudit(tx, { companyId, periodId })
+      );
+      return res.json({ audit });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/accounting-periods/:periodId/reopen', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const periodId = parsePositiveIntParam(req.params.periodId, 'periodId');
+      const companyId = req.body?.companyId ? Number(req.body.companyId) : null;
+      const result = await db.withSystemDb(tx =>
+        reopenPeriodAsPlatformSuperuser(tx, {
+          companyId,
+          periodId,
+          justification: req.body?.justification ?? req.body?.reason,
+          confirmReopen: req.body?.confirmReopen === true,
+          actor: { userId: auth.userId, username: auth.username, role: auth.role },
+        })
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/accounting-periods/:periodId/reclose', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const periodId = parsePositiveIntParam(req.params.periodId, 'periodId');
+      const companyId = req.body?.companyId ? Number(req.body.companyId) : null;
+      const result = await db.withSystemDb(tx =>
+        reclosePeriodAsPlatformSuperuser(tx, {
+          companyId,
+          periodId,
+          justification: req.body?.justification ?? req.body?.reason,
+          confirmReclose: req.body?.confirmReclose === true,
+          generateClosingEntry: Boolean(req.body?.generateClosingEntry),
+          retainedEarningsAccountId: req.body?.retainedEarningsAccountId
+            ? Number(req.body.retainedEarningsAccountId)
+            : undefined,
+          actor: { userId: auth.userId, username: auth.username, role: auth.role },
+        })
+      );
+      return res.json(result);
     } catch (err) {
       return handleErr(res, err);
     }

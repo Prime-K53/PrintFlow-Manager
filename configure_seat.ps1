@@ -1,5 +1,7 @@
 # Configure seat policy and price versions for Gold self-service extra seats
-# Per business decision: Gold self-service, Diamond quote-only, MWK 250 monthly, MWK 2,700 annually, 25-seat cap, daily HALF_UP proration
+# Per business decision: Gold self-service, Diamond quote-only, MWK 250.00 monthly, MWK 2,700.00 annually, 25-seat cap, daily HALF_UP proration
+# NOTE: System.Data.SqlClient.SqlConnection targets SQL Server, not PostgreSQL.
+# Prefer running seat_config.sql via psql or `node --import tsx configure_seat_policy.ts`.
 
 Write-Host "=== Configuring Seat Policy and Price Versions ===" -ForegroundColor Cyan
 
@@ -18,15 +20,15 @@ SET
   updated_at = NOW()
 WHERE id = 1;
 
--- 2. Create monthly seat price version (25000 minor units = MWK 250)
+-- 2. Create monthly seat price version (MWK 250.00 major units; NUMERIC(14,2))
 INSERT INTO public.subscription_price_versions (
   item_type, item_key, plan_id, billing_cycle, version_number,
   unit_price, currency, effective_from, change_kind, status,
   default_grandfather_rule
 ) VALUES (
   'seat', 'extra_seat', NULL, 'monthly', 1,
-  25000::numeric(14,2), 'MWK', NOW(), 'initial', 'active',
-  'until_next_renewel'
+  250.00::numeric(14,2), 'MWK', NOW(), 'initial', 'active',
+  'until_next_renewal'
 ) ON CONFLICT (item_type, LOWER(item_key), billing_cycle, version_number) 
 DO UPDATE SET 
   unit_price = EXCLUDED.unit_price,
@@ -34,15 +36,15 @@ DO UPDATE SET
   status = 'active',
   change_kind = 'initial';
 
--- 3. Create annual seat price version (270000 minor units = MWK 2,700, ~10% discount vs 12x monthly)
+-- 3. Create annual seat price version (MWK 2,700.00 major units; NUMERIC(14,2), 10% discount vs 12x monthly)
 INSERT INTO public.subscription_price_versions (
   item_type, item_key, plan_id, billing_cycle, version_number,
   unit_price, currency, effective_from, change_kind, status,
   default_grandfather_rule
 ) VALUES (
   'seat', 'extra_seat', NULL, 'annual', 1,
-  270000::numeric(14,2), 'MWK', NOW(), 'initial', 'active',
-  'until_next_renewel'
+  2700.00::numeric(14,2), 'MWK', NOW(), 'initial', 'active',
+  'until_next_renewal'
 ) ON CONFLICT (item_type, LOWER(item_key), billing_cycle, version_number) 
 DO UPDATE SET 
   unit_price = EXCLUDED.unit_price,
@@ -91,7 +93,7 @@ try {
     while ($reader.Read()) {
       $price = [decimal]$reader.GetDecimal(1)
       $cycles = $reader.GetString(2)
-      Write-Host "    - $cycles: version $($reader.GetInt32(0)), price = MWK $($price / 100), price minor = $price" -ForegroundColor Gray
+      Write-Host "    - $($cycles): version $($reader.GetInt32(0)), price = MWK $price (major units)" -ForegroundColor Gray
     }
     $reader.Close()
     

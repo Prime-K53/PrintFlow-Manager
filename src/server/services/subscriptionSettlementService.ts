@@ -263,7 +263,7 @@ export async function listTenantCredits(tx: Queryable, companyId: number) {
   };
 }
 
-// ─── Reversals (Maker-Checker: approved_by <> requested_by) ─────────────────
+// ─── Reversals (Single Platform Superuser Approval) ─────────────────────────
 
 function snapshotsMatch(a: SubscriptionSnapshotState | null, b: SubscriptionSnapshotState | null): boolean {
   if (!a || !b) return false;
@@ -518,12 +518,20 @@ export async function decidePaymentReversal(
     );
   }
 
-  // Strict maker-checker enforcement (also backed by DB CHECK constraint).
-  if (Number(rev.requested_by) === Number(params.actor.userId)) {
+  // Single platform superuser model: verify active platform_admins membership in DB.
+  const adminChk = await tx.query<{ id: number }>(
+    `SELECT pa.id
+       FROM platform_admins pa
+       JOIN users u ON u.id = pa.user_id
+      WHERE pa.user_id = $1 AND pa.is_active = TRUE AND pa.revoked_at IS NULL AND u.is_active = TRUE
+      LIMIT 1`,
+    [params.actor.userId]
+  );
+  if (adminChk.rows.length === 0) {
     throw new AccountingError(
       403,
-      'Maker-checker policy: a different platform admin must approve or reject this reversal request.',
-      'SELF_APPROVAL_FORBIDDEN'
+      'Platform superuser access is required to approve or reject payment reversals.',
+      'PLATFORM_ADMIN_REQUIRED'
     );
   }
 
@@ -1038,12 +1046,20 @@ export async function decidePaymentRefund(
     );
   }
 
-  // Strict maker-checker enforcement (also backed by DB CHECK constraint).
-  if (Number(refund.requested_by) === Number(params.actor.userId)) {
+  // Single platform superuser model: verify active platform_admins membership in DB.
+  const adminChk = await tx.query<{ id: number }>(
+    `SELECT pa.id
+       FROM platform_admins pa
+       JOIN users u ON u.id = pa.user_id
+      WHERE pa.user_id = $1 AND pa.is_active = TRUE AND pa.revoked_at IS NULL AND u.is_active = TRUE
+      LIMIT 1`,
+    [params.actor.userId]
+  );
+  if (adminChk.rows.length === 0) {
     throw new AccountingError(
       403,
-      'Maker-checker policy: a different platform admin must approve or reject this refund request.',
-      'SELF_APPROVAL_FORBIDDEN'
+      'Platform superuser access is required to approve or reject refunds.',
+      'PLATFORM_ADMIN_REQUIRED'
     );
   }
 

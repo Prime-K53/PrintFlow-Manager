@@ -85,8 +85,8 @@ type Tab = 'inbox' | 'templates' | 'suppressions' | 'reminders' | 'activity' | '
 type InboxSection = 'all' | 'inbox' | 'outbox' | 'scheduled' | 'drafts' | 'failed';
 
 const SECTIONS: Array<{ id: InboxSection; label: string }> = [
-  { id: 'all', label: 'All Messages' },
-  { id: 'inbox', label: 'Inbox' },
+  { id: 'all', label: 'All statuses' },
+  { id: 'inbox', label: 'Received' },
   { id: 'outbox', label: 'Outbox' },
   { id: 'scheduled', label: 'Scheduled' },
   { id: 'drafts', label: 'Drafts' },
@@ -812,14 +812,21 @@ export const InboxView: React.FC = () => {
               )}
 
               <div className="space-y-3">
-                <Tabs<InboxSection>
-                  ariaLabel="Message folders"
-                  value={section}
-                  onChange={setSection}
-                  tabs={SECTIONS.map(s => ({ id: s.id, label: s.label }))}
-                />
                 <div className="flex flex-wrap items-center gap-2">
                   <select
+                    aria-label="Message status"
+                    value={section}
+                    onChange={e => setSection(e.target.value as InboxSection)}
+                    className="app-input w-auto py-1 text-xs"
+                  >
+                    {SECTIONS.map(s => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Message channel"
                     value={channelFilter}
                     onChange={e => setChannelFilter(e.target.value)}
                     className="app-input w-auto py-1 text-xs"

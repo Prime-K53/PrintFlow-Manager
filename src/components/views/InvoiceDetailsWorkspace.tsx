@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { formatSlashDate } from '../../utils/date';
 import { AiAssistPanel } from '../ai/AiAssistPanel';
 import {
   ArrowLeft,
@@ -84,7 +85,7 @@ function toNum(v: any): number {
 }
 
 function shortDate(v: any): string {
-  return v ? String(v).slice(0, 10) : '—';
+  return formatSlashDate(v);
 }
 
 function docStatusTone(status: string): Tone {

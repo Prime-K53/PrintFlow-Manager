@@ -25,7 +25,7 @@ import { writeSubscriptionAuditEvent, type Queryable } from './subscriptionServi
 
 // ─── Types & Constants ───────────────────────────────────────────────────────
 
-export type SubscriptionNotificationCategory = 'lifecycle' | 'payment' | 'invoice';
+export type SubscriptionNotificationCategory = 'lifecycle' | 'payment' | 'invoice' | 'quote';
 
 export type SubscriptionNotificationEventType =
   // Lifecycle
@@ -63,7 +63,16 @@ export type SubscriptionNotificationEventType =
   | 'refund_paid'
   | 'payment_reversal_requested'
   | 'payment_reversal_approved'
-  | 'payment_reversal_rejected';
+  | 'payment_reversal_rejected'
+  // Custom quotes
+  | 'quote_request_submitted'
+  | 'quote_sent'
+  | 'quote_revised'
+  | 'quote_accepted'
+  | 'quote_declined'
+  | 'quote_expiring_soon'
+  | 'quote_expired'
+  | 'quote_renewal_due';
 
 export type OutboxDeliveryStatus =
   | 'pending'
@@ -166,6 +175,16 @@ export interface NotificationContextData {
   reversalReason?: string | null;
   renewalInvoicingEnabled?: boolean | null;
   chargedAmount?: string | null;
+  seatQuantity?: number | null;
+  purchasedExtraSeats?: number | null;
+  quoteNumber?: string | null;
+  quoteRevision?: number | null;
+  validUntil?: string | null;
+  quoteTotal?: string | null;
+  declineReason?: string | null;
+  requestNumber?: string | null;
+  requirementsSummary?: string | null;
+  seatCount?: number | null;
 }
 
 export interface ResolvedNotificationRecipient {
@@ -320,6 +339,14 @@ const EVENT_CATEGORY_MAP: Record<SubscriptionNotificationEventType, Subscription
   payment_reversal_requested: 'payment',
   payment_reversal_approved: 'payment',
   payment_reversal_rejected: 'payment',
+  quote_request_submitted: 'quote',
+  quote_sent: 'quote',
+  quote_revised: 'quote',
+  quote_accepted: 'quote',
+  quote_declined: 'quote',
+  quote_expiring_soon: 'quote',
+  quote_expired: 'quote',
+  quote_renewal_due: 'quote',
 };
 
 const ALLOWED_PAYLOAD_KEYS = new Set<string>([
@@ -350,6 +377,16 @@ const ALLOWED_PAYLOAD_KEYS = new Set<string>([
   'payoutMethod',
   'payoutReference',
   'reversalReason',
+  'seatQuantity',
+  'purchasedExtraSeats',
+  'quoteNumber',
+  'quoteRevision',
+  'validUntil',
+  'quoteTotal',
+  'declineReason',
+  'requestNumber',
+  'requirementsSummary',
+  'seatCount',
 ]);
 
 // ─── Security & Sanitization Helpers ─────────────────────────────────────────
@@ -1117,6 +1154,105 @@ function buildTemplateDescriptor(
         details,
       };
     }
+    case 'quote_request_submitted': {
+      if (data.requestNumber) details.push({ label: 'Request reference', value: data.requestNumber });
+      if (data.seatCount && data.seatCount > 0) details.push({ label: 'Requested seats', value: String(data.seatCount) });
+      if (data.requirementsSummary) details.push({ label: 'Summary', value: data.requirementsSummary });
+      return {
+        subject: `PrintFlow Manager — Custom quote request received${data.requestNumber ? ` (${data.requestNumber})` : ''}`,
+        heading: 'Custom quote request received',
+        summary: `We have received ${company}'s custom quote request${data.requestNumber ? ` (${data.requestNumber})` : ''}. Our team will review your requirements and prepare an itemized proposal.`,
+        nextAction: 'Track your request status under Subscription & Billing → Quotes.',
+        accentTone: 'neutral',
+        details,
+      };
+    }
+    case 'quote_sent':
+    case 'quote_revised': {
+      const qNo = data.quoteNumber || null;
+      const rev = data.quoteRevision && data.quoteRevision > 1 ? ` (Rev ${data.quoteRevision})` : '';
+      const qTotal = formatAmountLabel(data.quoteTotal || data.amount, data.currency);
+      if (qNo) details.push({ label: 'Quote number', value: `${qNo}${rev}` });
+      if (qTotal) details.push({ label: 'Total amount', value: qTotal });
+      if (data.validUntil) details.push({ label: 'Valid until', value: data.validUntil.slice(0, 10) });
+      const isRevised = eventType === 'quote_revised';
+      return {
+        subject: `PrintFlow Manager — ${isRevised ? 'Revised custom quote ready' : 'Custom quote ready'}${qNo ? ` (${qNo}${rev})` : ''}`,
+        heading: isRevised ? 'Revised custom quote ready for review' : 'Custom quote ready for review',
+        summary: isRevised
+          ? `A revised custom quote${qNo ? ` ${qNo}${rev}` : ''} has been sent to ${company}. The previous revision has been superseded.`
+          : `An approved custom quote${qNo ? ` ${qNo}` : ''} is ready for ${company} to review.`,
+        nextAction: 'Open Subscription & Billing → Quotes to review the line items and terms, then accept or decline before the expiry date.',
+        accentTone: 'neutral',
+        details,
+      };
+    }
+    case 'quote_accepted': {
+      const qNo = data.quoteNumber || null;
+      const qTotal = formatAmountLabel(data.quoteTotal || data.amount, data.currency);
+      if (qNo) details.push({ label: 'Quote number', value: qNo });
+      if (qTotal) details.push({ label: 'Invoice total', value: qTotal });
+      return {
+        subject: `PrintFlow Manager — Quote accepted & invoice issued${qNo ? ` (${qNo})` : ''}`,
+        heading: 'Custom quote accepted',
+        summary: `${company} accepted quote${qNo ? ` ${qNo}` : ''}. An invoice${invNo ? ` (${invNo})` : ''} has been issued for manual payment verification.`,
+        nextAction: 'Open Subscription & Billing → Invoices & Payments to submit payment details and proof of transfer.',
+        accentTone: 'success',
+        details,
+      };
+    }
+    case 'quote_declined': {
+      const qNo = data.quoteNumber || null;
+      if (qNo) details.push({ label: 'Quote number', value: qNo });
+      if (data.declineReason) details.push({ label: 'Reason', value: data.declineReason });
+      return {
+        subject: `PrintFlow Manager — Custom quote declined${qNo ? ` (${qNo})` : ''}`,
+        heading: 'Custom quote declined',
+        summary: `Quote${qNo ? ` ${qNo}` : ''} for ${company} has been marked as declined.`,
+        nextAction: 'Submit a new quote request anytime if your requirements change.',
+        accentTone: 'warning',
+        details,
+      };
+    }
+    case 'quote_expiring_soon': {
+      const qNo = data.quoteNumber || null;
+      if (qNo) details.push({ label: 'Quote number', value: qNo });
+      if (data.validUntil) details.push({ label: 'Expires on', value: data.validUntil.slice(0, 10) });
+      return {
+        subject: `PrintFlow Manager — Custom quote expiring soon${qNo ? ` (${qNo})` : ''}`,
+        heading: 'Custom quote expiring soon',
+        summary: `Quote${qNo ? ` ${qNo}` : ''} for ${company} will expire soon${data.daysRemaining != null ? ` (in ${data.daysRemaining} day${data.daysRemaining === 1 ? '' : 's'})` : ''}.`,
+        nextAction: 'Open Subscription & Billing → Quotes to accept or request a revised proposal before expiry.',
+        accentTone: 'warning',
+        details,
+      };
+    }
+    case 'quote_expired': {
+      const qNo = data.quoteNumber || null;
+      if (qNo) details.push({ label: 'Quote number', value: qNo });
+      if (data.validUntil) details.push({ label: 'Expired on', value: data.validUntil.slice(0, 10) });
+      return {
+        subject: `PrintFlow Manager — Custom quote expired${qNo ? ` (${qNo})` : ''}`,
+        heading: 'Custom quote expired',
+        summary: `Quote${qNo ? ` ${qNo}` : ''} for ${company} has passed its validity date and can no longer be accepted.`,
+        nextAction: 'Request a refreshed quote under Subscription & Billing → Quotes to continue.',
+        accentTone: 'danger',
+        details,
+      };
+    }
+    case 'quote_renewal_due': {
+      const qNo = data.quoteNumber || null;
+      if (qNo) details.push({ label: 'Previous quote', value: qNo });
+      if (data.renewalDate) details.push({ label: 'Current period ends', value: data.renewalDate.slice(0, 10) });
+      return {
+        subject: `PrintFlow Manager — Custom-term renewal review required`,
+        heading: 'Custom-term renewal quote needed',
+        summary: `${company}'s custom subscription term is approaching renewal${data.renewalDate ? ` on ${data.renewalDate.slice(0, 10)}` : ''}. Because your plan uses custom negotiated terms, a new approved quote is required before invoicing.`,
+        nextAction: 'Submit a renewal quote request under Subscription & Billing → Quotes or await a renewal proposal from the platform team.',
+        accentTone: 'warning',
+        details,
+      };
+    }
   }
 }
 
@@ -1360,7 +1496,8 @@ export type InAppBillingNotificationCategory =
   | 'payment'
   | 'lifecycle'
   | 'refund'
-  | 'reversal';
+  | 'reversal'
+  | 'quote';
 
 export type InAppBillingNotificationSeverity = 'info' | 'success' | 'warning' | 'danger';
 
@@ -1466,6 +1603,23 @@ function resolveInAppMeta(
     defaultLink = invId
       ? `/subscription-billing?tab=billing&invoiceId=${invId}`
       : '/subscription-billing?tab=billing';
+  } else if (
+    eventType === 'quote_request_submitted' ||
+    eventType === 'quote_sent' ||
+    eventType === 'quote_revised' ||
+    eventType === 'quote_accepted' ||
+    eventType === 'quote_declined' ||
+    eventType === 'quote_expiring_soon' ||
+    eventType === 'quote_expired' ||
+    eventType === 'quote_renewal_due'
+  ) {
+    category = 'quote';
+    defaultLink =
+      eventType === 'quote_accepted' && invId
+        ? `/subscription-billing?tab=billing&invoiceId=${invId}`
+        : defaultEntityId && eventType !== 'quote_request_submitted' && eventType !== 'quote_renewal_due'
+          ? `/subscription-billing?tab=quotes&quoteId=${defaultEntityId}`
+          : '/subscription-billing?tab=quotes';
   } else {
     category = 'lifecycle';
     defaultLink =

@@ -233,7 +233,6 @@ export const ROLE_DEFINITIONS: Record<CompanyRole, RoleDefinition> = {
       'journals:write',
       'periods:read',
       'periods:close',
-      'periods:reopen',
       'approvals:read',
       'approvals:decide',
       'approvals:configure',

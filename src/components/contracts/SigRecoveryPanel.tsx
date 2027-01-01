@@ -110,6 +110,13 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
         schoolLocationsApi.listZones({ includeInactive: false }).catch(() => []),
       ]);
       setItems(sigRes.items || []);
+      const firstConfiguredRate = (sigRes.items || []).find(
+        (it: SigAuthorisationItem) => it.annualRatePct !== undefined && it.annualRatePct !== null && String(it.annualRatePct).trim() !== ''
+      )?.annualRatePct;
+      if (firstConfiguredRate !== undefined) {
+        const cleaned = String(Number(firstConfiguredRate));
+        if (cleaned !== 'NaN') setCalcRate(cleaned);
+      }
       setEvents(evRes.events || []);
       setZones(zList || []);
       customerAgreementsApi
@@ -126,6 +133,15 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const configuredRateLabel = (() => {
+    const first = items.find(
+      it => it.annualRatePct !== undefined && it.annualRatePct !== null && String(it.annualRatePct).trim() !== ''
+    );
+    const raw = first ? Number(first.annualRatePct) : Number(calcRate || 20);
+    if (!Number.isFinite(raw)) return '20';
+    return raw.toFixed(2).replace(/\.00$/, '');
+  })();
 
   // Preview schools in the selected zone so ineligible schools are excluded automatically
   useEffect(() => {
@@ -363,7 +379,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
         />
         <MetricTile
           loading={loading}
-          label="Calculated Interest (20% p.a.)"
+          label={`Calculated Interest (${configuredRateLabel}% p.a.)`}
           value={fmtMwk(totalAccrued)}
           hint="Simple daily (P × r × D / 365)"
           tone={totalAccrued > 0 ? 'amber' : 'neutral'}
@@ -773,7 +789,7 @@ export const SigRecoveryPanel: React.FC<SigRecoveryPanelProps> = ({
       >
         <h4 className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
           <Calculator className="h-4 w-4 text-brand-600" />
-          Authoritative 10% p.a. Simple Interest Calculator (BigInt Backend Preview)
+          Authoritative {configuredRateLabel}% p.a. Simple Interest Calculator (Backend Preview)
         </h4>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           <div>

@@ -109,14 +109,14 @@ export const PlatformSeatPolicyPanel: React.FC<PlatformSeatPolicyPanelProps> = (
       }
     >
       {error && (
-        <InlineAlert tone="error" className="mb-3">
-          {error}
-        </InlineAlert>
+        <div className="mb-3">
+          <InlineAlert tone="error">{error}</InlineAlert>
+        </div>
       )}
       {notice && (
-        <InlineAlert tone="success" className="mb-3">
-          {notice}
-        </InlineAlert>
+        <div className="mb-3">
+          <InlineAlert tone="success">{notice}</InlineAlert>
+        </div>
       )}
       {loading && !policy ? (
         <p className="text-xs text-slate-500 dark:text-slate-400">Loading seat policy…</p>
@@ -143,7 +143,7 @@ export const PlatformSeatPolicyPanel: React.FC<PlatformSeatPolicyPanelProps> = (
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <FormField label="Max purchased extra seats" htmlFor={maxId}>
+            <FormField label="Max purchased extra seats">
               <Input
                 id={maxId}
                 type="number"
@@ -153,7 +153,7 @@ export const PlatformSeatPolicyPanel: React.FC<PlatformSeatPolicyPanelProps> = (
                 onChange={e => setMaxSeats(e.target.value)}
               />
             </FormField>
-            <FormField label="Proration rule" htmlFor={ruleId}>
+            <FormField label="Proration rule">
               <Select
                 id={ruleId}
                 value={prorationRule}
@@ -165,7 +165,7 @@ export const PlatformSeatPolicyPanel: React.FC<PlatformSeatPolicyPanelProps> = (
                 <option value="first_day_next_period">First day of next period</option>
               </Select>
             </FormField>
-            <FormField label="Audit reason" htmlFor={reasonId}>
+            <FormField label="Audit reason">
               <Input
                 id={reasonId}
                 placeholder="e.g. Approved seat policy"

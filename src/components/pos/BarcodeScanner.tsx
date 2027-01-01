@@ -12,7 +12,7 @@ import { EmptyState, Panel, StatusBadge } from '../common/ui';
  * followed by Enter, so a plain focused input captures hardware scans without
  * any special driver. The form also accepts manual entry.
  */
-export const BarcodeScanner: React.FC = () => {
+export const BarcodeScanner: React.FC<{ autoFocus?: boolean }> = ({ autoFocus = false }) => {
   const { companyProfile, triggerShortcutNotice } = useAccounting();
   const currency = companyProfile.currency || 'K';
 
@@ -57,7 +57,7 @@ export const BarcodeScanner: React.FC = () => {
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
-              autoFocus
+              autoFocus={autoFocus}
               type="text"
               value={barcode}
               onChange={e => setBarcode(e.target.value)}

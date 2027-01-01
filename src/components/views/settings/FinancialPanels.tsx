@@ -602,17 +602,13 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
               (!fyForm.closingDate || fyForm.closingDate < s.financialYears.closingDate) && (
                 <FieldRow
                   label="Audit Reason for Reopening / Clearing Closing Date Lock"
-                  hint={
-                    canControlledReopen && canReopenPermission
-                      ? 'Required (min. 10 characters) when clearing or moving the closing date lock earlier.'
-                      : 'Restricted: clearing or moving the closing date lock earlier requires periods:reopen permission and the period-close entitlement.'
-                  }
+                  hint="Locked by default. Prefer posting correcting entries in the current open period. Clearing or moving the closing date lock earlier is restricted strictly to the platform superuser (with written justification and explicit confirmation)."
                 >
                   <input
                     type="text"
                     className="app-input w-full"
                     value={closingDateReason}
-                    disabled={!canEdit || !canControlledReopen || !canReopenPermission}
+                    disabled
                     onChange={e => setClosingDateReason(e.target.value)}
                     placeholder="Explain why the closing date lock is being adjusted..."
                   />

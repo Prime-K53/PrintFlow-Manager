@@ -1112,7 +1112,7 @@ export async function createResellerPermit(
   if (permitNumber.length > 100) {
     throw new AccountingError(400, 'Permit number must be 100 characters or fewer', 'INVALID_PERMIT_NUMBER');
   }
-  const jurisdiction = String(input.jurisdiction || 'ZRA').trim();
+  const jurisdiction = String(input.jurisdiction || 'MRA').trim();
   if (!jurisdiction || jurisdiction.length > 80) {
     throw new AccountingError(400, 'Jurisdiction must be between 1 and 80 characters', 'INVALID_JURISDICTION');
   }

@@ -227,6 +227,46 @@ export function getInvoiceStatusMeta(status: string): { label: string; tone: Ton
   }
 }
 
+export function formatAddonBillingPeriodLabel(
+  period: 'monthly' | 'annual' | 'one_time' | 'both' | string | null | undefined
+): string {
+  switch (period) {
+    case 'monthly':
+      return 'Monthly';
+    case 'annual':
+      return 'Annual';
+    case 'one_time':
+      return 'One-time';
+    case 'both':
+      return 'Monthly or annual';
+    default:
+      return period ? String(period).replace(/_/g, ' ') : '—';
+  }
+}
+
+export function getAddonStatusMeta(
+  status: string,
+  cancelAtPeriodEnd = false
+): { label: string; tone: Tone } {
+  if (status === 'active' && cancelAtPeriodEnd) {
+    return { label: 'Cancels at period end', tone: 'warning' };
+  }
+  switch (status) {
+    case 'active':
+      return { label: 'Active', tone: 'success' };
+    case 'cancelled':
+      return { label: 'Cancelled', tone: 'neutral' };
+    case 'expired':
+      return { label: 'Expired', tone: 'neutral' };
+    case 'reversed':
+      return { label: 'Reversed', tone: 'danger' };
+    case 'refunded':
+      return { label: 'Refunded', tone: 'warning' };
+    default:
+      return { label: status.replace(/_/g, ' '), tone: 'neutral' };
+  }
+}
+
 export function getPaymentSubmissionStatusMeta(status: string): { label: string; tone: Tone } {
   switch (status) {
     case 'pending_verification':
@@ -248,6 +288,46 @@ export function getReversalStatusMeta(status: string): { label: string; tone: To
       return { label: 'Reversed', tone: 'danger' };
     case 'rejected':
       return { label: 'Rejected', tone: 'neutral' };
+    default:
+      return { label: status.replace(/_/g, ' '), tone: 'neutral' };
+  }
+}
+
+export function getQuoteStatusMeta(status: string): { label: string; tone: Tone } {
+  switch (status) {
+    case 'draft':
+      return { label: 'Draft', tone: 'neutral' };
+    case 'pending_approval':
+      return { label: 'Pending approval', tone: 'warning' };
+    case 'approved':
+      return { label: 'Approved', tone: 'info' };
+    case 'sent':
+      return { label: 'Ready to review', tone: 'info' };
+    case 'accepted':
+      return { label: 'Accepted', tone: 'success' };
+    case 'declined':
+      return { label: 'Declined', tone: 'danger' };
+    case 'expired':
+      return { label: 'Expired', tone: 'danger' };
+    case 'superseded':
+      return { label: 'Superseded', tone: 'neutral' };
+    case 'cancelled':
+      return { label: 'Cancelled', tone: 'neutral' };
+    default:
+      return { label: status.replace(/_/g, ' '), tone: 'neutral' };
+  }
+}
+
+export function getQuoteRequestStatusMeta(status: string): { label: string; tone: Tone } {
+  switch (status) {
+    case 'open':
+      return { label: 'Open', tone: 'info' };
+    case 'quoted':
+      return { label: 'Quoted', tone: 'success' };
+    case 'closed':
+      return { label: 'Closed', tone: 'neutral' };
+    case 'cancelled':
+      return { label: 'Cancelled', tone: 'neutral' };
     default:
       return { label: status.replace(/_/g, ' '), tone: 'neutral' };
   }

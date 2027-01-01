@@ -728,7 +728,7 @@ export async function seedDemoWorkspaceIfEmpty(db: ServerDatabase): Promise<void
     await tx.query(
       `INSERT INTO tax_category_mappings (company_id, account_id, tax_line)
        VALUES
-         ($1, $2, 'ZRA VAT Output Tax (Standard 16%)'),
+         ($1, $2, 'MRA VAT Output Tax (Standard 16.5%)'),
          ($1, $3, 'Gross Printing & Stationery Sales')`,
       [compA.companyId, acA['2200'], acA['4000']]
     );

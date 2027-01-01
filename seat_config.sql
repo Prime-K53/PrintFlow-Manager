@@ -8,14 +8,14 @@ SET
   updated_at = NOW()
 WHERE id = 1;
 
--- 2. Create monthly seat price version (25000 minor units = MWK 250)
+-- 2. Create monthly seat price version (MWK 250.00 major units; NUMERIC(14,2))
 INSERT INTO public.subscription_price_versions (
   item_type, item_key, plan_id, billing_cycle, version_number,
   unit_price, currency, effective_from, change_kind, status,
   default_grandfather_rule
 ) VALUES (
   'seat', 'extra_seat', NULL, 'monthly', 1,
-  25000::numeric(14,2), 'MWK', NOW(), 'initial', 'active',
+  250.00::numeric(14,2), 'MWK', NOW(), 'initial', 'active',
   'until_next_renewal'
 ) ON CONFLICT (item_type, LOWER(item_key), billing_cycle, version_number) 
 DO UPDATE SET 
@@ -24,14 +24,14 @@ DO UPDATE SET
   status = 'active',
   change_kind = 'initial';
 
--- 3. Create annual seat price version (270000 minor units = MWK 2,700, ~10% discount vs 12x monthly)
+-- 3. Create annual seat price version (MWK 2,700.00 major units; NUMERIC(14,2), 10% discount vs 12x monthly)
 INSERT INTO public.subscription_price_versions (
   item_type, item_key, plan_id, billing_cycle, version_number,
   unit_price, currency, effective_from, change_kind, status,
   default_grandfather_rule
 ) VALUES (
   'seat', 'extra_seat', NULL, 'annual', 1,
-  270000::numeric(14,2), 'MWK', NOW(), 'initial', 'active',
+  2700.00::numeric(14,2), 'MWK', NOW(), 'initial', 'active',
   'until_next_renewal'
 ) ON CONFLICT (item_type, LOWER(item_key), billing_cycle, version_number) 
 DO UPDATE SET 

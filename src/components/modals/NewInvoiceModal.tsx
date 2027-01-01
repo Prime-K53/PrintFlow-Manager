@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { formatSlashDate } from '../../utils/date';
 import { useAccounting } from '../../context/AccountingContext';
 import { useAuth } from '../../context/AuthContext';
 import { quoteApi } from '../../services/quoteApi';
@@ -1418,8 +1419,8 @@ export const NewInvoiceModal: React.FC<{
         details: [
           { label: 'Customer', value: selectedCustomer?.companyName || '—', emphasis: true },
           ...(selectedBranch ? [{ label: 'Branch', value: selectedBranch.branchName }] : []),
-          { label: isSalesReceipt ? 'Receipt Date' : 'Invoice Date', value: date, mono: true },
-          ...(!isSalesReceipt && dueDate ? [{ label: 'Due Date', value: dueDate, mono: true }] : []),
+          { label: isSalesReceipt ? 'Receipt Date' : 'Invoice Date', value: formatSlashDate(date), mono: true },
+          ...(!isSalesReceipt && dueDate ? [{ label: 'Due Date', value: formatSlashDate(dueDate), mono: true }] : []),
           ...(!isSalesReceipt && terms ? [{ label: 'Terms', value: terms }] : []),
           { label: 'Line Items', value: `${validLineCount} item${validLineCount === 1 ? '' : 's'}` },
           ...(postedJobs.length > 0 ? [{ label: 'Linked Print Jobs', value: `${postedJobs.length} job${postedJobs.length === 1 ? '' : 's'}` }] : []),
@@ -1436,7 +1437,7 @@ export const NewInvoiceModal: React.FC<{
           recipientPhone: selectedCustomer?.phone || undefined,
           amountLabel: finalAmount,
           statusLabel: isSalesReceipt ? 'Paid' : 'Open',
-          dateLabel: date,
+          dateLabel: formatSlashDate(date),
         },
       });
       setPendingApprovalId(null);

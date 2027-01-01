@@ -45,3 +45,33 @@ export function formatDisplayDate(raw?: string | Date | null, fallback = '—'):
   if (Number.isNaN(parsed.getTime())) return text;
   return `${parsed.getDate()} ${SHORT_MONTHS[parsed.getMonth()]} ${parsed.getFullYear()}`;
 }
+
+/**
+ * Formats an ISO date or Date instance as `DD/MM/YYYY` without timezone drift:
+ * e.g. `"2027-01-01"` -> `"01/01/2027"`, `"2027-01-31"` -> `"31/01/2027"`.
+ */
+export function formatSlashDate(raw?: string | Date | null, fallback = '—'): string {
+  if (raw === null || raw === undefined || raw === '') return fallback;
+
+  if (raw instanceof Date) {
+    if (Number.isNaN(raw.getTime())) return fallback;
+    const dd = String(raw.getDate()).padStart(2, '0');
+    const mm = String(raw.getMonth() + 1).padStart(2, '0');
+    return `${dd}/${mm}/${raw.getFullYear()}`;
+  }
+
+  const text = String(raw).trim();
+  if (!text) return fallback;
+
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (isoMatch) {
+    const [, year, month, day] = isoMatch;
+    return `${day}/${month}/${year}`;
+  }
+
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text;
+  const dd = String(parsed.getDate()).padStart(2, '0');
+  const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${parsed.getFullYear()}`;
+}

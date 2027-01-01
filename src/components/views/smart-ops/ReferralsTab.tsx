@@ -701,10 +701,10 @@ export const ReferralsTab: React.FC<ReferralsTabProps> = ({ onDataChanged }) => 
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-xs dark:border-white/10 dark:bg-white/[0.03]">
         <div className="text-slate-600 dark:text-slate-300">
-          <span className="font-semibold text-slate-900 dark:text-white">Authoritative Referral Commercial Rule:</span>{' '}
+          <span className="font-semibold text-slate-900 dark:text-white">Referral policy:</span>{' '}
           Fixed <span className="font-semibold">5% referee discount</span> ·{' '}
           <span className="font-semibold">5% referrer reward</span> ·{' '}
-          <span className="font-semibold">Spend-only non-withdrawable wallet (GL 2310)</span>. Managed centrally in Master Settings (#23–#24).
+          <span className="font-semibold">Spend-only non-withdrawable wallet credit</span>. Managed centrally in Master Settings.
         </div>
         <button
           type="button"
@@ -712,7 +712,7 @@ export const ReferralsTab: React.FC<ReferralsTabProps> = ({ onDataChanged }) => 
           className="btn btn-secondary shrink-0 py-1.5 text-xs"
         >
           <Settings2 className="h-3.5 w-3.5" />
-          Referral Settings (#23)
+          Referral settings
         </button>
       </div>
 
@@ -787,7 +787,7 @@ export const ReferralsTab: React.FC<ReferralsTabProps> = ({ onDataChanged }) => 
       {subTab === 'rewards' && (
         <Panel
           title="Referral Conversions & Reward Qualification"
-          description="Rewards are recognised only after an order is fully paid and delivered (F4-A). Credit qualified rewards to the existing customer wallet (D-02-B)."
+          description="Rewards are recognised only after an order is fully paid and delivered, then credited to the customer's existing wallet."
           actions={
             <button type="button" onClick={() => setShowManualForm(v => !v)} className="btn btn-primary">
               <Plus className="h-3.5 w-3.5" />
@@ -1370,10 +1370,10 @@ export const ReferralsTab: React.FC<ReferralsTabProps> = ({ onDataChanged }) => 
                 <input type="text" className="app-input" value={progName} onChange={e => setProgName(e.target.value)} placeholder="e.g. Stationer Partner Club" required />
               </FormField>
               <FormField label="Advocate Reward Rule">
-                <input type="text" className="app-input" value="5% Commission (Master Settings #23)" readOnly />
+                <input type="text" className="app-input" value="5% Commission (from Master Settings)" readOnly />
               </FormField>
               <FormField label="New Customer Discount Rule">
-                <input type="text" className="app-input" value="5% Off Order (Master Settings #23)" readOnly />
+                <input type="text" className="app-input" value="5% Off Order (from Master Settings)" readOnly />
               </FormField>
               <FormField label={`Min Qualifying Spend (${currency})`}>
                 <input type="number" min="0" step="0.01" className="app-input app-input-mono" value={minSpend} onChange={e => setMinSpend(e.target.value)} />

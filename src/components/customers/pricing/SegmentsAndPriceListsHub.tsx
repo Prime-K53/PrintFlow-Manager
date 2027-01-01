@@ -37,9 +37,9 @@ import {
   ModalHeader,
   ModalShell,
   StatusBadge,
-  Tabs,
   Textarea,
 } from '../../common/ui';
+import { GroupedTabs } from '../../common/GroupedTabs';
 
 type HubSection =
   | 'segments'
@@ -311,24 +311,28 @@ export const SegmentsAndPriceListsHub: React.FC = () => {
 
   return (
     <div className="space-y-4 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs<HubSection>
-          ariaLabel="Segments and price lists sections"
-          value={section}
-          onChange={setSection}
-          tabs={[
-            { id: 'segments', label: 'Segments', badge: segments.length },
-            { id: 'price_lists', label: 'Price Lists', badge: priceLists.filter(p => p.status !== 'archived').length },
-            { id: 'rules', label: 'Prices & Tiers', badge: standardRules.length },
-            { id: 'promotions', label: 'Auto-Promo Rules', badge: promoRules.length },
-            ...(canBulk ? [{ id: 'bulk' as HubSection, label: 'Bulk Updates' }] : []),
-            ...(canSim ? [{ id: 'simulator' as HubSection, label: 'Simulator' }] : []),
-            { id: 'impact', label: 'Impact Analysis' },
-            { id: 'analytics', label: 'Analytics' },
-            { id: 'approvals', label: 'Approvals', badge: pendingApprovalsCount || undefined },
-            ...(canAudit ? [{ id: 'audit' as HubSection, label: 'Audit History' }] : []),
-          ]}
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <GroupedTabs<HubSection>
+            ariaLabel="Segments and price lists sections"
+            value={section}
+            onChange={setSection}
+            primaryTabs={[
+              { id: 'segments', label: 'Segments', badge: segments.length },
+              { id: 'price_lists', label: 'Price Lists', badge: priceLists.filter(p => p.status !== 'archived').length },
+              { id: 'rules', label: 'Prices & Tiers', badge: standardRules.length },
+              { id: 'promotions', label: 'Auto-Promo Rules', badge: promoRules.length },
+              { id: 'approvals', label: 'Approvals', badge: pendingApprovalsCount || undefined },
+            ]}
+            moreTabs={[
+              ...(canBulk ? [{ id: 'bulk' as HubSection, label: 'Bulk Updates' }] : []),
+              ...(canSim ? [{ id: 'simulator' as HubSection, label: 'Simulator' }] : []),
+              { id: 'impact', label: 'Impact Analysis' },
+              { id: 'analytics', label: 'Analytics' },
+              ...(canAudit ? [{ id: 'audit' as HubSection, label: 'Audit History' }] : []),
+            ]}
+          />
+        </div>
         <Button variant="ghost" size="sm" onClick={() => void loadAll()}>
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>

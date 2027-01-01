@@ -93,10 +93,10 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ initialTab = 'bi' })
             />
           </div>
 
-          {effectiveTab === 'bi' && <BiDashboard />}
-          {effectiveTab === 'trends' && <SalesTrendsView />}
-          {effectiveTab === 'customers' && <CustomerIntelligenceDashboard />}
-          {effectiveTab === 'scorecard' && <KpiScorecardView />}
+          {effectiveTab === 'bi' && <BiDashboard embedded />}
+          {effectiveTab === 'trends' && <SalesTrendsView embedded />}
+          {effectiveTab === 'customers' && <CustomerIntelligenceDashboard embedded />}
+          {effectiveTab === 'scorecard' && <KpiScorecardView embedded />}
           {effectiveTab === 'forecast' && <ForecastTab onNotice={triggerShortcutNotice} />}
         </>
       ) : (
