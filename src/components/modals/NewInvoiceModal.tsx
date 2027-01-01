@@ -1984,7 +1984,7 @@ export const NewInvoiceModal: React.FC<{
               </div>
             ) : (
             <div className="overflow-x-auto">
-            <table className="data-table min-w-[680px]">
+            <table className="data-table data-table-compact min-w-[680px]">
               <thead>
                 <tr>
                   <th className="w-12 text-center">#</th>
@@ -2007,7 +2007,7 @@ export const NewInvoiceModal: React.FC<{
                         onChange={e => updateLine(line.id, { description: e.target.value })}
                         placeholder="Type an item or description…"
                         readOnly={!!line.quickPrint}
-                        className="min-h-10 h-10 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
+                        className="h-8 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
                       />
                     </td>
                     <td className="w-28 text-right numeric-cell">
@@ -2027,7 +2027,7 @@ export const NewInvoiceModal: React.FC<{
                         onKeyDown={e => {
                           if (e.key === 'Enter') e.currentTarget.blur();
                         }}
-                        className="min-h-10 h-10 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-sm tabular-nums text-slate-900 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
+                        className="h-8 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-sm tabular-nums text-slate-900 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
                       />
                     </td>
                     <td className="w-36 text-right numeric-cell">
@@ -2047,7 +2047,7 @@ export const NewInvoiceModal: React.FC<{
                         onKeyDown={e => {
                           if (e.key === 'Enter') e.currentTarget.blur();
                         }}
-                        className="min-h-10 h-10 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-sm tabular-nums text-slate-900 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
+                        className="h-8 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-sm tabular-nums text-slate-900 hover:border-slate-200 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-slate-100 dark:focus:bg-slate-900"
                       />
                       {!line.priceOverride && line.appliedRuleName && (
                         <div className="text-right text-xs text-emerald-700 dark:text-emerald-400 truncate" title={line.appliedRuleName}>
