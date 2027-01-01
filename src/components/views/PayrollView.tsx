@@ -323,7 +323,7 @@ export const PayrollView: React.FC = () => {
               onClick={() => setIsNewEmployeeOpen(true)}
               icon={<Plus className="w-3.5 h-3.5" />}
             >
-              Add Employee
+              Add employee
             </Button>
             <Button
               variant="primary"

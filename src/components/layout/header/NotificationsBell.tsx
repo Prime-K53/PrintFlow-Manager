@@ -21,6 +21,10 @@ import {
   NOTIFICATIONS_UPDATED_EVENT,
   UnreadCounts,
 } from '../../../services/notificationApi';
+import {
+  tenantSubscriptionsApi,
+  type BillingNotificationItem,
+} from '../../../services/tenantSubscriptionsApi';
 import { openContractRecord, openCustomerRecord, openInvoiceRecord } from '../../../services/recordNavigation';
 import { formatCurrency } from '../../../utils/currency';
 import { DropdownPanel } from './DropdownPanel';
@@ -52,8 +56,10 @@ function alertTargetView(key: string): string {
 const SEVERITY_TILE: Record<string, string> = {
   critical: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
   urgent: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
+  danger: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
   warning: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   high: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   info: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300',
   normal: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300',
   low: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300',
@@ -62,8 +68,10 @@ const SEVERITY_TILE: Record<string, string> = {
 const SEVERITY_ICON: Record<string, React.ElementType> = {
   critical: AlertTriangle,
   urgent: AlertTriangle,
+  danger: AlertTriangle,
   warning: AlertTriangle,
   high: AlertTriangle,
+  success: Check,
   info: Info,
   normal: Info,
   low: Info,
@@ -103,6 +111,9 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
   const currency = companyProfile.currency || 'K';
 
   const [counts, setCounts] = useState<UnreadCounts>({ unread: 0, failed: 0, preparedWhatsApp: 0 });
+  const [billingItems, setBillingItems] = useState<BillingNotificationItem[]>([]);
+  const [billingUnread, setBillingUnread] = useState(0);
+  const [billingBusyId, setBillingBusyId] = useState<number | null>(null);
   const [alerts, setAlerts] = useState<DashboardAlerts | null>(null);
   const [alertsLoading, setAlertsLoading] = useState(false);
   const [alertsError, setAlertsError] = useState(false);
@@ -139,6 +150,18 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
     }
   }, [canReadNotifications]);
 
+  const loadBillingNotifications = useCallback(async () => {
+    try {
+      const res = await tenantSubscriptionsApi.listBillingNotifications({ limit: 15, offset: 0 });
+      setBillingItems(res.notifications ?? []);
+      setBillingUnread(Number(res.unreadCount ?? 0));
+    } catch {
+      // Non-billing users receive 403; fail silently without disturbing the bell.
+      setBillingItems([]);
+      setBillingUnread(0);
+    }
+  }, []);
+
   const loadAlerts = useCallback(async () => {
     if (!canReadAlerts) return;
     setAlertsLoading(true);
@@ -154,14 +177,16 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
 
   const refreshAll = useCallback(() => {
     void loadCounts();
+    void loadBillingNotifications();
     void loadAlerts();
     setReloadKey(key => key + 1);
-  }, [loadCounts, loadAlerts]);
+  }, [loadCounts, loadBillingNotifications, loadAlerts]);
 
   useEffect(() => {
     void loadCounts();
+    void loadBillingNotifications();
     void loadAlerts();
-  }, [loadCounts, loadAlerts]);
+  }, [loadCounts, loadBillingNotifications, loadAlerts]);
 
   useEffect(() => {
     window.addEventListener(ACCOUNTING_UPDATED_EVENT, refreshAll);
@@ -175,9 +200,17 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
   useEffect(() => {
     if (!open) return;
     void loadCounts();
+    void loadBillingNotifications();
     void loadAlerts();
     if (!listActivated) setListActivated(true);
-  }, [open, loadCounts, loadAlerts, listActivated]);
+    const hasUnread = (canReadNotifications && counts.unread > 0) || billingUnread > 0;
+    const hasAlerts = canReadAlerts && (alerts?.alerts?.length ?? 0) > 0;
+    if (!hasUnread && hasAlerts) {
+      setTab('alerts');
+    } else if (hasUnread && !canReadAlerts) {
+      setTab('notifications');
+    }
+  }, [open, loadCounts, loadBillingNotifications, loadAlerts, listActivated, canReadNotifications, canReadAlerts, counts.unread, billingUnread, alerts?.alerts?.length]);
 
   // Debounce the search box into the committed query.
   useEffect(() => {
@@ -215,12 +248,26 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
     };
   }, [canReadNotifications, listActivated, query, unreadOnly, reloadKey]);
 
-  if (!canReadNotifications && !canReadAlerts) return null;
+  const canSeeBilling = billingUnread > 0 || billingItems.length > 0;
+  const canShowNotificationsTab = canReadNotifications || canSeeBilling;
+  if (!canShowNotificationsTab && !canReadAlerts) return null;
 
   const alertList = alerts?.alerts ?? [];
-  const unreadCount = canReadNotifications ? counts.unread : 0;
+  const unreadCount = (canReadNotifications ? counts.unread : 0) + billingUnread;
   const alertCount = canReadAlerts ? alertList.length : 0;
   const badgeTotal = unreadCount + alertCount;
+
+  const normalizedQuery = query.toLowerCase();
+  const visibleBillingItems = billingItems.filter(item => {
+    if (unreadOnly && item.isRead) return false;
+    if (!normalizedQuery) return true;
+    return (
+      item.title.toLowerCase().includes(normalizedQuery) ||
+      item.body.toLowerCase().includes(normalizedQuery) ||
+      item.category.toLowerCase().includes(normalizedQuery) ||
+      'subscription'.includes(normalizedQuery)
+    );
+  });
 
   const badgeParts: string[] = [];
   if (unreadCount > 0) badgeParts.push(`${unreadCount} unread`);
@@ -264,10 +311,53 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
     focusTrigger();
   };
 
+  const handleOpenBillingNotification = async (item: BillingNotificationItem) => {
+    if (!item.isRead) {
+      await tenantSubscriptionsApi
+        .markBillingNotificationRead(item.id)
+        .then(res => {
+          setBillingUnread(Number(res.unreadCount ?? 0));
+          setBillingItems(prev => prev.map(b => (b.id === item.id ? { ...b, isRead: true } : b)));
+        })
+        .catch(() => {});
+    }
+    onOpenChange(false);
+    setCurrentView('subscription-billing');
+    focusTrigger();
+  };
+
+  const handleMarkBillingRead = async (item: BillingNotificationItem) => {
+    setBillingBusyId(item.id);
+    try {
+      const res = await tenantSubscriptionsApi.markBillingNotificationRead(item.id);
+      setBillingUnread(Number(res.unreadCount ?? 0));
+      setBillingItems(prev => prev.map(b => (b.id === item.id ? { ...b, isRead: true } : b)));
+    } catch {
+      // Leave unread so the user can retry.
+    } finally {
+      setBillingBusyId(null);
+    }
+  };
+
   const handleMarkAllRead = async () => {
     setMarkAllBusy(true);
     try {
-      await notificationApi.markAllRead().catch(() => {});
+      const ops: Promise<unknown>[] = [];
+      if (canReadNotifications && counts.unread > 0) {
+        ops.push(notificationApi.markAllRead().catch(() => {}));
+      }
+      if (billingUnread > 0) {
+        ops.push(
+          tenantSubscriptionsApi
+            .markAllBillingNotificationsRead()
+            .then(() => {
+              setBillingUnread(0);
+              setBillingItems(prev => prev.map(b => ({ ...b, isRead: true })));
+            })
+            .catch(() => {})
+        );
+      }
+      await Promise.all(ops);
       void loadCounts();
       setReloadKey(key => key + 1);
     } finally {
@@ -384,7 +474,7 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
         <div className="hdr-bell-heading">
           <span>Notifications</span>
           <div className="flex items-center gap-2">
-            {canReadNotifications && counts.unread > 0 && (
+            {unreadCount > 0 && (
               <button
                 type="button"
                 className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline disabled:opacity-50 dark:text-brand-400"
@@ -398,7 +488,7 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
           </div>
         </div>
 
-        {canReadNotifications && canReadAlerts && (
+        {canShowNotificationsTab && canReadAlerts && (
           <div className="hdr-bell-tabs" role="group" aria-label="Notification feeds">
             <button
               type="button"
@@ -429,7 +519,7 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
           </div>
         )}
 
-        {tab === 'notifications' && canReadNotifications && (
+        {tab === 'notifications' && canShowNotificationsTab && (
           <>
             <div className="hdr-bell-search">
               <Search className="hdr-bell-search-icon" aria-hidden="true" />
@@ -499,6 +589,68 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
                     Loading notifications…
                   </span>
                 </>
+              )}
+
+              {visibleBillingItems.length > 0 && (
+                <div role="group" aria-label="Subscription notifications">
+                  <div className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    Subscription
+                  </div>
+                  {visibleBillingItems.map(item => {
+                    const Icon = SEVERITY_ICON[item.severity] ?? Info;
+                    const busy = billingBusyId === item.id;
+                    return (
+                      <div
+                        key={`sub-notif-${item.id}`}
+                        className={`hdr-bell-item ${item.isRead ? '' : 'is-unread'}`}
+                      >
+                        <button
+                          type="button"
+                          data-menu-item
+                          className="hdr-bell-main"
+                          onClick={() => void handleOpenBillingNotification(item)}
+                        >
+                          <span
+                            className={`hdr-bell-tile ${SEVERITY_TILE[item.severity] ?? SEVERITY_TILE.info}`}
+                          >
+                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                          <span className="hdr-bell-body">
+                            <span className="hdr-bell-title">
+                              {!item.isRead && <span className="hdr-bell-dot" aria-hidden="true" />}
+                              {item.title}
+                            </span>
+                            {item.body && <span className="hdr-bell-message">{item.body}</span>}
+                            <span className="hdr-bell-meta">
+                              {['Subscription', item.category, timeAgo(item.createdAt)]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                          </span>
+                        </button>
+                        <span className="hdr-bell-actions">
+                          {!item.isRead && (
+                            <button
+                              type="button"
+                              data-menu-item
+                              className="hdr-bell-action"
+                              aria-label={`Mark read: ${item.title}`}
+                              title="Mark as read"
+                              disabled={busy}
+                              onClick={() => void handleMarkBillingRead(item)}
+                            >
+                              {busy ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                            </button>
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
 
               {items.map(item => {
@@ -578,7 +730,7 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
                 );
               })}
 
-              {!listLoading && items.length === 0 && !listError && (
+              {!listLoading && items.length === 0 && visibleBillingItems.length === 0 && !listError && (
                 <div className="hdr-bell-empty">
                   {filtersActive
                     ? 'No notifications match the current filters.'
@@ -671,7 +823,7 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
           </div>
         )}
 
-        {tab === 'notifications' && canReadNotifications && (
+        {tab === 'notifications' && canShowNotificationsTab && (
           <div className="border-t border-slate-100 p-1.5 dark:border-white/10">
             <button
               type="button"

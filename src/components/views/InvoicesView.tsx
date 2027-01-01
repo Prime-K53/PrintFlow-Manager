@@ -1906,11 +1906,30 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
     }
   };
 
+  const isInvoiceBroughtForward = useCallback(
+    (inv: ApiInvoice): boolean =>
+      Boolean(
+        activeFinancialYear &&
+          inv.invoiceDate < activeFinancialYear.startDate &&
+          !inv.isSalesReceipt &&
+          inv.status !== 'voided' &&
+          inv.balanceDue > 0
+      ),
+    [activeFinancialYear]
+  );
+
   const baseFilteredInvoices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return invoices.filter(inv => {
       if (activeFinancialYear) {
-        if (inv.invoiceDate < activeFinancialYear.startDate || inv.invoiceDate > activeFinancialYear.endDate) {
+        const outsideFy =
+          inv.invoiceDate < activeFinancialYear.startDate || inv.invoiceDate > activeFinancialYear.endDate;
+        const isUnpaidPriorFy =
+          inv.invoiceDate < activeFinancialYear.startDate &&
+          !inv.isSalesReceipt &&
+          inv.status !== 'voided' &&
+          inv.balanceDue > 0;
+        if (outsideFy && !isUnpaidPriorFy) {
           return false;
         }
       }
@@ -3187,30 +3206,47 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
   const toolbarRow = (
     <>
       <div className="relative w-64 min-w-44 shrink-0">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
         <input
           type="text"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           placeholder="Search #, customer, memo..."
-          className="app-input pl-9"
+          className="app-input h-8 min-h-8 pl-8 text-xs"
         />
       </div>
       {activeTab === 'invoices' && (
         <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 text-xs">
-          <SegmentedControl
-            ariaLabel="Filter invoices by status"
-            value={invoiceFilter}
-            onChange={setInvoiceFilter}
-            options={[
-              { value: 'all', label: 'All', count: invoiceFilterCounts.all },
-              { value: 'open', label: 'Open', count: invoiceFilterCounts.open },
-              { value: 'overdue', label: 'Overdue', count: invoiceFilterCounts.overdue, tone: 'danger' },
-              { value: 'paid', label: 'Paid', count: invoiceFilterCounts.paid },
-              { value: 'receipts', label: 'Sales Receipts', count: invoiceFilterCounts.receipts },
-              { value: 'voided', label: 'Void', count: invoiceFilterCounts.voided },
-            ]}
-          />
+          <div className="sm:hidden min-w-0 shrink-0">
+            <select
+              aria-label="Filter invoices by status"
+              value={invoiceFilter}
+              onChange={e => setInvoiceFilter(e.target.value as typeof invoiceFilter)}
+              className="app-input h-8 py-0 pr-7 text-xs font-medium"
+            >
+              <option value="all">All ({invoiceFilterCounts.all})</option>
+              <option value="open">Open ({invoiceFilterCounts.open})</option>
+              <option value="overdue">Overdue ({invoiceFilterCounts.overdue})</option>
+              <option value="paid">Paid ({invoiceFilterCounts.paid})</option>
+              <option value="receipts">Sales receipts ({invoiceFilterCounts.receipts})</option>
+              <option value="voided">Void ({invoiceFilterCounts.voided})</option>
+            </select>
+          </div>
+          <div className="hidden sm:flex min-w-0 items-center">
+            <SegmentedControl
+              ariaLabel="Filter invoices by status"
+              value={invoiceFilter}
+              onChange={setInvoiceFilter}
+              options={[
+                { value: 'all', label: 'All', count: invoiceFilterCounts.all },
+                { value: 'open', label: 'Open', count: invoiceFilterCounts.open },
+                { value: 'overdue', label: 'Overdue', count: invoiceFilterCounts.overdue, tone: 'danger' },
+                { value: 'paid', label: 'Paid', count: invoiceFilterCounts.paid },
+                { value: 'receipts', label: 'Sales Receipts', count: invoiceFilterCounts.receipts },
+                { value: 'voided', label: 'Void', count: invoiceFilterCounts.voided },
+              ]}
+            />
+          </div>
           {costDetailsIncluded && (
             <button
               type="button"
@@ -3347,7 +3383,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                 New sales receipt
               </Button>
             )}
-            {canWrite && (
+            {canWrite && !(activeTab === 'invoices' && !loading && filteredInvoices.length === 0) && (
               <Button
                 variant="primary"
                 size="sm"
@@ -3532,12 +3568,19 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                   const statusToneClass = statusMeta.textClassName;
                   const dueShort = formatShortCardDate(inv.dueDate);
                   const issuedShort = formatShortCardDate(inv.invoiceDate);
+                  const broughtForward = isInvoiceBroughtForward(inv);
                   const dateLabel = isSettled
                     ? (issuedShort ? `Issued ${issuedShort}` : null)
-                    : (dueShort ? `Due ${dueShort}` : issuedShort ? `Issued ${issuedShort}` : null);
+                    : [
+                        dueShort ? `Due ${dueShort}` : issuedShort ? `Issued ${issuedShort}` : null,
+                        broughtForward ? 'Brought forward' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || null;
 
                   const detailFields = [
                     { label: 'Document #', value: inv.invoiceNumber, mono: true },
+                    ...(broughtForward ? [{ label: 'Period', value: 'Brought forward' }] : []),
                     ...(party.departmentBranch ? [{ label: 'Department', value: party.departmentBranch }] : []),
                     ...(issuedShort ? [{ label: 'Issued', value: issuedShort }] : []),
                     ...(dueShort ? [{ label: 'Due date', value: dueShort }] : []),
@@ -3615,6 +3658,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
                         {inv.currencyCode && inv.currencyCode !== baseCurrency && (
                           <span className="ml-1.5 text-xs px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                             {inv.currencyCode}
+                          </span>
+                        )}
+                        {isInvoiceBroughtForward(inv) && (
+                          <span className="ml-1.5 inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 font-sans text-[11px] font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                            Brought forward
                           </span>
                         )}
                       </td>

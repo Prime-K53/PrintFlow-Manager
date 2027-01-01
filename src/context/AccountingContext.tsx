@@ -45,7 +45,10 @@ import {
   FinancialYearStatus,
 } from '../services/accountingApi';
 import { getCurrencySymbol } from '../utils/currency';
-import { formatUnifiedDocumentNumber } from '../shared/settingsSchema';
+import {
+  formatDocumentNumberWithConfig,
+  resolveNumberingPeriodContext,
+} from '../shared/settingsSchema';
 import { formatCompletionReceiptNumber } from '../shared/completionReceiptHash';
 import {
   buildPaperStockFromInventoryItem,
@@ -1173,10 +1176,11 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
         } catch {
           // ignore
         }
+        void refreshMasterSettings();
       }
       return created;
     },
-    [refreshFinancialYears, fyStorageKey]
+    [refreshFinancialYears, refreshMasterSettings, fyStorageKey]
   );
 
   const updateFinancialYear = React.useCallback(
@@ -1197,9 +1201,10 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
     ) => {
       const updated = await accountingApi.updateFinancialYear(id, payload);
       await refreshFinancialYears();
+      void refreshMasterSettings();
       return updated;
     },
-    [refreshFinancialYears]
+    [refreshFinancialYears, refreshMasterSettings]
   );
 
   const setCurrentFinancialYear = React.useCallback(
@@ -1212,9 +1217,10 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
       } catch {
         // ignore
       }
+      void refreshMasterSettings();
       return updated;
     },
-    [refreshFinancialYears, fyStorageKey]
+    [refreshFinancialYears, refreshMasterSettings, fyStorageKey]
   );
 
   const deleteFinancialYear = React.useCallback(
@@ -1231,9 +1237,12 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
         }
         return prev;
       });
+      if (result.promotedCurrentId) {
+        void refreshMasterSettings();
+      }
       return result;
     },
-    [refreshFinancialYears]
+    [refreshFinancialYears, refreshMasterSettings]
   );
 
   /**
@@ -2545,9 +2554,43 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
     const dn = masterSettings?.documentNumbering;
     const invoiceNum =
       invoiceData.invoiceNumber ||
-      (dn?.unifiedDesign
-        ? formatUnifiedDocumentNumber(dn.invoicePrefix || 'INV', dn.unifiedDesign, invoices.length + 1)
-        : `${dn?.invoicePrefix || 'INV'}-${1000 + invoices.length + 1}`);
+      (dn
+        ? (() => {
+            const period = resolveNumberingPeriodContext({
+              template: dn.template || 'phase_year',
+              transitionFrequency: dn.transitionFrequency || 'financial_year',
+              phase: dn.phase,
+              companyPrefix: dn.companyPrefix,
+              zeroPadding: dn.zeroPadding,
+              invoicePrefix: dn.invoicePrefix || 'INV',
+              timezone: masterSettings?.organization?.timezone,
+              activeFinancialYear: activeFinancialYear
+                ? {
+                    id: activeFinancialYear.id,
+                    code: activeFinancialYear.code,
+                    label: activeFinancialYear.label,
+                    year: Number(activeFinancialYear.endDate?.slice(0, 4)) || null,
+                    shortYear: activeFinancialYear.endDate?.slice(2, 4) || null,
+                    startDate: activeFinancialYear.startDate,
+                    endDate: activeFinancialYear.endDate,
+                    status: activeFinancialYear.status,
+                    designCode: dn.unifiedDesign || '',
+                  }
+                : null,
+            });
+            return formatDocumentNumberWithConfig({
+              template: period.template,
+              identityPrefix: dn.invoicePrefix || 'INV',
+              designCode: period.designCode || dn.unifiedDesign,
+              phase: dn.phase,
+              companyPrefix: dn.companyPrefix,
+              year: period.year,
+              month: period.month,
+              sequence: invoices.length + 1,
+              zeroPadding: dn.zeroPadding || 4,
+            });
+          })()
+        : `INV-${1000 + invoices.length + 1}`);
     const newInvoice: Invoice = {
       ...invoiceData,
       lines: validLines,
@@ -4659,9 +4702,43 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
     paymentData: Omit<PaymentReceived, 'id' | 'paymentNumber'>
   ): Promise<PaymentReceived> => {
     const dn = masterSettings?.documentNumbering;
-    const pmtNum = dn?.unifiedDesign
-      ? formatUnifiedDocumentNumber(dn.receiptPrefix || 'RCP', dn.unifiedDesign, paymentsReceived.length + 1)
-      : `${dn?.receiptPrefix || 'RCP'}-${2000 + paymentsReceived.length + 1}`;
+    const pmtNum = dn
+      ? (() => {
+          const period = resolveNumberingPeriodContext({
+            template: dn.template || 'phase_year',
+            transitionFrequency: dn.transitionFrequency || 'financial_year',
+            phase: dn.phase,
+            companyPrefix: dn.companyPrefix,
+            zeroPadding: dn.zeroPadding || 4,
+            invoicePrefix: dn.invoicePrefix || 'INV',
+            timezone: masterSettings?.organization?.timezone,
+            activeFinancialYear: activeFinancialYear
+              ? {
+                  id: activeFinancialYear.id,
+                  code: activeFinancialYear.code,
+                  label: activeFinancialYear.label,
+                  year: Number(activeFinancialYear.endDate?.slice(0, 4)) || null,
+                  shortYear: activeFinancialYear.endDate?.slice(2, 4) || null,
+                  startDate: activeFinancialYear.startDate,
+                  endDate: activeFinancialYear.endDate,
+                  status: activeFinancialYear.status,
+                  designCode: dn.unifiedDesign || '',
+                }
+              : null,
+          });
+          return formatDocumentNumberWithConfig({
+            template: period.template,
+            identityPrefix: dn.receiptPrefix || 'RCP',
+            designCode: period.designCode || dn.unifiedDesign,
+            phase: dn.phase,
+            companyPrefix: dn.companyPrefix,
+            year: period.year,
+            month: period.month,
+            sequence: paymentsReceived.length + 1,
+            zeroPadding: dn.zeroPadding || 4,
+          });
+        })()
+      : `RCP-${2000 + paymentsReceived.length + 1}`;
     const newPayment: PaymentReceived = {
       ...paymentData,
       id: `pmt-${Date.now()}`,
@@ -5001,7 +5078,44 @@ export const AccountingProvider: React.FC<{ children: ReactNode }> = ({ children
   const addJournalEntry = async (
     entryData: Omit<JournalEntry, 'id' | 'entryNumber'>
   ): Promise<JournalEntry> => {
-    const entryNum = `JE-${5000 + journalEntries.length + 1}`;
+    const dn = masterSettings?.documentNumbering;
+    const entryNum = dn
+      ? (() => {
+          const period = resolveNumberingPeriodContext({
+            template: dn.template || 'phase_year',
+            transitionFrequency: dn.transitionFrequency || 'financial_year',
+            phase: dn.phase,
+            companyPrefix: dn.companyPrefix,
+            zeroPadding: dn.zeroPadding || 4,
+            invoicePrefix: dn.invoicePrefix || 'INV',
+            timezone: masterSettings?.organization?.timezone,
+            activeFinancialYear: activeFinancialYear
+              ? {
+                  id: activeFinancialYear.id,
+                  code: activeFinancialYear.code,
+                  label: activeFinancialYear.label,
+                  year: Number(activeFinancialYear.endDate?.slice(0, 4)) || null,
+                  shortYear: activeFinancialYear.endDate?.slice(2, 4) || null,
+                  startDate: activeFinancialYear.startDate,
+                  endDate: activeFinancialYear.endDate,
+                  status: activeFinancialYear.status,
+                  designCode: dn.unifiedDesign || '',
+                }
+              : null,
+          });
+          return formatDocumentNumberWithConfig({
+            template: period.template,
+            identityPrefix: 'JE',
+            designCode: period.designCode || dn.unifiedDesign,
+            phase: dn.phase,
+            companyPrefix: dn.companyPrefix,
+            year: period.year,
+            month: period.month,
+            sequence: journalEntries.length + 1,
+            zeroPadding: dn.zeroPadding || 4,
+          });
+        })()
+      : `JE-${5000 + journalEntries.length + 1}`;
     const newEntry: JournalEntry = {
       ...entryData,
       id: `je-${Date.now()}`,

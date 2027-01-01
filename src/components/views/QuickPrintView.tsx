@@ -257,7 +257,7 @@ export const QuickPrintView: React.FC = () => {
       idempotencyKeyRef.current = null;
       const amtLabel = formatCurrency(sellingPriceTotal, currency);
       triggerShortcutNotice(
-        `Posted ${created.jobNumber} to WIP · Real Profit: ${formatCurrency(created.profit, currency)}`
+        `Posted ${created.jobNumber} to WIP · Gross profit: ${formatCurrency(created.profit, currency)}`
       );
       showTransactionSuccess?.({
         title: wantsInvoice ? 'Print Job Posted & Invoiced' : 'Print Job Posted Successfully',
@@ -1088,6 +1088,31 @@ export const QuickPrintView: React.FC = () => {
               </p>
             )}
           </div>
+        </div>
+        {/* Mobile sticky total & submit bar pinned above the bottom nav (#13) */}
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-2.5 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900 min-[900px]:hidden">
+          <div className="min-w-0">
+            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total price</div>
+            <div className="truncate text-lg font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
+              {formatCurrency(sellingPriceTotal, currency)}
+            </div>
+          </div>
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            disabled={isPostBlocked}
+            loading={submitting}
+            loadingLabel="Posting…"
+            icon={<CheckCircle2 className="h-4 w-4" />}
+            className="shrink-0"
+          >
+            {isRateUnset
+              ? 'Set price'
+              : createInvoice && customerId
+                ? 'Create invoice'
+                : 'Take payment'}
+          </Button>
         </div>
       </form>
 

@@ -164,6 +164,8 @@ export function createProtectedBusinessRouter(db: ServerDatabase): Router {
             return previewNextDocNumber(tx, auth.companyId, 'printing_jobs', 'job_number', 'JOB');
           case 'pos':
             return previewNextDocNumber(tx, auth.companyId, 'pos_orders', 'receipt_number', 'POS');
+          case 'contract':
+            return previewNextDocNumber(tx, auth.companyId, 'printing_contracts', 'contract_number', 'CTR');
           case 'expense':
             return previewNextDocNumber(tx, auth.companyId, 'expense_claims', 'claim_number', 'EXP');
           case 'journal':

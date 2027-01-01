@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   markAllRead: vi.fn(),
   retry: vi.fn(),
   dashboardAlerts: vi.fn(),
+  listBillingNotifications: vi.fn(),
+  markBillingNotificationRead: vi.fn(),
+  markAllBillingNotificationsRead: vi.fn(),
   permissions: ['notifications:read', 'reports:read'] as string[],
 }));
 
@@ -41,6 +44,14 @@ vi.mock('../../../services/notificationApi', () => ({
 vi.mock('../../../services/financeControlsApi', () => ({
   financeControlsApi: {
     dashboardAlerts: mocks.dashboardAlerts,
+  },
+}));
+
+vi.mock('../../../services/tenantSubscriptionsApi', () => ({
+  tenantSubscriptionsApi: {
+    listBillingNotifications: mocks.listBillingNotifications,
+    markBillingNotificationRead: mocks.markBillingNotificationRead,
+    markAllBillingNotificationsRead: mocks.markAllBillingNotificationsRead,
   },
 }));
 
@@ -93,6 +104,9 @@ beforeEach(() => {
   mocks.markRead.mockResolvedValue(undefined);
   mocks.markAllRead.mockResolvedValue({ marked: 2 });
   mocks.retry.mockResolvedValue(makeNotification({ status: 'queued' }));
+  mocks.listBillingNotifications.mockResolvedValue({ notifications: [], unreadCount: 0 });
+  mocks.markBillingNotificationRead.mockResolvedValue({ marked: true, unreadCount: 0 });
+  mocks.markAllBillingNotificationsRead.mockResolvedValue({ markedCount: 0 });
 });
 
 describe('NotificationsBell', () => {
@@ -197,6 +211,54 @@ describe('NotificationsBell', () => {
     await user.type(screen.getByLabelText(/Search notifications/i), 'zzz');
     expect(
       await screen.findByText(/No notifications match the current filters/i, {}, { timeout: 3000 })
+    ).toBeInTheDocument();
+  });
+
+  it('includes unread subscription notifications in the badge and opens Subscription & Billing on click', async () => {
+    const user = userEvent.setup();
+    mocks.listBillingNotifications.mockResolvedValue({
+      unreadCount: 2,
+      notifications: [
+        {
+          id: 91,
+          companyId: 1,
+          subscriptionId: 5,
+          invoiceId: 12,
+          paymentSubmissionId: null,
+          eventType: 'renewal_due',
+          category: 'renewal',
+          severity: 'warning',
+          title: 'Renewal invoice due soon',
+          body: 'SUB-20270101-ABC123 is due in 3 days.',
+          entityType: 'subscription_invoices',
+          entityId: 12,
+          linkPath: '/subscription-billing',
+          isRead: false,
+          readAt: null,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    });
+    render(<Harness />);
+
+    expect(
+      await screen.findByLabelText(/Notifications, 4 unread, 3 operational alerts/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Notifications,/i }));
+    expect(await screen.findByText('Subscription')).toBeInTheDocument();
+    expect(await screen.findByText('Renewal invoice due soon')).toBeInTheDocument();
+
+    await user.click(screen.getByText('Renewal invoice due soon'));
+    await waitFor(() => expect(mocks.markBillingNotificationRead).toHaveBeenCalledWith(91));
+    expect(mocks.setCurrentView).toHaveBeenCalledWith('subscription-billing');
+  });
+
+  it('fails silently when subscription notifications return 403 for non-billing users', async () => {
+    mocks.listBillingNotifications.mockRejectedValue(new Error('Forbidden'));
+    render(<Harness />);
+    expect(
+      await screen.findByLabelText(/Notifications, 2 unread, 3 operational alerts/i)
     ).toBeInTheDocument();
   });
 });

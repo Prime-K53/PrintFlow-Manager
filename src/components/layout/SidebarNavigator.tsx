@@ -31,6 +31,7 @@ import {
   type WorkspaceRouteQuery,
 } from '../../routing/workspaceRoutes';
 import {
+  BUSINESS_HUB_SECTIONS,
   getAuthorizedGlobalItems,
   getAuthorizedHubs,
   getHubActionableBadgeCount,
@@ -576,7 +577,7 @@ export const SidebarNavigator: React.FC = () => {
       {/* Primary Scrollable Navigation */}
       <nav
         ref={surface === 'desktop' ? navScrollRef : undefined}
-        className="sidebar-nav-scroll flex-1 space-y-1 overflow-y-auto px-2 py-2.5"
+        className="sidebar-nav-scroll flex-1 space-y-1 overflow-y-auto px-2 pt-4 pb-2.5"
         aria-label="Primary navigation"
       >
         {/* Pinned items (one click, no hub landing). Defaults are pinned by
@@ -707,148 +708,189 @@ export const SidebarNavigator: React.FC = () => {
           </div>
         )}
 
-        {/* Business Hubs */}
-        {authorizedHubs.length > 0 && (
-          <div className="nav-group" role="group" aria-label="Business Hubs">
-            {!collapsed && <div className="sidebar-section-label">Business Hubs</div>}
-            {authorizedHubs.map(hub => {
-              const HubIcon = hub.icon;
-              const isHubLanding = currentView === hub.id;
-              const isChildActive = !isHubLanding && activeHubMatch?.hub.id === hub.id;
-              const activeChildIsPinned =
-                isChildActive &&
-                Boolean(
-                  activeHubMatch?.module &&
-                    pinnedItems.some(
-                      p => p.kind === 'module' && p.module.id === activeHubMatch.module?.id
-                    )
-                );
-              const isHubPinnedActive =
-                isHubLanding && pinnedItems.some(p => p.kind === 'hub' && p.hub.id === hub.id);
-              const isActive = (isHubLanding && !isHubPinnedActive) || (isChildActive && !activeChildIsPinned && !expandedHubIds.has(hub.id));
-              const isHubDataActive = isHubLanding || isChildActive;
-              const hubBadge = getHubActionableBadgeCount(hub.id, permissions, badges);
-              const hasBadge = hubBadge.count > 0;
-              const badgeDisplay = hubBadge.count > 99 ? '99+' : String(hubBadge.count);
-              const displayTitle = hubDisplayLabel(hub);
-              const hubAriaLabel = hasBadge
-                ? `${displayTitle}: ${hubBadge.count} items needing attention`
-                : displayTitle;
+        {/* Business Hubs grouped into sections */}
+        {authorizedHubs.length > 0 && (() => {
+          const renderHubEntry = (hub: BusinessHubDefinition) => {
+            const HubIcon = hub.icon;
+            const isHubLanding = currentView === hub.id;
+            const isChildActive = !isHubLanding && activeHubMatch?.hub.id === hub.id;
+            const activeChildIsPinned =
+              isChildActive &&
+              Boolean(
+                activeHubMatch?.module &&
+                  pinnedItems.some(
+                    p => p.kind === 'module' && p.module.id === activeHubMatch.module?.id
+                  )
+              );
+            const isHubPinnedActive =
+              isHubLanding && pinnedItems.some(p => p.kind === 'hub' && p.hub.id === hub.id);
+            const isActive = (isHubLanding && !isHubPinnedActive) || (isChildActive && !activeChildIsPinned && !expandedHubIds.has(hub.id));
+            const isHubDataActive = isHubLanding || isChildActive;
+            const hubBadge = getHubActionableBadgeCount(hub.id, permissions, badges);
+            const hasBadge = hubBadge.count > 0;
+            const badgeDisplay = hubBadge.count > 99 ? '99+' : String(hubBadge.count);
+            const displayTitle = hubDisplayLabel(hub);
+            const hubAriaLabel = hasBadge
+              ? `${displayTitle}: ${hubBadge.count} items needing attention`
+              : displayTitle;
 
-              if (collapsed) {
-                return (
+            if (collapsed) {
+              return (
+                <a
+                  key={hub.id}
+                  href={buildWorkspaceHash(hub.id)}
+                  data-nav-id={hub.id}
+                  data-hub-active={isActive ? 'true' : undefined}
+                  onClick={event => {
+                    event.preventDefault();
+                    handleNavigate(hub.id);
+                  }}
+                  onMouseEnter={event => openFlyout(hub, event.currentTarget)}
+                  onMouseLeave={scheduleFlyoutClose}
+                  onFocus={event => openFlyout(hub, event.currentTarget)}
+                  onBlur={scheduleFlyoutClose}
+                  onContextMenu={event =>
+                    openContextMenu(event, makeHubTarget(hub, { type: 'hubs' }))
+                  }
+                  aria-current={isHubLanding ? 'page' : undefined}
+                  aria-label={hubAriaLabel}
+                  className={`nav-item nav-item-collapsed${isActive ? ' nav-item-active' : ''}`}
+                >
+                  <span className="relative shrink-0">
+                    <HubIcon className="nav-icon" aria-hidden="true" />
+                    {hasBadge && (
+                      <span
+                        className={`nav-count-dot ${
+                          hubBadge.tone === 'warning' || hubBadge.tone === 'danger' ? 'is-warning' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                </a>
+              );
+            }
+
+            const expanded = expandedHubIds.has(hub.id);
+            return (
+              <div
+                key={hub.id}
+                onContextMenu={event =>
+                  openContextMenu(event, makeHubTarget(hub, { type: 'hubs' }))
+                }
+              >
+                <div className="nav-hub-row">
+                  {/* Opens the hub landing page */}
                   <a
-                    key={hub.id}
                     href={buildWorkspaceHash(hub.id)}
                     data-nav-id={hub.id}
-                    data-hub-active={isActive ? 'true' : undefined}
+                    data-hub-active={isHubDataActive ? 'true' : undefined}
                     onClick={event => {
                       event.preventDefault();
                       handleNavigate(hub.id);
                     }}
-                    onMouseEnter={event => openFlyout(hub, event.currentTarget)}
-                    onMouseLeave={scheduleFlyoutClose}
-                    onFocus={event => openFlyout(hub, event.currentTarget)}
-                    onBlur={scheduleFlyoutClose}
-                    onContextMenu={event =>
-                      openContextMenu(event, makeHubTarget(hub, { type: 'hubs' }))
-                    }
-                    aria-current={isHubLanding ? 'page' : undefined}
+                    aria-current={isHubLanding && !isHubPinnedActive ? 'page' : undefined}
                     aria-label={hubAriaLabel}
-                    className={`nav-item nav-item-collapsed${isActive ? ' nav-item-active' : ''}`}
+                    title={hubAriaLabel}
+                    className={`nav-item${isActive ? ' nav-item-active' : ''}`}
                   >
-                    <span className="relative shrink-0">
+                    <span className="flex min-w-0 items-center gap-2">
                       <HubIcon className="nav-icon" aria-hidden="true" />
-                      {hasBadge && (
-                        <span
-                          className={`nav-count-dot ${
-                            hubBadge.tone === 'warning' || hubBadge.tone === 'danger' ? 'is-warning' : ''
-                          }`}
-                          aria-hidden="true"
-                        />
-                      )}
+                      <span className="truncate">{displayTitle}</span>
                     </span>
+                    {hasBadge && (
+                      <span
+                        className={`nav-count ${badgeClassName(hubBadge.tone, isActive)}`.trim()}
+                        aria-hidden="true"
+                      >
+                        {badgeDisplay}
+                      </span>
+                    )}
                   </a>
-                );
-              }
-
-              const expanded = expandedHubIds.has(hub.id);
-              return (
-                <div
-                  key={hub.id}
-                  onContextMenu={event =>
-                    openContextMenu(event, makeHubTarget(hub, { type: 'hubs' }))
-                  }
-                >
-                  <div className="nav-hub-row">
-                    {/* Opens the hub landing page */}
+                  {/* Chevron toggles the area's module list */}
+                  <button
+                    type="button"
+                    onClick={() => toggleHub(hub.id)}
+                    aria-expanded={expanded}
+                    aria-controls={`sidebar-hub-modules-${surface}-${hub.id}`}
+                    aria-label={`${expanded ? 'Collapse' : 'Expand'} ${displayTitle} modules`}
+                    title={`${expanded ? 'Collapse' : 'Expand'} ${displayTitle} modules`}
+                    className="nav-hub-toggle"
+                  >
+                    <ChevronDown
+                      className={`nav-hub-chevron${expanded ? ' is-expanded' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+                {expanded && (
+                  <div
+                    id={`sidebar-hub-modules-${surface}-${hub.id}`}
+                    role="group"
+                    aria-label={`${displayTitle} modules`}
+                    className="nav-hub-modules"
+                  >
+                    {orderedModules(hub).map(module => renderModuleItem(hub, module, 'sub'))}
                     <a
                       href={buildWorkspaceHash(hub.id)}
-                      data-nav-id={hub.id}
-                      data-hub-active={isHubDataActive ? 'true' : undefined}
                       onClick={event => {
                         event.preventDefault();
                         handleNavigate(hub.id);
                       }}
-                      aria-current={isHubLanding && !isHubPinnedActive ? 'page' : undefined}
-                      aria-label={hubAriaLabel}
-                      title={hubAriaLabel}
-                      className={`nav-item${isActive ? ' nav-item-active' : ''}`}
+                      className="nav-hub-all"
                     >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <HubIcon className="nav-icon" aria-hidden="true" />
-                        <span className="truncate">{displayTitle}</span>
-                      </span>
-                      {hasBadge && (
-                        <span
-                          className={`nav-count ${badgeClassName(hubBadge.tone, isActive)}`.trim()}
-                          aria-hidden="true"
-                        >
-                          {badgeDisplay}
-                        </span>
-                      )}
+                      All {displayTitle.toLowerCase()} modules
                     </a>
-                    {/* Chevron toggles the area's module list */}
-                    <button
-                      type="button"
-                      onClick={() => toggleHub(hub.id)}
-                      aria-expanded={expanded}
-                      aria-controls={`sidebar-hub-modules-${surface}-${hub.id}`}
-                      aria-label={`${expanded ? 'Collapse' : 'Expand'} ${displayTitle} modules`}
-                      title={`${expanded ? 'Collapse' : 'Expand'} ${displayTitle} modules`}
-                      className="nav-hub-toggle"
-                    >
-                      <ChevronDown
-                        className={`nav-hub-chevron${expanded ? ' is-expanded' : ''}`}
-                        aria-hidden="true"
-                      />
-                    </button>
                   </div>
-                  {expanded && (
-                    <div
-                      id={`sidebar-hub-modules-${surface}-${hub.id}`}
-                      role="group"
-                      aria-label={`${displayTitle} modules`}
-                      className="nav-hub-modules"
-                    >
-                      {orderedModules(hub).map(module => renderModuleItem(hub, module, 'sub'))}
-                      <a
-                        href={buildWorkspaceHash(hub.id)}
-                        onClick={event => {
-                          event.preventDefault();
-                          handleNavigate(hub.id);
-                        }}
-                        className="nav-hub-all"
-                      >
-                        All {displayTitle.toLowerCase()} modules
-                      </a>
-                    </div>
-                  )}
+                )}
+              </div>
+            );
+          };
+
+          const hasCustomHubOrder = Boolean(customization.hubOrder && customization.hubOrder.length > 0);
+          if (hasCustomHubOrder) {
+            return (
+              <div className="nav-group" role="group" aria-label="Business Hubs">
+                {!collapsed && <div className="sidebar-section-label">Business Hubs</div>}
+                {authorizedHubs.map(renderHubEntry)}
+              </div>
+            );
+          }
+
+          const assignedIds = new Set<string>();
+          const sections = BUSINESS_HUB_SECTIONS.map(section => {
+            const hubs = section.hubIds
+              .map(id => authorizedHubs.find(h => h.id === id))
+              .filter((h): h is BusinessHubDefinition => Boolean(h));
+            hubs.forEach(h => assignedIds.add(h.id));
+            return { ...section, hubs };
+          }).filter(section => section.hubs.length > 0);
+
+          const ungrouped = authorizedHubs.filter(h => !assignedIds.has(h.id));
+          if (ungrouped.length > 0) {
+            sections.push({ id: 'other', label: 'Other', hubIds: [], hubs: ungrouped });
+          }
+
+          return (
+            <div className="space-y-1" role="group" aria-label="Business Hubs">
+              {sections.map((section, idx) => (
+                <div
+                  key={section.id}
+                  className={idx === 0 ? 'nav-group' : 'nav-group pt-1'}
+                  role="group"
+                  aria-label={section.label}
+                >
+                  {!collapsed ? (
+                    <div className="sidebar-section-label">{section.label}</div>
+                  ) : idx > 0 ? (
+                    <div className="mx-3 my-1.5 h-px bg-white/10" aria-hidden="true" />
+                  ) : null}
+                  {section.hubs.map(renderHubEntry)}
                 </div>
-              );
-            })}
-          </div>
-        )}
+              ))}
+            </div>
+          );
+        })()}
       </nav>
 
       {/* Collapsed-rail flyout (fixed so the scrollable nav cannot clip it) */}

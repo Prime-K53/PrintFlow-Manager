@@ -120,6 +120,49 @@ export interface BusinessHubDefinition {
   modules: HubModuleDefinition[];
 }
 
+export interface BusinessHubSectionDefinition {
+  id: string;
+  label: string;
+  hubIds: string[];
+}
+
+/**
+ * Logical sidebar sections for the 12 business hubs.
+ * Preserves the canonical hub order while organizing the sidebar visually.
+ */
+export const BUSINESS_HUB_SECTIONS: BusinessHubSectionDefinition[] = [
+  {
+    id: 'commercial',
+    label: 'Commercial',
+    hubIds: ['hub-customers-sales', 'hub-customers'],
+  },
+  {
+    id: 'operations',
+    label: 'Operations',
+    hubIds: [
+      'hub-purchasing-suppliers',
+      'hub-inventory-materials',
+      'hub-production-printing',
+      'hub-fulfilment',
+    ],
+  },
+  {
+    id: 'finance-people',
+    label: 'Finance & People',
+    hubIds: ['hub-finance-accounting', 'hub-people-compliance'],
+  },
+  {
+    id: 'growth-insights',
+    label: 'Growth & Insights',
+    hubIds: ['hub-operations', 'hub-communications', 'hub-analytics-reports'],
+  },
+  {
+    id: 'system',
+    label: 'System',
+    hubIds: ['hub-administration'],
+  },
+];
+
 export const GLOBAL_WORKSPACE_ITEMS: GlobalWorkspaceItem[] = [
   {
     id: 'dashboard',
@@ -168,7 +211,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'quotes',
         hubId: 'hub-customers-sales',
-        group: 'Orders',
+        group: 'Documents',
         label: 'Quotes',
         description: 'Prepare estimates and convert to jobs.',
         icon: MessageSquareQuote,
@@ -179,7 +222,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'sales-orders',
         hubId: 'hub-customers-sales',
-        group: 'Orders',
+        group: 'Documents',
         label: 'Orders',
         description: 'Track confirmed customer orders.',
         icon: ShoppingCart,
@@ -189,7 +232,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'invoices',
         hubId: 'hub-customers-sales',
-        group: 'Billing & Payments',
+        group: 'Documents',
         label: 'Invoices',
         description: 'Bill customers and track open balances.',
         icon: Receipt,
@@ -205,9 +248,43 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
         fallbackBadgeSuffix: 'open',
       },
       {
+        id: 'recurring',
+        hubId: 'hub-customers-sales',
+        group: 'Documents',
+        label: 'Recurring',
+        description: 'Automate scheduled billing cycles.',
+        icon: Repeat,
+        routeViewId: 'recurring',
+        aliases: ['recurring invoices', 'schedules', 'subscriptions'],
+      },
+      {
+        id: 'contracts',
+        hubId: 'hub-customers-sales',
+        group: 'Documents',
+        label: 'Printing Contracts',
+        description: 'Track prepaid school retainers.',
+        icon: FileSpreadsheet,
+        routeViewId: 'contracts',
+        aliases: ['contracts', 'retainers', 'print contracts', 'printing contracts'],
+        badgeKey: 'activeContracts',
+        badgeTone: 'neutral',
+        badgeSuffix: 'active',
+        badgeAriaSuffix: 'active contracts',
+      },
+      {
+        id: 'customer-contracts',
+        hubId: 'hub-customers-sales',
+        group: 'Documents',
+        label: 'Agreements',
+        description: 'Manage payment agreements and signing.',
+        icon: FileCheck2,
+        routeViewId: 'customer-contracts',
+        aliases: ['customer contracts', 'payment agreement', 'digital signing'],
+      },
+      {
         id: 'payments',
         hubId: 'hub-customers-sales',
-        group: 'Billing & Payments',
+        group: 'Money',
         label: 'Payments',
         description: 'Record payments against open invoices.',
         icon: CreditCard,
@@ -217,7 +294,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'customer-advances',
         hubId: 'hub-customers-sales',
-        group: 'Billing & Payments',
+        group: 'Money',
         label: 'Advances',
         description: 'Manage pre-invoice customer deposits.',
         icon: Wallet,
@@ -228,7 +305,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'credit-memos',
         hubId: 'hub-customers-sales',
-        group: 'Billing & Payments',
+        group: 'Money',
         label: 'Credit Memos',
         description: 'Issue credits to customer accounts.',
         icon: Scissors,
@@ -238,7 +315,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'sales-exchanges',
         hubId: 'hub-customers-sales',
-        group: 'Billing & Payments',
+        group: 'Money',
         label: 'Exchanges',
         description: 'Handle defect replacements at no charge.',
         icon: ArrowLeftRight,
@@ -246,19 +323,9 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
         aliases: ['sales exchanges', 'returns', 'defects', 'replacements'],
       },
       {
-        id: 'recurring',
-        hubId: 'hub-customers-sales',
-        group: 'Billing & Payments',
-        label: 'Recurring',
-        description: 'Automate scheduled billing cycles.',
-        icon: Repeat,
-        routeViewId: 'recurring',
-        aliases: ['recurring invoices', 'schedules', 'subscriptions'],
-      },
-      {
         id: 'reminders-log',
         hubId: 'hub-customers-sales',
-        group: 'Billing & Payments',
+        group: 'Money',
         label: 'Reminders',
         description: 'Send reminders and view collections log.',
         icon: Mail,
@@ -268,7 +335,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'cashier-shift',
         hubId: 'hub-customers-sales',
-        group: 'Billing & Payments',
+        group: 'Money',
         label: 'Till',
         description: 'Open and close the till and reconcile cash.',
         icon: Banknote,
@@ -276,28 +343,15 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
         aliases: ['till', 'cashier shift', 'cashier', 'shift', 'float'],
       },
       {
-        id: 'contracts',
+        id: 'sig-recovery',
         hubId: 'hub-customers-sales',
-        group: 'Contracts',
-        label: 'Print Contracts',
-        description: 'Track prepaid school retainers.',
-        icon: FileSpreadsheet,
-        routeViewId: 'contracts',
-        aliases: ['contracts', 'retainers', 'print contracts'],
-        badgeKey: 'activeContracts',
-        badgeTone: 'neutral',
-        badgeSuffix: 'active',
-        badgeAriaSuffix: 'active contracts',
-      },
-      {
-        id: 'customer-contracts',
-        hubId: 'hub-customers-sales',
-        group: 'Contracts',
-        label: 'Agreements',
-        description: 'Manage payment agreements and signing.',
-        icon: FileCheck2,
-        routeViewId: 'customer-contracts',
-        aliases: ['customer contracts', 'payment agreement', 'digital signing'],
+        group: 'Money',
+        label: 'SIG & Recovery',
+        description: 'Track school grants and recovery.',
+        icon: Scale,
+        routeViewId: 'sig-recovery',
+        requiredPermission: 'contracts:read',
+        aliases: ['sig', 'recovery', 'school improvement grant', 'late interest'],
       },
       {
         id: 'segments-pricing',
@@ -328,17 +382,6 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
         icon: Percent,
         routeViewId: 'promotions',
         aliases: ['promo codes', 'coupons', 'bundles'],
-      },
-      {
-        id: 'sig-recovery',
-        hubId: 'hub-customers-sales',
-        group: 'Recovery',
-        label: 'SIG & Recovery',
-        description: 'Track school grants and recovery.',
-        icon: Scale,
-        routeViewId: 'sig-recovery',
-        requiredPermission: 'contracts:read',
-        aliases: ['sig', 'recovery', 'school improvement grant', 'late interest'],
       },
     ],
   },
@@ -841,7 +884,7 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
       {
         id: 'notifications',
         hubId: 'hub-communications',
-        label: 'Alerts',
+        label: 'Notification Centre',
         description: 'Due reminders, operational alerts, and notification rules.',
         icon: Bell,
         routeViewId: 'notifications',
@@ -1109,6 +1152,7 @@ export function getHubActionableBadgeCount(
 ): { count: number; tone: NavBadgeTone } {
   const modules = getAuthorizedModulesForHub(hubId, permissions);
   let total = 0;
+  let warningTotal = 0;
   let hasDanger = false;
   let hasWarning = false;
   let hasSuccess = false;
@@ -1117,13 +1161,19 @@ export function getHubActionableBadgeCount(
     const resolved = resolveModuleBadge(mod, counts);
     if (!resolved) continue;
     total += resolved.count;
-    if (resolved.tone === 'danger') hasDanger = true;
-    else if (resolved.isWarning) hasWarning = true;
-    else if (resolved.tone === 'success') hasSuccess = true;
+    if (resolved.tone === 'danger') {
+      hasDanger = true;
+      warningTotal += resolved.count;
+    } else if (resolved.isWarning) {
+      hasWarning = true;
+      warningTotal += resolved.count;
+    } else if (resolved.tone === 'success') {
+      hasSuccess = true;
+    }
   }
 
   return {
-    count: total,
+    count: hasDanger || hasWarning ? warningTotal : total,
     tone: hasDanger ? 'danger' : hasWarning ? 'warning' : hasSuccess ? 'success' : 'neutral',
   };
 }

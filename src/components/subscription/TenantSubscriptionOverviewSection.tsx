@@ -67,7 +67,10 @@ export const TenantSubscriptionOverviewSection: React.FC<
       case 'monthlyPrimeAiTokens':
         return {
           used: usage.primeAiTotalTokens,
-          label: `${usage.primeAiTotalTokens.toLocaleString()} tok`,
+          label:
+            allowances?.monthlyPrimeAiTokens === 0 && usage.primeAiTotalTokens === 0
+              ? 'Not included'
+              : `${usage.primeAiTotalTokens.toLocaleString()} tokens`,
         };
       default:
         return { used: 0, label: '—' };
@@ -378,7 +381,66 @@ export const TenantSubscriptionOverviewSection: React.FC<
         description="Measured from server records. Plan allowances are enforced server-side on every write operation."
         bodyClassName="p-0"
       >
-        <div className="overflow-x-auto">
+        {/* Two-line card list for phones (#12) */}
+        <div className="divide-y divide-slate-100 dark:divide-white/[0.06] sm:hidden">
+          {TENANT_USAGE_FIELDS.map(field => {
+            const { used, label } = usageValueFor(field.key);
+            const max = allowances?.[field.key];
+            const pct = getUsagePercent(used, max);
+            const tone = getUsageTone(used, max);
+            const limitLabel =
+              max === null || max === undefined
+                ? 'No limit'
+                : formatLimitNumber(max, field.format);
+            return (
+              <div key={field.key} className="space-y-1.5 px-4 py-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium text-sm text-slate-900 dark:text-slate-100">
+                    {field.label}
+                  </span>
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-slate-700 dark:text-slate-200">
+                    {label} / {limitLabel}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {field.hint}
+                    {field.key === 'monthlyPrimeAiTokens'
+                      ? ` · Period ${usage.primeAiPeriod}`
+                      : ''}
+                  </span>
+                  {tone === 'critical' ? (
+                    <StatusBadge tone="danger" showIcon>
+                      Limit reached
+                    </StatusBadge>
+                  ) : tone === 'warning' ? (
+                    <StatusBadge tone="warning" showIcon>
+                      Approaching
+                    </StatusBadge>
+                  ) : null}
+                </div>
+                {pct !== null && (
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded bg-slate-100 dark:bg-white/10"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className={`h-full rounded transition-all duration-200 ${
+                        tone === 'critical'
+                          ? 'bg-rose-600 dark:bg-rose-400'
+                          : tone === 'warning'
+                            ? 'bg-amber-500 dark:bg-amber-400'
+                            : 'bg-brand-600 dark:bg-brand-400'
+                      }`}
+                      style={{ width: `${Math.max(used > 0 ? 4 : 0, pct)}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="data-table data-table-compact w-full">
             <thead>
               <tr>
@@ -407,23 +469,6 @@ export const TenantSubscriptionOverviewSection: React.FC<
                           ? ` · Period ${usage.primeAiPeriod}`
                           : ''}
                       </div>
-                      {pct !== null && (
-                        <div
-                          className="min-[600px]:hidden mt-1.5 h-1.5 w-24 overflow-hidden rounded bg-slate-100 dark:bg-white/10"
-                          aria-hidden="true"
-                        >
-                          <div
-                            className={`h-full rounded transition-all duration-200 ${
-                              tone === 'critical'
-                                ? 'bg-rose-600 dark:bg-rose-400'
-                                : tone === 'warning'
-                                  ? 'bg-amber-500 dark:bg-amber-400'
-                                  : 'bg-brand-600 dark:bg-brand-400'
-                            }`}
-                            style={{ width: `${Math.max(used > 0 ? 4 : 0, pct)}%` }}
-                          />
-                        </div>
-                      )}
                     </td>
                     <td className="numeric-cell font-mono tabular-nums">{label}</td>
                     <td className="numeric-cell font-mono tabular-nums">

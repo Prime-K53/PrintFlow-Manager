@@ -948,25 +948,28 @@ export const VendorsView: React.FC = () => {
         ) : (
         <>
         <div className="register-shell">
-          <div className="register-toolbar">
-            <Tabs<ListFilter>
-              ariaLabel="Filter suppliers"
-              value={listFilter}
-              onChange={setListFilter}
-              tabs={[
-                { id: 'all', label: 'All Suppliers', badge: vendors.length },
-                { id: 'active', label: 'Active', badge: activeCount },
-                { id: 'preferred', label: 'Preferred', badge: preferredCount },
-                { id: 'hold', label: 'Hold / Blocked', badge: holdCount },
-              ]}
-            />
-            <div className="relative w-full min-[768px]:w-72">
+          <div className="register-toolbar flex-wrap gap-2">
+            <div className="w-full min-[600px]:w-48 min-w-[10.5rem]">
+              <select
+                aria-label="Filter suppliers by status"
+                value={listFilter}
+                onChange={e => setListFilter(e.target.value as ListFilter)}
+                className="app-input w-full"
+              >
+                <option value="all">All suppliers ({vendors.length})</option>
+                <option value="active">Active ({activeCount})</option>
+                <option value="preferred">Preferred ({preferredCount})</option>
+                <option value="hold">Hold / Blocked ({holdCount})</option>
+              </select>
+            </div>
+            <div className="relative w-full min-[600px]:w-64 min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search supplier, code, tax ID or email..."
+                placeholder="Search suppliers…"
+                aria-label="Search suppliers"
                 className="app-input pl-8"
               />
             </div>
@@ -990,7 +993,7 @@ export const VendorsView: React.FC = () => {
                 canWrite && vendors.length === 0 ? (
                   <Button variant="primary" size="sm" onClick={() => setIsNewVendorOpen(true)}>
                     <Plus className="h-3.5 w-3.5" />
-                    Add Supplier
+                    Add supplier
                   </Button>
                 ) : undefined
               }
@@ -1194,7 +1197,7 @@ export const VendorsView: React.FC = () => {
               ref={hoverCardRef}
               role="tooltip"
               style={{ position: 'fixed', top: hoverPos.top, left: hoverPos.left }}
-              className="pointer-events-none fixed z-50 w-[348px] max-w-[calc(100vw-20px)] rounded-xl border border-slate-200 bg-white/95 p-4 space-y-3 shadow-xl backdrop-blur-md dark:border-white/15 dark:bg-slate-900/95"
+              className="pointer-events-none fixed z-50 w-[348px] max-w-[calc(100vw-20px)] rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-pop dark:border-white/15 dark:bg-slate-900"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">

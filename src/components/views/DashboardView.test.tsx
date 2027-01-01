@@ -185,7 +185,7 @@ describe('DashboardView', () => {
     render(<DashboardView />);
     expect(await screen.findByText(/Mutinta/)).toBeInTheDocument();
     expect(screen.queryByText(/Chanda/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Prime Educational Press · FY-2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/Prime Educational Press · FY-2026/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Receive payment' }));
     expect(setIsReceivePaymentOpenMock).toHaveBeenCalledWith(true);
@@ -227,6 +227,37 @@ describe('DashboardView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open job' }));
     expect(setCurrentViewMock).toHaveBeenCalledWith('production-schedule');
+  });
+
+  it('includes non-duplicate operational alerts in Needs you today and routes All tasks to notifications', async () => {
+    dashboardAlertsMock.mockResolvedValue({
+      alerts: [
+        {
+          key: 'overdue_receivables',
+          severity: 'critical',
+          title: 'Overdue customer invoices',
+          count: 1,
+          amount: 5400,
+        },
+        {
+          key: 'low_stock',
+          severity: 'warning',
+          title: 'Raw materials at or below reorder point',
+          count: 2,
+          detail: 'Bond paper A4 and Gloss card need restocking.',
+        },
+      ],
+    });
+
+    render(<DashboardView />);
+    expect(await screen.findByText('Needs you today')).toBeInTheDocument();
+    expect(screen.getByText('Lusaka Boys Secondary School')).toBeInTheDocument();
+    expect(screen.getByText('Raw materials at or below reorder point')).toBeInTheDocument();
+    expect(screen.queryByText('Overdue customer invoices')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('3 items needing attention')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All tasks' }));
+    expect(setCurrentViewMock).toHaveBeenCalledWith('notifications');
   });
 
   it('renders 4-stage Print pipeline and Income against expenses summary', async () => {

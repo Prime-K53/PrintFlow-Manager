@@ -9,10 +9,25 @@ import {
 import { formatDecimal4, parseDecimal4, RoundingMode } from '../lib/decimal.ts';
 import { readMasterSettingsBundle } from './settingsService.ts';
 import {
+  ActiveFinancialYearSummary,
+  ActiveNumberingPeriod,
+  buildDocumentNumberMatchRegex,
+  buildSkuNumberMatchRegex,
+  DEFAULT_BUSINESS_PHASE,
   DEFAULT_MASTER_SETTINGS,
   DocumentNumberingSettings,
+  formatDocumentNumberWithConfig,
+  formatSkuNumberWithConfig,
   formatUnifiedDocumentNumber,
+  formatUnifiedSkuNumber,
+  normalizeBusinessPhase,
+  normalizeCompanyAbbreviation,
+  normalizeNumberingTemplate,
+  normalizeTransitionFrequency,
   normalizeUnifiedDesign,
+  NumberingTemplateId,
+  NumberingTransitionFrequency,
+  resolveNumberingPeriodContext,
 } from '../../shared/settingsSchema.ts';
 
 export interface ControlAccountMap {
@@ -453,23 +468,221 @@ function escapeRegex(raw: string): string {
   return raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+export interface ResolvedUnifiedNumberingConfig {
+  template: NumberingTemplateId;
+  transitionFrequency: NumberingTransitionFrequency;
+  phase: number;
+  companyPrefix: string;
+  financialYear: number | null;
+  activeFinancialYear: ActiveFinancialYearSummary | null;
+  unifiedDesign: string;
+  period: ActiveNumberingPeriod;
+  zeroPadding: number;
+  documentNumbering: DocumentNumberingSettings;
+  formatDocument: (identityPrefix: string, sequence: number | string) => string;
+  formatSku: (sequence: number | string) => string;
+  documentPattern: (identityPrefix: string) => string;
+  skuPattern: () => string;
+}
+
+function buildConfigFormatters(params: {
+  template: NumberingTemplateId;
+  phase: number;
+  companyPrefix: string;
+  designCode: string;
+  year: number | null;
+  month: number | null;
+  zeroPadding: number;
+}) {
+  return {
+    formatDocument: (identityPrefix: string, sequence: number | string) =>
+      formatDocumentNumberWithConfig({
+        template: params.template,
+        identityPrefix,
+        designCode: params.designCode,
+        phase: params.phase,
+        companyPrefix: params.companyPrefix,
+        year: params.year,
+        month: params.month,
+        sequence,
+        zeroPadding: params.zeroPadding,
+      }),
+    formatSku: (sequence: number | string) =>
+      formatSkuNumberWithConfig({
+        template: params.template,
+        designCode: params.designCode,
+        phase: params.phase,
+        companyPrefix: params.companyPrefix,
+        year: params.year,
+        month: params.month,
+        sequence,
+        zeroPadding: params.zeroPadding,
+      }),
+    documentPattern: (identityPrefix: string) =>
+      buildDocumentNumberMatchRegex({
+        template: params.template,
+        identityPrefix,
+        designCode: params.designCode,
+        phase: params.phase,
+        companyPrefix: params.companyPrefix,
+        year: params.year,
+        month: params.month,
+      }),
+    skuPattern: () =>
+      buildSkuNumberMatchRegex({
+        template: params.template,
+        designCode: params.designCode,
+        phase: params.phase,
+        companyPrefix: params.companyPrefix,
+        year: params.year,
+        month: params.month,
+      }),
+  };
+}
+
+/**
+ * Records an automatic period transition idempotently so simultaneous period
+ * transitions at month/year/FY boundaries are safely audited and reflected
+ * without requiring an admin to visit the Settings page.
+ */
+async function recordPeriodTransitionIfNeeded(
+  tx: Transaction,
+  companyId: number,
+  cfg: ResolvedUnifiedNumberingConfig
+): Promise<void> {
+  if (!cfg.period.periodKey || cfg.period.periodKey.includes('AWAITING_FY')) return;
+  try {
+    await tx.query(`SELECT set_config('app.current_company_id', $1, true)`, [String(companyId)]);
+    const curRes = await tx.query<{ last_resolved_period_key: string | null }>(
+      `SELECT last_resolved_period_key FROM tenant_numbering_configs WHERE company_id = $1 LIMIT 1`,
+      [companyId]
+    );
+    const prevKey = curRes.rows[0]?.last_resolved_period_key ?? null;
+    if (prevKey === cfg.period.periodKey) return;
+
+    await tx.query(
+      `INSERT INTO tenant_numbering_transition_events (
+         company_id, template_id, transition_frequency, previous_period_key,
+         new_period_key, new_design_code, detected_at
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, NOW())
+       ON CONFLICT (company_id, template_id, transition_frequency, new_period_key) DO NOTHING`,
+      [
+        companyId,
+        cfg.template,
+        cfg.transitionFrequency,
+        prevKey,
+        cfg.period.periodKey,
+        cfg.period.designCode || '',
+      ]
+    );
+    await tx.query(
+      `INSERT INTO tenant_numbering_configs (
+         company_id, template_id, transition_frequency, phase_number,
+         company_abbreviation, zero_padding, last_resolved_period_key, last_transition_at, updated_at
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+       ON CONFLICT (company_id) DO UPDATE SET
+         last_resolved_period_key = EXCLUDED.last_resolved_period_key,
+         last_transition_at = NOW(),
+         updated_at = NOW()`,
+      [
+        companyId,
+        cfg.template,
+        cfg.transitionFrequency,
+        cfg.phase,
+        cfg.companyPrefix,
+        cfg.zeroPadding,
+        cfg.period.periodKey,
+      ]
+    );
+  } catch {
+    // Non-fatal if migration 0187 hasn't run yet in an isolated unit fixture.
+  }
+}
+
 export async function resolveUnifiedNumberingConfig(
   tx: Transaction,
-  companyId: number
-): Promise<{ unifiedDesign: string; zeroPadding: number; documentNumbering: DocumentNumberingSettings }> {
+  companyId: number,
+  options?: { referenceDate?: Date }
+): Promise<ResolvedUnifiedNumberingConfig> {
   try {
-    const { settings } = await readMasterSettingsBundle(tx, companyId);
+    const { companyRow, settings, activeFinancialYear, numberingPeriod } = await readMasterSettingsBundle(
+      tx,
+      companyId,
+      options
+    );
     const dn = settings.documentNumbering;
+    const template = normalizeNumberingTemplate(dn.template);
+    const transitionFrequency = normalizeTransitionFrequency(dn.transitionFrequency);
+    const phase = normalizeBusinessPhase(dn.phase ?? DEFAULT_BUSINESS_PHASE);
+    const companyPrefix = normalizeCompanyAbbreviation(dn.companyPrefix, companyRow?.name || '');
+    const zeroPadding = Math.min(8, Math.max(3, Number(dn.zeroPadding) || 4));
+    const unifiedDesign = normalizeUnifiedDesign(
+      template === 'phase_year' ? activeFinancialYear?.designCode || dn.unifiedDesign : numberingPeriod.designCode
+    );
+    const formatters = buildConfigFormatters({
+      template,
+      phase,
+      companyPrefix,
+      designCode: unifiedDesign,
+      year: numberingPeriod.year,
+      month: numberingPeriod.month,
+      zeroPadding,
+    });
     return {
-      unifiedDesign: normalizeUnifiedDesign(dn.unifiedDesign),
-      zeroPadding: Math.min(8, Math.max(3, Number(dn.zeroPadding) || 4)),
-      documentNumbering: dn,
+      template,
+      transitionFrequency,
+      phase,
+      companyPrefix,
+      financialYear: activeFinancialYear?.year ?? numberingPeriod.year ?? null,
+      activeFinancialYear,
+      unifiedDesign,
+      period: numberingPeriod,
+      zeroPadding,
+      documentNumbering: {
+        ...dn,
+        template,
+        transitionFrequency,
+        phase,
+        companyPrefix,
+        unifiedDesign,
+      },
+      ...formatters,
     };
   } catch {
+    const fallbackPeriod = resolveNumberingPeriodContext({
+      template: 'phase_year',
+      transitionFrequency: 'financial_year',
+      phase: DEFAULT_BUSINESS_PHASE,
+      companyPrefix: 'CO',
+      zeroPadding: 4,
+      invoicePrefix: 'INV',
+      timezone: 'Africa/Blantyre',
+      activeFinancialYear: null,
+      referenceDate: options?.referenceDate,
+    });
+    const formatters = buildConfigFormatters({
+      template: 'phase_year',
+      phase: DEFAULT_BUSINESS_PHASE,
+      companyPrefix: 'CO',
+      designCode: '',
+      year: null,
+      month: null,
+      zeroPadding: 4,
+    });
     return {
+      template: 'phase_year',
+      transitionFrequency: 'financial_year',
+      phase: DEFAULT_BUSINESS_PHASE,
+      companyPrefix: 'CO',
+      financialYear: null,
+      activeFinancialYear: null,
       unifiedDesign: '',
+      period: fallbackPeriod,
       zeroPadding: 4,
       documentNumbering: DEFAULT_MASTER_SETTINGS.documentNumbering,
+      ...formatters,
     };
   }
 }
@@ -477,9 +690,11 @@ export async function resolveUnifiedNumberingConfig(
 async function resolveDocNumberPolicy(
   tx: Transaction,
   companyId: number,
-  fallbackPrefix: string
-): Promise<{ prefix: string; unifiedDesign: string; zeroPadding: number }> {
-  const { unifiedDesign, zeroPadding, documentNumbering: dn } = await resolveUnifiedNumberingConfig(tx, companyId);
+  fallbackPrefix: string,
+  options?: { referenceDate?: Date }
+): Promise<{ prefix: string; cfg: ResolvedUnifiedNumberingConfig }> {
+  const cfg = await resolveUnifiedNumberingConfig(tx, companyId, options);
+  const dn = cfg.documentNumbering;
   const map: Record<string, string> = {
     INV: dn.invoicePrefix,
     SR: dn.salesReceiptPrefix,
@@ -497,9 +712,108 @@ async function resolveDocNumberPolicy(
   const configured = map[fallbackPrefix.toUpperCase()];
   return {
     prefix: (configured || fallbackPrefix).trim().toUpperCase(),
-    unifiedDesign,
-    zeroPadding,
+    cfg,
   };
+}
+
+async function computeExistingMaxForPattern(
+  tx: Transaction,
+  companyId: number,
+  tableName: string,
+  columnName: string,
+  pattern: string
+): Promise<number> {
+  const matchRes = await tx.query<{ max_seq: string | null }>(
+    `SELECT MAX(SUBSTRING(${columnName} FROM $2)::BIGINT)::text AS max_seq
+       FROM ${tableName}
+      WHERE company_id = $1
+        AND ${columnName} ~ $2`,
+    [companyId, pattern]
+  );
+  const maxMatching = Number(matchRes.rows[0]?.max_seq ?? 0);
+  return Number.isFinite(maxMatching) && maxMatching > 0 ? maxMatching : 0;
+}
+
+/**
+ * Read-only preview of the next atomic sequence number for a (scopeKey, periodKey)
+ * pair without consuming it. Accounts for both persisted sequence counters
+ * (so deleted/cancelled numbers are never previewed for reuse) and existing rows.
+ */
+export async function peekNextUnifiedSequence(
+  tx: Transaction,
+  companyId: number,
+  scopeKey: string,
+  designCode: string,
+  tableName: string,
+  columnName: string,
+  pattern: string
+): Promise<number> {
+  const cleanScope = scopeKey.trim().toUpperCase();
+  const cleanDesign = normalizeUnifiedDesign(designCode) || 'SEQ';
+  const [maxExisting, seqRes] = await Promise.all([
+    computeExistingMaxForPattern(tx, companyId, tableName, columnName, pattern),
+    tx
+      .query<{ last_value: string | null }>(
+        `SELECT last_value::text
+           FROM document_number_sequences
+          WHERE company_id = $1 AND scope_key = $2 AND design_code = $3
+          LIMIT 1`,
+        [companyId, cleanScope, cleanDesign]
+      )
+      .catch(() => ({ rows: [] as Array<{ last_value: string | null }> })),
+  ]);
+  const counterLast = Number(seqRes.rows[0]?.last_value ?? 0);
+  const baseline = Math.max(maxExisting, Number.isFinite(counterLast) && counterLast > 0 ? counterLast : 0);
+  return baseline + 1;
+}
+
+/**
+ * Atomically allocates and persists the next sequence number for (scopeKey, periodKey).
+ * Backed by the database-level `document_number_sequences` table and `next_unified_sequence()`
+ * function so concurrent allocations cannot collide and deleted/cancelled numbers are never reused.
+ */
+export async function allocateUnifiedSequence(
+  tx: Transaction,
+  companyId: number,
+  scopeKey: string,
+  designCode: string,
+  tableName: string,
+  columnName: string,
+  pattern: string,
+  meta?: { templateId?: NumberingTemplateId; periodKey?: string }
+): Promise<number> {
+  const cleanScope = scopeKey.trim().toUpperCase();
+  const cleanDesign = normalizeUnifiedDesign(designCode) || 'SEQ';
+  const maxExisting = await computeExistingMaxForPattern(tx, companyId, tableName, columnName, pattern);
+  const minNext = maxExisting + 1;
+  await tx.query(`SELECT set_config('app.current_company_id', $1, true)`, [String(companyId)]);
+  const res = await tx.query<{ seq: string }>(
+    `SELECT next_unified_sequence($1, $2, $3, $4)::text AS seq`,
+    [companyId, cleanScope, cleanDesign, minNext]
+  );
+  if (meta?.templateId || meta?.periodKey) {
+    await tx
+      .query(
+        `UPDATE document_number_sequences
+            SET template_id = COALESCE($4, template_id),
+                period_key = COALESCE($5, period_key)
+          WHERE company_id = $1 AND scope_key = $2 AND design_code = $3`,
+        [companyId, cleanScope, cleanDesign, meta.templateId ?? null, meta.periodKey ?? cleanDesign]
+      )
+      .catch(() => undefined);
+  }
+  const allocated = Number(res.rows[0]?.seq ?? minNext);
+  return Number.isFinite(allocated) && allocated > 0 ? allocated : minNext;
+}
+
+function shouldUseAtomicEngine(cfg: ResolvedUnifiedNumberingConfig): boolean {
+  if (cfg.template === 'phase_year') {
+    return Boolean(cfg.unifiedDesign);
+  }
+  if (cfg.transitionFrequency === 'financial_year') {
+    return cfg.period.year !== null;
+  }
+  return true;
 }
 
 async function nextSequenceForDesign(
@@ -508,28 +822,25 @@ async function nextSequenceForDesign(
   tableName: string,
   columnName: string,
   prefix: string,
-  unifiedDesign: string,
-  zeroPadding: number
+  cfg: ResolvedUnifiedNumberingConfig,
+  allocate: boolean
 ): Promise<number> {
-  if (unifiedDesign) {
-    const pattern = `^${escapeRegex(prefix)}-${escapeRegex(unifiedDesign)}-([0-9]+)$`;
-    const matchRes = await tx.query<{ max_seq: string | null }>(
-      `SELECT MAX(SUBSTRING(${columnName} FROM $2)::BIGINT)::text AS max_seq
-         FROM ${tableName}
-        WHERE company_id = $1
-          AND ${columnName} ~ $2`,
-      [companyId, pattern]
-    );
-    const maxMatching = Number(matchRes.rows[0]?.max_seq ?? 0);
-    return Number.isFinite(maxMatching) && maxMatching > 0 ? maxMatching + 1 : 1;
+  if (shouldUseAtomicEngine(cfg)) {
+    const pattern = cfg.documentPattern(prefix);
+    const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
+    return allocate
+      ? allocateUnifiedSequence(tx, companyId, prefix, bucketKey, tableName, columnName, pattern, {
+          templateId: cfg.template,
+          periodKey: cfg.period.periodKey,
+        })
+      : peekNextUnifiedSequence(tx, companyId, prefix, bucketKey, tableName, columnName, pattern);
   }
 
-  // Legacy path when no unified design is configured: monotonic MAX(id)+1000.
+  // Legacy fallback only when a tenant requires an active FY (e.g. phase_year) and none exists yet.
   const res = await tx.query<{ cnt: string | null }>(
     `SELECT (COALESCE(MAX(id), 0) + 1)::text AS cnt FROM ${tableName} WHERE company_id = $1`,
     [companyId]
   );
-  void zeroPadding;
   return Number(res.rows[0]?.cnt ?? 1) + 1000;
 }
 
@@ -538,34 +849,45 @@ export async function generateNextDocNumber(
   companyId: number,
   tableName: string,
   columnName: string,
-  prefix: string
+  prefix: string,
+  options?: { referenceDate?: Date }
 ): Promise<string> {
   await tx.query(`SELECT id FROM companies WHERE id = $1 FOR UPDATE`, [companyId]);
-  const policy = await resolveDocNumberPolicy(tx, companyId, prefix);
-  const seq = await nextSequenceForDesign(
-    tx,
-    companyId,
-    tableName,
-    columnName,
-    policy.prefix,
-    policy.unifiedDesign,
-    policy.zeroPadding
-  );
+  const { prefix: resolvedPrefix, cfg } = await resolveDocNumberPolicy(tx, companyId, prefix, options);
+  const useEngine = shouldUseAtomicEngine(cfg);
+  if (useEngine) {
+    await recordPeriodTransitionIfNeeded(tx, companyId, cfg);
+  }
+  let seq = await nextSequenceForDesign(tx, companyId, tableName, columnName, resolvedPrefix, cfg, true);
+  const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
   for (let i = 0; i < 40; i++) {
-    const candidate = policy.unifiedDesign
-      ? formatUnifiedDocumentNumber(policy.prefix, policy.unifiedDesign, seq + i, policy.zeroPadding)
-      : `${policy.prefix}-${
-          policy.zeroPadding > 4 ? String(seq + i).padStart(policy.zeroPadding, '0') : String(seq + i)
+    const candidate = useEngine
+      ? cfg.formatDocument(resolvedPrefix, seq)
+      : `${resolvedPrefix}-${
+          cfg.zeroPadding > 4 ? String(seq).padStart(cfg.zeroPadding, '0') : String(seq)
         }`;
     const exists = await tx.query<{ id: number }>(
       `SELECT id FROM ${tableName} WHERE company_id = $1 AND ${columnName} = $2 LIMIT 1`,
       [companyId, candidate]
     );
     if (exists.rows.length === 0) return candidate;
+    if (useEngine) {
+      const pattern = cfg.documentPattern(resolvedPrefix);
+      seq = await allocateUnifiedSequence(
+        tx,
+        companyId,
+        resolvedPrefix,
+        bucketKey,
+        tableName,
+        columnName,
+        pattern,
+        { templateId: cfg.template, periodKey: cfg.period.periodKey }
+      );
+    } else {
+      seq += 1;
+    }
   }
-  return policy.unifiedDesign
-    ? formatUnifiedDocumentNumber(policy.prefix, policy.unifiedDesign, Date.now(), policy.zeroPadding)
-    : `${policy.prefix}-${Date.now()}`;
+  return useEngine ? cfg.formatDocument(resolvedPrefix, Date.now()) : `${resolvedPrefix}-${Date.now()}`;
 }
 
 /**
@@ -580,21 +902,14 @@ export async function previewNextDocNumber(
   columnName: string,
   prefix: string
 ): Promise<string> {
-  const policy = await resolveDocNumberPolicy(tx, companyId, prefix);
-  const seq = await nextSequenceForDesign(
-    tx,
-    companyId,
-    tableName,
-    columnName,
-    policy.prefix,
-    policy.unifiedDesign,
-    policy.zeroPadding
-  );
-  if (policy.unifiedDesign) {
-    return formatUnifiedDocumentNumber(policy.prefix, policy.unifiedDesign, seq, policy.zeroPadding);
+  const { prefix: resolvedPrefix, cfg } = await resolveDocNumberPolicy(tx, companyId, prefix);
+  const useEngine = shouldUseAtomicEngine(cfg);
+  const seq = await nextSequenceForDesign(tx, companyId, tableName, columnName, resolvedPrefix, cfg, false);
+  if (useEngine) {
+    return cfg.formatDocument(resolvedPrefix, seq);
   }
-  const numStr = policy.zeroPadding > 4 ? String(seq).padStart(policy.zeroPadding, '0') : String(seq);
-  return `${policy.prefix}-${numStr}`;
+  const numStr = cfg.zeroPadding > 4 ? String(seq).padStart(cfg.zeroPadding, '0') : String(seq);
+  return `${resolvedPrefix}-${numStr}`;
 }
 
 export type SkuItemType =
@@ -603,6 +918,7 @@ export type SkuItemType =
   | 'stationery'
   | 'printing_service';
 
+/** @deprecated Category-first SKU prefixes are retired for new SKU generation. */
 export const SKU_PREFIX: Record<SkuItemType, string> = {
   raw_material: 'RAW',
   printed_product: 'PRT',
@@ -610,85 +926,99 @@ export const SKU_PREFIX: Record<SkuItemType, string> = {
   printing_service: 'SRV',
 };
 
-function skuPrefix(itemType: string): string {
-  return SKU_PREFIX[itemType as SkuItemType] || 'SKU';
-}
-
 /**
- * Read-only preview of the next auto-generated SKU for an item type. Mirrors
- * `generateSkuCode`'s math without consuming.
+ * Read-only preview of the next auto-generated SKU using the tenant's active
+ * numbering template (for example `P827-SKU-0001`, `SKU-2027-01-0001`,
+ * `PP-SKU-27-0001`). Never consumes.
  */
 export async function previewSkuCode(
   tx: Transaction,
   companyId: number,
-  itemType: string
+  _itemType?: string
 ): Promise<string> {
-  const prefix = skuPrefix(itemType);
-  const { unifiedDesign, zeroPadding } = await resolveUnifiedNumberingConfig(tx, companyId);
-  if (unifiedDesign) {
-    const seq = await nextSequenceForDesign(
+  const cfg = await resolveUnifiedNumberingConfig(tx, companyId);
+  if (shouldUseAtomicEngine(cfg)) {
+    const pattern = cfg.skuPattern();
+    const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
+    const seq = await peekNextUnifiedSequence(
       tx,
       companyId,
+      'SKU',
+      bucketKey,
       'inventory_items',
       'sku',
-      prefix,
-      unifiedDesign,
-      zeroPadding
+      pattern
     );
-    return formatUnifiedDocumentNumber(prefix, unifiedDesign, seq, zeroPadding);
+    return cfg.formatSku(seq);
   }
-  const res = await tx.query<{ cnt: string | null }>(
-    `SELECT (COALESCE(MAX(id), 0) + 1)::text AS cnt FROM inventory_items WHERE company_id = $1`,
-    [companyId]
-  );
-  const seq = Number(res.rows[0]?.cnt ?? 1);
-  return `${prefix}-${String(seq).padStart(4, '0')}`;
+  const pattern = `^SKU-([0-9]+)$`;
+  const maxExisting = await computeExistingMaxForPattern(tx, companyId, 'inventory_items', 'sku', pattern);
+  return formatUnifiedSkuNumber('', maxExisting + 1, cfg.zeroPadding);
 }
 
 /**
- * Allocate the next auto-generated SKU for an item type. Race-safe: locks the
- * company row, then probes for a free case-insensitive code (mirrors
- * `generateNextDocNumber`). Used when the caller leaves the SKU blank or requests auto-generation.
+ * Allocate the next auto-generated SKU using the tenant's active numbering template.
+ * Permanent uniqueness is enforced by:
+ *   - Atomic `document_number_sequences` counter scoped by (company_id, 'SKU', periodKey)
+ *   - MAX existing check against `inventory_items` matching the active pattern
+ *   - Explicit `LOWER(sku)` existence loop
+ *   - Database unique index `uq_inventory_items_company_sku_lower`
+ * Existing historical SKUs are never changed or reused.
  */
 export async function generateSkuCode(
   tx: Transaction,
   companyId: number,
-  itemType: string
+  _itemType?: string,
+  options?: { referenceDate?: Date }
 ): Promise<string> {
   await tx.query(`SELECT id FROM companies WHERE id = $1 FOR UPDATE`, [companyId]);
-  const prefix = skuPrefix(itemType);
-  const { unifiedDesign, zeroPadding } = await resolveUnifiedNumberingConfig(tx, companyId);
-  let start: number;
-  if (unifiedDesign) {
-    start = await nextSequenceForDesign(
-      tx,
-      companyId,
-      'inventory_items',
-      'sku',
-      prefix,
-      unifiedDesign,
-      zeroPadding
-    );
-  } else {
-    const res = await tx.query<{ cnt: string | null }>(
-      `SELECT (COALESCE(MAX(id), 0) + 1)::text AS cnt FROM inventory_items WHERE company_id = $1`,
-      [companyId]
-    );
-    start = Number(res.rows[0]?.cnt ?? 1);
+  const cfg = await resolveUnifiedNumberingConfig(tx, companyId, options);
+  const useEngine = shouldUseAtomicEngine(cfg);
+  if (useEngine) {
+    await recordPeriodTransitionIfNeeded(tx, companyId, cfg);
   }
+  const pattern = useEngine ? cfg.skuPattern() : `^SKU-([0-9]+)$`;
+  const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
+  let seq = useEngine
+    ? await allocateUnifiedSequence(
+        tx,
+        companyId,
+        'SKU',
+        bucketKey,
+        'inventory_items',
+        'sku',
+        pattern,
+        { templateId: cfg.template, periodKey: cfg.period.periodKey }
+      )
+    : (await computeExistingMaxForPattern(tx, companyId, 'inventory_items', 'sku', pattern)) + 1;
+
   for (let i = 0; i < 40; i++) {
-    const candidate = unifiedDesign
-      ? formatUnifiedDocumentNumber(prefix, unifiedDesign, start + i, zeroPadding)
-      : `${prefix}-${String(start + i).padStart(4, '0')}`;
+    const candidate = useEngine
+      ? cfg.formatSku(seq)
+      : formatUnifiedSkuNumber('', seq, cfg.zeroPadding);
     const exists = await tx.query<{ id: number }>(
       `SELECT id FROM inventory_items WHERE company_id = $1 AND LOWER(sku) = LOWER($2) LIMIT 1`,
       [companyId, candidate]
     );
     if (exists.rows.length === 0) return candidate;
+    if (useEngine) {
+      seq = await allocateUnifiedSequence(
+        tx,
+        companyId,
+        'SKU',
+        bucketKey,
+        'inventory_items',
+        'sku',
+        pattern,
+        { templateId: cfg.template, periodKey: cfg.period.periodKey }
+      );
+    } else {
+      seq += 1;
+    }
   }
-  return unifiedDesign
-    ? formatUnifiedDocumentNumber(prefix, unifiedDesign, Date.now(), zeroPadding)
-    : `${prefix}-${Date.now()}`;
+  return useEngine
+    ? cfg.formatSku(Date.now())
+    : formatUnifiedSkuNumber('', Date.now(), cfg.zeroPadding);
 }
 
 export async function checkRouteIdempotency<T>(

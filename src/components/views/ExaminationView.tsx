@@ -1524,7 +1524,7 @@ export const ExaminationView: React.FC = () => {
               }}
               className="btn btn-primary btn-sm"
             >
-              <Plus className="h-3.5 w-3.5" /> Schedule Exams
+              <Plus className="h-3.5 w-3.5" /> Schedule exams
             </button>
           </>
         }
@@ -1534,7 +1534,7 @@ export const ExaminationView: React.FC = () => {
         <MetricTile label="Press Queue" value={`${queuedOrPrintingCount} papers`} hint={`${readyToInvoiceCount} delivered & ready`} icon={<Printer className="h-4 w-4" />} tone="amber" compact />
         <MetricTile label="Ready Billing" value={formatCurrency(readyClassRevenue, currency)} hint="Per-learner class value" icon={<FileText className="h-4 w-4" />} tone="blue" compact />
         <MetricTile label="Material Cost" value={formatCurrency(totalExamProfit.matSum, currency)} hint={`Across ${examPapers.length} papers`} icon={<BookOpen className="h-4 w-4" />} tone="amber" compact />
-        <MetricTile label="Real Profit" value={formatCurrency(totalExamProfit.profit, currency)} hint={`${totalExamProfit.revSum > 0 ? ((totalExamProfit.profit / totalExamProfit.revSum) * 100).toFixed(1) : '0.0'}% gross margin`} icon={<TrendingUp className="h-4 w-4" />} tone="emerald" compact />
+        <MetricTile label="Gross profit" value={formatCurrency(totalExamProfit.profit, currency)} hint={`${totalExamProfit.revSum > 0 ? ((totalExamProfit.profit / totalExamProfit.revSum) * 100).toFixed(1) : '0.0'}% gross margin`} icon={<TrendingUp className="h-4 w-4" />} tone="emerald" compact />
       </div>
 
       {hasMultipleSchoolsSelected && (

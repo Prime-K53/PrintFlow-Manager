@@ -1306,7 +1306,7 @@ export const CustomersView: React.FC = () => {
         )}
 
         <div className="surface overflow-hidden">
-          <div className="register-toolbar register-toolbar-nowrap justify-between gap-3">
+          <div className="register-toolbar flex-wrap justify-between gap-3">
             <Tabs<ListFilter>
               ariaLabel="Filter customers"
               value={listFilter}
@@ -1323,12 +1323,12 @@ export const CustomersView: React.FC = () => {
               ]}
             />
             <div className="flex w-full min-w-0 flex-wrap items-center gap-2 min-[900px]:w-auto min-[900px]:flex-nowrap">
-              <div className="w-full min-[600px]:w-44 min-w-0">
+              <div className="w-full min-[600px]:w-44 min-w-[10.5rem] shrink-0">
                 <select
                   aria-label="Sort customers"
                   value={customerSort}
                   onChange={e => setCustomerSort(e.target.value as typeof customerSort)}
-                  className="app-input"
+                  className="app-input w-full"
                 >
                   <option value="default">Default Order</option>
                   <option value="name_asc">Company (A–Z)</option>
@@ -1337,13 +1337,14 @@ export const CustomersView: React.FC = () => {
                   <option value="code_asc">Code (A–Z)</option>
                 </select>
               </div>
-              <div className="relative w-full min-[600px]:w-72 min-w-0">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <div className="relative w-full min-[600px]:w-56 min-[1280px]:w-64 min-w-[11.5rem] shrink-0">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Search customer, code, email or phone..."
+                  placeholder="Search customers…"
+                  aria-label="Search customers"
                   className="app-input pl-8"
                 />
               </div>
@@ -1560,7 +1561,7 @@ export const CustomersView: React.FC = () => {
               ref={hoverCardRef}
               role="tooltip"
               style={{ position: 'fixed', top: hoverPos.top, left: hoverPos.left }}
-              className="pointer-events-none fixed z-50 w-[348px] max-w-[calc(100vw-20px)] rounded-xl border border-slate-200 bg-white/95 p-4 space-y-3 shadow-xl backdrop-blur-md dark:border-white/15 dark:bg-slate-900/95"
+              className="pointer-events-none fixed z-50 w-[348px] max-w-[calc(100vw-20px)] rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-pop dark:border-white/15 dark:bg-slate-900"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">

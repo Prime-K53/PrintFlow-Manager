@@ -1,4 +1,4 @@
-﻿# Configure seat policy and price versions for Gold self-service extra seats
+# Configure seat policy and price versions for Gold self-service extra seats
 # Per business decision: Gold self-service, Diamond quote-only, MWK 250 monthly, MWK 2,700 annually, 25-seat cap, daily HALF_UP proration
 
 Write-Host "=== Configuring Seat Policy and Price Versions ===" -ForegroundColor Cyan

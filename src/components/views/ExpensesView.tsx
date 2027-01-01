@@ -519,7 +519,7 @@ export const ExpensesView: React.FC = () => {
             value: selectedDirectTx.checkNumber || selectedDirectTx.refNumber || `TX-${selectedDirectTx.id}`,
             mono: true,
           },
-          { label: 'Date', value: selectedDirectTx.date, mono: true },
+          { label: 'Date', value: formatCompactTxnDate(selectedDirectTx.date) || selectedDirectTx.date, mono: false },
           { label: 'Type', value: selectedDirectTx.type },
           { label: 'Payee', value: selectedDirectTx.payee || '—' },
           {
@@ -637,7 +637,7 @@ export const ExpensesView: React.FC = () => {
           <MetricTile
             label="Supplier Bills (A/P) ↗"
             value={formatCurrency(metrics.billsTotal, currency)}
-            hint={`${metrics.billsCount} bills · ${formatCurrency(metrics.billsUnpaid, currency)} unpaid · Manage in Bills`}
+            hint={`${metrics.billsCount} bills · ${formatCurrency(metrics.billsUnpaid, currency)} unpaid`}
             icon={<Building2 className="h-4 w-4" />}
             tone="amber"
           />
@@ -653,8 +653,8 @@ export const ExpensesView: React.FC = () => {
             value={formatCurrency(metrics.reimbursedTotal, currency)}
             hint={
               metrics.pendingClaimsCount > 0
-                ? `${metrics.reimbursedCount} settled · ${metrics.pendingClaimsCount} pending · Open Expense Claims`
-                : `${claims.length} claims · Open Expense Claims`
+                ? `${metrics.reimbursedCount} settled · ${metrics.pendingClaimsCount} pending`
+                : `${claims.length} claims`
             }
             icon={<Landmark className="h-4 w-4" />}
             tone="emerald"
@@ -953,8 +953,15 @@ export const ExpensesView: React.FC = () => {
                     }}
                     className="cursor-pointer"
                   >
-                    <td className="font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {row.date || '—'}
+                    <td className="tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {row.date
+                        ? (() => {
+                            const d = new Date(`${row.date}T00:00:00`);
+                            return Number.isNaN(d.getTime())
+                              ? row.date
+                              : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                          })()
+                        : '—'}
                     </td>
                     <td className="hidden min-[1200px]:table-cell font-mono font-semibold text-blue-700 dark:text-blue-400 whitespace-nowrap">
                       {row.refNumber}

@@ -1444,35 +1444,31 @@ async function generateEntryNumber(
   // Lock company row to serialize sequence generation per company without collisions
   await tx.query(`SELECT id FROM companies WHERE id = $1 FOR UPDATE`, [companyId]);
 
-  let unifiedDesign = '';
-  let zeroPadding = 4;
-  try {
-    const cfgRes = await tx.query<{ setting_key: string; setting_value: string | null }>(
-      `SELECT setting_key, setting_value FROM company_settings
-        WHERE company_id = $1 AND setting_key IN ('documents.unified_numbering_design', 'master_settings.documentNumbering')`,
-      [companyId]
-    );
-    const kv = new Map(cfgRes.rows.map(r => [r.setting_key, r.setting_value]));
-    const jsonRaw = kv.get('master_settings.documentNumbering');
-    const parsed = jsonRaw ? JSON.parse(jsonRaw) : {};
-    unifiedDesign = normalizeUnifiedDesign(
-      kv.get('documents.unified_numbering_design') ?? parsed?.unifiedDesign ?? ''
-    );
-    zeroPadding = Math.min(8, Math.max(3, Number(parsed?.zeroPadding) || 4));
-  } catch {
-    unifiedDesign = '';
-  }
+  const { resolveUnifiedNumberingConfig, allocateUnifiedSequence } = await import(
+    './commercialHelpers.ts'
+  );
+  const cfg = await resolveUnifiedNumberingConfig(tx, companyId);
+  const useEngine =
+    cfg.template === 'phase_year'
+      ? Boolean(cfg.unifiedDesign)
+      : cfg.transitionFrequency === 'financial_year'
+      ? cfg.period.year !== null
+      : true;
+  const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
+  const pattern = cfg.documentPattern(prefix);
 
   let seq = 1;
-  if (unifiedDesign) {
-    const esc = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = `^${esc(prefix)}-${esc(unifiedDesign)}-([0-9]+)$`;
-    const m = await tx.query<{ max_seq: string | null }>(
-      `SELECT MAX(SUBSTRING(entry_number FROM $2)::BIGINT)::text AS max_seq
-         FROM journal_transactions WHERE company_id = $1 AND entry_number ~ $2`,
-      [companyId, pattern]
+  if (useEngine) {
+    seq = await allocateUnifiedSequence(
+      tx,
+      companyId,
+      prefix,
+      bucketKey,
+      'journal_transactions',
+      'entry_number',
+      pattern,
+      { templateId: cfg.template, periodKey: cfg.period.periodKey }
     );
-    seq = Number(m.rows[0]?.max_seq ?? 0) + 1;
   } else {
     const countRes = await tx.query<{ next_seq: string }>(
       `SELECT (COUNT(*) + 1)::text AS next_seq
@@ -1484,18 +1480,28 @@ async function generateEntryNumber(
   }
 
   for (let attempt = 0; attempt < 25; attempt++) {
-    const candidate = unifiedDesign
-      ? formatUnifiedDocumentNumber(prefix, unifiedDesign, seq + attempt, zeroPadding)
+    const candidate = useEngine
+      ? cfg.formatDocument(prefix, seq)
       : `${prefix}-${String(seq + attempt).padStart(5, '0')}`;
     const exists = await tx.query<{ id: number }>(
       `SELECT id FROM journal_transactions WHERE company_id = $1 AND entry_number = $2 LIMIT 1`,
       [companyId, candidate]
     );
     if (exists.rows.length === 0) return candidate;
+    if (useEngine) {
+      seq = await allocateUnifiedSequence(
+        tx,
+        companyId,
+        prefix,
+        bucketKey,
+        'journal_transactions',
+        'entry_number',
+        pattern,
+        { templateId: cfg.template, periodKey: cfg.period.periodKey }
+      );
+    }
   }
-  return unifiedDesign
-    ? formatUnifiedDocumentNumber(prefix, unifiedDesign, Date.now(), zeroPadding)
-    : `${prefix}-${Date.now()}`;
+  return useEngine ? cfg.formatDocument(prefix, Date.now()) : `${prefix}-${Date.now()}`;
 }
 
 export async function getJournalEntryById(

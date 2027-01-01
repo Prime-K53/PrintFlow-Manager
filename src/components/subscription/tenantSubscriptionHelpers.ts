@@ -356,7 +356,9 @@ export function formatLimitNumber(
 ): string {
   if (value === null || value === undefined) return 'Unlimited';
   if (format === 'bytes') return formatBytesCompact(value);
-  if (format === 'tokens') return `${value.toLocaleString()} tok`;
+  if (format === 'tokens') {
+    return value <= 0 ? 'Not included' : `${value.toLocaleString()} tokens`;
+  }
   return value.toLocaleString();
 }
 

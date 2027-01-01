@@ -70,7 +70,10 @@ ALTER TABLE public.subscription_renewal_flags
     'unpriced_plan',
     'unpriced_seats',
     'seller_profile_incomplete',
-    'downgrade_ineligible'
+    'downgrade_ineligible',
+    'addon_unpriced',
+    'addon_ineligible_on_plan',
+    'addon_included_in_plan'
   ));
 
 -- ─── 4. Idempotency Index for Add-on / Seat Purchase Invoices ────────────────

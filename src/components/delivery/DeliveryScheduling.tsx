@@ -8,10 +8,17 @@ import { getViewCache, setViewCache } from '../../services/viewDataCache';
 import { InlineAlert, LoadingState, MobileRecordCard, Panel, StatusBadge } from '../common/ui';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 
+interface DeliveryNoteOption {
+  id: number;
+  noteNumber: string;
+  customerName: string;
+}
+
 interface DeliverySchedulingCache {
   schedules: DeliverySchedule[];
   vehicles: Vehicle[];
   drivers: Driver[];
+  notes: DeliveryNoteOption[];
 }
 
 /**
@@ -32,6 +39,8 @@ export const DeliveryScheduling: React.FC = () => {
   const [schedules, setSchedules] = useState<DeliverySchedule[]>(() => initialCache?.schedules ?? []);
   const [vehicles, setVehicles] = useState<Vehicle[]>(() => initialCache?.vehicles ?? []);
   const [drivers, setDrivers] = useState<Driver[]>(() => initialCache?.drivers ?? []);
+  const [notes, setNotes] = useState<DeliveryNoteOption[]>(() => initialCache?.notes ?? []);
+  const [noteQuery, setNoteQuery] = useState('');
   const [loading, setLoading] = useState(() => !initialCache);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -48,19 +57,27 @@ export const DeliveryScheduling: React.FC = () => {
       setLoading(true);
     }
     try {
-      const [s, v, d] = await Promise.all([
+      const [s, v, d, n] = await Promise.all([
         deliveryApi.schedules(),
         deliveryApi.vehicles(),
         deliveryApi.drivers(),
+        deliveryApi.notes().catch(() => ({ deliveryNotes: [] as any[] })),
       ]);
+      const mappedNotes: DeliveryNoteOption[] = (n.deliveryNotes || []).map((row: any) => ({
+        id: Number(row.id),
+        noteNumber: String(row.note_number || row.noteNumber || `DN-${row.id}`),
+        customerName: String(row.customer_name || row.customerName || 'Customer'),
+      }));
       const next: DeliverySchedulingCache = {
         schedules: s.schedules || [],
         vehicles: v.vehicles || [],
         drivers: d.drivers || [],
+        notes: mappedNotes,
       };
       setSchedules(next.schedules);
       setVehicles(next.vehicles);
       setDrivers(next.drivers);
+      setNotes(next.notes);
       setViewCache('delivery-scheduling:list', next, activeCompany?.id);
     } catch (err: any) {
       triggerShortcutNotice(err?.message || 'Failed to load delivery schedule', 'error');
@@ -84,6 +101,22 @@ export const DeliveryScheduling: React.FC = () => {
     drivers.forEach(d => map.set(d.id, d.name));
     return map;
   }, [drivers]);
+
+  const noteLabel = useMemo(() => {
+    const map = new Map<number, string>();
+    notes.forEach(n => map.set(n.id, `${n.noteNumber} · ${n.customerName}`));
+    return map;
+  }, [notes]);
+
+  const filteredNoteOptions = useMemo(() => {
+    const q = noteQuery.trim().toLowerCase();
+    if (!q) return notes;
+    return notes.filter(
+      n =>
+        n.noteNumber.toLowerCase().includes(q) ||
+        n.customerName.toLowerCase().includes(q)
+    );
+  }, [notes, noteQuery]);
 
   const create = async () => {
     if (!form.deliveryNoteId || !form.scheduledDate) {
@@ -120,14 +153,31 @@ export const DeliveryScheduling: React.FC = () => {
       }
     >
       <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2 min-[900px]:grid-cols-5">
-        <label className="block text-xs">
+        <label className="block text-xs min-[600px]:col-span-2 min-[900px]:col-span-1">
           <span className="font-semibold text-slate-700 dark:text-slate-300">Delivery note</span>
           <input
+            type="search"
+            value={noteQuery}
+            onChange={e => setNoteQuery(e.target.value)}
+            placeholder="Search number or customer…"
+            aria-label="Search delivery notes"
+            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+          />
+          <select
             value={form.deliveryNoteId}
             onChange={e => setForm({ ...form, deliveryNoteId: e.target.value })}
-            placeholder="Note id"
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 tabular-nums dark:border-slate-700 dark:bg-slate-900"
-          />
+            aria-label="Select delivery note"
+            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+          >
+            <option value="">
+              {filteredNoteOptions.length === 0 ? 'No matching delivery notes' : 'Select delivery note…'}
+            </option>
+            {filteredNoteOptions.map(n => (
+              <option key={n.id} value={n.id}>
+                {n.noteNumber} — {n.customerName}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="block text-xs">
           <span className="font-semibold text-slate-700 dark:text-slate-300">Date</span>
@@ -202,7 +252,7 @@ export const DeliveryScheduling: React.FC = () => {
             {schedules.map(s => (
               <MobileRecordCard
                 key={s.id}
-                title={`Delivery Note #${s.deliveryNoteId}`}
+                title={noteLabel.get(s.deliveryNoteId) || `Delivery note #${s.deliveryNoteId}`}
                 subtitle={`${s.scheduledDate}${s.timeWindow ? ` · ${s.timeWindow}` : ' · No time window'}`}
                 badge={
                   <StatusBadge

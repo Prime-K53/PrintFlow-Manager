@@ -10,6 +10,7 @@ import { writeAuditLog } from '../audit.ts';
 import { formatDecimal4, parseDecimal4, toMoneyNumber } from '../lib/decimal.ts';
 import { formatUnifiedDocumentNumber } from '../../shared/settingsSchema.ts';
 import {
+  allocateUnifiedSequence,
   assertIsoDate,
   generateNextDocNumber,
   recalculateCustomerBalance,
@@ -184,6 +185,28 @@ async function companyYear(tx: Transaction, companyId: number): Promise<number> 
 }
 
 async function nextWalletNumber(tx: Transaction, companyId: number): Promise<string> {
+  const cfg = await resolveUnifiedNumberingConfig(tx, companyId);
+  const useEngine =
+    cfg.template === 'phase_year'
+      ? Boolean(cfg.unifiedDesign)
+      : cfg.transitionFrequency === 'financial_year'
+      ? cfg.period.year !== null
+      : true;
+  if (useEngine) {
+    const pattern = cfg.documentPattern('WLT');
+    const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
+    const seqNum = await allocateUnifiedSequence(
+      tx,
+      companyId,
+      'WLT',
+      bucketKey,
+      'customer_wallet_transactions',
+      'wallet_number',
+      pattern,
+      { templateId: cfg.template, periodKey: cfg.period.periodKey }
+    );
+    return cfg.formatDocument('WLT', seqNum);
+  }
   const year = await companyYear(tx, companyId);
   const res = await tx.query<{ number: string }>(
     `SELECT next_printing_number($1, 'wallet_txn', $2, 'WLT', 4) AS number`,
@@ -191,12 +214,6 @@ async function nextWalletNumber(tx: Transaction, companyId: number): Promise<str
   );
   const value = res.rows[0]?.number;
   if (!value) throw new AccountingError(500, 'Failed to allocate wallet number', 'WALLET_NUMBER_ERROR');
-  const { unifiedDesign, zeroPadding } = await resolveUnifiedNumberingConfig(tx, companyId);
-  if (unifiedDesign) {
-    const tailMatch = String(value).match(/(\d+)$/);
-    const seqNum = tailMatch ? Number(tailMatch[1]) : 1;
-    return formatUnifiedDocumentNumber('WLT', unifiedDesign, seqNum, zeroPadding);
-  }
   return String(value);
 }
 

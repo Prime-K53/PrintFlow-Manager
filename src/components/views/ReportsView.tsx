@@ -70,6 +70,15 @@ type ReportKey =
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+const formatReportDate = (iso?: string | null): string => {
+  if (!iso) return '';
+  const m = String(iso).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(iso);
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
 export const ReportsView: React.FC = () => {
   const {
     companyProfile,
@@ -563,12 +572,12 @@ export const ReportsView: React.FC = () => {
   const currentReportOption = REPORT_OPTIONS.find(r => r.id === activeReport) ?? REPORT_OPTIONS[0];
   const periodSummary =
     activeReport === 'balanceSheet' || activeReport === 'aging'
-      ? `as of ${asOfDate}`
+      ? `as of ${formatReportDate(asOfDate)}`
       : activeReport === 'budgets'
         ? `for fiscal year ${fiscalYear}`
         : activeReport === 'fx' || activeReport === 'saved' || activeReport === 'audit'
           ? ''
-          : `from ${startDate} to ${endDate}`;
+          : `from ${formatReportDate(startDate)} to ${formatReportDate(endDate)}`;
   const reportSubtitle = periodSummary
     ? `${currentReportOption.description} ${periodSummary} (${accountingBasis === 'cash' ? 'cash' : 'accrual'} basis).`
     : `${currentReportOption.description}.`;
@@ -932,10 +941,10 @@ export const ReportsView: React.FC = () => {
           </div>
           <div className="text-slate-500 dark:text-slate-400 print:text-slate-500 text-xs font-mono">
             {activeReport === 'balanceSheet' || activeReport === 'aging'
-              ? `As of ${asOfDate}`
+              ? `As of ${formatReportDate(asOfDate)}`
               : activeReport === 'budgets'
               ? `Fiscal Year ${fiscalYear}`
-              : `${startDate} to ${endDate}`}{' '}
+              : `${formatReportDate(startDate)} to ${formatReportDate(endDate)}`}{' '}
             · Basis: <strong className="text-blue-900 dark:text-brand-300 print:text-blue-900">{accountingBasis.toUpperCase()}</strong>
             {excludeAdjusting ? ' · Unadjusted' : ''} · Currency: {currency}
           </div>
@@ -1497,7 +1506,7 @@ export const ReportsView: React.FC = () => {
                   {(arAging?.customers || []).length === 0 ? (
                     <tr>
                       <td colSpan={8} className="p-4 text-center text-slate-500 dark:text-slate-400 font-sans">
-                        No open customer receivables as of {asOfDate}.
+                        No open customer receivables as of {formatReportDate(asOfDate)}.
                       </td>
                     </tr>
                   ) : (
@@ -1536,7 +1545,7 @@ export const ReportsView: React.FC = () => {
 
             <div>
               <h3 className="font-bold text-xs mb-2 text-rose-900 dark:text-rose-300 print:text-rose-900">
-                Accounts Payable Aging Summary (As of {apAging?.asOfDate || asOfDate})
+                Accounts Payable Aging Summary (As of {formatReportDate(apAging?.asOfDate || asOfDate)})
               </h3>
               <table className="w-full text-left text-xs border border-slate-300 dark:border-white/15 print:border-slate-300">
                 <thead className="bg-slate-100 dark:bg-white/[0.06] print:bg-slate-100 font-bold text-xs uppercase">
@@ -1555,7 +1564,7 @@ export const ReportsView: React.FC = () => {
                   {(apAging?.vendors || []).length === 0 ? (
                     <tr>
                       <td colSpan={8} className="p-4 text-center text-slate-500 dark:text-slate-400 font-sans">
-                        No open vendor payables as of {asOfDate}.
+                        No open vendor payables as of {formatReportDate(asOfDate)}.
                       </td>
                     </tr>
                   ) : (

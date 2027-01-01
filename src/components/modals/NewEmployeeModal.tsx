@@ -33,14 +33,20 @@ export const NewEmployeeModal: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firstName || !lastName) return;
+    const missing: string[] = [];
+    if (!firstName.trim()) missing.push('First name');
+    if (!lastName.trim()) missing.push('Last name');
+    if (!title.trim()) missing.push('Job title');
     const numericPayRate = parseFloat(payRate);
     if (!payRate.trim() || !Number.isFinite(numericPayRate) || numericPayRate <= 0) {
-      setErrorMsg('Enter a valid pay rate greater than 0.');
+      missing.push('Pay rate (> 0)');
+    }
+    if (missing.length > 0) {
+      setErrorMsg(`Please complete: ${missing.join(', ')}.`);
       return;
     }
     if (!canWriteEmployees) {
-      setErrorMsg('Your role cannot add employees (employees:write).');
+      setErrorMsg('Your role cannot add employees.');
       return;
     }
 
@@ -95,14 +101,14 @@ export const NewEmployeeModal: React.FC = () => {
       titleId="new-employee-title"
     >
       <ModalHeader
-        title="Add Employee"
+        title="Add employee"
         subtitle="Enroll an employee in payroll with tax and pay details"
         icon={<Users className="h-5 w-5" strokeWidth={1.8} />}
         onClose={() => setIsNewEmployeeOpen(false)}
         titleId="new-employee-title"
       />
 
-      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <ModalBody className="space-y-4 text-body">
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
             <div className="space-y-1">
@@ -242,7 +248,7 @@ export const NewEmployeeModal: React.FC = () => {
             </span>
           }
           onCancel={() => setIsNewEmployeeOpen(false)}
-          submitLabel="Enroll Employee"
+          submitLabel="Enroll employee"
           submitIcon={<Save className="h-3.5 w-3.5" />}
           busy={submitting}
           disabled={!canWriteEmployees}

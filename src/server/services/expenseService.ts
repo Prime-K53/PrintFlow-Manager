@@ -1,6 +1,11 @@
 import type { Transaction } from '@electric-sql/pglite';
 import { AccountingError, postJournalEntry, type ActorContext } from './accountingEngine.ts';
-import { checkRouteIdempotency, resolveUnifiedNumberingConfig, saveRouteIdempotency } from './commercialHelpers.ts';
+import {
+  allocateUnifiedSequence,
+  checkRouteIdempotency,
+  resolveUnifiedNumberingConfig,
+  saveRouteIdempotency,
+} from './commercialHelpers.ts';
 import { formatUnifiedDocumentNumber } from '../../shared/settingsSchema.ts';
 import { formatDecimal4, parseDecimal4, toMoneyNumber } from '../lib/decimal.ts';
 import { writeAuditLog } from '../audit.ts';
@@ -17,17 +22,27 @@ function assertIsoDate(value: unknown, fallback?: string): string {
 }
 
 async function nextClaimNumber(tx: Transaction, companyId: number): Promise<string> {
-  const { unifiedDesign, zeroPadding } = await resolveUnifiedNumberingConfig(tx, companyId);
-  if (unifiedDesign) {
-    const esc = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = `^EXP-${esc(unifiedDesign)}-([0-9]+)$`;
-    const m = await tx.query<{ max_seq: string | null }>(
-      `SELECT MAX(SUBSTRING(claim_number FROM $2)::BIGINT)::text AS max_seq
-         FROM expense_claims WHERE company_id = $1 AND claim_number ~ $2`,
-      [companyId, pattern]
+  const cfg = await resolveUnifiedNumberingConfig(tx, companyId);
+  const useEngine =
+    cfg.template === 'phase_year'
+      ? Boolean(cfg.unifiedDesign)
+      : cfg.transitionFrequency === 'financial_year'
+      ? cfg.period.year !== null
+      : true;
+  if (useEngine) {
+    const pattern = cfg.documentPattern('EXP');
+    const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
+    const seq = await allocateUnifiedSequence(
+      tx,
+      companyId,
+      'EXP',
+      bucketKey,
+      'expense_claims',
+      'claim_number',
+      pattern,
+      { templateId: cfg.template, periodKey: cfg.period.periodKey }
     );
-    const seq = Number(m.rows[0]?.max_seq ?? 0) + 1;
-    return formatUnifiedDocumentNumber('EXP', unifiedDesign, seq, zeroPadding);
+    return cfg.formatDocument('EXP', seq);
   }
   const res = await tx.query<{ n: string }>(
     `SELECT LPAD((COALESCE(MAX(CASE WHEN claim_number ~ '^EXP-[0-9]+$' THEN SUBSTRING(claim_number FROM 5)::int END), 0) + 1)::text, 6, '0') AS n

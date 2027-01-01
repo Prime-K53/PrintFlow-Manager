@@ -1,9 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Eye, Layers, Plus, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, Calendar, Check, Eye, Layers, Lock, Plus, RefreshCw } from 'lucide-react';
 import { useAccounting } from '../../../context/AccountingContext';
 import {
-  formatUnifiedDocumentNumber,
-  normalizeUnifiedDesign,
+  buildPhaseDesignCode,
+  DEFAULT_BUSINESS_PHASE,
+  extractFinancialYearDigits,
+  findDuplicateIdentityPrefixes,
+  formatDocumentNumberWithConfig,
+  formatSkuNumberWithConfig,
+  getNumberingTemplateDefinition,
+  normalizeBusinessPhase,
+  normalizeCompanyAbbreviation,
+  normalizeNumberingTemplate,
+  normalizeTransitionFrequency,
+  NUMBERING_TEMPLATES,
+  NUMBERING_TRANSITION_FREQUENCIES,
+  resolveNumberingPeriodContext,
 } from '../../../shared/settingsSchema';
 import { syncMasterSettingsToBrowserCaches } from '../../../services/settingsApi';
 import { commsApi, CommunicationTemplate } from '../../../services/v2Api';
@@ -24,7 +36,13 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
   savingSection,
   onSaveSection,
 }) => {
-  const { openPrimePreview, setCurrentView, triggerShortcutNotice } = useAccounting();
+  const {
+    openPrimePreview,
+    setCurrentView,
+    openSettingsDestination,
+    financialYears,
+    triggerShortcutNotice,
+  } = useAccounting();
   const s = payload.settings;
 
   const [pdfForm, setPdfForm] = useState(s.pdfTemplates);
@@ -67,12 +85,17 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
       openPrimePreview(
         'INVOICE',
         {
-          invoiceNumber: formatUnifiedDocumentNumber(
-            docForm.invoicePrefix || 'INV',
-            docForm.unifiedDesign,
-            42,
-            docForm.zeroPadding
-          ),
+          invoiceNumber: formatDocumentNumberWithConfig({
+            template: docForm.template || 'phase_year',
+            identityPrefix: docForm.invoicePrefix || 'INV',
+            designCode: docForm.unifiedDesign,
+            phase: docForm.phase,
+            companyPrefix: docForm.companyPrefix,
+            year: payload.numberingPeriod?.year ?? payload.activeFinancialYear?.year ?? null,
+            month: payload.numberingPeriod?.month ?? null,
+            sequence: 42,
+            zeroPadding: docForm.zeroPadding,
+          }),
           date: new Date().toISOString().slice(0, 10),
           dueDate: new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10),
           terms: s.paymentDetails.defaultPaymentTerms || 'Net 30',
@@ -311,7 +334,83 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
 
   if (destinationId === 'documents_numbering') {
     const dirty = JSON.stringify(docForm) !== JSON.stringify(s.documentNumbering);
-    const activeDesign = normalizeUnifiedDesign(docForm.unifiedDesign);
+    const selectedTemplateId = normalizeNumberingTemplate(docForm.template);
+    const selectedTemplate = getNumberingTemplateDefinition(selectedTemplateId);
+    const selectedFreq = normalizeTransitionFrequency(docForm.transitionFrequency);
+    const currentPhase = normalizeBusinessPhase(docForm.phase ?? DEFAULT_BUSINESS_PHASE);
+    const companyPrefix = normalizeCompanyAbbreviation(
+      docForm.companyPrefix,
+      s.organization.name || ''
+    );
+    const zeroPadding = Math.min(8, Math.max(3, Number(docForm.zeroPadding) || 4));
+
+    const currentFyRecord = financialYears.find(fy => fy.isCurrent) || null;
+    const serverFy = payload.activeFinancialYear || null;
+    const fySummary = serverFy
+      ? serverFy
+      : currentFyRecord
+      ? (() => {
+          const digits = extractFinancialYearDigits({
+            code: currentFyRecord.code,
+            label: currentFyRecord.label,
+            startDate: currentFyRecord.startDate,
+            endDate: currentFyRecord.endDate,
+          });
+          return {
+            id: currentFyRecord.id,
+            code: currentFyRecord.code,
+            label: currentFyRecord.label,
+            year: digits.year,
+            shortYear: digits.shortYear,
+            startDate: currentFyRecord.startDate,
+            endDate: currentFyRecord.endDate,
+            status: currentFyRecord.status,
+            designCode: digits.year ? buildPhaseDesignCode(currentPhase, digits.year) : '',
+          };
+        })()
+      : null;
+
+    const livePeriod = resolveNumberingPeriodContext({
+      template: selectedTemplateId,
+      transitionFrequency: selectedFreq,
+      phase: currentPhase,
+      companyPrefix,
+      zeroPadding,
+      invoicePrefix: docForm.invoicePrefix || 'INV',
+      timezone: s.organization.timezone || 'Africa/Blantyre',
+      activeFinancialYear: fySummary,
+    });
+
+    const duplicatePrefixes = findDuplicateIdentityPrefixes(docForm);
+    const missingCompanyPrefix =
+      selectedTemplate.usesCompanyPrefix &&
+      String(docForm.companyPrefix || '').trim().replace(/[^A-Za-z0-9]/g, '').length === 0;
+    const hasValidationError = duplicatePrefixes.length > 0 || missingCompanyPrefix;
+
+    const previewDoc = (identity: string) =>
+      formatDocumentNumberWithConfig({
+        template: selectedTemplateId,
+        identityPrefix: identity,
+        designCode: livePeriod.designCode,
+        phase: currentPhase,
+        companyPrefix,
+        year: livePeriod.year,
+        month: livePeriod.month,
+        sequence: 1,
+        zeroPadding,
+      });
+
+    const previewSku = formatSkuNumberWithConfig({
+      template: selectedTemplateId,
+      designCode: livePeriod.designCode,
+      phase: currentPhase,
+      companyPrefix,
+      year: livePeriod.year,
+      month: livePeriod.month,
+      sequence: 1,
+      zeroPadding,
+    });
+
     const prefixFields: Array<[keyof typeof docForm, string]> = [
       ['invoicePrefix', 'Invoice Identity'],
       ['receiptPrefix', 'Receipt Identity'],
@@ -325,93 +424,232 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
       ['posPrefix', 'POS Order Identity'],
     ];
 
-    const platformSamples: Array<{ platform: string; identity: string; scopeHint: string }> = [
-      { platform: 'Invoices', identity: docForm.invoicePrefix || 'INV', scopeHint: 'AR Ledger' },
-      { platform: 'Receipts', identity: docForm.receiptPrefix || 'RCP', scopeHint: 'Customer Payments' },
-      { platform: 'Sales Receipts', identity: docForm.salesReceiptPrefix || 'SR', scopeHint: 'Cash Sales' },
-      { platform: 'Quotations / Estimates', identity: docForm.quotePrefix || 'EST', scopeHint: 'Quotes & Estimates' },
-      { platform: 'Credit Memos', identity: docForm.creditNotePrefix || 'CM', scopeHint: 'Credit Notes' },
-      { platform: 'Delivery Notes', identity: docForm.deliveryNotePrefix || 'DN', scopeHint: 'Dispatch' },
-      { platform: 'Purchase Orders', identity: docForm.purchaseOrderPrefix || 'PO', scopeHint: 'Procurement' },
-      { platform: 'Vendor Bills', identity: docForm.billPrefix || 'BILL', scopeHint: 'AP Ledger' },
-      { platform: 'Printing Jobs', identity: docForm.jobPrefix || 'JOB', scopeHint: 'Press & Exam Floor' },
-      { platform: 'POS Orders', identity: docForm.posPrefix || 'POS', scopeHint: 'Retail Counter' },
-      { platform: 'Contracts', identity: 'CTR', scopeHint: 'School Retainers' },
-      { platform: 'Inventory SKUs', identity: 'PRT', scopeHint: 'RAW / PRT / STN / SRV' },
-      { platform: 'Journal Entries', identity: 'JE', scopeHint: 'General Ledger' },
+    const platformSamples: Array<{
+      platform: string;
+      preview: string;
+      scopeHint: string;
+    }> = [
+      { platform: 'Invoices', preview: previewDoc(docForm.invoicePrefix || 'INV'), scopeHint: 'AR Ledger' },
+      { platform: 'Receipts', preview: previewDoc(docForm.receiptPrefix || 'RCP'), scopeHint: 'Customer Payments' },
+      { platform: 'Sales Receipts', preview: previewDoc(docForm.salesReceiptPrefix || 'SR'), scopeHint: 'Cash Sales' },
+      { platform: 'Quotations / Estimates', preview: previewDoc(docForm.quotePrefix || 'EST'), scopeHint: 'Quotes & Estimates' },
+      { platform: 'Credit Memos', preview: previewDoc(docForm.creditNotePrefix || 'CM'), scopeHint: 'Credit Notes' },
+      { platform: 'Delivery Notes', preview: previewDoc(docForm.deliveryNotePrefix || 'DN'), scopeHint: 'Dispatch' },
+      { platform: 'Purchase Orders', preview: previewDoc(docForm.purchaseOrderPrefix || 'PO'), scopeHint: 'Procurement' },
+      { platform: 'Vendor Bills', preview: previewDoc(docForm.billPrefix || 'BILL'), scopeHint: 'AP Ledger' },
+      { platform: 'Printing Jobs', preview: previewDoc(docForm.jobPrefix || 'JOB'), scopeHint: 'Press & Exam Floor' },
+      { platform: 'POS Orders', preview: previewDoc(docForm.posPrefix || 'POS'), scopeHint: 'Retail Counter' },
+      { platform: 'Contracts', preview: previewDoc('CTR'), scopeHint: 'School Retainers' },
+      { platform: 'Journal Entries', preview: previewDoc('JE'), scopeHint: 'General Ledger' },
+      { platform: 'Inventory SKUs', preview: previewSku, scopeHint: selectedTemplate.skuPattern },
     ];
+
+    const freqMeta =
+      NUMBERING_TRANSITION_FREQUENCIES.find(f => f.id === selectedFreq) ||
+      NUMBERING_TRANSITION_FREQUENCIES[2];
+
+    const handleSelectTemplate = (templateId: typeof selectedTemplateId) => {
+      const def = getNumberingTemplateDefinition(templateId);
+      setDocForm({
+        ...docForm,
+        template: templateId,
+        transitionFrequency: def.recommendedFrequency,
+        zeroPadding:
+          templateId === 'sequential' && docForm.zeroPadding === 4
+            ? 6
+            : docForm.zeroPadding,
+      });
+    };
 
     return (
       <div className="space-y-5">
         <SectionCard
-          title="Unified Numbering System Design"
-          subtitle="Define one design code (for example P24-015) once and apply it automatically across every numbering platform while keeping each document's identity prefix."
+          title="Numbering Design Template"
+          subtitle="Choose how new document and SKU numbers are formatted for this company. Changing the template never alters historical records."
+          actions={
+            <StatusBadge tone="info">
+              Design {selectedTemplate.code}: {selectedTemplate.name}
+            </StatusBadge>
+          }
         >
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-5 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {NUMBERING_TEMPLATES.map(tpl => {
+              const isSelected = tpl.id === selectedTemplateId;
+              const cardDoc = formatDocumentNumberWithConfig({
+                template: tpl.id,
+                identityPrefix: docForm.invoicePrefix || 'INV',
+                designCode: fySummary?.year ? buildPhaseDesignCode(currentPhase, fySummary.year) : 'P827',
+                phase: currentPhase,
+                companyPrefix,
+                year: livePeriod.year ?? fySummary?.year ?? 2027,
+                month: livePeriod.month ?? 1,
+                sequence: 1,
+                zeroPadding: tpl.id === 'sequential' ? Math.max(zeroPadding, 6) : zeroPadding,
+              });
+              const cardSku = formatSkuNumberWithConfig({
+                template: tpl.id,
+                designCode: fySummary?.year ? buildPhaseDesignCode(currentPhase, fySummary.year) : 'P827',
+                phase: currentPhase,
+                companyPrefix,
+                year: livePeriod.year ?? fySummary?.year ?? 2027,
+                month: livePeriod.month ?? 1,
+                sequence: 1,
+                zeroPadding: tpl.id === 'sequential' ? Math.max(zeroPadding, 6) : zeroPadding,
+              });
+
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => handleSelectTemplate(tpl.id)}
+                  className={`group flex flex-col justify-between rounded-lg border p-3.5 text-left transition ${
+                    isSelected
+                      ? 'border-brand-500 bg-brand-50/70 ring-1 ring-brand-500/30 dark:border-brand-400 dark:bg-brand-500/10'
+                      : 'border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-slate-900/60 dark:hover:border-white/20'
+                  } ${!canEdit ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className={`inline-flex h-5 w-5 items-center justify-center rounded font-mono text-xs font-bold ${
+                            isSelected
+                              ? 'bg-brand-600 text-white dark:bg-brand-500'
+                              : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
+                          }`}
+                        >
+                          {tpl.code}
+                        </span>
+                        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {tpl.name}
+                        </span>
+                      </span>
+                      {isSelected && (
+                        <Check className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      {tpl.description}
+                    </p>
+                  </div>
+                  <div className="mt-3 space-y-1 rounded-md border border-slate-200/80 bg-slate-50/80 px-2.5 py-2 dark:border-white/[0.06] dark:bg-slate-950/50">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-500 dark:text-slate-400">Invoice</span>
+                      <code className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                        {cardDoc}
+                      </code>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-500 dark:text-slate-400">SKU</span>
+                      <code className="font-mono font-semibold text-brand-700 dark:text-brand-300">
+                        {cardSku}
+                      </code>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Period Transition, Parameters & Live Preview"
+          subtitle="Configure how often sequences roll over automatically. The ERP always detects the active period in your company timezone without manual updates."
+        >
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-5 space-y-4">
               <FieldRow
-                label="Unified Design Code (Applies to All Platforms)"
-                hint="Format generated: {IDENTITY}-{DESIGN}-{SEQUENCE} (leave blank for standard {IDENTITY}-{SEQUENCE})."
+                label="Automatic Transition Frequency"
+                hint={`Recommended for ${selectedTemplate.name}: ${
+                  NUMBERING_TRANSITION_FREQUENCIES.find(
+                    f => f.id === selectedTemplate.recommendedFrequency
+                  )?.label || 'Financial Year'
+                }.`}
               >
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    maxLength={24}
-                    placeholder="e.g. P24-015"
-                    className="app-input w-full font-mono uppercase text-sm font-semibold"
-                    value={docForm.unifiedDesign || ''}
+                <div className="space-y-1.5">
+                  <select
+                    aria-label="Automatic Transition Frequency"
+                    className="app-input w-full text-sm font-medium"
+                    value={selectedFreq}
                     disabled={!canEdit}
                     onChange={e =>
                       setDocForm({
                         ...docForm,
-                        unifiedDesign: e.target.value.toUpperCase().replace(/[^A-Z0-9/-]/g, ''),
+                        transitionFrequency: normalizeTransitionFrequency(e.target.value),
                       })
                     }
-                    onBlur={e =>
-                      setDocForm(prev => ({
-                        ...prev,
-                        unifiedDesign: normalizeUnifiedDesign(e.target.value),
-                      }))
-                    }
-                  />
-                  {canEdit && docForm.unifiedDesign && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDocForm({ ...docForm, unifiedDesign: '' })}
-                    >
-                      Clear
-                    </Button>
-                  )}
+                  >
+                    {NUMBERING_TRANSITION_FREQUENCIES.map(freq => (
+                      <option key={freq.id} value={freq.id}>
+                        {freq.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {freqMeta.description}
+                  </p>
                 </div>
               </FieldRow>
 
-              {canEdit && (
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
-                    <Sparkles className="h-3 w-3 text-brand-600 dark:text-brand-400" /> Quick examples:
-                  </span>
-                  {['P24-015', `FY${String(new Date().getFullYear()).slice(-2)}`, 'HQ-26'].map(sample => (
-                    <button
-                      key={sample}
-                      type="button"
-                      onClick={() => setDocForm({ ...docForm, unifiedDesign: sample })}
-                      className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono font-semibold text-slate-700 hover:border-brand-400 hover:text-brand-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-brand-400"
-                    >
-                      {sample}
-                    </button>
-                  ))}
-                </div>
+              {selectedTemplate.usesPhase && (
+                <FieldRow
+                  label="Active Business Phase"
+                  hint="Manually configured. Never increments automatically when the financial year changes."
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 font-mono text-sm font-semibold text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+                      P
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={999}
+                      step={1}
+                      aria-label="Active Business Phase"
+                      className="app-input w-full font-mono text-sm font-semibold tabular-nums"
+                      value={currentPhase}
+                      disabled={!canEdit}
+                      onChange={e =>
+                        setDocForm({
+                          ...docForm,
+                          phase: normalizeBusinessPhase(e.target.value, currentPhase),
+                        })
+                      }
+                    />
+                  </div>
+                </FieldRow>
               )}
 
-              <div className="grid gap-3 sm:grid-cols-2 pt-1">
-                <FieldRow label="Sequence Zero Padding (Digits)">
+              {selectedTemplate.usesCompanyPrefix && (
+                <FieldRow
+                  label="Company Prefix (Abbreviation)"
+                  hint="1 to 10 uppercase letters or numbers shown before the document identity (e.g. PP for Prime Printing)."
+                >
                   <input
-                    type="number"
-                    min={3}
-                    max={8}
-                    className="app-input w-full font-mono tabular-nums"
-                    value={docForm.zeroPadding}
+                    type="text"
+                    maxLength={10}
+                    aria-label="Company Prefix"
+                    placeholder="e.g. PP"
+                    className="app-input w-full font-mono text-sm font-semibold uppercase"
+                    value={docForm.companyPrefix || ''}
+                    disabled={!canEdit}
+                    onChange={e =>
+                      setDocForm({
+                        ...docForm,
+                        companyPrefix: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10),
+                      })
+                    }
+                  />
+                </FieldRow>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FieldRow label="Sequence Zero Padding">
+                  <select
+                    aria-label="Sequence Zero Padding"
+                    className="app-input w-full font-mono text-sm tabular-nums"
+                    value={zeroPadding}
                     disabled={!canEdit}
                     onChange={e =>
                       setDocForm({
@@ -419,7 +657,13 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
                         zeroPadding: Math.min(8, Math.max(3, Number(e.target.value) || 4)),
                       })
                     }
-                  />
+                  >
+                    {[3, 4, 5, 6, 7, 8].map(digits => (
+                      <option key={digits} value={digits}>
+                        {digits} digits ({'1'.padStart(digits, '0')})
+                      </option>
+                    ))}
+                  </select>
                 </FieldRow>
                 <FieldRow label="Default Quote Validity (Days)">
                   <input
@@ -439,24 +683,79 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
                 </FieldRow>
               </div>
 
-              <div className="pt-1">
-                <ToggleRow
-                  label="Enable QR Authenticity Verification"
-                  checked={docForm.enableQrVerification}
-                  disabled={!canEdit}
-                  onChange={v => setDocForm({ ...docForm, enableQrVerification: v })}
-                />
-              </div>
+              <FieldRow
+                label="Active Period (Read-Only)"
+                hint="Automatically detected from your ERP financial year or company timezone."
+              >
+                <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-white/10 dark:bg-white/[0.04]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-100">
+                      <Calendar className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
+                      {livePeriod.periodLabel}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                      <Lock className="h-3 w-3" /> Auto
+                    </span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span>Timezone: {livePeriod.timezone}</span>
+                    {livePeriod.startDate && livePeriod.endDate && (
+                      <span>
+                        {livePeriod.startDate} to {livePeriod.endDate}
+                      </span>
+                    )}
+                  </div>
+                  {(selectedFreq === 'financial_year' || selectedTemplate.usesPhase) && (
+                    <div className="mt-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openSettingsDestination('financial_years')}
+                        className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300"
+                      >
+                        Manage financial years
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </FieldRow>
+
+              {livePeriod.nextPeriodPreview && (
+                <div className="rounded-md border border-dashed border-slate-300 bg-white px-3 py-2.5 text-xs dark:border-white/15 dark:bg-slate-900/50">
+                  <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                    <RefreshCw className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
+                    <span>Next Automatic Period: {livePeriod.nextPeriodPreview.periodLabel}</span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1">
+                      <ArrowRight className="h-3 w-3 text-slate-400" />
+                      Invoice: <code className="font-mono font-semibold">{livePeriod.nextPeriodPreview.sampleInvoice}</code>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <ArrowRight className="h-3 w-3 text-slate-400" />
+                      SKU: <code className="font-mono font-semibold">{livePeriod.nextPeriodPreview.sampleSku}</code>
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <ToggleRow
+                label="Enable QR Authenticity Verification"
+                checked={docForm.enableQrVerification}
+                disabled={!canEdit}
+                onChange={v => setDocForm({ ...docForm, enableQrVerification: v })}
+              />
             </div>
 
             <div className="lg:col-span-7 rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
-              <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
                   <Layers className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
                   <span>Live Cross-Platform Numbering Preview</span>
                 </div>
-                <StatusBadge tone={activeDesign ? 'info' : 'neutral'}>
-                  {activeDesign ? `Design: ${activeDesign}` : 'Standard Prefix Mode'}
+                <StatusBadge tone={livePeriod.periodKey.includes('AWAITING_FY') ? 'warning' : 'info'}>
+                  {livePeriod.designCode
+                    ? `Active: ${livePeriod.designCode} · ${freqMeta.label}`
+                    : `${selectedTemplate.name} · ${freqMeta.label}`}
                 </StatusBadge>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -474,23 +773,38 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
                       </div>
                     </div>
                     <code className="shrink-0 font-mono text-xs font-semibold text-brand-700 dark:text-brand-300">
-                      {formatUnifiedDocumentNumber(
-                        item.identity,
-                        activeDesign,
-                        1,
-                        docForm.zeroPadding
-                      )}
+                      {item.preview}
                     </code>
                   </div>
                 ))}
               </div>
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                Existing documents and SKUs are permanently preserved when you switch templates or when a new
+                period starts. Deleted or cancelled sequence numbers are never reused.
+              </p>
             </div>
           </div>
+
+          {hasValidationError && (
+            <div className="mt-4 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="space-y-0.5">
+                {missingCompanyPrefix && (
+                  <div>Company Prefix is required for Design F (Company Prefix + Year).</div>
+                )}
+                {duplicatePrefixes.map(dup => (
+                  <div key={dup.prefix}>
+                    Duplicate identity prefix <code className="font-mono font-semibold">{dup.prefix}</code> is shared by: {dup.platforms.join(', ')}. Each document type must use a unique prefix.
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </SectionCard>
 
         <SectionCard
           title="Document Type Identity Prefixes"
-          subtitle="Short identity codes prepended before the unified design on each platform (for example INV for Invoices, RCP for Receipts)."
+          subtitle="Unique identity codes used across every platform (for example INV for Invoices, RCP for Receipts)."
         >
           <div className="grid gap-3 sm:grid-cols-5">
             {prefixFields.map(([k, label]) => (
@@ -502,7 +816,10 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
                   value={String(docForm[k])}
                   disabled={!canEdit}
                   onChange={e =>
-                    setDocForm({ ...docForm, [k]: e.target.value.toUpperCase() })
+                    setDocForm({
+                      ...docForm,
+                      [k]: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                    })
                   }
                 />
               </FieldRow>

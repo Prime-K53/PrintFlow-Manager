@@ -1121,6 +1121,10 @@ export const NewInvoiceModal: React.FC<{
       setError('Discount cannot exceed subtotal.');
       return;
     }
+    if (dueDate && date && dueDate < date) {
+      setError('Expiry date cannot be earlier than the quote date.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {

@@ -193,6 +193,7 @@ export const FinanceControlsView: React.FC = () => {
     setPolicies(p);
     setApprovals(q);
   }, [approvalStatus]);
+  const [showDisabledPolicies, setShowDisabledPolicies] = useState(false);
 
   useEffect(() => {
     if (activeTab === 'approvals') void run(async () => loadApprovals());
@@ -260,37 +261,67 @@ export const FinanceControlsView: React.FC = () => {
     });
   };
 
-  const renderApprovals = () => (
+  const renderApprovals = () => {
+    const sortedPolicies = [...policies].sort(
+      (a, b) => Number(Boolean(b.is_enabled)) - Number(Boolean(a.is_enabled))
+    );
+    const enabledPolicies = sortedPolicies.filter(p => p.is_enabled);
+    const disabledPolicies = sortedPolicies.filter(p => !p.is_enabled);
+    const visiblePolicies = showDisabledPolicies ? sortedPolicies : enabledPolicies;
+
+    return (
     <div className="space-y-4">
       <div className={panelClass()}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Maker-checker policies</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Approval rules</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Transactions at or above the threshold return 202 and require a different user to approve. Thresholds are configured in Master Settings.
+              Amounts above the limit need a second person&apos;s approval.{' '}
+              <button
+                type="button"
+                onClick={() => openSettingsDestination('approvals_workflows')}
+                className="font-medium text-brand-700 underline hover:text-brand-800 dark:text-brand-400"
+              >
+                Edit approval limits
+              </button>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => openSettingsDestination('approvals_workflows')}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <Settings size={13} />
-            Edit Thresholds in Master Settings (#30)
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {disabledPolicies.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowDisabledPolicies(v => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                {showDisabledPolicies
+                  ? 'Hide disabled rules'
+                  : `Show ${disabledPolicies.length} disabled`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => openSettingsDestination('approvals_workflows')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+            >
+              <Settings size={13} />
+              Add approval rule
+            </button>
+          </div>
         </div>
         {isMobileLayout ? (
           <div className="space-y-2">
-            {policies.length === 0 ? (
-              <p className="py-3 text-xs text-slate-500">No approval policies loaded.</p>
+            {visiblePolicies.length === 0 ? (
+              <p className="py-3 text-xs text-slate-500">
+                No active approval rules yet. Select &ldquo;Add approval rule&rdquo; to set a limit.
+              </p>
             ) : (
-              policies.map(p => (
+              visiblePolicies.map(p => (
                 <MobileRecordCard
                   key={p.id}
                   title={p.action_type.replace(/_/g, ' ')}
                   badge={<StatusBadge status={p.is_enabled ? 'approved' : 'disabled'} />}
                   amount={Number(p.threshold_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  amountLabel="Threshold"
+                  amountLabel="Limit"
                 />
               ))
             )}
@@ -302,12 +333,12 @@ export const FinanceControlsView: React.FC = () => {
                 <thead>
                   <tr>
                     <th>Action</th>
-                    <th>Threshold</th>
+                    <th>Limit</th>
                     <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {policies.map(p => (
+                  {visiblePolicies.map(p => (
                     <tr key={p.id}>
                       <td className="font-medium capitalize text-slate-700 dark:text-slate-200">
                         {p.action_type.replace(/_/g, ' ')}
@@ -320,9 +351,11 @@ export const FinanceControlsView: React.FC = () => {
                       </td>
                     </tr>
                   ))}
-                  {policies.length === 0 && (
+                  {visiblePolicies.length === 0 && (
                     <tr>
-                      <td className="text-slate-500" colSpan={3}>No approval policies loaded.</td>
+                      <td className="text-slate-500" colSpan={3}>
+                        No active approval rules yet. Select &ldquo;Add approval rule&rdquo; to set a limit.
+                      </td>
                     </tr>
                   )}
                 </tbody>
@@ -513,7 +546,8 @@ export const FinanceControlsView: React.FC = () => {
         )}
       </div>
     </div>
-  );
+    );
+  };
 
   const renderPeriods = () => (
     <div className="space-y-4">
@@ -574,7 +608,7 @@ export const FinanceControlsView: React.FC = () => {
                 className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <Settings size={11} />
-                Configure Period Rules (#04)
+                Configure period rules
               </button>
               {(() => {
                 const selectedPeriod = periods.find(p => p.id === selectedPeriodId) ?? null;

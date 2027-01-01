@@ -172,6 +172,8 @@ export interface MasterSettingsPayload {
   slug: string;
   role: string;
   settings: MasterSettingsBundle;
+  activeFinancialYear?: import('../shared/settingsSchema').ActiveFinancialYearSummary | null;
+  numberingPeriod?: import('../shared/settingsSchema').ActiveNumberingPeriod | null;
   tables: {
     paymentAccounts: PaymentAccountConfigRow[];
     warehouses: WarehouseRow[];

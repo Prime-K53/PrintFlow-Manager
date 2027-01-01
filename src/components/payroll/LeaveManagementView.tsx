@@ -305,9 +305,10 @@ export const LeaveManagementView: React.FC = () => {
             <>
               <button
                 onClick={() => setShowTypeModal(true)}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs"
               >
-                + Leave Types
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Leave types</span>
               </button>
               <button
                 onClick={() => setShowRequestModal(true)}

@@ -18,9 +18,24 @@
     line-height: 1.5;
     font-weight: 400;
     color: var(--color-fg);
+    font-optical-sizing: auto;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: transparent;
+  }
+
+  /* Crisp vector rendering for Lucide SVG icons across standard & HiDPI displays */
+  svg.lucide {
+    flex-shrink: 0;
+    shape-rendering: geometricPrecision;
+  }
+
+  /* Keep images sharp without aspect distortion */
+  img {
+    max-width: 100%;
+    height: auto;
   }
 
   /* Optical compensation for light-on-dark typography */

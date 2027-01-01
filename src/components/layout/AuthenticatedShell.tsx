@@ -730,6 +730,14 @@ const AppContent: React.FC = () => {
       case 'delivery-fleet':
         return (
           <div className="space-y-4 p-3 sm:space-y-6 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Delivery &amp; Fleet
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Schedule deliveries, manage vehicles, and assign drivers.
+              </p>
+            </div>
             <DeliveryScheduling />
             <VehicleManagement />
             <DriverManagement />
@@ -745,8 +753,25 @@ const AppContent: React.FC = () => {
         return <DeductionRulesView />;
       case 'salary-advances':
         return <RedirectView onRedirect={() => setCurrentView('payroll', { tab: 'advances' })} label="Opening Payroll → Advances..." />;
-      default:
+      case 'dashboard':
+      case '':
         return <DashboardView />;
+      default:
+        return (
+          <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16 text-center">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Page not found</h1>
+            <p className="mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+              We couldn&apos;t find the page <span className="font-mono text-slate-700 dark:text-slate-200">{deferredView}</span>. Check the address or return to your dashboard.
+            </p>
+            <button
+              type="button"
+              onClick={() => setCurrentView('dashboard')}
+              className="btn btn-primary mt-5"
+            >
+              Back to dashboard
+            </button>
+          </div>
+        );
     }
   };
 
@@ -870,7 +895,7 @@ const AppContent: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className={`animate-toast-enter no-print fixed right-3 left-3 bottom-[calc(4.35rem+env(safe-area-inset-bottom,0px))] z-50 flex items-center gap-3 rounded-xl border py-3 pr-2.5 pl-3.5 text-body font-medium shadow-pop backdrop-blur-md min-[600px]:left-auto min-[600px]:right-4 min-[600px]:bottom-11 min-[600px]:max-w-sm ${
+          className={`animate-toast-enter no-print fixed right-3 left-3 bottom-[calc(4.35rem+env(safe-area-inset-bottom,0px))] z-50 flex items-center gap-3 rounded-xl border py-3 pr-2.5 pl-3.5 text-body font-medium shadow-pop min-[600px]:left-auto min-[600px]:right-4 min-[600px]:bottom-11 min-[600px]:max-w-sm ${
             activeShortcutNotice.tone === 'error'
               ? 'border-rose-500/30 bg-rose-600 text-white'
               : activeShortcutNotice.tone === 'warning'

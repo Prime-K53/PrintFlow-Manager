@@ -72,7 +72,7 @@ export function createSettingsRouter(db: ServerDatabase): Router {
     try {
       const auth = req.auth!;
       const payload = await db.withCompanyDb(auth.companyId, async (tx: Transaction) => {
-        const [{ companyRow, settings }, tables, ledgerLockRes] = await Promise.all([
+        const [{ companyRow, settings, activeFinancialYear, numberingPeriod }, tables, ledgerLockRes] = await Promise.all([
           readMasterSettingsBundle(tx, auth.companyId),
           listDomainTables(tx, auth.companyId),
           tx.query<{ locked: boolean }>(
@@ -86,6 +86,8 @@ export function createSettingsRouter(db: ServerDatabase): Router {
           slug: companyRow.slug,
           role: auth.role,
           settings,
+          activeFinancialYear,
+          numberingPeriod,
           tables,
           environmentStatus: {
             geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
@@ -114,10 +116,18 @@ export function createSettingsRouter(db: ServerDatabase): Router {
         const auth = req.auth!;
         const section = req.params.section as MasterSettingsSectionKey;
         const body = req.body ?? {};
-        const settings = await db.withCompanyDb(auth.companyId, (tx: Transaction) =>
-          updateSettingsSection(tx, auth.companyId, toActor(req), section, body)
-        );
-        return res.json({ companyId: auth.companyId, section, settings });
+        const result = await db.withCompanyDb(auth.companyId, async (tx: Transaction) => {
+          const settings = await updateSettingsSection(tx, auth.companyId, toActor(req), section, body);
+          const { activeFinancialYear, numberingPeriod } = await readMasterSettingsBundle(tx, auth.companyId);
+          return { settings, activeFinancialYear, numberingPeriod };
+        });
+        return res.json({
+          companyId: auth.companyId,
+          section,
+          settings: result.settings,
+          activeFinancialYear: result.activeFinancialYear,
+          numberingPeriod: result.numberingPeriod,
+        });
       } catch (err) {
         return handleError(res, err);
       }

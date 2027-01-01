@@ -119,12 +119,12 @@ html:not(.dark) .hover\:bg-slate-50\/80:hover,
 .surface-hover:hover { box-shadow: var(--shadow-card-hover); }
 
 /* Top bar */
-.app-topbar {
+.app-topbar:not(.app-topbar-desktop) {
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-line);
   color: var(--color-fg);
 }
-.dark .app-topbar {
+.dark .app-topbar:not(.app-topbar-desktop) {
   background: var(--color-surface);
   border-bottom-color: var(--color-line);
   color: var(--color-fg);
@@ -233,6 +233,32 @@ html:not(.dark) .hover\:bg-slate-50\/80:hover,
     transition: none;
     transform: none;
   }
+}
+
+/* Unified crisp chevron caret for native <select> controls (skips multi-selects and custom-overlay selects) */
+select:not([multiple]):not([size]):not(.appearance-none) {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23526460' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.625rem center;
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+  cursor: pointer;
+}
+
+select:not([multiple]):not([size]):not(.appearance-none)::-ms-expand {
+  display: none;
+}
+
+select:not([multiple]):not([size]):not(.appearance-none)::picker-icon {
+  display: none;
+  content: none;
+}
+
+.dark select:not([multiple]):not([size]):not(.appearance-none) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 @media print {

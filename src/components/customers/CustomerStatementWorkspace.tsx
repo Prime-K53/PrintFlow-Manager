@@ -685,27 +685,27 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
               </div>
             )}
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <label htmlFor="statement-period-start" className="shrink-0 font-medium text-slate-700 dark:text-slate-300 text-xs">
                 Period:
               </label>
-              <div className="w-[8.5rem] shrink-0">
+              <div className="w-full sm:w-[9.5rem]">
                 <input
                   id="statement-period-start"
                   type="date"
                   value={periodStart}
                   onChange={e => setPeriodStart(e.target.value)}
-                  className="app-input app-input-mono h-8"
+                  className="app-input app-input-mono h-9 sm:h-8 w-full"
                 />
               </div>
-              <span className="shrink-0 text-slate-500">to</span>
-              <div className="w-[8.5rem] shrink-0">
+              <span className="shrink-0 text-xs text-slate-500">to</span>
+              <div className="w-full sm:w-[9.5rem]">
                 <input
                   id="statement-date-input"
                   type="date"
                   value={periodEnd}
                   onChange={e => setPeriodEnd(e.target.value)}
-                  className="app-input app-input-mono h-8"
+                  className="app-input app-input-mono h-9 sm:h-8 w-full"
                 />
               </div>
             </div>
@@ -844,9 +844,34 @@ export const CustomerStatementWorkspace: React.FC<CustomerStatementWorkspaceProp
                   {companyProfile.legalName}
                 </h2>
                 <div className="text-slate-600 text-xs leading-relaxed mt-1">
-                  {companyProfile.address} · {companyProfile.cityStateZip}
-                  <br />
-                  Phone: {companyProfile.phone} · EIN: {companyProfile.ein}
+                  {[companyProfile.address, companyProfile.cityStateZip].filter(v => v && String(v).trim()).length > 0 && (
+                    <div>
+                      {[companyProfile.address, companyProfile.cityStateZip]
+                        .filter(v => v && String(v).trim())
+                        .join(' · ')}
+                    </div>
+                  )}
+                  {[
+                    companyProfile.phone && String(companyProfile.phone).trim()
+                      ? `Phone: ${String(companyProfile.phone).trim()}`
+                      : null,
+                    companyProfile.ein && String(companyProfile.ein).trim()
+                      ? `TPIN: ${String(companyProfile.ein).trim()}`
+                      : null,
+                  ].filter(Boolean).length > 0 && (
+                    <div>
+                      {[
+                        companyProfile.phone && String(companyProfile.phone).trim()
+                          ? `Phone: ${String(companyProfile.phone).trim()}`
+                          : null,
+                        companyProfile.ein && String(companyProfile.ein).trim()
+                          ? `TPIN: ${String(companyProfile.ein).trim()}`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  )}
                 </div>
               </div>
 

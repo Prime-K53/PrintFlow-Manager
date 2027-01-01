@@ -4,6 +4,12 @@ import { writeAuditLog } from '../audit.ts';
 import { parseDecimal4, toMoneyNumber } from '../lib/decimal.ts';
 import { AccountingError, ActorContext, validateReopenReason } from './accountingEngine.ts';
 import { assertIsoDate } from './commercialHelpers.ts';
+import {
+  buildPhaseDesignCode,
+  DEFAULT_BUSINESS_PHASE,
+  extractFinancialYearDigits,
+  normalizeBusinessPhase,
+} from '../../shared/settingsSchema.ts';
 
 export type FinancialYearStatus = 'open' | 'soft_closed' | 'closed';
 
@@ -128,6 +134,134 @@ export async function seedDefaultFinancialYearsInTx(
       [companyId, fy.code, fy.label, fy.yearNumber, fy.startDate, fy.endDate, fy.isCurrent, fy.notes]
     );
   }
+}
+
+/**
+ * Automatically updates `documents.unified_numbering_design` and
+ * `master_settings.documentNumbering` to match the currently active financial
+ * year combined with the user's manually configured Phase. Initializes new FY
+ * sequence buckets without resetting or modifying any historical records.
+ */
+export async function syncUnifiedDesignForActiveFinancialYear(
+  tx: Transaction,
+  companyId: number
+): Promise<{ designCode: string; phase: number; financialYear: number | null }> {
+  const [fyRes, cfgRes] = await Promise.all([
+    tx.query<{ code: string; label: string; start_date: string; end_date: string }>(
+      `SELECT code, label, start_date::text, end_date::text
+         FROM financial_years
+        WHERE company_id = $1 AND is_current = TRUE
+        ORDER BY id DESC
+        LIMIT 1`,
+      [companyId]
+    ),
+    tx.query<{ setting_key: string; setting_value: string | null }>(
+      `SELECT setting_key, setting_value
+         FROM company_settings
+        WHERE company_id = $1
+          AND setting_key IN ('documents.numbering_phase', 'master_settings.documentNumbering')`,
+      [companyId]
+    ),
+  ]);
+
+  const kv = new Map(cfgRes.rows.map(r => [r.setting_key, r.setting_value]));
+  let parsedDoc: Record<string, any> = {};
+  try {
+    const raw = kv.get('master_settings.documentNumbering');
+    if (raw) parsedDoc = JSON.parse(raw) || {};
+  } catch {
+    parsedDoc = {};
+  }
+  const phase = normalizeBusinessPhase(
+    kv.get('documents.numbering_phase') ?? parsedDoc.phase ?? DEFAULT_BUSINESS_PHASE
+  );
+  const fyRow = fyRes.rows[0];
+  if (!fyRow) {
+    return { designCode: '', phase, financialYear: null };
+  }
+  const { year } = extractFinancialYearDigits({
+    code: fyRow.code,
+    label: fyRow.label,
+    startDate: formatSqlDateOnly(fyRow.start_date),
+    endDate: formatSqlDateOnly(fyRow.end_date),
+  });
+  let tenantTemplate = String(parsedDoc.template || 'phase_year');
+  let tenantFreq = String(parsedDoc.transitionFrequency || 'financial_year');
+  try {
+    const tRes = await tx.query<{ template_id: string; transition_frequency: string; phase_number: number }>(
+      `SELECT template_id, transition_frequency, phase_number
+         FROM tenant_numbering_configs
+        WHERE company_id = $1
+        LIMIT 1`,
+      [companyId]
+    );
+    if (tRes.rows[0]) {
+      tenantTemplate = tRes.rows[0].template_id || tenantTemplate;
+      tenantFreq = tRes.rows[0].transition_frequency || tenantFreq;
+    }
+  } catch {
+    // Table may not exist yet during early boot/migrations.
+  }
+
+  const designCode = buildPhaseDesignCode(phase, year);
+  if (!designCode) {
+    return { designCode: '', phase, financialYear: year };
+  }
+
+  // Only overwrite the legacy unified_numbering_design when this tenant uses Phase + Year.
+  if (tenantTemplate === 'phase_year') {
+    await tx.query(
+      `INSERT INTO company_settings (company_id, setting_key, setting_value)
+       VALUES ($1, 'documents.unified_numbering_design', $2)
+       ON CONFLICT (company_id, setting_key)
+       DO UPDATE SET setting_value = EXCLUDED.setting_value`,
+      [companyId, designCode]
+    );
+    const nextDoc = {
+      ...parsedDoc,
+      phase,
+      unifiedDesign: designCode,
+    };
+    await tx.query(
+      `INSERT INTO company_settings (company_id, setting_key, setting_value)
+       VALUES ($1, 'master_settings.documentNumbering', $2)
+       ON CONFLICT (company_id, setting_key)
+       DO UPDATE SET setting_value = EXCLUDED.setting_value`,
+      [companyId, JSON.stringify(nextDoc)]
+    );
+  }
+
+  // Initialize new FY sequence rows at 0 only for FY-based tenants, without resetting existing counters.
+  if (tenantTemplate === 'phase_year' || tenantFreq === 'financial_year') {
+    const bucketKey = tenantTemplate === 'phase_year' ? designCode : `FY${year}`;
+    const coreScopes = [
+      String(parsedDoc.invoicePrefix || 'INV').trim().toUpperCase() || 'INV',
+      String(parsedDoc.receiptPrefix || 'RCP').trim().toUpperCase() || 'RCP',
+      String(parsedDoc.salesReceiptPrefix || 'SR').trim().toUpperCase() || 'SR',
+      String(parsedDoc.quotePrefix || 'EST').trim().toUpperCase() || 'EST',
+      String(parsedDoc.creditNotePrefix || 'CM').trim().toUpperCase() || 'CM',
+      String(parsedDoc.deliveryNotePrefix || 'DN').trim().toUpperCase() || 'DN',
+      String(parsedDoc.purchaseOrderPrefix || 'PO').trim().toUpperCase() || 'PO',
+      String(parsedDoc.billPrefix || 'BILL').trim().toUpperCase() || 'BILL',
+      String(parsedDoc.jobPrefix || 'JOB').trim().toUpperCase() || 'JOB',
+      String(parsedDoc.posPrefix || 'POS').trim().toUpperCase() || 'POS',
+      'CTR',
+      'JE',
+      'SKU',
+    ];
+    for (const scope of new Set(coreScopes)) {
+      await tx
+        .query(
+          `INSERT INTO document_number_sequences (company_id, scope_key, design_code, last_value, updated_at)
+           VALUES ($1, $2, $3, 0, NOW())
+           ON CONFLICT (company_id, scope_key, design_code) DO NOTHING`,
+          [companyId, scope, bucketKey]
+        )
+        .catch(() => undefined);
+    }
+  }
+
+  return { designCode: tenantTemplate === 'phase_year' ? designCode : '', phase, financialYear: year };
 }
 
 async function computeStatsForYears(
@@ -424,6 +558,10 @@ export async function createFinancialYear(
     newValues: { code, label, yearNumber, startDate, endDate, status, isCurrent },
   });
 
+  if (isCurrent) {
+    await syncUnifiedDesignForActiveFinancialYear(tx, companyId);
+  }
+
   return getFinancialYearById(tx, companyId, createdId);
 }
 
@@ -582,6 +720,10 @@ export async function updateFinancialYear(
     },
   });
 
+  if (nextIsCurrent) {
+    await syncUnifiedDesignForActiveFinancialYear(tx, companyId);
+  }
+
   return getFinancialYearById(tx, companyId, financialYearId);
 }
 
@@ -617,6 +759,8 @@ export async function setCurrentFinancialYear(
     recordId: financialYearId,
     newValues: { code: exists.rows[0].code, label: exists.rows[0].label, isCurrent: true },
   });
+
+  await syncUnifiedDesignForActiveFinancialYear(tx, companyId);
 
   return getFinancialYearById(tx, companyId, financialYearId);
 }
@@ -681,6 +825,10 @@ export async function deleteFinancialYear(
       endDate: formatSqlDateOnly(target.end_date),
     },
   });
+
+  if (promotedCurrentId !== null) {
+    await syncUnifiedDesignForActiveFinancialYear(tx, companyId);
+  }
 
   return { deletedId: financialYearId, promotedCurrentId };
 }

@@ -29,7 +29,15 @@ import {
   reserveJobMaterials,
   returnUnusedMaterials,
 } from './productionService.ts';
-import { checkRouteIdempotency, divRoundBigInt, formatDecimal6, parseDecimal6, resolveUnifiedNumberingConfig, resolveWorkflowAccounts } from './commercialHelpers.ts';
+import {
+  allocateUnifiedSequence,
+  checkRouteIdempotency,
+  divRoundBigInt,
+  formatDecimal6,
+  parseDecimal6,
+  resolveUnifiedNumberingConfig,
+  resolveWorkflowAccounts,
+} from './commercialHelpers.ts';
 import { allocateFifoForIssue } from './fifoLotService.ts';
 import { formatUnifiedDocumentNumber } from '../../shared/settingsSchema.ts';
 import { createInvoiceOrSalesReceipt } from './salesService.ts';
@@ -169,10 +177,41 @@ async function nextPrintingNumber(
   prefix: string,
   minPaddedWidth: number
 ): Promise<string> {
+  const cfg = await resolveUnifiedNumberingConfig(tx, companyId);
+  const useEngine =
+    cfg.template === 'phase_year'
+      ? Boolean(cfg.unifiedDesign)
+      : cfg.transitionFrequency === 'financial_year'
+      ? cfg.period.year !== null
+      : true;
+  if (useEngine) {
+    const cleanIdentity = (
+      prefix.toUpperCase().startsWith('JOB') && cfg.documentNumbering.jobPrefix
+        ? cfg.documentNumbering.jobPrefix
+        : prefix.replace(/-+$/g, '')
+    )
+      .trim()
+      .toUpperCase();
+    const pattern = cfg.documentPattern(cleanIdentity);
+    const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
+    const tableName = scope === 'contract' ? 'printing_contracts' : 'exam_papers';
+    const columnName = scope === 'contract' ? 'contract_number' : 'job_number';
+    const seqNum = await allocateUnifiedSequence(
+      tx,
+      companyId,
+      cleanIdentity,
+      bucketKey,
+      tableName,
+      columnName,
+      pattern,
+      { templateId: cfg.template, periodKey: cfg.period.periodKey }
+    );
+    return cfg.formatDocument(cleanIdentity, seqNum);
+  }
   const yearRes = await tx.query<{ year: number }>(
     `SELECT EXTRACT(YEAR FROM CURRENT_DATE)::INT AS year`
   );
-  const year = Number(yearRes.rows[0]?.year || new Date().getFullYear());
+  const year = Number(yearRes.rows[0]?.year || 0);
   await tx.query(`SELECT set_config('app.current_company_id', $1, true)`, [String(companyId)]);
   const res = await tx.query<{ number: string }>(
     `SELECT next_printing_number($1, $2, $3, $4, $5) AS number`,
@@ -181,16 +220,6 @@ async function nextPrintingNumber(
   const rawNumber = String(res.rows[0]?.number || '').trim();
   if (!rawNumber) {
     throw new AccountingError(500, 'Failed to allocate a printing document number', 'NUMBERING_FAILED');
-  }
-  const { unifiedDesign, zeroPadding, documentNumbering } = await resolveUnifiedNumberingConfig(tx, companyId);
-  if (unifiedDesign) {
-    const tailMatch = rawNumber.match(/(\d+)$/);
-    const seqNum = tailMatch ? Number(tailMatch[1]) : 1;
-    const cleanIdentity =
-      prefix.toUpperCase().startsWith('JOB') && documentNumbering.jobPrefix
-        ? documentNumbering.jobPrefix
-        : prefix.replace(/-+$/g, '');
-    return formatUnifiedDocumentNumber(cleanIdentity, unifiedDesign, seqNum, zeroPadding);
   }
   return rawNumber;
 }

@@ -954,7 +954,7 @@ export const MetricTile: React.FC<{
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-[var(--color-fg-subtle)]">{label}</p>
+          <p className="text-xs font-medium leading-snug text-[var(--color-fg-subtle)]">{label}</p>
           <p
             title={valueTitle}
             className={`mt-0.5 truncate font-semibold tabular-nums text-[var(--color-fg)] ${
@@ -968,9 +968,9 @@ export const MetricTile: React.FC<{
             )}
           </p>
           {(hint || trend) && (
-            <div className="mt-0.5 flex items-center justify-between gap-2">
+            <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               {hint && (
-                <p className="min-w-0 truncate text-xs text-[var(--color-fg-subtle)]">{hint}</p>
+                <p className="min-w-0 text-xs leading-snug text-[var(--color-fg-subtle)]">{hint}</p>
               )}
               {trend && <span className="shrink-0">{trend}</span>}
             </div>
@@ -1648,9 +1648,9 @@ export const ModalFooter: React.FC<ModalFooterProps> = ({
   };
   const showDefaultActions = Boolean(onCancel);
   return (
-    <div className="modal-foot flex shrink-0 flex-col-reverse items-stretch gap-2 border-t border-slate-200/70 bg-slate-50/60 px-4 py-3 min-[600px]:flex-row min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:justify-between min-[600px]:gap-3 min-[600px]:px-5 min-[600px]:py-3.5 dark:border-white/[0.06] dark:bg-white/[0.02]">
-      {left ? <div className="min-w-0 text-center min-[600px]:text-left">{left}</div> : <div className="hidden min-[600px]:block" />}
-      <div className="flex w-full flex-wrap items-center justify-end gap-2 min-[600px]:w-auto">
+    <div className="modal-foot flex shrink-0 flex-col-reverse items-stretch gap-2 border-t border-slate-200/70 bg-slate-50/60 px-4 py-3 min-[600px]:flex-row min-[600px]:flex-nowrap min-[600px]:items-center min-[600px]:justify-between min-[600px]:gap-3 min-[600px]:px-5 min-[600px]:py-3.5 dark:border-white/[0.06] dark:bg-white/[0.02]">
+      {left ? <div className="min-w-0 flex-1 text-center min-[600px]:text-left">{left}</div> : <div className="hidden min-[600px]:block min-[600px]:flex-1" />}
+      <div className="ml-auto flex w-full shrink-0 flex-wrap items-center justify-end gap-2 min-[600px]:w-auto min-[600px]:flex-nowrap">
         {right}
         {showDefaultActions && (
           <button

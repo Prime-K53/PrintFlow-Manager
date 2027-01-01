@@ -3,6 +3,7 @@ import { AccountingError, ActorContext, getCompanyAccountingPrefs } from './acco
 import { formatDecimal4, parseDecimal4 } from '../lib/decimal.ts';
 import { toMoneyNumber } from '../../shared/decimal.ts';
 import {
+  allocateUnifiedSequence,
   assertIsoDate,
   buildPaginationMeta,
   PaginationMeta,
@@ -687,18 +688,28 @@ async function nextQuoteNumber(tx: Transaction, companyId: number): Promise<stri
   // Lock the company row so concurrent quote creates cannot draw the same
   // number (mirrors generateNextDocNumber for invoices/payments).
   await tx.query(`SELECT id FROM companies WHERE id = $1 FOR UPDATE`, [companyId]);
-  const { unifiedDesign, zeroPadding, documentNumbering } = await resolveUnifiedNumberingConfig(tx, companyId);
-  if (unifiedDesign) {
-    const prefix = (documentNumbering.quotePrefix || 'EST').trim().toUpperCase() || 'EST';
-    const esc = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = `^${esc(prefix)}-${esc(unifiedDesign)}-([0-9]+)$`;
-    const m = await tx.query<{ max_seq: string | null }>(
-      `SELECT MAX(SUBSTRING(quote_number FROM $2)::BIGINT)::text AS max_seq
-         FROM quotes WHERE company_id = $1 AND quote_number ~ $2`,
-      [companyId, pattern]
+  const cfg = await resolveUnifiedNumberingConfig(tx, companyId);
+  const useEngine =
+    cfg.template === 'phase_year'
+      ? Boolean(cfg.unifiedDesign)
+      : cfg.transitionFrequency === 'financial_year'
+      ? cfg.period.year !== null
+      : true;
+  if (useEngine) {
+    const prefix = (cfg.documentNumbering.quotePrefix || 'EST').trim().toUpperCase() || 'EST';
+    const pattern = cfg.documentPattern(prefix);
+    const bucketKey = cfg.period.periodKey || cfg.unifiedDesign || 'SEQ';
+    const seq = await allocateUnifiedSequence(
+      tx,
+      companyId,
+      prefix,
+      bucketKey,
+      'quotes',
+      'quote_number',
+      pattern,
+      { templateId: cfg.template, periodKey: cfg.period.periodKey }
     );
-    const seq = Number(m.rows[0]?.max_seq ?? 0) + 1;
-    return formatUnifiedDocumentNumber(prefix, unifiedDesign, seq, zeroPadding);
+    return cfg.formatDocument(prefix, seq);
   }
   // Monotonic MAX(id) so deleting rows can never reuse a quote number.
   const res = await tx.query<{ next: string | null }>(
@@ -706,7 +717,7 @@ async function nextQuoteNumber(tx: Transaction, companyId: number): Promise<stri
     [companyId]
   );
   const seq = Number(res.rows[0]?.next || 1);
-  return `QT-${new Date().getFullYear()}-${String(seq).padStart(5, '0')}`;
+  return `EST-${String(seq).padStart(Math.max(4, cfg.zeroPadding), '0')}`;
 }
 
 export async function createQuote(

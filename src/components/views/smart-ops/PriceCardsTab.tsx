@@ -215,18 +215,41 @@ export const PriceCardsTab: React.FC<{ onDataChanged?: () => void | Promise<void
     ctx.font = '700 22px system-ui, -apple-system, sans-serif';
     ctx.fillText((workspace.company.name || 'PRINTING MANAGEMENT SYSTEM').toUpperCase(), 64, 86);
 
-    // Main Card Title
+    // Main Card Title (auto-shrink & wrap cleanly — never hard-cut at 34 chars)
     ctx.fillStyle = t.textMain;
-    ctx.font = '800 44px system-ui, -apple-system, sans-serif';
-    ctx.fillText(title.slice(0, 34), 64, 146);
+    const maxTitleWidth = W - 128;
+    let titleFontSize = 44;
+    ctx.font = `800 ${titleFontSize}px system-ui, -apple-system, sans-serif`;
+    if (ctx.measureText(title).width > maxTitleWidth) {
+      titleFontSize = 36;
+      ctx.font = `800 ${titleFontSize}px system-ui, -apple-system, sans-serif`;
+    }
+    const titleWords = title.split(/\s+/).filter(Boolean);
+    const titleLines: string[] = [];
+    let currentLine = '';
+    for (const word of titleWords) {
+      const candidate = currentLine ? `${currentLine} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxTitleWidth || !currentLine) {
+        currentLine = candidate;
+      } else {
+        titleLines.push(currentLine);
+        currentLine = word;
+      }
+    }
+    if (currentLine) titleLines.push(currentLine);
+    const displayTitleLines = titleLines.slice(0, 2);
+    displayTitleLines.forEach((line, idx) => {
+      ctx.fillText(line, 64, 140 + idx * (titleFontSize + 6), maxTitleWidth);
+    });
+    const headlineOffset = Math.max(0, displayTitleLines.length - 1) * (titleFontSize + 6);
 
     // Headline
     ctx.fillStyle = t.textMuted;
     ctx.font = '500 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText(headline.slice(0, 62), 64, 190);
+    ctx.fillText(headline, 64, 188 + headlineOffset, maxTitleWidth);
 
     // Active Promo Ribbon (if selected)
-    let listStartY = 238;
+    let listStartY = 236 + headlineOffset;
     if (activePromo) {
       const promoBannerH = 68;
       ctx.fillStyle = t.accent;

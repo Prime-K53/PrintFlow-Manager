@@ -1407,7 +1407,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                 Default
               </label>
               <Button type="submit" variant="primary" size="sm" loading={acctBusy} icon={<Plus className="h-3.5 w-3.5" />}>
-                Add Account
+                Add account
               </Button>
             </div>
           </form>

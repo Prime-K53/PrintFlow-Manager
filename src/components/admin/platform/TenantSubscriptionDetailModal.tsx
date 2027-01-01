@@ -191,7 +191,9 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
       case 'maxStorageBytes':
         return formatBytesCompact(detail.usage.storageBytes);
       case 'monthlyPrimeAiTokens':
-        return `${detail.usage.primeAiTotalTokens.toLocaleString()} tok`;
+        return detail.usage.primeAiTotalTokens === 0 && detail.allowances?.monthlyPrimeAiTokens === 0
+          ? 'Not included'
+          : `${detail.usage.primeAiTotalTokens.toLocaleString()} tokens`;
       default:
         return '—';
     }
@@ -201,7 +203,9 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
     const val = detail?.allowances?.[key];
     if (val === null || val === undefined) return 'Unlimited';
     if (key === 'maxStorageBytes') return formatBytesCompact(val);
-    if (key === 'monthlyPrimeAiTokens') return `${val.toLocaleString()} tok`;
+    if (key === 'monthlyPrimeAiTokens') {
+      return val <= 0 ? 'Not included' : `${val.toLocaleString()} tokens`;
+    }
     return String(val);
   };
 

@@ -727,7 +727,202 @@ export interface PdfTemplatesSettings {
   };
 }
 
+export const DEFAULT_BUSINESS_PHASE = 8;
+
+export type NumberingTemplateId =
+  | 'phase_year'
+  | 'full_year_month'
+  | 'full_year'
+  | 'sequential'
+  | 'short_year_month'
+  | 'company_prefix_year';
+
+export type NumberingTransitionFrequency =
+  | 'monthly'
+  | 'calendar_yearly'
+  | 'financial_year'
+  | 'never';
+
+export interface NumberingTemplateDefinition {
+  id: NumberingTemplateId;
+  code: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+  name: string;
+  shortName: string;
+  description: string;
+  docPattern: string;
+  skuPattern: string;
+  sampleDoc: string;
+  sampleSku: string;
+  usesPhase: boolean;
+  usesCompanyPrefix: boolean;
+  recommendedFrequency: NumberingTransitionFrequency;
+  defaultPadding: number;
+}
+
+export const NUMBERING_TEMPLATES: NumberingTemplateDefinition[] = [
+  {
+    id: 'phase_year',
+    code: 'A',
+    name: 'Phase + Year',
+    shortName: 'Phase + FY',
+    description: 'Combines your manual business phase with the active financial year.',
+    docPattern: '{ID}-P{PHASE}{YY}-{SEQ}',
+    skuPattern: 'P{PHASE}{YY}-SKU-{SEQ}',
+    sampleDoc: 'INV-P827-0001',
+    sampleSku: 'P827-SKU-0001',
+    usesPhase: true,
+    usesCompanyPrefix: false,
+    recommendedFrequency: 'financial_year',
+    defaultPadding: 4,
+  },
+  {
+    id: 'full_year_month',
+    code: 'B',
+    name: 'Full Year + Month',
+    shortName: 'YYYY-MM',
+    description: 'Resets cleanly each calendar month with full year and month.',
+    docPattern: '{ID}-{YYYY}-{MM}-{SEQ}',
+    skuPattern: 'SKU-{YYYY}-{MM}-{SEQ}',
+    sampleDoc: 'INV-2027-01-0001',
+    sampleSku: 'SKU-2027-01-0001',
+    usesPhase: false,
+    usesCompanyPrefix: false,
+    recommendedFrequency: 'monthly',
+    defaultPadding: 4,
+  },
+  {
+    id: 'full_year',
+    code: 'C',
+    name: 'Full Year',
+    shortName: 'YYYY',
+    description: 'Clean annual sequence stamped with the four-digit year.',
+    docPattern: '{ID}-{YYYY}-{SEQ}',
+    skuPattern: 'SKU-{YYYY}-{SEQ}',
+    sampleDoc: 'INV-2027-0001',
+    sampleSku: 'SKU-2027-0001',
+    usesPhase: false,
+    usesCompanyPrefix: false,
+    recommendedFrequency: 'calendar_yearly',
+    defaultPadding: 4,
+  },
+  {
+    id: 'sequential',
+    code: 'D',
+    name: 'Sequential',
+    shortName: 'Simple',
+    description: 'Continuous running numbers with no date or period code.',
+    docPattern: '{ID}-{SEQ}',
+    skuPattern: 'SKU-{SEQ}',
+    sampleDoc: 'INV-000001',
+    sampleSku: 'SKU-000001',
+    usesPhase: false,
+    usesCompanyPrefix: false,
+    recommendedFrequency: 'never',
+    defaultPadding: 6,
+  },
+  {
+    id: 'short_year_month',
+    code: 'E',
+    name: 'Short Year + Month',
+    shortName: 'YYMM',
+    description: 'Compact four-digit year-month code ideal for high-volume docs.',
+    docPattern: '{ID}-{YY}{MM}-{SEQ}',
+    skuPattern: 'SKU-{YY}{MM}-{SEQ}',
+    sampleDoc: 'INV-2701-0001',
+    sampleSku: 'SKU-2701-0001',
+    usesPhase: false,
+    usesCompanyPrefix: false,
+    recommendedFrequency: 'monthly',
+    defaultPadding: 4,
+  },
+  {
+    id: 'company_prefix_year',
+    code: 'F',
+    name: 'Company Prefix + Year',
+    shortName: 'CO-ID-YY',
+    description: 'Leads with your company abbreviation before the document identity.',
+    docPattern: '{CO}-{ID}-{YY}-{SEQ}',
+    skuPattern: '{CO}-SKU-{YY}-{SEQ}',
+    sampleDoc: 'PP-INV-27-0001',
+    sampleSku: 'PP-SKU-27-0001',
+    usesPhase: false,
+    usesCompanyPrefix: true,
+    recommendedFrequency: 'financial_year',
+    defaultPadding: 4,
+  },
+];
+
+export const NUMBERING_TRANSITION_FREQUENCIES: Array<{
+  id: NumberingTransitionFrequency;
+  label: string;
+  description: string;
+}> = [
+  {
+    id: 'monthly',
+    label: 'Monthly',
+    description: 'Starts a new period automatically on the 1st of each calendar month.',
+  },
+  {
+    id: 'calendar_yearly',
+    label: 'Calendar Yearly',
+    description: 'Starts a new period automatically on January 1st each year.',
+  },
+  {
+    id: 'financial_year',
+    label: 'Financial Year',
+    description: 'Transitions automatically whenever the tenant’s active ERP financial year changes.',
+  },
+  {
+    id: 'never',
+    label: 'Never',
+    description: 'Continues running sequences without automatic period resets.',
+  },
+];
+
+export interface ActiveFinancialYearSummary {
+  id: number;
+  code: string;
+  label: string;
+  year: number | null;
+  shortYear: string | null;
+  startDate: string;
+  endDate: string;
+  status: 'open' | 'soft_closed' | 'closed';
+  designCode: string;
+}
+
+export interface NextNumberingPeriodPreview {
+  periodKey: string;
+  periodLabel: string;
+  designCode: string;
+  sampleInvoice: string;
+  sampleSku: string;
+}
+
+export interface ActiveNumberingPeriod {
+  template: NumberingTemplateId;
+  transitionFrequency: NumberingTransitionFrequency;
+  periodKey: string;
+  periodLabel: string;
+  year: number | null;
+  shortYear: string | null;
+  month: number | null;
+  shortMonth: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  timezone: string;
+  source: 'financial_year' | 'calendar' | 'never';
+  financialYearId: number | null;
+  financialYearCode: string | null;
+  designCode: string;
+  nextPeriodPreview: NextNumberingPeriodPreview | null;
+}
+
 export interface DocumentNumberingSettings {
+  template: NumberingTemplateId;
+  transitionFrequency: NumberingTransitionFrequency;
+  phase: number;
+  companyPrefix: string;
   unifiedDesign: string;
   invoicePrefix: string;
   salesReceiptPrefix: string;
@@ -749,6 +944,72 @@ export interface DocumentNumberingSettings {
     receiptLabel: string;
     deliveryNoteLabel: string;
   };
+}
+
+export function normalizeBusinessPhase(raw: unknown, fallback = DEFAULT_BUSINESS_PHASE): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  const intVal = Math.trunc(n);
+  if (intVal < 1) return fallback;
+  return Math.min(999, intVal);
+}
+
+/**
+ * Extracts the financial year strictly from an ERP financial_years record.
+ * Never falls back to the computer's calendar year.
+ */
+export function extractFinancialYearDigits(
+  fy:
+    | {
+        code?: string | null;
+        label?: string | null;
+        startDate?: string | null;
+        endDate?: string | null;
+      }
+    | null
+    | undefined
+): { year: number | null; shortYear: string | null } {
+  if (!fy) return { year: null, shortYear: null };
+  const fromEnd = String(fy.endDate || '').trim().match(/^(\d{4})-\d{2}-\d{2}/);
+  if (fromEnd) {
+    const year = Number(fromEnd[1]);
+    return { year, shortYear: String(year).slice(-2).padStart(2, '0') };
+  }
+  const fromStart = String(fy.startDate || '').trim().match(/^(\d{4})-\d{2}-\d{2}/);
+  if (fromStart) {
+    const year = Number(fromStart[1]);
+    return { year, shortYear: String(year).slice(-2).padStart(2, '0') };
+  }
+  const fromCode = String(fy.code || '').match(/\b((?:19|20)\d{2})\b/);
+  if (fromCode) {
+    const year = Number(fromCode[1]);
+    return { year, shortYear: String(year).slice(-2).padStart(2, '0') };
+  }
+  const fromLabel = String(fy.label || '').match(/\b((?:19|20)\d{2})\b/);
+  if (fromLabel) {
+    const year = Number(fromLabel[1]);
+    return { year, shortYear: String(year).slice(-2).padStart(2, '0') };
+  }
+  return { year: null, shortYear: null };
+}
+
+/**
+ * Builds the canonical automatic design code: P{PHASE}{FINANCIAL_YEAR_LAST_TWO_DIGITS}.
+ * Examples: Phase 8 + FY 2027 = P827, Phase 9 + FY 2028 = P928, Phase 10 + FY 2029 = P1029.
+ * Never substitutes the computer's calendar year when financialYear is unavailable.
+ */
+export function buildPhaseDesignCode(
+  phase: number | null | undefined,
+  financialYear: number | null | undefined
+): string {
+  if (financialYear === null || financialYear === undefined || !Number.isFinite(Number(financialYear))) {
+    return '';
+  }
+  const fyInt = Math.trunc(Number(financialYear));
+  if (fyInt < 1900 || fyInt > 9999) return '';
+  const cleanPhase = normalizeBusinessPhase(phase);
+  const shortYear = String(fyInt).slice(-2).padStart(2, '0');
+  return `P${cleanPhase}${shortYear}`;
 }
 
 export function normalizeUnifiedDesign(raw: unknown): string {
@@ -778,6 +1039,628 @@ export function formatUnifiedDocumentNumber(
       ? String(Math.max(0, Math.trunc(sequence))).padStart(width, '0')
       : String(sequence).trim();
   return cleanDesign ? `${cleanPrefix}-${cleanDesign}-${seqStr}` : `${cleanPrefix}-${seqStr}`;
+}
+
+/**
+ * Formats inventory SKUs using the special unified pattern: {DESIGN}-SKU-{SEQUENCE}.
+ * Example: P827-SKU-0001.
+ */
+export function formatUnifiedSkuNumber(
+  unifiedDesign: string | null | undefined,
+  sequence: number | string,
+  zeroPadding = 4
+): string {
+  const cleanDesign = normalizeUnifiedDesign(unifiedDesign);
+  const width = Math.min(8, Math.max(3, Number(zeroPadding) || 4));
+  const seqStr =
+    typeof sequence === 'number'
+      ? String(Math.max(0, Math.trunc(sequence))).padStart(width, '0')
+      : String(sequence).trim();
+  return cleanDesign ? `${cleanDesign}-SKU-${seqStr}` : `SKU-${seqStr}`;
+}
+
+const VALID_TEMPLATE_IDS = new Set<NumberingTemplateId>([
+  'phase_year',
+  'full_year_month',
+  'full_year',
+  'sequential',
+  'short_year_month',
+  'company_prefix_year',
+]);
+
+const VALID_FREQUENCY_IDS = new Set<NumberingTransitionFrequency>([
+  'monthly',
+  'calendar_yearly',
+  'financial_year',
+  'never',
+]);
+
+export function normalizeNumberingTemplate(
+  raw: unknown,
+  fallback: NumberingTemplateId = 'phase_year'
+): NumberingTemplateId {
+  const s = String(raw ?? '').trim().toLowerCase() as NumberingTemplateId;
+  return VALID_TEMPLATE_IDS.has(s) ? s : fallback;
+}
+
+export function normalizeTransitionFrequency(
+  raw: unknown,
+  fallback: NumberingTransitionFrequency = 'financial_year'
+): NumberingTransitionFrequency {
+  const s = String(raw ?? '').trim().toLowerCase() as NumberingTransitionFrequency;
+  return VALID_FREQUENCY_IDS.has(s) ? s : fallback;
+}
+
+export function normalizeCompanyAbbreviation(raw: unknown, fallbackName = ''): string {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 10);
+  if (cleaned) return cleaned;
+  const fromName = String(fallbackName || '')
+    .replace(/[^A-Za-z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(word => word[0].toUpperCase())
+    .join('')
+    .slice(0, 4);
+  return fromName || 'CO';
+}
+
+export function getNumberingTemplateDefinition(
+  template: NumberingTemplateId | string | null | undefined
+): NumberingTemplateDefinition {
+  const id = normalizeNumberingTemplate(template);
+  return NUMBERING_TEMPLATES.find(t => t.id === id) || NUMBERING_TEMPLATES[0];
+}
+
+/**
+ * Resolves calendar year/month/day in the tenant's configured IANA timezone.
+ */
+export function getTenantLocalDateParts(
+  timezone: string | null | undefined,
+  referenceDate: Date = new Date()
+): { year: number; shortYear: string; month: number; shortMonth: string; day: number; timezone: string } {
+  const fallbackTz = 'UTC';
+  const requestedTz = String(timezone || '').trim() || 'Africa/Blantyre';
+  let resolvedTz = requestedTz;
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: requestedTz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(referenceDate);
+  } catch {
+    resolvedTz = fallbackTz;
+    parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: fallbackTz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(referenceDate);
+  }
+  const map = new Map(parts.map(p => [p.type, p.value]));
+  const year = Number(map.get('year')) || referenceDate.getUTCFullYear();
+  const month = Number(map.get('month')) || referenceDate.getUTCMonth() + 1;
+  const day = Number(map.get('day')) || referenceDate.getUTCDate();
+  return {
+    year,
+    shortYear: String(year).slice(-2).padStart(2, '0'),
+    month,
+    shortMonth: String(month).padStart(2, '0'),
+    day,
+    timezone: resolvedTz,
+  };
+}
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+function escapeRegexLiteral(raw: string): string {
+  return raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function formatSeqValue(sequence: number | string, zeroPadding: number): string {
+  const width = Math.min(8, Math.max(3, Number(zeroPadding) || 4));
+  return typeof sequence === 'number'
+    ? String(Math.max(0, Math.trunc(sequence))).padStart(width, '0')
+    : String(sequence).trim();
+}
+
+export interface NumberingFormatInput {
+  template: NumberingTemplateId;
+  identityPrefix?: string;
+  designCode?: string | null;
+  phase?: number | null;
+  companyPrefix?: string | null;
+  year?: number | null;
+  month?: number | null;
+  sequence: number | string;
+  zeroPadding?: number;
+}
+
+/**
+ * Single centralized formatter for all standard documents across templates A-F.
+ */
+export function formatDocumentNumberWithConfig(input: NumberingFormatInput): string {
+  const template = normalizeNumberingTemplate(input.template);
+  const cleanId =
+    String(input.identityPrefix || 'DOC')
+      .trim()
+      .toUpperCase()
+      .replace(/-+$/g, '') || 'DOC';
+  const seqStr = formatSeqValue(input.sequence, input.zeroPadding ?? 4);
+  const yearNum = input.year && Number.isFinite(Number(input.year)) ? Math.trunc(Number(input.year)) : null;
+  const yyyy = yearNum ? String(yearNum) : '';
+  const yy = yearNum ? String(yearNum).slice(-2).padStart(2, '0') : '';
+  const monthNum =
+    input.month && Number.isFinite(Number(input.month))
+      ? Math.min(12, Math.max(1, Math.trunc(Number(input.month))))
+      : null;
+  const mm = monthNum ? String(monthNum).padStart(2, '0') : '';
+  const cleanCompany = normalizeCompanyAbbreviation(input.companyPrefix || '');
+
+  switch (template) {
+    case 'phase_year': {
+      const design = normalizeUnifiedDesign(
+        input.designCode || buildPhaseDesignCode(input.phase, yearNum)
+      );
+      return design ? `${cleanId}-${design}-${seqStr}` : `${cleanId}-${seqStr}`;
+    }
+    case 'full_year_month':
+      return yyyy && mm ? `${cleanId}-${yyyy}-${mm}-${seqStr}` : `${cleanId}-${seqStr}`;
+    case 'full_year':
+      return yyyy ? `${cleanId}-${yyyy}-${seqStr}` : `${cleanId}-${seqStr}`;
+    case 'sequential':
+      return `${cleanId}-${seqStr}`;
+    case 'short_year_month':
+      return yy && mm ? `${cleanId}-${yy}${mm}-${seqStr}` : `${cleanId}-${seqStr}`;
+    case 'company_prefix_year':
+      return yy ? `${cleanCompany}-${cleanId}-${yy}-${seqStr}` : `${cleanCompany}-${cleanId}-${seqStr}`;
+  }
+}
+
+/**
+ * Single centralized formatter for Inventory SKUs across templates A-F.
+ * For Phase + Year (Design A), SKU always follows P{PHASE}{YY}-SKU-{SEQUENCE}.
+ */
+export function formatSkuNumberWithConfig(input: Omit<NumberingFormatInput, 'identityPrefix'>): string {
+  const template = normalizeNumberingTemplate(input.template);
+  const seqStr = formatSeqValue(input.sequence, input.zeroPadding ?? 4);
+  const yearNum = input.year && Number.isFinite(Number(input.year)) ? Math.trunc(Number(input.year)) : null;
+  const yyyy = yearNum ? String(yearNum) : '';
+  const yy = yearNum ? String(yearNum).slice(-2).padStart(2, '0') : '';
+  const monthNum =
+    input.month && Number.isFinite(Number(input.month))
+      ? Math.min(12, Math.max(1, Math.trunc(Number(input.month))))
+      : null;
+  const mm = monthNum ? String(monthNum).padStart(2, '0') : '';
+  const cleanCompany = normalizeCompanyAbbreviation(input.companyPrefix || '');
+
+  switch (template) {
+    case 'phase_year': {
+      const design = normalizeUnifiedDesign(
+        input.designCode || buildPhaseDesignCode(input.phase, yearNum)
+      );
+      return design ? `${design}-SKU-${seqStr}` : `SKU-${seqStr}`;
+    }
+    case 'full_year_month':
+      return yyyy && mm ? `SKU-${yyyy}-${mm}-${seqStr}` : `SKU-${seqStr}`;
+    case 'full_year':
+      return yyyy ? `SKU-${yyyy}-${seqStr}` : `SKU-${seqStr}`;
+    case 'sequential':
+      return `SKU-${seqStr}`;
+    case 'short_year_month':
+      return yy && mm ? `SKU-${yy}${mm}-${seqStr}` : `SKU-${seqStr}`;
+    case 'company_prefix_year':
+      return yy ? `${cleanCompany}-SKU-${yy}-${seqStr}` : `${cleanCompany}-SKU-${seqStr}`;
+  }
+}
+
+/**
+ * Builds the PostgreSQL regex capturing the numeric sequence tail for a document pattern.
+ */
+export function buildDocumentNumberMatchRegex(input: Omit<NumberingFormatInput, 'sequence'>): string {
+  const sample = formatDocumentNumberWithConfig({
+    ...input,
+    sequence: '__SEQ__',
+  });
+  return `^${escapeRegexLiteral(sample).replace('__SEQ__', '([0-9]+)')}$`;
+}
+
+/**
+ * Builds the PostgreSQL regex capturing the numeric sequence tail for an SKU pattern.
+ */
+export function buildSkuNumberMatchRegex(
+  input: Omit<NumberingFormatInput, 'identityPrefix' | 'sequence'>
+): string {
+  const sample = formatSkuNumberWithConfig({
+    ...input,
+    sequence: '__SEQ__',
+  });
+  return `^${escapeRegexLiteral(sample).replace('__SEQ__', '([0-9]+)')}$`;
+}
+
+/**
+ * Computes the complete active period context (display tokens, sequence bucket key,
+ * and next-period preview) for a tenant configuration.
+ *
+ * Strictly preserves:
+ * - For `financial_year` frequency or `phase_year` template, financial year is obtained
+ *   solely from the ERP's active `financial_years` record (never the computer's calendar year).
+ * - For `monthly` and `calendar_yearly`, dates use the tenant's configured IANA timezone.
+ */
+export function resolveNumberingPeriodContext(params: {
+  template: NumberingTemplateId;
+  transitionFrequency: NumberingTransitionFrequency;
+  phase?: number | null;
+  companyPrefix?: string | null;
+  zeroPadding?: number;
+  invoicePrefix?: string;
+  timezone?: string | null;
+  activeFinancialYear?: ActiveFinancialYearSummary | null;
+  referenceDate?: Date;
+}): ActiveNumberingPeriod {
+  const template = normalizeNumberingTemplate(params.template);
+  const transitionFrequency = normalizeTransitionFrequency(params.transitionFrequency);
+  const phase = normalizeBusinessPhase(params.phase ?? DEFAULT_BUSINESS_PHASE);
+  const companyPrefix = normalizeCompanyAbbreviation(params.companyPrefix || '');
+  const zeroPadding = Math.min(8, Math.max(3, Number(params.zeroPadding) || 4));
+  const invoicePrefix = (params.invoicePrefix || 'INV').trim().toUpperCase() || 'INV';
+  const local = getTenantLocalDateParts(params.timezone, params.referenceDate);
+  const fy = params.activeFinancialYear || null;
+
+  const fyYear = fy?.year ?? null;
+  const fyShortYear = fyYear ? String(fyYear).slice(-2).padStart(2, '0') : null;
+
+  // Determine the display year & month strictly by source policy.
+  let year: number | null = null;
+  let shortYear: string | null = null;
+  let month: number | null = null;
+  let shortMonth: string | null = null;
+  let startDate: string | null = null;
+  let endDate: string | null = null;
+  let source: 'financial_year' | 'calendar' | 'never' = 'calendar';
+  let periodLabel = '';
+  let periodKey = '';
+  let designCode = '';
+
+  if (template === 'phase_year') {
+    // Phase + Year always pulls its FY component from the ERP financial year.
+    year = fyYear;
+    shortYear = fyShortYear;
+    startDate = fy?.startDate ?? null;
+    endDate = fy?.endDate ?? null;
+    source = transitionFrequency === 'never' ? 'never' : 'financial_year';
+    designCode = year ? buildPhaseDesignCode(phase, year) : '';
+    if (!designCode) {
+      periodKey = 'AWAITING_FY';
+      periodLabel = 'No active financial year configured';
+    } else if (transitionFrequency === 'monthly') {
+      month = local.month;
+      shortMonth = local.shortMonth;
+      periodKey = `${designCode}-M${local.year}${local.shortMonth}`;
+      periodLabel = `${designCode} · ${MONTH_NAMES[local.month - 1]} ${local.year}`;
+    } else if (transitionFrequency === 'calendar_yearly') {
+      periodKey = `${designCode}-CY${local.year}`;
+      periodLabel = `${designCode} · Calendar ${local.year}`;
+    } else if (transitionFrequency === 'never') {
+      periodKey = `${designCode}-NEVER`;
+      periodLabel = `${designCode} · Continuous (no reset)`;
+    } else {
+      // Backward-compatible sequence key matching migration 0186 (e.g. 'P827').
+      periodKey = designCode;
+      periodLabel = `FY ${year}${fy?.code && fy.code !== `FY${year}` ? ` (${fy.code})` : ''}`;
+    }
+  } else if (transitionFrequency === 'financial_year') {
+    year = fyYear;
+    shortYear = fyShortYear;
+    month = local.month;
+    shortMonth = local.shortMonth;
+    startDate = fy?.startDate ?? null;
+    endDate = fy?.endDate ?? null;
+    source = 'financial_year';
+    if (!year) {
+      periodKey = `${template}:AWAITING_FY`;
+      periodLabel = 'No active financial year configured';
+      designCode = '';
+    } else if (template === 'full_year') {
+      periodKey = `FY${year}`;
+      designCode = String(year);
+      periodLabel = `FY ${year}`;
+    } else if (template === 'full_year_month') {
+      periodKey = `FY${year}-${shortMonth}`;
+      designCode = `${year}-${shortMonth}`;
+      periodLabel = `FY ${year} · ${MONTH_NAMES[local.month - 1]}`;
+    } else if (template === 'short_year_month') {
+      periodKey = `FY${shortYear}${shortMonth}`;
+      designCode = `${shortYear}${shortMonth}`;
+      periodLabel = `FY ${year} · ${MONTH_NAMES[local.month - 1]}`;
+    } else if (template === 'company_prefix_year') {
+      periodKey = `${companyPrefix}-FY${shortYear}`;
+      designCode = `${companyPrefix}-${shortYear}`;
+      periodLabel = `${companyPrefix} · FY ${year}`;
+    } else {
+      periodKey = `SEQ-FY${year}`;
+      designCode = '';
+      periodLabel = `FY ${year} (Sequential)`;
+    }
+  } else if (transitionFrequency === 'monthly') {
+    year = local.year;
+    shortYear = local.shortYear;
+    month = local.month;
+    shortMonth = local.shortMonth;
+    source = 'calendar';
+    const lastDay = new Date(Date.UTC(local.year, local.month, 0)).getUTCDate();
+    startDate = `${local.year}-${local.shortMonth}-01`;
+    endDate = `${local.year}-${local.shortMonth}-${String(lastDay).padStart(2, '0')}`;
+    periodLabel = `${MONTH_NAMES[local.month - 1]} ${local.year}`;
+    if (template === 'full_year_month') {
+      periodKey = `${local.year}-${local.shortMonth}`;
+      designCode = `${local.year}-${local.shortMonth}`;
+    } else if (template === 'short_year_month') {
+      periodKey = `${local.shortYear}${local.shortMonth}`;
+      designCode = `${local.shortYear}${local.shortMonth}`;
+    } else if (template === 'full_year') {
+      periodKey = `${local.year}-${local.shortMonth}`;
+      designCode = String(local.year);
+    } else if (template === 'company_prefix_year') {
+      periodKey = `${companyPrefix}-${local.year}-${local.shortMonth}`;
+      designCode = `${companyPrefix}-${local.shortYear}`;
+    } else {
+      periodKey = `SEQ-${local.year}-${local.shortMonth}`;
+      designCode = '';
+    }
+  } else if (transitionFrequency === 'calendar_yearly') {
+    year = local.year;
+    shortYear = local.shortYear;
+    month = local.month;
+    shortMonth = local.shortMonth;
+    source = 'calendar';
+    startDate = `${local.year}-01-01`;
+    endDate = `${local.year}-12-31`;
+    periodLabel = `Calendar Year ${local.year}`;
+    if (template === 'full_year') {
+      periodKey = String(local.year);
+      designCode = String(local.year);
+    } else if (template === 'full_year_month') {
+      periodKey = `CY${local.year}-${local.shortMonth}`;
+      designCode = `${local.year}-${local.shortMonth}`;
+    } else if (template === 'short_year_month') {
+      periodKey = `CY${local.shortYear}${local.shortMonth}`;
+      designCode = `${local.shortYear}${local.shortMonth}`;
+    } else if (template === 'company_prefix_year') {
+      periodKey = `${companyPrefix}-${local.shortYear}`;
+      designCode = `${companyPrefix}-${local.shortYear}`;
+    } else {
+      periodKey = `SEQ-CY${local.year}`;
+      designCode = '';
+    }
+  } else {
+    // 'never' — continuous sequence with no automatic period resets.
+    source = 'never';
+    year = fyYear ?? local.year;
+    shortYear = String(year).slice(-2).padStart(2, '0');
+    month = local.month;
+    shortMonth = local.shortMonth;
+    periodLabel = 'Continuous (Never resets)';
+    if (template === 'sequential') {
+      periodKey = 'SEQ';
+      designCode = '';
+    } else if (template === 'company_prefix_year') {
+      periodKey = `${companyPrefix}-NEVER`;
+      designCode = `${companyPrefix}-${shortYear}`;
+    } else if (template === 'full_year') {
+      periodKey = `FY${year}-NEVER`;
+      designCode = String(year);
+    } else if (template === 'full_year_month') {
+      periodKey = `YM-NEVER`;
+      designCode = `${year}-${shortMonth}`;
+    } else {
+      periodKey = `SY-NEVER`;
+      designCode = `${shortYear}${shortMonth}`;
+    }
+  }
+
+  // Compute Next Period Preview when an automatic transition is enabled.
+  let nextPeriodPreview: NextNumberingPeriodPreview | null = null;
+  if (transitionFrequency === 'monthly') {
+    const nextMonthNum = local.month === 12 ? 1 : local.month + 1;
+    const nextYearNum = local.month === 12 ? local.year + 1 : local.year;
+    const nextShortMonth = String(nextMonthNum).padStart(2, '0');
+    const nextShortYear = String(nextYearNum).slice(-2).padStart(2, '0');
+    const nextDesign =
+      template === 'phase_year'
+        ? designCode
+        : template === 'full_year_month'
+        ? `${nextYearNum}-${nextShortMonth}`
+        : template === 'short_year_month'
+        ? `${nextShortYear}${nextShortMonth}`
+        : template === 'full_year'
+        ? String(nextYearNum)
+        : template === 'company_prefix_year'
+        ? `${companyPrefix}-${nextShortYear}`
+        : '';
+    nextPeriodPreview = {
+      periodKey:
+        template === 'phase_year'
+          ? `${designCode}-M${nextYearNum}${nextShortMonth}`
+          : `${nextYearNum}-${nextShortMonth}`,
+      periodLabel: `${MONTH_NAMES[nextMonthNum - 1]} ${nextYearNum}`,
+      designCode: nextDesign,
+      sampleInvoice: formatDocumentNumberWithConfig({
+        template,
+        identityPrefix: invoicePrefix,
+        designCode: nextDesign,
+        phase,
+        companyPrefix,
+        year: template === 'phase_year' ? year : nextYearNum,
+        month: nextMonthNum,
+        sequence: 1,
+        zeroPadding,
+      }),
+      sampleSku: formatSkuNumberWithConfig({
+        template,
+        designCode: nextDesign,
+        phase,
+        companyPrefix,
+        year: template === 'phase_year' ? year : nextYearNum,
+        month: nextMonthNum,
+        sequence: 1,
+        zeroPadding,
+      }),
+    };
+  } else if (transitionFrequency === 'calendar_yearly') {
+    const nextYearNum = local.year + 1;
+    const nextShortYear = String(nextYearNum).slice(-2).padStart(2, '0');
+    const nextDesign =
+      template === 'phase_year'
+        ? designCode
+        : template === 'full_year'
+        ? String(nextYearNum)
+        : template === 'full_year_month'
+        ? `${nextYearNum}-01`
+        : template === 'short_year_month'
+        ? `${nextShortYear}01`
+        : template === 'company_prefix_year'
+        ? `${companyPrefix}-${nextShortYear}`
+        : '';
+    nextPeriodPreview = {
+      periodKey: String(nextYearNum),
+      periodLabel: `Calendar Year ${nextYearNum}`,
+      designCode: nextDesign,
+      sampleInvoice: formatDocumentNumberWithConfig({
+        template,
+        identityPrefix: invoicePrefix,
+        designCode: nextDesign,
+        phase,
+        companyPrefix,
+        year: template === 'phase_year' ? year : nextYearNum,
+        month: 1,
+        sequence: 1,
+        zeroPadding,
+      }),
+      sampleSku: formatSkuNumberWithConfig({
+        template,
+        designCode: nextDesign,
+        phase,
+        companyPrefix,
+        year: template === 'phase_year' ? year : nextYearNum,
+        month: 1,
+        sequence: 1,
+        zeroPadding,
+      }),
+    };
+  } else if (transitionFrequency === 'financial_year' && year !== null) {
+    const nextFyYear = year + 1;
+    const nextShortYear = String(nextFyYear).slice(-2).padStart(2, '0');
+    const nextDesign =
+      template === 'phase_year'
+        ? buildPhaseDesignCode(phase, nextFyYear)
+        : template === 'full_year'
+        ? String(nextFyYear)
+        : template === 'full_year_month'
+        ? `${nextFyYear}-${shortMonth || '01'}`
+        : template === 'short_year_month'
+        ? `${nextShortYear}${shortMonth || '01'}`
+        : template === 'company_prefix_year'
+        ? `${companyPrefix}-${nextShortYear}`
+        : '';
+    nextPeriodPreview = {
+      periodKey: template === 'phase_year' ? nextDesign : `FY${nextFyYear}`,
+      periodLabel: `Next FY (${nextFyYear})`,
+      designCode: nextDesign,
+      sampleInvoice: formatDocumentNumberWithConfig({
+        template,
+        identityPrefix: invoicePrefix,
+        designCode: nextDesign,
+        phase,
+        companyPrefix,
+        year: nextFyYear,
+        month: month || 1,
+        sequence: 1,
+        zeroPadding,
+      }),
+      sampleSku: formatSkuNumberWithConfig({
+        template,
+        designCode: nextDesign,
+        phase,
+        companyPrefix,
+        year: nextFyYear,
+        month: month || 1,
+        sequence: 1,
+        zeroPadding,
+      }),
+    };
+  }
+
+  return {
+    template,
+    transitionFrequency,
+    periodKey,
+    periodLabel,
+    year,
+    shortYear,
+    month,
+    shortMonth,
+    startDate,
+    endDate,
+    timezone: local.timezone,
+    source,
+    financialYearId: fy?.id ?? null,
+    financialYearCode: fy?.code ?? null,
+    designCode,
+    nextPeriodPreview,
+  };
+}
+
+/**
+ * Detects duplicate identity prefixes across distinct document platforms.
+ */
+export function findDuplicateIdentityPrefixes(
+  dn: Pick<
+    DocumentNumberingSettings,
+    | 'invoicePrefix'
+    | 'salesReceiptPrefix'
+    | 'quotePrefix'
+    | 'creditNotePrefix'
+    | 'receiptPrefix'
+    | 'deliveryNotePrefix'
+    | 'purchaseOrderPrefix'
+    | 'billPrefix'
+    | 'jobPrefix'
+    | 'posPrefix'
+  >
+): Array<{ prefix: string; platforms: string[] }> {
+  const entries: Array<[string, string]> = [
+    ['Invoices', dn.invoicePrefix],
+    ['Sales Receipts', dn.salesReceiptPrefix],
+    ['Quotations', dn.quotePrefix],
+    ['Credit Memos', dn.creditNotePrefix],
+    ['Receipts', dn.receiptPrefix],
+    ['Delivery Notes', dn.deliveryNotePrefix],
+    ['Purchase Orders', dn.purchaseOrderPrefix],
+    ['Vendor Bills', dn.billPrefix],
+    ['Printing Jobs', dn.jobPrefix],
+    ['POS Orders', dn.posPrefix],
+  ];
+  const byPrefix = new Map<string, string[]>();
+  for (const [label, raw] of entries) {
+    const clean = String(raw || '').trim().toUpperCase().replace(/-+$/g, '');
+    if (!clean) continue;
+    const list = byPrefix.get(clean) || [];
+    list.push(label);
+    byPrefix.set(clean, list);
+  }
+  return Array.from(byPrefix.entries())
+    .filter(([, platforms]) => platforms.length > 1)
+    .map(([prefix, platforms]) => ({ prefix, platforms }));
 }
 
 export interface NotificationsSettings {
@@ -1110,6 +1993,10 @@ export const DEFAULT_MASTER_SETTINGS: Omit<MasterSettingsBundle, 'organization' 
     },
   },
   documentNumbering: {
+    template: 'phase_year',
+    transitionFrequency: 'financial_year',
+    phase: DEFAULT_BUSINESS_PHASE,
+    companyPrefix: 'CO',
     unifiedDesign: '',
     invoicePrefix: 'INV',
     salesReceiptPrefix: 'SR',

@@ -59,6 +59,7 @@ export const FixedAssetsView: React.FC = () => {
   const [typeExpenseAcc, setTypeExpenseAcc] = useState('');
 
   // Register asset form
+  const [showRegisterForm, setShowRegisterForm] = useState(false);
   const [assetTypeId, setAssetTypeId] = useState(() => (initialFaCache?.types?.[0] ? String(initialFaCache.types[0].id) : ''));
   const [assetNumber, setAssetNumber] = useState('');
   const [assetName, setAssetName] = useState('');
@@ -152,7 +153,41 @@ export const FixedAssetsView: React.FC = () => {
     }
   };
 
+  const estimatedMonthlyDepreciation = useMemo(() => {
+    const typeById = new Map(types.map(t => [Number(t.id), t]));
+    return assets
+      .filter(a => a.status === 'registered')
+      .reduce((sum, a) => {
+        const t = typeById.get(Number(a.asset_type_id));
+        const lifeYears = Math.max(0.5, Number(t?.effective_life_years ?? 5));
+        const cost = Number(a.purchase_price) || 0;
+        const salvage = Number(a.salvage_value) || 0;
+        const nbv = Number(a.net_book_value) || 0;
+        const remaining = Math.max(0, nbv - salvage);
+        if (remaining <= 0) return sum;
+        const monthly =
+          t?.depreciation_method === 'declining_balance'
+            ? (nbv * (2 / lifeYears)) / 12
+            : (cost - salvage) / (lifeYears * 12);
+        return sum + Math.min(remaining, Math.max(0, monthly));
+      }, 0);
+  }, [assets, types]);
+
   const handleRunDepreciation = async () => {
+    const formattedDate = (() => {
+      const d = new Date(`${depPeriod}T00:00:00`);
+      return Number.isNaN(d.getTime())
+        ? depPeriod
+        : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    })();
+    const activeCount = assets.filter(a => a.status === 'registered').length;
+    const confirmed = await appDialog.confirm({
+      title: 'Confirm depreciation run',
+      message: `Period ending: ${formattedDate}\nEstimated depreciation: ${formatCurrency(estimatedMonthlyDepreciation, currency)} across ${activeCount} active asset(s).\n\nThis will post depreciation journal entries to your ledger.`,
+      confirmLabel: 'Post depreciation',
+      cancelLabel: 'Cancel',
+    });
+    if (!confirmed) return;
     setBusy(true);
     setError(null);
     try {
@@ -210,7 +245,7 @@ export const FixedAssetsView: React.FC = () => {
         subtitle="Register capitalised assets, run depreciation and retire assets with gain/loss."
         icon={<Archive className="h-5 w-5" />}
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -218,27 +253,41 @@ export const FixedAssetsView: React.FC = () => {
               disabled={busy}
               icon={<Plus className="h-3.5 w-3.5" />}
             >
-              Asset Type
+              Asset type
             </Button>
-            <input
-              type="date"
-              aria-label="Depreciation period date"
-              value={depPeriod}
-              onChange={e => setDepPeriod(e.target.value)}
-              className="app-input w-auto"
-            />
+            {types.length > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowRegisterForm(v => !v)}
+                disabled={busy}
+                icon={<Plus className="h-3.5 w-3.5" />}
+              >
+                Register asset
+              </Button>
+            )}
+            <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <span>Depreciate to</span>
+              <input
+                type="date"
+                aria-label="Depreciate to"
+                value={depPeriod}
+                onChange={e => setDepPeriod(e.target.value)}
+                className="app-input w-auto"
+              />
+            </label>
             <Button
               variant="primary"
               size="sm"
               onClick={handleRunDepreciation}
               loading={busy}
               loadingLabel="Posting…"
-              disabled={loading}
+              disabled={loading || assets.filter(a => a.status === 'registered').length === 0}
               icon={<PlayCircle className="h-3.5 w-3.5" />}
             >
-              Run Depreciation
+              Run depreciation
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -300,7 +349,7 @@ export const FixedAssetsView: React.FC = () => {
           </label>
           <div className="flex items-end">
             <Button type="submit" variant="primary" loading={busy} loadingLabel="Saving…" className="w-full">
-              Save Asset Type
+              Save asset type
             </Button>
           </div>
         </form>
@@ -339,44 +388,65 @@ export const FixedAssetsView: React.FC = () => {
       </div>
 
       {/* Register asset */}
-      <form onSubmit={handleRegister} className="surface grid grid-cols-1 gap-3 p-4 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3">
-        <label className="block">
-          <span className="app-label">Asset type</span>
-          <select value={assetTypeId} onChange={e => setAssetTypeId(e.target.value)} required className="app-input">
-            {types.length === 0 && <option value="">(create an asset type first)</option>}
-            {types.map(t => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="app-label">Asset number</span>
-          <input value={assetNumber} onChange={e => setAssetNumber(e.target.value)} required className="app-input app-input-mono" />
-        </label>
-        <label className="block">
-          <span className="app-label">Name</span>
-          <input value={assetName} onChange={e => setAssetName(e.target.value)} required className="app-input" />
-        </label>
-        <label className="block">
-          <span className="app-label">Purchase date</span>
-          <input type="date" value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} className="app-input" />
-        </label>
-        <label className="block">
-          <span className="app-label">Purchase price</span>
-          <input type="number" min="0" step="0.01" value={purchasePrice} onChange={e => setPurchasePrice(e.target.value)} required className="app-input app-input-mono" />
-        </label>
-        <label className="block">
-          <span className="app-label">Salvage value</span>
-          <input type="number" min="0" step="0.01" value={salvageValue} onChange={e => setSalvageValue(e.target.value)} className="app-input app-input-mono" />
-        </label>
-        <div className="flex items-end min-[900px]:col-span-3">
-          <Button type="submit" variant="primary" disabled={types.length === 0} loading={busy} loadingLabel="Registering…" icon={<Plus className="h-3.5 w-3.5" />} className="w-full min-[600px]:w-auto">
-            Register Asset
+      {types.length === 0 && !showTypeForm ? (
+        <div className="surface flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Create an asset type first</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Define a depreciation method and ledger accounts before registering fixed assets.
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setShowTypeForm(true)}
+            icon={<Plus className="h-3.5 w-3.5" />}
+          >
+            Create asset type
           </Button>
         </div>
-      </form>
+      ) : types.length > 0 && showRegisterForm ? (
+        <form onSubmit={handleRegister} className="surface grid grid-cols-1 gap-3 p-4 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3">
+          <label className="block">
+            <span className="app-label">Asset type</span>
+            <select value={assetTypeId} onChange={e => setAssetTypeId(e.target.value)} required className="app-input">
+              {types.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="app-label">Asset number</span>
+            <input value={assetNumber} onChange={e => setAssetNumber(e.target.value)} required className="app-input app-input-mono" />
+          </label>
+          <label className="block">
+            <span className="app-label">Name</span>
+            <input value={assetName} onChange={e => setAssetName(e.target.value)} required className="app-input" />
+          </label>
+          <label className="block">
+            <span className="app-label">Purchase date</span>
+            <input type="date" value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} className="app-input" />
+          </label>
+          <label className="block">
+            <span className="app-label">Purchase price</span>
+            <input type="number" min="0" step="0.01" value={purchasePrice} onChange={e => setPurchasePrice(e.target.value)} required className="app-input app-input-mono" />
+          </label>
+          <label className="block">
+            <span className="app-label">Salvage value</span>
+            <input type="number" min="0" step="0.01" value={salvageValue} onChange={e => setSalvageValue(e.target.value)} className="app-input app-input-mono" />
+          </label>
+          <div className="flex items-end justify-end gap-2 min-[900px]:col-span-3">
+            <Button type="button" variant="secondary" onClick={() => setShowRegisterForm(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={busy} loadingLabel="Registering…" icon={<Plus className="h-3.5 w-3.5" />}>
+              Register asset
+            </Button>
+          </div>
+        </form>
+      ) : null}
 
       {/* Assets table */}
       <div className="register-shell">

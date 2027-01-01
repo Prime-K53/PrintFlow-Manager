@@ -32,16 +32,16 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ tier, onOpen }) => {
       type="button"
       className="hdr-search"
       onClick={onOpen}
-      title="Search invoices, quotes, jobs, and customers (Ctrl+K)"
-      aria-label="Search invoices, quotes, jobs, and customers"
+      title="Search transactions, customers, jobs (Ctrl+K)"
+      aria-label="Search transactions, customers, jobs"
       aria-keyshortcuts="Control+K Meta+K"
     >
-      <Search aria-hidden="true" className="hdr-search-icon" strokeWidth={1.85} />
+      <Search aria-hidden="true" className="hdr-search-icon" strokeWidth={1.9} />
       <span className="hdr-search-label hdr-search-label-full">
-        Search invoices, quotes, jobs, customers…
+        Search transactions, customers, jobs
       </span>
       <span className="hdr-search-label hdr-search-label-short">
-        Search records…
+        Search transactions, jobs…
       </span>
     </button>
   );

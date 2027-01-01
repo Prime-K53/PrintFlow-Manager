@@ -4,11 +4,24 @@ import { AccountingError, ActorContext, validateReopenReason } from './accountin
 import { hasPermission } from '../permissions.ts';
 import { hasEntitlement, resolveCompanyEntitlements } from './entitlements.ts';
 import {
+  ActiveFinancialYearSummary,
+  ActiveNumberingPeriod,
+  buildPhaseDesignCode,
+  DEFAULT_BUSINESS_PHASE,
   DEFAULT_MASTER_SETTINGS,
+  extractFinancialYearDigits,
+  findDuplicateIdentityPrefixes,
   MasterSettingsBundle,
   MasterSettingsSectionKey,
+  normalizeBusinessPhase,
+  normalizeCompanyAbbreviation,
+  normalizeNumberingTemplate,
+  normalizeTransitionFrequency,
   normalizeUnifiedDesign,
+  NumberingTemplateId,
+  NumberingTransitionFrequency,
   parsePaymentTermsDays,
+  resolveNumberingPeriodContext,
 } from '../../shared/settingsSchema.ts';
 import {
   ITEM_PICTURE_DISPLAY_MODES,
@@ -30,6 +43,7 @@ const LEGACY_KEYS = [
   'branding.signature_base64',
   'documents.footer_text',
   'documents.invoice_number_prefix',
+  'documents.numbering_phase',
   'documents.unified_numbering_design',
   'documents.default_tax_code',
   'wallet_liability_account_code',
@@ -202,6 +216,8 @@ export interface MasterSettingsPayload {
   slug: string;
   role: string;
   settings: MasterSettingsBundle;
+  activeFinancialYear?: ActiveFinancialYearSummary | null;
+  numberingPeriod?: ActiveNumberingPeriod | null;
   tables: {
     paymentAccounts: PaymentAccountConfigRow[];
     warehouses: WarehouseRow[];
@@ -316,10 +332,67 @@ export async function seedCompanySettingsDefaults(tx: Queryable, companyId: numb
   );
 }
 
+export async function readActiveFinancialYearSummary(
+  tx: Queryable,
+  companyId: number,
+  phase: number
+): Promise<ActiveFinancialYearSummary | null> {
+  try {
+    const res = await tx.query<{
+      id: number;
+      code: string;
+      label: string;
+      start_date: string;
+      end_date: string;
+      status: string;
+    }>(
+      `SELECT id, code, label, start_date::text, end_date::text, status
+         FROM financial_years
+        WHERE company_id = $1 AND is_current = TRUE
+        ORDER BY id DESC
+        LIMIT 1`,
+      [companyId]
+    );
+    const row = res.rows[0];
+    if (!row) return null;
+    const startDate = String(row.start_date || '').slice(0, 10);
+    const endDate = String(row.end_date || '').slice(0, 10);
+    const { year, shortYear } = extractFinancialYearDigits({
+      code: row.code,
+      label: row.label,
+      startDate,
+      endDate,
+    });
+    const cleanPhase = normalizeBusinessPhase(phase);
+    const designCode = buildPhaseDesignCode(cleanPhase, year);
+    const status =
+      row.status === 'closed' || row.status === 'soft_closed' ? row.status : 'open';
+    return {
+      id: Number(row.id),
+      code: String(row.code),
+      label: String(row.label),
+      year,
+      shortYear,
+      startDate,
+      endDate,
+      status,
+      designCode,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function readMasterSettingsBundle(
   tx: Queryable,
-  companyId: number
-): Promise<{ companyRow: any; settings: MasterSettingsBundle }> {
+  companyId: number,
+  options?: { referenceDate?: Date }
+): Promise<{
+  companyRow: any;
+  settings: MasterSettingsBundle;
+  activeFinancialYear: ActiveFinancialYearSummary | null;
+  numberingPeriod: ActiveNumberingPeriod;
+}> {
   const compRes = await tx.query<any>(
     `SELECT id, slug, name, legal_name, tax_id_ein, address, city_state_zip, phone, email, website,
             base_currency, currency_symbol, fiscal_year_start_month, accounting_method,
@@ -370,6 +443,76 @@ export async function readMasterSettingsBundle(
     enforceChecklistRaw !== null && enforceChecklistRaw !== undefined
       ? enforceChecklistRaw === 'true' || enforceChecklistRaw === '1'
       : true;
+
+  // Read dedicated tenant_numbering_configs row (falling back cleanly to legacy company_settings).
+  let tenantNumCfg: {
+    template_id: string;
+    transition_frequency: string;
+    phase_number: number;
+    company_abbreviation: string;
+    zero_padding: number;
+  } | null = null;
+  try {
+    const cfgRes = await tx.query<{
+      template_id: string;
+      transition_frequency: string;
+      phase_number: number;
+      company_abbreviation: string;
+      zero_padding: number;
+    }>(
+      `SELECT template_id, transition_frequency, phase_number, company_abbreviation, zero_padding
+         FROM tenant_numbering_configs
+        WHERE company_id = $1
+        LIMIT 1`,
+      [companyId]
+    );
+    tenantNumCfg = cfgRes.rows[0] || null;
+  } catch {
+    tenantNumCfg = null;
+  }
+
+  const docTemplate: NumberingTemplateId = normalizeNumberingTemplate(
+    tenantNumCfg?.template_id ?? docJson.template ?? 'phase_year'
+  );
+  const docTransitionFrequency: NumberingTransitionFrequency = normalizeTransitionFrequency(
+    tenantNumCfg?.transition_frequency ?? docJson.transitionFrequency ?? 'financial_year'
+  );
+  const docPhase = normalizeBusinessPhase(
+    tenantNumCfg?.phase_number ??
+      kv.get('documents.numbering_phase') ??
+      docJson.phase ??
+      DEFAULT_BUSINESS_PHASE
+  );
+  const docCompanyPrefix = normalizeCompanyAbbreviation(
+    tenantNumCfg?.company_abbreviation ?? docJson.companyPrefix ?? '',
+    c.name || ''
+  );
+  const docZeroPadding = Math.min(
+    8,
+    Math.max(3, Number(tenantNumCfg?.zero_padding ?? docJson.zeroPadding) || 4)
+  );
+  const docInvoicePrefix =
+    (kv.get('documents.invoice_number_prefix') || docJson.invoicePrefix || 'INV').trim().toUpperCase() || 'INV';
+
+  const activeFinancialYear = await readActiveFinancialYearSummary(tx, companyId, docPhase);
+  const legacyDocDesign = normalizeUnifiedDesign(
+    kv.get('documents.unified_numbering_design') ?? docJson.unifiedDesign ?? ''
+  );
+  const numberingPeriod = resolveNumberingPeriodContext({
+    template: docTemplate,
+    transitionFrequency: docTransitionFrequency,
+    phase: docPhase,
+    companyPrefix: docCompanyPrefix,
+    zeroPadding: docZeroPadding,
+    invoicePrefix: docInvoicePrefix,
+    timezone: c.timezone || 'Africa/Blantyre',
+    activeFinancialYear,
+    referenceDate: options?.referenceDate,
+  });
+  const effectiveDesign =
+    docTemplate === 'phase_year'
+      ? activeFinancialYear?.designCode || legacyDocDesign
+      : numberingPeriod.designCode;
 
   const settings: MasterSettingsBundle = {
     organization: {
@@ -471,10 +614,13 @@ export async function readMasterSettingsBundle(
     },
     documentNumbering: {
       ...docJson,
-      unifiedDesign: normalizeUnifiedDesign(
-        kv.get('documents.unified_numbering_design') ?? docJson.unifiedDesign ?? ''
-      ),
-      invoicePrefix: (kv.get('documents.invoice_number_prefix') || docJson.invoicePrefix || 'INV').trim() || 'INV',
+      template: docTemplate,
+      transitionFrequency: docTransitionFrequency,
+      phase: docPhase,
+      companyPrefix: docCompanyPrefix,
+      unifiedDesign: effectiveDesign,
+      zeroPadding: docZeroPadding,
+      invoicePrefix: docInvoicePrefix,
       documentTerminology: {
         ...DEFAULT_MASTER_SETTINGS.documentNumbering.documentTerminology,
         ...(docJson.documentTerminology || {}),
@@ -508,7 +654,7 @@ export async function readMasterSettingsBundle(
     systemAdmin: sec('systemAdmin', DEFAULT_MASTER_SETTINGS.systemAdmin),
   };
 
-  return { companyRow: c, settings };
+  return { companyRow: c, settings, activeFinancialYear, numberingPeriod };
 }
 
 export async function listDomainTables(tx: Queryable, companyId: number): Promise<MasterSettingsPayload['tables']> {
@@ -1148,28 +1294,168 @@ export async function updateSettingsSection(
       break;
     }
     case 'documentNumbering': {
+      const VALID_TEMPLATES = new Set<string>([
+        'phase_year',
+        'full_year_month',
+        'full_year',
+        'sequential',
+        'short_year_month',
+        'company_prefix_year',
+      ]);
+      const VALID_FREQS = new Set<string>([
+        'monthly',
+        'calendar_yearly',
+        'financial_year',
+        'never',
+      ]);
+
+      const rawTemplate =
+        patch.template !== undefined ? String(patch.template).trim().toLowerCase() : beforeAll.documentNumbering.template;
+      if (!VALID_TEMPLATES.has(rawTemplate)) {
+        throw new AccountingError(
+          400,
+          'Invalid numbering template selected.',
+          'INVALID_NUMBERING_TEMPLATE'
+        );
+      }
+      const template = rawTemplate as NumberingTemplateId;
+
+      const rawFreq =
+        patch.transitionFrequency !== undefined
+          ? String(patch.transitionFrequency).trim().toLowerCase()
+          : beforeAll.documentNumbering.transitionFrequency;
+      if (!VALID_FREQS.has(rawFreq)) {
+        throw new AccountingError(
+          400,
+          'Invalid transition frequency selected.',
+          'INVALID_TRANSITION_FREQUENCY'
+        );
+      }
+      const transitionFrequency = rawFreq as NumberingTransitionFrequency;
+
+      const requestedPhase =
+        patch.phase !== undefined ? patch.phase : beforeAll.documentNumbering.phase;
+      const phaseNum = Number(requestedPhase);
+      if (!Number.isInteger(phaseNum) || phaseNum < 1 || phaseNum > 999) {
+        throw new AccountingError(
+          400,
+          'Active business phase must be a whole number between 1 and 999.',
+          'INVALID_NUMBERING_PHASE'
+        );
+      }
+
+      const rawCompanyPrefix =
+        patch.companyPrefix !== undefined
+          ? String(patch.companyPrefix).trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+          : normalizeCompanyAbbreviation(beforeAll.documentNumbering.companyPrefix, beforeAll.organization.name);
+      if (template === 'company_prefix_year' && (rawCompanyPrefix.length < 1 || rawCompanyPrefix.length > 10)) {
+        throw new AccountingError(
+          400,
+          'Company prefix must be 1 to 10 letters or numbers.',
+          'INVALID_COMPANY_PREFIX'
+        );
+      }
+      const companyPrefix =
+        rawCompanyPrefix.slice(0, 10) ||
+        normalizeCompanyAbbreviation('', beforeAll.organization.name);
+
+      const zeroPadding = Math.trunc(
+        clampNum(patch.zeroPadding, 3, 8, beforeAll.documentNumbering.zeroPadding)
+      );
+
+      const cleanPrefix = (raw: unknown, fallback: string) =>
+        strVal(raw, fallback, 12)
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, '') || fallback;
+
+      const invoicePrefix = cleanPrefix(patch.invoicePrefix, beforeAll.documentNumbering.invoicePrefix || 'INV');
+      const salesReceiptPrefix = cleanPrefix(patch.salesReceiptPrefix, beforeAll.documentNumbering.salesReceiptPrefix || 'SR');
+      const quotePrefix = cleanPrefix(patch.quotePrefix, beforeAll.documentNumbering.quotePrefix || 'EST');
+      const creditNotePrefix = cleanPrefix(patch.creditNotePrefix, beforeAll.documentNumbering.creditNotePrefix || 'CM');
+      const receiptPrefix = cleanPrefix(patch.receiptPrefix, beforeAll.documentNumbering.receiptPrefix || 'RCP');
+      const deliveryNotePrefix = cleanPrefix(patch.deliveryNotePrefix, beforeAll.documentNumbering.deliveryNotePrefix || 'DN');
+      const purchaseOrderPrefix = cleanPrefix(patch.purchaseOrderPrefix, beforeAll.documentNumbering.purchaseOrderPrefix || 'PO');
+      const billPrefix = cleanPrefix(patch.billPrefix, beforeAll.documentNumbering.billPrefix || 'BILL');
+      const jobPrefix = cleanPrefix(patch.jobPrefix, beforeAll.documentNumbering.jobPrefix || 'JOB');
+      const posPrefix = cleanPrefix(patch.posPrefix, beforeAll.documentNumbering.posPrefix || 'POS');
+
+      const duplicates = findDuplicateIdentityPrefixes({
+        invoicePrefix,
+        salesReceiptPrefix,
+        quotePrefix,
+        creditNotePrefix,
+        receiptPrefix,
+        deliveryNotePrefix,
+        purchaseOrderPrefix,
+        billPrefix,
+        jobPrefix,
+        posPrefix,
+      });
+      if (duplicates.length > 0) {
+        const first = duplicates[0];
+        throw new AccountingError(
+          400,
+          `Duplicate document identity prefix "${first.prefix}" cannot be shared across: ${first.platforms.join(', ')}.`,
+          'DUPLICATE_DOCUMENT_PREFIX'
+        );
+      }
+
+      const activeFy = await readActiveFinancialYearSummary(tx, companyId, phaseNum);
+      const period = resolveNumberingPeriodContext({
+        template,
+        transitionFrequency,
+        phase: phaseNum,
+        companyPrefix,
+        zeroPadding,
+        invoicePrefix,
+        timezone: beforeAll.organization.timezone || 'Africa/Blantyre',
+        activeFinancialYear: activeFy,
+      });
       const unifiedDesign =
-        patch.unifiedDesign !== undefined
-          ? normalizeUnifiedDesign(patch.unifiedDesign)
-          : normalizeUnifiedDesign(beforeAll.documentNumbering.unifiedDesign);
-      const invoicePrefix = strVal(patch.invoicePrefix, beforeAll.documentNumbering.invoicePrefix, 16).toUpperCase() || 'INV';
+        template === 'phase_year'
+          ? activeFy?.designCode || normalizeUnifiedDesign(beforeAll.documentNumbering.unifiedDesign)
+          : period.designCode;
+
+      await tx.query(
+        `INSERT INTO tenant_numbering_configs (
+           company_id, template_id, transition_frequency, phase_number,
+           company_abbreviation, zero_padding, last_resolved_period_key, updated_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+         ON CONFLICT (company_id) DO UPDATE SET
+           template_id = EXCLUDED.template_id,
+           transition_frequency = EXCLUDED.transition_frequency,
+           phase_number = EXCLUDED.phase_number,
+           company_abbreviation = EXCLUDED.company_abbreviation,
+           zero_padding = EXCLUDED.zero_padding,
+           last_resolved_period_key = EXCLUDED.last_resolved_period_key,
+           updated_at = NOW()`,
+        [companyId, template, transitionFrequency, phaseNum, companyPrefix, zeroPadding, period.periodKey]
+      );
+
+      await upsertSettingKey(tx, companyId, 'documents.numbering_phase', String(phaseNum));
       await upsertSettingKey(tx, companyId, 'documents.invoice_number_prefix', invoicePrefix);
       await upsertSettingKey(tx, companyId, 'documents.unified_numbering_design', unifiedDesign);
+
       const term = patch.documentTerminology || {};
       const next = {
+        template,
+        transitionFrequency,
+        phase: phaseNum,
+        companyPrefix,
         unifiedDesign,
         invoicePrefix,
-        salesReceiptPrefix: strVal(patch.salesReceiptPrefix, beforeAll.documentNumbering.salesReceiptPrefix, 16).toUpperCase() || 'SR',
-        quotePrefix: strVal(patch.quotePrefix, beforeAll.documentNumbering.quotePrefix, 16).toUpperCase() || 'EST',
-        creditNotePrefix: strVal(patch.creditNotePrefix, beforeAll.documentNumbering.creditNotePrefix, 16).toUpperCase() || 'CM',
-        receiptPrefix: strVal(patch.receiptPrefix, beforeAll.documentNumbering.receiptPrefix, 16).toUpperCase() || 'RCP',
-        deliveryNotePrefix: strVal(patch.deliveryNotePrefix, beforeAll.documentNumbering.deliveryNotePrefix, 16).toUpperCase() || 'DN',
-        purchaseOrderPrefix: strVal(patch.purchaseOrderPrefix, beforeAll.documentNumbering.purchaseOrderPrefix, 16).toUpperCase() || 'PO',
-        billPrefix: strVal(patch.billPrefix, beforeAll.documentNumbering.billPrefix, 16).toUpperCase() || 'BILL',
-        jobPrefix: strVal(patch.jobPrefix, beforeAll.documentNumbering.jobPrefix, 16).toUpperCase() || 'JOB',
-        posPrefix: strVal(patch.posPrefix, beforeAll.documentNumbering.posPrefix, 16).toUpperCase() || 'POS',
-        zeroPadding: Math.trunc(clampNum(patch.zeroPadding, 3, 8, beforeAll.documentNumbering.zeroPadding)),
-        resetYearly: boolVal(patch.resetYearly, beforeAll.documentNumbering.resetYearly),
+        salesReceiptPrefix,
+        quotePrefix,
+        creditNotePrefix,
+        receiptPrefix,
+        deliveryNotePrefix,
+        purchaseOrderPrefix,
+        billPrefix,
+        jobPrefix,
+        posPrefix,
+        zeroPadding,
+        resetYearly: transitionFrequency !== 'never',
         quoteValidityDays: Math.trunc(clampNum(patch.quoteValidityDays, 1, 365, beforeAll.documentNumbering.quoteValidityDays)),
         enableQrVerification: boolVal(patch.enableQrVerification, beforeAll.documentNumbering.enableQrVerification),
         documentTerminology: {

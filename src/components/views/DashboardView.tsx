@@ -31,7 +31,7 @@ import type { DashboardAlerts } from '../../services/financeControlsApi';
 import { getViewCache, setViewCache } from '../../services/viewDataCache';
 import { formatCurrency, getCurrencySymbol } from '../../utils/currency';
 import { alertTargetView } from '../dashboard/dashboardAlertNavigation';
-import { openInvoiceRecord } from '../../services/recordNavigation';
+import { openInvoiceRecord, openViewTabTarget } from '../../services/recordNavigation';
 import { Button, InlineAlert, PageShell } from '../common/ui';
 import { SendDocumentModal, type SendDocumentPayload } from '../modals/SendDocumentModal';
 
@@ -276,7 +276,6 @@ export const DashboardView: React.FC = () => {
 
   const currency = getCurrencySymbol(companyProfile.currency);
   const greetingName = (user?.displayName?.trim().split(/\s+/)[0] || user?.username || 'Team').trim();
-  const displayCompanyName = activeCompany?.name || companyProfile.name || 'PrintFlow Manager';
 
   // Live clock so the greeting/date stay current across day boundaries.
   const [now, setNow] = useState(() => new Date());
@@ -613,10 +612,17 @@ export const DashboardView: React.FC = () => {
   // Needs you today action rows
   const overdueInvoices = overview?.needsYouToday?.overdueInvoices ?? [];
   const dueSoonJobs = overview?.needsYouToday?.dueSoonJobs ?? [];
-  const fallbackAlerts =
-    overdueInvoices.length === 0 && dueSoonJobs.length === 0 ? (alerts?.alerts ?? []).slice(0, 3) : [];
+  // Include operational alerts alongside overdue invoices / due-soon jobs so
+  // the queue matches the notification bell instead of hiding active alerts.
+  // Deduplicate `overdue_receivables` when individual overdue invoices are listed.
+  const remainingAlerts = (alerts?.alerts ?? [])
+    .filter(alert => !(overdueInvoices.length > 0 && alert.key === 'overdue_receivables'))
+    .slice(0, 5);
+  const needsYouCount = overdueInvoices.length + dueSoonJobs.length + remainingAlerts.length;
+  const hasCriticalAlert = remainingAlerts.some(alert => alert.severity === 'critical');
+  const hasWarningAlert = remainingAlerts.some(alert => alert.severity === 'warning');
 
-  const hasTasks = overdueInvoices.length > 0 || dueSoonJobs.length > 0 || fallbackAlerts.length > 0;
+  const hasTasks = needsYouCount > 0;
   const isInitialLoading = loading && !overview && !overviewError && !overviewRestricted;
 
   const openReminderForInvoice = (inv: OverdueInvoiceTask) => {
@@ -667,7 +673,7 @@ export const DashboardView: React.FC = () => {
             {greetingText}
           </h1>
           <p className="mt-1 text-sm font-normal text-[var(--color-fg-subtle)]">
-            {formatHeaderDate(now)} · {displayCompanyName} · {periodLabel}
+            {formatHeaderDate(now)}
           </p>
         </div>
 
@@ -838,10 +844,10 @@ export const DashboardView: React.FC = () => {
               <div className="flex items-start justify-between gap-3">
                 <span className="text-[14.5px] font-medium text-[#d7efe7]">Cash in bank and on hand</span>
                 <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/15 backdrop-blur-[2px] transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/15 transition-colors duration-150 group-hover:bg-white/20"
                   aria-hidden="true"
                 >
-                  <Landmark className="h-[19px] w-[19px]" strokeWidth={1.85} />
+                  <Landmark className="h-[19px] w-[19px]" strokeWidth={1.75} />
                 </span>
               </div>
 
@@ -1079,17 +1085,17 @@ export const DashboardView: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <span
               className={`flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full text-white ${
-                overdueInvoices.length > 0 || fallbackAlerts.length > 0
+                overdueInvoices.length > 0 || hasCriticalAlert
                   ? 'bg-rose-600 dark:bg-rose-500'
-                  : dueSoonJobs.length > 0
+                  : dueSoonJobs.length > 0 || hasWarningAlert
                     ? 'bg-amber-500 dark:bg-amber-500'
                     : 'bg-[#0d9460]'
               }`}
               aria-hidden="true"
             >
-              {overdueInvoices.length > 0 || fallbackAlerts.length > 0 ? (
+              {overdueInvoices.length > 0 || hasCriticalAlert ? (
                 <AlertTriangle className="h-3.5 w-3.5" strokeWidth={2.5} />
-              ) : dueSoonJobs.length > 0 ? (
+              ) : dueSoonJobs.length > 0 || hasWarningAlert ? (
                 <Clock className="h-3.5 w-3.5" strokeWidth={2.5} />
               ) : (
                 <Check className="h-3.5 w-3.5" strokeWidth={3} />
@@ -1098,10 +1104,23 @@ export const DashboardView: React.FC = () => {
             <h2 className="text-[16px] font-semibold text-[#172b27] dark:text-white truncate">
               Needs you today
             </h2>
+            {needsYouCount > 0 && (
+              <span
+                className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ebf1ef] dark:bg-white/10 px-1.5 text-[12px] font-semibold tabular-nums text-[#3b524d] dark:text-slate-200"
+                aria-label={`${needsYouCount} item${needsYouCount === 1 ? '' : 's'} needing attention`}
+              >
+                {needsYouCount}
+              </span>
+            )}
           </div>
           <button
             type="button"
-            onClick={() => setCurrentView(canReadReports ? 'finance-controls' : 'notifications')}
+            onClick={() => {
+              if (remainingAlerts.length > 0 || overdueInvoices.length > 0 || canReadReports) {
+                openViewTabTarget({ view: 'notifications', tab: 'alerts' });
+              }
+              setCurrentView('notifications');
+            }}
             className="inline-flex items-center gap-2 text-[13px] font-semibold text-brand-600 dark:text-[#4eb8a9] hover:text-[#064d3a] dark:hover:text-[#7ad1c5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 rounded"
           >
             All tasks
@@ -1202,7 +1221,7 @@ export const DashboardView: React.FC = () => {
                 </div>
               ))}
 
-              {fallbackAlerts.map(alert => (
+              {remainingAlerts.map(alert => (
                 <div
                   key={alert.key}
                   className="flex flex-col gap-2 px-5 sm:px-6 py-2 sm:flex-row sm:items-center sm:justify-between hover:bg-[#f6faf8] dark:hover:bg-white/[0.02] transition-colors"
@@ -1212,10 +1231,16 @@ export const DashboardView: React.FC = () => {
                       className={`mt-0.5 sm:mt-0 inline-flex min-w-[84px] shrink-0 items-center justify-center rounded-lg px-3 py-1 text-[13px] font-semibold ${
                         alert.severity === 'critical'
                           ? 'bg-[#fce8e8] text-[#c23535] dark:bg-rose-500/15 dark:text-rose-300'
-                          : 'bg-[#fef3dc] text-[#9a6309] dark:bg-amber-500/15 dark:text-amber-300'
+                          : alert.severity === 'info'
+                            ? 'bg-[#e6f3f0] text-[#0c5d4c] dark:bg-emerald-500/15 dark:text-emerald-300'
+                            : 'bg-[#fef3dc] text-[#9a6309] dark:bg-amber-500/15 dark:text-amber-300'
                       }`}
                     >
-                      {alert.severity === 'critical' ? 'Action' : 'Review'}
+                      {alert.severity === 'critical'
+                        ? 'Action'
+                        : alert.severity === 'info'
+                          ? 'Notice'
+                          : 'Review'}
                     </span>
                     <div className="min-w-0">
                       <div className="truncate text-[14.5px] font-semibold leading-tight text-[#172b27] dark:text-white">
@@ -1331,7 +1356,12 @@ export const DashboardView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className={`mt-2 h-[6px] w-full rounded-full ${stage.barColor}`} aria-hidden="true" />
+                  <div
+                    className={`mt-2 h-[6px] w-full rounded-full ${
+                      stage.count > 0 ? stage.barColor : 'bg-slate-200/80 dark:bg-white/10'
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
               );
             })}

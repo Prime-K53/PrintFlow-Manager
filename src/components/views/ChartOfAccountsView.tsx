@@ -1573,7 +1573,7 @@ export const ChartOfAccountsView: React.FC = () => {
             </div>
             {canWriteAccounts && (
               <Button variant="primary" size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={openCreateAccountModal}>
-                Add Account
+                Add account
               </Button>
             )}
           </div>

@@ -41,6 +41,7 @@ import {
   Search,
   Send,
   ShoppingCart,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   Button,
@@ -174,6 +175,7 @@ export const QuotesView: React.FC = () => {
   const [sheetDetails, setSheetDetails] = useState<ResponsiveTableRowDetails | null>(null);
   const sheetTriggerRef = useRef<HTMLElement | null>(null);
   const [showPipeline, setShowPipeline] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Record<number, boolean>>({});
   const [highlightedQuoteId, setHighlightedQuoteId] = useState<number | null>(null);
   const pendingQuoteTargetRef = useRef<GenericRecordOpenTarget | null>(null);
@@ -652,9 +654,31 @@ export const QuotesView: React.FC = () => {
         <div className="register-toolbar register-toolbar-nowrap justify-between gap-3">
           <div className="relative w-full min-[600px]:w-64 min-w-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search quote #, customer, title, status..." className="app-input pl-9" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search quotes…" className="app-input pl-9" />
           </div>
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 min-[900px]:w-auto min-[900px]:flex-nowrap">
+          <div className="flex w-full items-center justify-between gap-2 min-[600px]:hidden">
+            <Button
+              type="button"
+              variant={showMobileFilters || statusFilter !== 'all' || mixFilter !== 'all' ? 'secondary' : 'secondary'}
+              size="sm"
+              icon={<SlidersHorizontal className="h-3.5 w-3.5" />}
+              aria-expanded={showMobileFilters}
+              onClick={() => setShowMobileFilters(v => !v)}
+            >
+              Filter &amp; sort
+              {(statusFilter !== 'all' || mixFilter !== 'all') && (
+                <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-semibold text-white">
+                  {(statusFilter !== 'all' ? 1 : 0) + (mixFilter !== 'all' ? 1 : 0)}
+                </span>
+              )}
+            </Button>
+            {(search || statusFilter !== 'all' || mixFilter !== 'all') && (
+              <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={() => { setSearch(''); setStatusFilter('all'); setMixFilter('all'); }}>
+                Reset
+              </Button>
+            )}
+          </div>
+          <div className={`${showMobileFilters ? 'flex' : 'hidden'} w-full min-w-0 flex-wrap items-center gap-2 min-[600px]:flex min-[900px]:w-auto min-[900px]:flex-nowrap`}>
           <div className="w-full min-[600px]:w-44 min-[1200px]:w-48 min-w-0">
             <select aria-label="Filter by quote status" value={statusFilter} onChange={e => setStatusFilter(e.target.value as any)} className="app-input">
               <option value="all">All statuses</option><option value="draft">Draft</option><option value="sent">Sent</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option><option value="expired">Expired</option><option value="converted">Converted to Invoice</option><option value="converted_to_sales_order">Converted to SO</option>
@@ -671,7 +695,7 @@ export const QuotesView: React.FC = () => {
             </select>
           </div>
           {(search || statusFilter !== 'all' || mixFilter !== 'all') && (
-            <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={() => { setSearch(''); setStatusFilter('all'); setMixFilter('all'); }}>
+            <Button type="button" variant="ghost" size="sm" className="hidden shrink-0 min-[600px]:inline-flex" onClick={() => { setSearch(''); setStatusFilter('all'); setMixFilter('all'); }}>
               Reset filters
             </Button>
           )}

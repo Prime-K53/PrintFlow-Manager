@@ -84,6 +84,12 @@ const ROLE_OPTIONS: ServerCompanyRole[] = [
   'Read-Only',
 ];
 
+const formatRoleLabel = (role?: string | null): string => {
+  if (!role) return '';
+  if (role === 'ProductionManager') return 'Production Manager';
+  return role.replace(/([a-z])([A-Z])/g, '$1 $2');
+};
+
 export const AccessControlView: React.FC = () => {
   const {
     user,
@@ -294,7 +300,7 @@ export const AccessControlView: React.FC = () => {
       case 'restore':
         return {
           title: `Restore access for ${name}?`,
-          description: `This gives ${name} access to ${activeCompany?.name || 'this company'} again with the role ${confirmAction.member.role}.`,
+          description: `This gives ${name} access to ${activeCompany?.name || 'this company'} again with the role ${formatRoleLabel(confirmAction.member.role)}.`,
           confirmLabel: 'Restore access',
           variant: 'primary' as const,
         };
@@ -307,8 +313,8 @@ export const AccessControlView: React.FC = () => {
         };
       case 'role':
         return {
-          title: `Change ${name}'s role to ${confirmAction.nextRole}?`,
-          description: `Permissions will update immediately from ${confirmAction.member.role} to ${confirmAction.nextRole}. Their active sessions will refresh.`,
+          title: `Change ${name}'s role to ${formatRoleLabel(confirmAction.nextRole)}?`,
+          description: `Permissions will update immediately from ${formatRoleLabel(confirmAction.member.role)} to ${formatRoleLabel(confirmAction.nextRole)}. Their active sessions will refresh.`,
           confirmLabel: 'Confirm & save role',
           variant: 'primary' as const,
         };
@@ -319,7 +325,7 @@ export const AccessControlView: React.FC = () => {
     <PageShell>
       <PageHeader
         title="Users & Permissions"
-        subtitle={`Active company ${activeCompany?.name} · Signed in as ${user?.username} (${activeCompany?.role})`}
+        subtitle={`Active company ${activeCompany?.name} · Signed in as ${user?.username} (${formatRoleLabel(activeCompany?.role)})`}
         icon={<ShieldCheck className="h-5 w-5" />}
         actions={
           <Button
@@ -369,7 +375,7 @@ export const AccessControlView: React.FC = () => {
                 Administrator Permission Required
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Your server-verified role ({activeCompany?.role}) does not include <span className="font-mono">users:list</span> or <span className="font-mono">users:manage</span>. Switch to an Administrator account to manage memberships and invitations.
+                Your server-verified role ({formatRoleLabel(activeCompany?.role)}) does not include <span className="font-mono">users:list</span> or <span className="font-mono">users:manage</span>. Switch to an Administrator account to manage memberships and invitations.
               </p>
             </div>
           ) : (
@@ -524,7 +530,7 @@ export const AccessControlView: React.FC = () => {
 
                           <div className="flex flex-wrap items-center justify-between gap-2 pl-[46px] text-xs">
                             <span className="font-medium text-slate-700 dark:text-slate-200">
-                              Role: <strong className="font-semibold text-slate-900 dark:text-white">{m.role}</strong>
+                              Role: <strong className="font-semibold text-slate-900 dark:text-white">{formatRoleLabel(m.role)}</strong>
                             </span>
                             <span
                               className={`font-semibold ${
@@ -592,7 +598,7 @@ export const AccessControlView: React.FC = () => {
                               </td>
                               <td>
                                 <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                                  {m.role}
+                                  {formatRoleLabel(m.role)}
                                 </span>
                               </td>
                               <td>
@@ -707,7 +713,7 @@ export const AccessControlView: React.FC = () => {
                       {invitations.slice(0, 6).map(inv => (
                         <div key={inv.id} className="flex items-center justify-between text-slate-700 dark:text-slate-300">
                           <span>
-                            <strong>{inv.email}</strong> · {inv.role}
+                            <strong>{inv.email}</strong> · {formatRoleLabel(inv.role)}
                           </span>
                           <span className="font-mono text-xs text-slate-500">{inv.status}</span>
                         </div>
@@ -760,7 +766,7 @@ export const AccessControlView: React.FC = () => {
                       >
                         {ROLE_OPTIONS.map(r => (
                           <option key={r} value={r}>
-                            {r}
+                            {formatRoleLabel(r)}
                           </option>
                         ))}
                       </select>
@@ -872,7 +878,7 @@ export const AccessControlView: React.FC = () => {
                     >
                       {ROLE_OPTIONS.map(r => (
                         <option key={r} value={r}>
-                          {r}
+                          {formatRoleLabel(r)}
                         </option>
                       ))}
                     </select>
@@ -959,7 +965,7 @@ export const AccessControlView: React.FC = () => {
                 Server-Enforced Role Permission Matrix
               </h2>
               <div className="text-xs text-slate-500">
-                Active role highlighted: {activeCompany?.role}
+                Active role highlighted: {formatRoleLabel(activeCompany?.role)}
               </div>
             </div>
             <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
@@ -976,7 +982,7 @@ export const AccessControlView: React.FC = () => {
                         r === activeCompany?.role ? 'text-brand-800 dark:text-amber-400 underline' : ''
                       }`}
                     >
-                      {r}
+                      {formatRoleLabel(r)}
                     </th>
                   ))}
                 </tr>

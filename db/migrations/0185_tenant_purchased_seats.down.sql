@@ -12,7 +12,10 @@ ALTER TABLE public.subscription_renewal_flags
     'custom_billing_cycle',
     'unpriced_plan',
     'seller_profile_incomplete',
-    'downgrade_ineligible'
+    'downgrade_ineligible',
+    'addon_unpriced',
+    'addon_ineligible_on_plan',
+    'addon_included_in_plan'
   ));
 
 DROP TABLE IF EXISTS public.subscription_seat_policy;

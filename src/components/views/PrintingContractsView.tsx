@@ -1008,7 +1008,7 @@ export const PrintingContractsView: React.FC = () => {
               onClick={() => setIsNewContractOpen(true)}
               icon={<Plus className="h-3.5 w-3.5" />}
             >
-              New Contract
+              New contract
             </Button>
           </>
         }
@@ -1022,39 +1022,45 @@ export const PrintingContractsView: React.FC = () => {
 
       {/* Slim Summary Strip (only present figures as current when the domain is ready/stale) */}
       {(contractsFigureState === 'ready' || contractsFigureState === 'stale') && (
-      <div className="surface grid grid-cols-2 gap-x-4 gap-y-2 px-3.5 py-2.5 text-sm min-[600px]:flex min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:gap-x-6 min-[600px]:gap-y-2">
-        <div className="flex items-baseline gap-2">
+      <div className="surface grid grid-cols-2 gap-x-4 gap-y-3 px-3.5 py-3 text-sm min-[600px]:flex min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:gap-x-6 min-[600px]:gap-y-2">
+        <div className="flex min-w-0 flex-col gap-0.5 min-[600px]:flex-row min-[600px]:items-baseline min-[600px]:gap-2">
           <span className="text-xs text-ink-3">Deposits</span>
-          <span className="font-semibold text-ink-heading tabular-nums">
-            {formatCurrency(totalContracted, currency)}
+          <span className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="font-semibold text-ink-heading tabular-nums break-words">
+              {formatCurrency(totalContracted, currency)}
+            </span>
+            <span className="text-xs text-ink-4 tabular-nums">({printingContracts.length})</span>
           </span>
-          <span className="text-xs text-ink-4 tabular-nums">({printingContracts.length})</span>
         </div>
         <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
-        <div className="flex items-baseline gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5 min-[600px]:flex-row min-[600px]:items-baseline min-[600px]:gap-2">
           <span className="text-xs text-ink-3">Remaining balance</span>
-          <span className="font-semibold text-ink-heading tabular-nums">
-            {formatCurrency(totalRemainingRetainer, currency)}
-          </span>
-          <span className="text-xs text-ink-4 tabular-nums">
-            {totalCompletedAssessments}/{totalAgreedAssessments} done
+          <span className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="font-semibold text-ink-heading tabular-nums break-words">
+              {formatCurrency(totalRemainingRetainer, currency)}
+            </span>
+            <span className="text-xs text-ink-4 tabular-nums">
+              {totalCompletedAssessments}/{totalAgreedAssessments} done
+            </span>
           </span>
         </div>
         <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
-        <div className="flex items-baseline gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5 min-[600px]:flex-row min-[600px]:items-baseline min-[600px]:gap-2">
           <span className="text-xs text-ink-3">Materials</span>
-          <span className="font-semibold text-ink-heading tabular-nums">
+          <span className="font-semibold text-ink-heading tabular-nums break-words">
             {formatCurrency(totalContractMaterialCost, currency)}
           </span>
         </div>
         <span className="hidden min-[600px]:inline h-4 w-px bg-hairline" aria-hidden="true" />
-        <div className="flex items-baseline gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5 min-[600px]:flex-row min-[600px]:items-baseline min-[600px]:gap-2">
           <span className="text-xs text-ink-3">Projected profit</span>
-          <span className="font-semibold text-success tabular-nums">
-            {formatCurrency(totalContractProfit, currency)}
-          </span>
-          <span className="text-xs text-ink-4 tabular-nums">
-            ({totalContracted > 0 ? ((totalContractProfit / totalContracted) * 100).toFixed(1) : '0.0'}%)
+          <span className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="font-semibold text-success tabular-nums break-words">
+              {formatCurrency(totalContractProfit, currency)}
+            </span>
+            <span className="text-xs text-ink-4 tabular-nums">
+              ({totalContracted > 0 ? ((totalContractProfit / totalContracted) * 100).toFixed(1) : '0.0'}%)
+            </span>
           </span>
         </div>
       </div>
@@ -1062,12 +1068,12 @@ export const PrintingContractsView: React.FC = () => {
 
       {/* Contracts Register Table */}
       <div className="register-shell">
-        <div className="register-toolbar register-toolbar-nowrap justify-between gap-3">
+        <div className="register-toolbar flex-wrap justify-between gap-3 min-[900px]:flex-nowrap">
           <h2 className="section-title min-w-0 truncate whitespace-nowrap">
             Active &amp; Historical School Contracts
           </h2>
-          <div className="flex shrink-0 flex-nowrap items-center gap-2">
-            <div className="relative w-64 shrink-0">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 min-[900px]:w-auto min-[900px]:shrink-0 min-[900px]:flex-nowrap">
+            <div className="relative w-full min-[600px]:w-56 min-[900px]:w-64 min-w-0">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-ink-4" strokeWidth={1.75} aria-hidden="true" />
               <input
                 type="text"
@@ -1076,12 +1082,12 @@ export const PrintingContractsView: React.FC = () => {
                   setContractSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search contract #, school or title"
+                placeholder="Search contracts…"
                 aria-label="Search contracts"
                 className="app-input pl-9"
               />
             </div>
-            <div className="w-40 min-w-28">
+            <div className="w-full min-[600px]:w-44 min-w-[10.5rem]">
               <select
                 aria-label="Filter contracts by status"
                 value={statusFilter}
@@ -1089,7 +1095,7 @@ export const PrintingContractsView: React.FC = () => {
                   setStatusFilter(e.target.value as 'all' | PrintingContract['status']);
                   setPage(1);
                 }}
-                className="app-input"
+                className="app-input w-full"
               >
                 <option value="all">All statuses</option>
                 <option value="draft">Draft ({statusCounts.get('draft') || 0})</option>

@@ -359,9 +359,16 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name) return;
+    const missing: string[] = [];
+    if (!name.trim()) missing.push('Item name');
     const hasAnyVariantBom = variants.some(v => (v.bomLines?.length ?? 0) > 0);
-    if (type === 'printed_product' && bomLines.length === 0 && variants.length === 0) return;
+    if (type === 'printed_product' && bomLines.length === 0 && variants.length === 0) {
+      missing.push('At least one raw material (BOM) line');
+    }
+    if (missing.length > 0) {
+      setErrorMsg(`Please complete: ${missing.join(', ')}.`);
+      return;
+    }
     if (type === 'printed_product' && variants.length > 0 && bomLines.length === 0 && !hasAnyVariantBom) {
       setErrorMsg('Configure raw material BOM inputs on the base product or on at least one variant.');
       return;
@@ -553,7 +560,7 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
         onClose={handleClose}
       />
 
-      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto bg-[var(--color-canvas)]/60 p-4 min-[600px]:p-5 text-body dark:bg-[var(--color-surface-subtle)]/60">
           <div className="grid grid-cols-1 gap-4 min-[920px]:grid-cols-[minmax(0,1fr)_272px] min-[920px]:items-start">
             {/* LEFT: Main structured configuration column */}
@@ -1388,14 +1395,7 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
             </button>
             <button
               type="submit"
-              disabled={
-                submitting ||
-                !canWriteInventory ||
-                (!isEdit &&
-                  type === 'printed_product' &&
-                  bomLines.length === 0 &&
-                  !variants.some(v => (v.bomLines?.length ?? 0) > 0))
-              }
+              disabled={submitting || !canWriteInventory}
               className="btn modal-btn-primary"
               title={
                 canWriteInventory
@@ -1404,7 +1404,7 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
               }
             >
               {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-              <span>{submitting ? 'Saving…' : isEdit ? 'Save Changes' : 'Save Item'}</span>
+              <span>{submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Save item'}</span>
             </button>
           </div>
         </footer>

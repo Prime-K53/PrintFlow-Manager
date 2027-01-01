@@ -462,7 +462,7 @@ export const SettingsView: React.FC = () => {
                   </nav>
                 </div>
               ) : (
-                <main className="min-w-0 space-y-4">
+                <div className="min-w-0 space-y-4">
                   <button
                     type="button"
                     onClick={() => void handleBackToList()}
@@ -487,7 +487,7 @@ export const SettingsView: React.FC = () => {
                   <Suspense fallback={<LoadingState label="Loading settings panel..." />}>
                     {renderPanel(payload)}
                   </Suspense>
-                </main>
+                </div>
               )}
             </div>
           ) : (
@@ -590,7 +590,7 @@ export const SettingsView: React.FC = () => {
               </aside>
 
               {/* Right Detail Workspace */}
-              <main className="min-w-0 space-y-4">
+              <div className="min-w-0 space-y-4">
                 <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 dark:border-white/10 dark:bg-slate-900">
                   <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     {SHORT_CATEGORY_LABELS[activeCategory.id]}
@@ -606,7 +606,7 @@ export const SettingsView: React.FC = () => {
                 <Suspense fallback={<LoadingState label="Loading settings panel..." />}>
                   {renderPanel(payload)}
                 </Suspense>
-              </main>
+              </div>
             </div>
           )}
 
