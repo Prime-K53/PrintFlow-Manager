@@ -81,6 +81,7 @@ import {
   createPortalAndCatalogueAdminRoutes,
   createPublicCatalogueRoutes,
 } from './routes/portalAndCatalogueRoutes.ts';
+import { createPrivacyRouter } from './routes/privacyRoutes.ts';
 import { csrfProtection, generateCsrfToken } from './middleware/csrf.ts';
 import { createAuthMiddleware } from './middleware/auth.ts';
 import { validateTwilioSignature, twilioRequestUrl } from './services/twilioSignature.ts';
@@ -201,6 +202,7 @@ export function createApiExpressApp(db: ServerDatabase): Express {
   app.get('/verify/contract', verifyPageLimiter, renderPublicContractVerifyPageHandler(db));
   app.use('/api', createPublicCustomerAgreementRoutes(db));
   app.use('/api', createPublicCatalogueRoutes(db));
+  app.use('/api', createPrivacyRouter(db));
 
   app.post('/api/twilio-webhook', (req: Request, res: Response) => {
     const ok = validateTwilioSignature({

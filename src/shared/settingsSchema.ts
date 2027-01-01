@@ -708,7 +708,11 @@ export interface PdfTemplatesSettings {
   fontFamily: 'Helvetica' | 'Courier' | 'Times-Roman' | 'Comic Sans MS';
   companyNameFontSize: number;
   bodyFontSize: number;
+  transactionFontSize: number;
+  statementFontSize: number;
   logoWidth: number;
+  transactionLogoWidthMm: number;
+  statementLogoWidthMm: number;
   showCompanyLogo: boolean;
   showSignature: boolean;
   showPaymentTerms: boolean;
@@ -1972,9 +1976,13 @@ export const DEFAULT_MASTER_SETTINGS: Omit<MasterSettingsBundle, 'organization' 
     engine: 'Classic',
     accentColor: '#146b60',
     fontFamily: 'Helvetica',
-    companyNameFontSize: 18,
-    bodyFontSize: 12,
-    logoWidth: 140,
+    companyNameFontSize: 14,
+    bodyFontSize: 10,
+    transactionFontSize: 10,
+    statementFontSize: 10,
+    logoWidth: 85,
+    transactionLogoWidthMm: 30,
+    statementLogoWidthMm: 30,
     showCompanyLogo: true,
     showSignature: true,
     showPaymentTerms: true,

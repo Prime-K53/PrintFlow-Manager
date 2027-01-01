@@ -21,6 +21,8 @@ import {
 import { linkQuickPrintJobToInvoice } from './productionService.ts';
 import { extractBranchNameFromNotes } from './customerService.ts';
 import { stripTransportReserveFields } from '../../shared/transportReserveSanitizer.ts';
+import { resolveDocumentRenderDesign } from './documentRenderSnapshotService.ts';
+import { resolveDocumentDesignGroup } from '../../pdf/typeScale.ts';
 
 async function resolveFallbackBranch(
   tx: Transaction,
@@ -540,6 +542,56 @@ export async function listCompanyDocuments(
   };
 }
 
+const FINALIZED_SNAPSHOT_STATUSES = new Set([
+  'sent',
+  'partial',
+  'paid',
+  'overdue',
+  'voided',
+  'accepted',
+  'rejected',
+  'invoiced',
+  'converted',
+  'expired',
+  'open',
+  'partially_received',
+  'closed',
+  'cancelled',
+  'applied',
+  'delivered',
+  'in_transit',
+  'active',
+  'exhausted',
+  'executed',
+  'signed',
+  'completed',
+  'finalized',
+  'finalised',
+  'posted',
+  'approved',
+  'issued',
+]);
+
+function isSafePreviewLogoUrl(raw?: string | null): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed)) {
+    return trimmed.replace(/\s+/g, '');
+  }
+  if (/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed)) {
+    try {
+      const b64 = trimmed.split(',')[1].replace(/\s+/g, '');
+      const decoded = Buffer.from(b64, 'base64').toString('utf8');
+      if (/<script\b|javascript:|on[a-z]+\s*=/i.test(decoded)) return null;
+      return `data:image/svg+xml;base64,${b64}`;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export async function getDocumentPreviewPayload(
   tx: Transaction,
   companyId: number,
@@ -548,7 +600,40 @@ export async function getDocumentPreviewPayload(
   options: { includeCosts?: boolean; canReadBills?: boolean; attachmentsDir?: string } = {}
 ) {
   const payload = await buildDocumentPreviewPayload(tx, companyId, kind, id, options);
-  return stripTransportReserveFields(payload);
+  const statusStr = String((payload as any)?.status || '').trim().toLowerCase();
+  const isFinal = Boolean(statusStr && statusStr !== 'draft' && FINALIZED_SNAPSHOT_STATUSES.has(statusStr));
+  const renderDesign = await resolveDocumentRenderDesign(tx, companyId, {
+    documentKind: kind,
+    documentId: id,
+    documentNumber: (payload as any)?.documentNumber || null,
+    documentGroup: resolveDocumentDesignGroup(kind),
+    captureIfFinal: isFinal,
+  });
+
+  let logoDataUrl: string | null = null;
+  if (renderDesign.showCompanyLogo) {
+    try {
+      const logoRes = await tx.query<{ setting_value: string | null }>(
+        `SELECT setting_value FROM company_settings
+          WHERE company_id = $1 AND setting_key = 'branding.logo_base64'
+          LIMIT 1`,
+        [companyId]
+      );
+      logoDataUrl = isSafePreviewLogoUrl(logoRes.rows[0]?.setting_value);
+    } catch {
+      logoDataUrl = null;
+    }
+  }
+
+  const enriched = {
+    ...payload,
+    renderDesign,
+    company: {
+      ...(payload as any)?.company,
+      logoDataUrl,
+    },
+  };
+  return stripTransportReserveFields(enriched);
 }
 
 async function buildDocumentPreviewPayload(

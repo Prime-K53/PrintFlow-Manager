@@ -16,10 +16,13 @@ import {
   formatStructuredAddressLines,
 } from '../../utils/addressFormatter.ts';
 import {
+  DEFAULT_LOGO_WIDTH_MM,
   PDF_DEFAULT_FONT_FAMILY,
   PDF_LINE_HEIGHT,
   PDF_TYPE_SCALE,
   getPdfFontScale,
+  mmToPdfPt,
+  normalizeLogoWidthMm,
 } from '../../pdf/typeScale.ts';
 
 export interface AgreementPdfSignatory {
@@ -84,6 +87,7 @@ export interface AgreementPdfRenderData {
   signatories: AgreementPdfSignatory[];
   fontFamily?: string | null;
   bodyFontSize?: number | null;
+  logoWidthMm?: number | null;
 }
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -276,13 +280,15 @@ const styles = StyleSheet.create({
     fontFamily: 'Helvetica-Bold',
     color: '#0f172a',
     letterSpacing: 0.4,
+    lineHeight: 1.25,
+    marginBottom: 4,
     textAlign: 'center',
   },
   docSubtitle: {
     fontSize: PDF_TYPE_SCALE.label,
     fontFamily: 'Helvetica-Oblique',
     color: '#475569',
-    marginTop: 2,
+    marginTop: 3,
     textAlign: 'center',
   },
   preambleIntro: {
@@ -768,13 +774,13 @@ function resolveContractFontFaces(rawFamily?: string | null): {
 
 function buildScaledContractStyles(
   rawFamily?: string | null,
-  rawBodyFontSize?: number | null
+  rawBodyFontSize?: number | null,
+  rawLogoWidthMm?: number | null
 ): typeof styles {
   const faces = resolveContractFontFaces(rawFamily);
   const scale = getPdfFontScale(rawBodyFontSize);
-  if (faces.regular === 'Helvetica' && Math.abs(scale - 1) < 0.001) {
-    return styles;
-  }
+  const logoWidthMm = normalizeLogoWidthMm(rawLogoWidthMm, DEFAULT_LOGO_WIDTH_MM);
+  const logoWidthPt = mmToPdfPt(logoWidthMm);
   const mapFont = (f: string) =>
     f === 'Helvetica-Bold' ? faces.bold : f === 'Helvetica-Oblique' ? faces.italic : faces.regular;
   const out: Record<string, any> = {};
@@ -783,11 +789,37 @@ function buildScaledContractStyles(
     if (typeof next.fontFamily === 'string' && next.fontFamily.startsWith('Helvetica')) {
       next.fontFamily = mapFont(next.fontFamily);
     }
-    if (typeof next.fontSize === 'number') {
-      next.fontSize = Number((next.fontSize * scale).toFixed(2));
+    if (typeof next.fontSize === 'number' && k !== 'watermarkText') {
+      next.fontSize = Number(Math.max(PDF_TYPE_SCALE.footer, next.fontSize * scale).toFixed(2));
     }
     out[k] = next;
   }
+  // Adapt letterhead column widths so logos from 15mm to 60mm never overlap
+  // tagline or contact details while preserving natural aspect ratio.
+  out.brandBlock = {
+    width: Math.max(96, Math.round(logoWidthPt + 10)),
+    flexShrink: 0,
+    paddingRight: 10,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+  };
+  out.brandLogo = {
+    width: logoWidthPt,
+    maxHeight: 92,
+    objectFit: 'contain',
+  };
+  out.taglineBlock = {
+    ...out.taglineBlock,
+    width: undefined,
+    flex: 1,
+    paddingHorizontal: 6,
+  };
+  out.contactBlock = {
+    ...out.contactBlock,
+    width: undefined,
+    flex: 1.25,
+    paddingLeft: 8,
+  };
   return StyleSheet.create(out) as typeof styles;
 }
 
@@ -797,7 +829,7 @@ export async function generateCustomerAgreementPdfBuffer(
   const e = React.createElement;
   const isExecuted = data.status === 'executed';
   const watermarkText = watermarkLabelForStatus(data.status);
-  const s = buildScaledContractStyles(data.fontFamily, data.bodyFontSize);
+  const s = buildScaledContractStyles(data.fontFamily, data.bodyFontSize, data.logoWidthMm);
   const boldFace = resolveContractFontFaces(data.fontFamily).bold;
 
   const safeLogoDataUrl = resolveSafePdfLogoDataUrl(data.supplierLogoDataUrl);
@@ -1148,7 +1180,7 @@ export async function generateCustomerAgreementPdfBuffer(
         ),
         supplierSlogan
           ? e(View, { style: s.taglineBlock }, e(Text, null, supplierSlogan))
-          : e(View, { style: { width: '10%' } }),
+          : null,
         e(
           View,
           { style: s.contactBlock },

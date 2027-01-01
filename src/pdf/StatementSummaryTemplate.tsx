@@ -8,7 +8,7 @@ import { CompanyConfig } from './stubs/types.ts';
 import { resolvePdfLogoSource, resolvePdfQrCodeSource } from './companyAssetUtils';
 import {
   getStoredCompanyConfig,
-  resolvePrimeTemplateSettings,
+  resolvePrimeTemplateSettingsForDocument,
 } from './templateSettings.ts';
 import { PortalCopyWatermark } from './PortalCopyWatermark.tsx';
 import {
@@ -24,7 +24,7 @@ import {
 } from './documentIdentity.ts';
 import { VerificationFooterBox } from './VerificationFooter.tsx';
 import { stripTransportReserveFields } from '../shared/transportReserveSanitizer.ts';
-import { getPdfFontScale } from './typeScale.ts';
+import { PDF_TYPE_SCALE, getPdfFontScale } from './typeScale.ts';
 
 // Format amount helper
 const formatAmount = (amount: number) => {
@@ -58,7 +58,11 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
   const dataAny = data as unknown as Record<string, any>;
   const config = configOverride || getStoredCompanyConfig();
   const currency = resolveDocumentCurrency(dataAny, config);
-  const templateSettings = resolvePrimeTemplateSettings(config);
+  const templateSettings = resolvePrimeTemplateSettingsForDocument(
+    config,
+    'ACCOUNT_STATEMENT_SUMMARY',
+    dataAny?.renderSnapshot || dataAny?.renderDesign || null
+  );
   const pageStyle = {
     fontFamily: templateSettings.fontFamily,
     fontSize: templateSettings.bodyFontSize,
@@ -67,6 +71,8 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
   const companyName = issuer.companyName || 'Prime PRINTING';
   const logo = resolvePdfLogoSource(config, templateSettings.showCompanyLogo);
   const fontScale = getPdfFontScale(templateSettings.bodyFontSize);
+  const fs = (base: number, min = PDF_TYPE_SCALE.footer) =>
+    Number(Math.max(min, base * fontScale).toFixed(2));
   const isUnverifiableDraft =
     String(dataAny?.qrSecurityStatus || '').trim() === 'UNVERIFIABLE_OFFLINE_DRAFT' ||
     !String(dataAny?.verificationToken || '').trim();
@@ -77,7 +83,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
   const closingBalance = Number(dataAny.closingBalance ?? dataAny.finalBalance ?? 0);
   const statementNumber = pickFirstText(dataAny.statementNumber, dataAny.number);
   const transactions = Array.isArray(data.transactions) ? data.transactions : [];
-  const computedLogoWidth = Math.min(200, Math.round(templateSettings.logoWidth * 1.12));
+  const computedLogoWidth = templateSettings.logoWidth;
 
   const statementType = String(dataAny.statementType || dataAny.statementScope || '').toLowerCase();
   const isConsolidated = statementType === 'consolidated';
@@ -97,21 +103,21 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
 
   const colStyles = isConsolidated
     ? {
-        date: { width: '10.5%', paddingRight: 4 },
-        account: { width: '15.5%', paddingRight: 5 },
-        ref: { width: '13.5%', paddingRight: 5 },
-        desc: { width: '25.5%', paddingRight: 6 },
-        debit: { width: '11%', textAlign: 'right' as const, paddingLeft: 3 },
-        credit: { width: '11%', textAlign: 'right' as const, paddingLeft: 3 },
-        balance: { width: '13%', textAlign: 'right' as const, paddingLeft: 3 },
+        date: { width: '13.5%', paddingRight: 4 },
+        account: { width: '14%', paddingRight: 4 },
+        ref: { width: '12.5%', paddingRight: 4 },
+        desc: { width: '21%', paddingRight: 5 },
+        debit: { width: '12.5%', textAlign: 'right' as const, paddingLeft: 3 },
+        credit: { width: '12.5%', textAlign: 'right' as const, paddingLeft: 3 },
+        balance: { width: '14%', textAlign: 'right' as const, paddingLeft: 3 },
       }
     : {
-        date: { width: '12%', paddingRight: 4 },
+        date: { width: '15%', paddingRight: 5 },
         account: { width: '0%', paddingRight: 0 },
-        ref: { width: '15.5%', paddingRight: 6 },
-        desc: { width: '29.5%', paddingRight: 8 },
-        debit: { width: '13.5%', textAlign: 'right' as const, paddingLeft: 4 },
-        credit: { width: '13.5%', textAlign: 'right' as const, paddingLeft: 4 },
+        ref: { width: '13%', paddingRight: 5 },
+        desc: { width: '26%', paddingRight: 6 },
+        debit: { width: '15%', textAlign: 'right' as const, paddingLeft: 4 },
+        credit: { width: '15%', textAlign: 'right' as const, paddingLeft: 4 },
         balance: { width: '16%', textAlign: 'right' as const, paddingLeft: 4 },
       };
 
@@ -168,7 +174,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
             borderBottomColor: monoLine(mode, '#e2e8f0'),
           }}
         >
-          <View style={[s.companySide, { flex: 1, paddingRight: 18, alignItems: 'flex-start', paddingLeft: 0, marginLeft: 0 }]}>
+          <View style={[s.companySide, { flexShrink: 0, maxWidth: '50%', paddingRight: 16, alignItems: 'flex-start', paddingLeft: 0, marginLeft: 0 }]}>
             {logo ? (
               <Image
                 src={logo}
@@ -177,7 +183,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                   marginLeft: 0,
                   paddingLeft: 0,
                   width: computedLogoWidth,
-                  maxHeight: 62,
+                  maxHeight: 92,
                   objectFit: 'contain',
                   alignSelf: 'flex-start',
                 }}
@@ -185,7 +191,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
             ) : (
               <Text
                 style={{
-                  fontSize: Math.max(18, templateSettings.companyNameFontSize),
+                  fontSize: fs(PDF_TYPE_SCALE.companyName),
                   fontWeight: 'bold',
                   color: monoText(mode, '#0f172a'),
                   marginBottom: 4,
@@ -195,21 +201,21 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
               </Text>
             )}
             {!!issuer.legalName && (
-              <Text style={{ fontSize: 9, color: monoText(mode, '#475569'), lineHeight: 1.3 }}>
+              <Text style={{ fontSize: fs(9), color: monoText(mode, '#475569'), lineHeight: 1.3 }}>
                 {issuer.legalName}
               </Text>
             )}
             {!!issuer.taxId && (
-              <Text style={{ fontSize: 8.5, color: monoText(mode, '#64748b'), marginTop: 2 }}>
+              <Text style={{ fontSize: fs(8.5), color: monoText(mode, '#64748b'), marginTop: 2 }}>
                 Tax ID / TPIN: {issuer.taxId}
               </Text>
             )}
           </View>
 
-          <View style={{ width: 255, alignItems: 'flex-end' }}>
+          <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
             <Text
               style={{
-                fontSize: isConsolidated ? 20 : 25,
+                fontSize: fs(isConsolidated ? 16 : 18),
                 fontWeight: 'bold',
                 color: monoText(mode, '#0f172a'),
                 lineHeight: 1.15,
@@ -220,26 +226,26 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
               {isConsolidated ? 'Consolidated Statement' : 'Account Statement'}
             </Text>
             {Boolean(scopeSubtitle) && (
-              <Text style={{ fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#2563eb'), marginBottom: 4, textAlign: 'right' }}>
+              <Text style={{ fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#2563eb'), marginBottom: 4, textAlign: 'right' }}>
                 {scopeSubtitle}
               </Text>
             )}
             {Boolean(statementNumber) && (
-              <Text style={{ fontSize: 9.5, color: monoText(mode, '#64748b'), marginBottom: 2.5, textAlign: 'right' }}>
+              <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#64748b'), marginBottom: 2.5, textAlign: 'right' }}>
                 Statement No.:{' '}
                 <Text style={{ fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
                   {statementNumber}
                 </Text>
               </Text>
             )}
-            <Text style={{ fontSize: 9.5, color: monoText(mode, '#64748b'), marginBottom: 2, textAlign: 'right' }}>
+            <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#64748b'), marginBottom: 2, textAlign: 'right' }}>
               Period:{' '}
               <Text style={{ fontWeight: 'bold', color: monoText(mode, '#334155') }}>
                 {formatStatementDate(data.startDate)} — {formatStatementDate(data.endDate)}
               </Text>
             </Text>
             {Boolean(data.date) && (
-              <Text style={{ fontSize: 8.5, color: monoText(mode, '#64748b'), textAlign: 'right' }}>
+              <Text style={{ fontSize: fs(8.5), color: monoText(mode, '#64748b'), textAlign: 'right' }}>
                 Issued: {formatStatementDate(data.date)}
               </Text>
             )}
@@ -267,7 +273,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
           >
             <Text
               style={{
-                fontSize: 8.5,
+                fontSize: fs(8.5),
                 fontWeight: 'bold',
                 color: monoText(mode, '#64748b'),
                 textTransform: 'uppercase',
@@ -279,37 +285,37 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
             </Text>
             {isConsolidated ? (
               <View>
-                <Text style={{ fontSize: 13.5, fontWeight: 'bold', color: monoText(mode, '#0f172a'), lineHeight: 1.25 }}>
+                <Text style={{ fontSize: fs(13.5), fontWeight: 'bold', color: monoText(mode, '#0f172a'), lineHeight: 1.25 }}>
                   {data.customerName || recipient.name}
                 </Text>
                 {!!recipient.accountCode && (
-                  <Text style={{ fontSize: 9, color: monoText(mode, '#64748b'), marginTop: 1.5 }}>
+                  <Text style={{ fontSize: fs(9), color: monoText(mode, '#64748b'), marginTop: 1.5 }}>
                     Institution Code: {recipient.accountCode}
                   </Text>
                 )}
                 {!!recipient.address && (
-                  <Text style={{ fontSize: 9.5, color: monoText(mode, '#475569'), marginTop: 2.5, lineHeight: 1.35 }}>
+                  <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#475569'), marginTop: 2.5, lineHeight: 1.35 }}>
                     {recipient.address}
                   </Text>
                 )}
-                <Text style={{ fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#2563eb'), marginTop: 4 }}>
+                <Text style={{ fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#2563eb'), marginTop: 4 }}>
                   Combined Reporting View ({accountBreakdowns.length || 'All'} Billing Accounts)
                 </Text>
               </View>
             ) : recipient.hasBranchOrDepartment ? (
               <View>
-                <Text style={{ fontSize: 13, fontWeight: 'bold', color: monoText(mode, '#0f172a'), lineHeight: 1.25 }}>
+                <Text style={{ fontSize: fs(13), fontWeight: 'bold', color: monoText(mode, '#0f172a'), lineHeight: 1.25 }}>
                   {recipient.billToName}
                 </Text>
                 {!!recipient.billToAddress && (
-                  <Text style={{ fontSize: 9.5, color: monoText(mode, '#475569'), marginTop: 2, lineHeight: 1.35 }}>
+                  <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#475569'), marginTop: 2, lineHeight: 1.35 }}>
                     {recipient.billToAddress}
                   </Text>
                 )}
                 <View style={{ marginTop: 6, paddingTop: 5, borderTopWidth: 0.5, borderTopColor: monoLine(mode, '#cbd5e1') }}>
                   <Text
                     style={{
-                      fontSize: 8,
+                      fontSize: fs(8),
                       fontWeight: 'bold',
                       color: monoText(mode, '#64748b'),
                       textTransform: 'uppercase',
@@ -319,11 +325,11 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                   >
                     Department / Branch
                   </Text>
-                  <Text style={{ fontSize: 11, fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
+                  <Text style={{ fontSize: fs(11), fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
                     {recipient.branchDepartmentName}
                   </Text>
                   {!!recipient.branchAccountCode && (
-                    <Text style={{ fontSize: 9, color: monoText(mode, '#475569'), marginTop: 1.5 }}>
+                    <Text style={{ fontSize: fs(9), color: monoText(mode, '#475569'), marginTop: 1.5 }}>
                       Branch Account: {recipient.branchAccountCode}
                     </Text>
                   )}
@@ -331,44 +337,44 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
               </View>
             ) : (
               <>
-                <Text style={{ fontSize: 13.5, fontWeight: 'bold', color: monoText(mode, '#0f172a'), lineHeight: 1.25 }}>
+                <Text style={{ fontSize: fs(13.5), fontWeight: 'bold', color: monoText(mode, '#0f172a'), lineHeight: 1.25 }}>
                   {data.customerName || recipient.name}
                 </Text>
                 {!!recipient.parentSchoolLabel && (
-                  <Text style={{ fontSize: 9.5, color: monoText(mode, '#334155'), marginTop: 2 }}>
+                  <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#334155'), marginTop: 2 }}>
                     {recipient.parentSchoolLabel}
                   </Text>
                 )}
                 {!!recipient.departmentLabel &&
                   recipient.departmentLabel.toLowerCase() !== String(data.customerName || '').trim().toLowerCase() && (
-                    <Text style={{ fontSize: 9.5, color: monoText(mode, '#475569'), marginTop: 1.5 }}>
+                    <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#475569'), marginTop: 1.5 }}>
                       Account: {recipient.departmentLabel}
                     </Text>
                   )}
                 {!!recipient.accountCode && (
-                  <Text style={{ fontSize: 9, color: monoText(mode, '#64748b'), marginTop: 1.5 }}>
+                  <Text style={{ fontSize: fs(9), color: monoText(mode, '#64748b'), marginTop: 1.5 }}>
                     Account Code: {recipient.accountCode}
                   </Text>
                 )}
                 {!!recipient.address && (
-                  <Text style={{ fontSize: 9.5, color: monoText(mode, '#475569'), marginTop: 3, lineHeight: 1.35 }}>
+                  <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#475569'), marginTop: 3, lineHeight: 1.35 }}>
                     {recipient.address}
                   </Text>
                 )}
               </>
             )}
             {!!recipient.phone && (
-              <Text style={{ fontSize: 9.5, color: monoText(mode, '#475569'), marginTop: 2 }}>
+              <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#475569'), marginTop: 2 }}>
                 {recipient.phone}
               </Text>
             )}
             {!!recipient.email && (
-              <Text style={{ fontSize: 9, color: monoText(mode, '#64748b'), marginTop: 1.5 }}>
+              <Text style={{ fontSize: fs(9), color: monoText(mode, '#64748b'), marginTop: 1.5 }}>
                 {recipient.email}
               </Text>
             )}
             {Boolean(dataAny.scopeAmbiguous) && (
-              <Text style={{ fontSize: 8, color: monoText(mode, '#64748b'), marginTop: 3 }}>
+              <Text style={{ fontSize: fs(8), color: monoText(mode, '#64748b'), marginTop: 3 }}>
                 Note: earlier entries in this period predate branch tagging.
               </Text>
             )}
@@ -393,10 +399,10 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                 borderBottomColor: monoLine(mode, '#e2e8f0'),
               }}
             >
-              <Text style={{ fontSize: 10, fontWeight: 'bold', color: monoText(mode, '#475569') }}>
+              <Text style={{ fontSize: fs(10), fontWeight: 'bold', color: monoText(mode, '#475569') }}>
                 Opening Balance
               </Text>
-              <Text style={{ fontSize: 10, fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
+              <Text style={{ fontSize: fs(10), fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
                 {currency} {formatAmount(data.openingBalance)}
               </Text>
             </View>
@@ -411,12 +417,12 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                 borderBottomColor: monoLine(mode, '#e2e8f0'),
               }}
             >
-              <Text style={{ fontSize: 10, color: monoText(mode, '#475569') }}>
+              <Text style={{ fontSize: fs(10), color: monoText(mode, '#475569') }}>
                 Invoiced / Charges
               </Text>
               <Text
                 style={{
-                  fontSize: 10,
+                  fontSize: fs(10),
                   fontWeight: 500,
                   color: monoText(mode, totalDebit > 0 ? '#be123c' : '#334155'),
                   textAlign: 'right',
@@ -436,12 +442,12 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                 borderBottomColor: monoLine(mode, '#e2e8f0'),
               }}
             >
-              <Text style={{ fontSize: 10, color: monoText(mode, '#475569') }}>
+              <Text style={{ fontSize: fs(10), color: monoText(mode, '#475569') }}>
                 Payments / Credits
               </Text>
               <Text
                 style={{
-                  fontSize: 10,
+                  fontSize: fs(10),
                   fontWeight: 500,
                   color: monoText(mode, totalCredit > 0 ? '#047857' : '#334155'),
                   textAlign: 'right',
@@ -463,12 +469,12 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                 borderTopColor: monoLine(mode, '#0f172a'),
               }}
             >
-              <Text style={{ fontSize: 10.5, fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
+              <Text style={{ fontSize: fs(10.5), fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
                 {isConsolidated ? 'Total Institution Balance' : 'Balance Due'}
               </Text>
               <Text
                 style={{
-                  fontSize: 13,
+                  fontSize: fs(13),
                   fontWeight: 'bold',
                   color: monoText(mode, '#2563eb'),
                   textAlign: 'right',
@@ -485,7 +491,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
           <View style={{ marginBottom: 14 }}>
             <Text
               style={{
-                fontSize: 9.5,
+                fontSize: fs(9.5),
                 fontWeight: 'bold',
                 color: monoText(mode, '#0f172a'),
                 textTransform: 'uppercase',
@@ -512,19 +518,19 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                   borderBottomColor: monoLine(mode, '#cbd5e1'),
                 }}
               >
-                <Text style={{ width: '32%', fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#334155') }}>
+                <Text style={{ width: '32%', fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#334155') }}>
                   Billing Account
                 </Text>
-                <Text style={{ width: '17%', fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#334155'), textAlign: 'right' }}>
+                <Text style={{ width: '17%', fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#334155'), textAlign: 'right' }}>
                   Opening
                 </Text>
-                <Text style={{ width: '17%', fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#334155'), textAlign: 'right' }}>
+                <Text style={{ width: '17%', fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#334155'), textAlign: 'right' }}>
                   Charges
                 </Text>
-                <Text style={{ width: '17%', fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#334155'), textAlign: 'right' }}>
+                <Text style={{ width: '17%', fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#334155'), textAlign: 'right' }}>
                   Payments / Credits
                 </Text>
-                <Text style={{ width: '17%', fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
+                <Text style={{ width: '17%', fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
                   Outstanding
                 </Text>
               </View>
@@ -542,20 +548,20 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                       borderBottomColor: monoLine(mode, '#e2e8f0'),
                     }}
                   >
-                    <Text style={{ width: '32%', fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
+                    <Text style={{ width: '32%', fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
                       {acct.accountLabel}
                       {acct.branchCode ? ` (${acct.branchCode})` : ''}
                     </Text>
-                    <Text style={{ width: '17%', fontSize: 8.5, color: monoText(mode, '#334155'), textAlign: 'right' }}>
+                    <Text style={{ width: '17%', fontSize: fs(8.5), color: monoText(mode, '#334155'), textAlign: 'right' }}>
                       {formatAmount(Number(acct.openingBalance || 0))}
                     </Text>
-                    <Text style={{ width: '17%', fontSize: 8.5, color: monoText(mode, '#334155'), textAlign: 'right' }}>
+                    <Text style={{ width: '17%', fontSize: fs(8.5), color: monoText(mode, '#334155'), textAlign: 'right' }}>
                       {formatAmount(Number(acct.totalInvoiced || 0))}
                     </Text>
-                    <Text style={{ width: '17%', fontSize: 8.5, color: monoText(mode, '#047857'), textAlign: 'right' }}>
+                    <Text style={{ width: '17%', fontSize: fs(8.5), color: monoText(mode, '#047857'), textAlign: 'right' }}>
                       {formatAmount(acctCredits)}
                     </Text>
-                    <Text style={{ width: '17%', fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
+                    <Text style={{ width: '17%', fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
                       {formatAmount(Number(acct.closingBalance || 0))}
                     </Text>
                   </View>
@@ -570,19 +576,19 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                   backgroundColor: monoFill(mode, '#f8fafc'),
                 }}
               >
-                <Text style={{ width: '32%', fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
+                <Text style={{ width: '32%', fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#0f172a') }}>
                   Institution Total
                 </Text>
-                <Text style={{ width: '17%', fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
+                <Text style={{ width: '17%', fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
                   {formatAmount(data.openingBalance)}
                 </Text>
-                <Text style={{ width: '17%', fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
+                <Text style={{ width: '17%', fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#0f172a'), textAlign: 'right' }}>
                   {formatAmount(totalDebit)}
                 </Text>
-                <Text style={{ width: '17%', fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#047857'), textAlign: 'right' }}>
+                <Text style={{ width: '17%', fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#047857'), textAlign: 'right' }}>
                   {formatAmount(totalCredit)}
                 </Text>
-                <Text style={{ width: '17%', fontSize: 8.5, fontWeight: 'bold', color: monoText(mode, '#2563eb'), textAlign: 'right' }}>
+                <Text style={{ width: '17%', fontSize: fs(8.5), fontWeight: 'bold', color: monoText(mode, '#2563eb'), textAlign: 'right' }}>
                   {currency} {formatAmount(closingBalance)}
                 </Text>
               </View>
@@ -601,7 +607,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
         >
           <Text
             style={{
-              fontSize: 11,
+              fontSize: fs(11),
               fontWeight: 'bold',
               color: monoText(mode, '#0f172a'),
               textTransform: 'uppercase',
@@ -610,7 +616,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
           >
             {isConsolidated ? 'Consolidated Transaction History' : 'Transaction History'}
           </Text>
-          <Text style={{ fontSize: 8.5, color: monoText(mode, '#64748b') }}>
+          <Text style={{ fontSize: fs(8.5), color: monoText(mode, '#64748b') }}>
             Currency: {currency}
           </Text>
         </View>
@@ -629,38 +635,38 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
               flexDirection: 'row',
               alignItems: 'center',
               backgroundColor: monoFill(mode, '#0f172a'),
-              paddingHorizontal: 10,
+              paddingHorizontal: 8,
               paddingVertical: 8,
             }}
           >
-            <Text style={[colStyles.date, { fontSize: 9, fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
+            <Text style={[colStyles.date, { fontSize: fs(9), fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
               Date
             </Text>
             {isConsolidated && (
-              <Text style={[colStyles.account, { fontSize: 9, fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
+              <Text style={[colStyles.account, { fontSize: fs(9), fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
                 Account
               </Text>
             )}
-            <Text style={[colStyles.ref, { fontSize: 9, fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
+            <Text style={[colStyles.ref, { fontSize: fs(9), fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
               Reference
             </Text>
-            <Text style={[colStyles.desc, { fontSize: 9, fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
+            <Text style={[colStyles.desc, { fontSize: fs(9), fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
               Description
             </Text>
-            <Text style={[colStyles.debit, { fontSize: 9, fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
+            <Text style={[colStyles.debit, { fontSize: fs(9), fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
               Debit
             </Text>
-            <Text style={[colStyles.credit, { fontSize: 9, fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
+            <Text style={[colStyles.credit, { fontSize: fs(9), fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
               Credit
             </Text>
-            <Text style={[colStyles.balance, { fontSize: 9, fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
+            <Text style={[colStyles.balance, { fontSize: fs(9), fontWeight: 'bold', color: monoText(mode, '#ffffff') }]}>
               Balance
             </Text>
           </View>
 
           {transactions.length === 0 ? (
             <View style={{ paddingHorizontal: 10, paddingVertical: 14, alignItems: 'center' }}>
-              <Text style={{ fontSize: 9.5, color: monoText(mode, '#64748b') }}>
+              <Text style={{ fontSize: fs(9.5), color: monoText(mode, '#64748b') }}>
                 No transactions recorded during this statement period.
               </Text>
             </View>
@@ -692,35 +698,35 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                     style={{
                       flexDirection: 'row',
                       alignItems: 'flex-start',
-                      paddingHorizontal: 10,
+                      paddingHorizontal: 8,
                       paddingVertical: 7,
                       minHeight: 26,
                     }}
                   >
-                    <Text style={[colStyles.date, { fontSize: 9.5, lineHeight: 1.35, color: monoText(mode, '#334155') }]}>
+                    <Text style={[colStyles.date, { fontSize: fs(9), lineHeight: 1.35, color: monoText(mode, '#334155') }]}>
                       {formatStatementDate(txn.date)}
                     </Text>
                     {isConsolidated && (
-                      <Text style={[colStyles.account, { fontSize: 8.5, lineHeight: 1.35, fontWeight: 'bold', color: monoText(mode, '#1e3a8a') }]}>
+                      <Text style={[colStyles.account, { fontSize: fs(8.5), lineHeight: 1.35, fontWeight: 'bold', color: monoText(mode, '#1e3a8a') }]}>
                         {pickFirstText(txn.accountLabel, txn.branchName, 'Head Office')}
                       </Text>
                     )}
                     <Text
                       style={[
                         colStyles.ref,
-                        { fontSize: 9.5, lineHeight: 1.35, fontWeight: 'bold', color: monoText(mode, '#0f172a') },
+                        { fontSize: fs(9), lineHeight: 1.35, fontWeight: 'bold', color: monoText(mode, '#0f172a') },
                       ]}
                     >
                       {txnRef}
                     </Text>
-                    <Text style={[colStyles.desc, { fontSize: 9.5, lineHeight: 1.35, color: monoText(mode, '#334155') }]}>
+                    <Text style={[colStyles.desc, { fontSize: fs(9), lineHeight: 1.35, color: monoText(mode, '#334155') }]}>
                       {txnDesc}
                     </Text>
                     <Text
                       style={[
                         colStyles.debit,
                         {
-                          fontSize: 9.5,
+                          fontSize: fs(9),
                           lineHeight: 1.35,
                           color: monoText(mode, debitVal > 0 ? '#be123c' : '#94a3b8'),
                         },
@@ -732,7 +738,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                       style={[
                         colStyles.credit,
                         {
-                          fontSize: 9.5,
+                          fontSize: fs(9),
                           lineHeight: 1.35,
                           color: monoText(mode, creditVal > 0 ? '#047857' : '#94a3b8'),
                         },
@@ -743,7 +749,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                     <Text
                       style={[
                         colStyles.balance,
-                        { fontSize: 9.5, lineHeight: 1.35, fontWeight: 'bold', color: monoText(mode, '#0f172a') },
+                        { fontSize: fs(9), lineHeight: 1.35, fontWeight: 'bold', color: monoText(mode, '#0f172a') },
                       ]}
                     >
                       {formatAmount(txnBal)}
@@ -759,10 +765,10 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                         flexDirection: 'row',
                       }}
                     >
-                      <Text style={{ flex: 1, fontSize: 8, color: monoText(mode, '#64748b'), fontStyle: 'italic' }}>
+                      <Text style={{ flex: 1, fontSize: fs(8), color: monoText(mode, '#64748b'), fontStyle: 'italic' }}>
                         Original date: {formatStatementDate(txnOriginalDate)}
                       </Text>
-                      <Text style={{ flex: 1, fontSize: 8, color: monoText(mode, '#64748b'), fontStyle: 'italic' }}>
+                      <Text style={{ flex: 1, fontSize: fs(8), color: monoText(mode, '#64748b'), fontStyle: 'italic' }}>
                         Status: {txnStatus || '—'}
                       </Text>
                     </View>
@@ -780,31 +786,31 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
                       }}
                     >
                       <View wrap={false} style={{ flexDirection: 'row', paddingVertical: 2 }}>
-                        <Text style={{ flex: 3.5, fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#64748b') }}>
+                        <Text style={{ flex: 3.5, fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#64748b') }}>
                           Item Description
                         </Text>
-                        <Text style={{ flex: 1, fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
+                        <Text style={{ flex: 1, fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
                           Qty
                         </Text>
-                        <Text style={{ flex: 1.4, fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
+                        <Text style={{ flex: 1.4, fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
                           Price
                         </Text>
-                        <Text style={{ flex: 1.4, fontSize: 8, fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
+                        <Text style={{ flex: 1.4, fontSize: fs(8), fontWeight: 'bold', color: monoText(mode, '#64748b'), textAlign: 'right' }}>
                           Total
                         </Text>
                       </View>
                       {txnItems.map((line: any, li: number) => (
                         <View key={li} wrap={false} style={{ flexDirection: 'row', paddingVertical: 1.5 }}>
-                          <Text style={{ flex: 3.5, fontSize: 8, color: monoText(mode, '#334155') }}>
+                          <Text style={{ flex: 3.5, fontSize: fs(8), color: monoText(mode, '#334155') }}>
                             {String(line?.description ?? '—')}
                           </Text>
-                          <Text style={{ flex: 1, fontSize: 8, color: monoText(mode, '#475569'), textAlign: 'right' }}>
+                          <Text style={{ flex: 1, fontSize: fs(8), color: monoText(mode, '#475569'), textAlign: 'right' }}>
                             {line?.qty ?? '—'}
                           </Text>
-                          <Text style={{ flex: 1.4, fontSize: 8, color: monoText(mode, '#475569'), textAlign: 'right' }}>
+                          <Text style={{ flex: 1.4, fontSize: fs(8), color: monoText(mode, '#475569'), textAlign: 'right' }}>
                             {line?.price != null ? `${currency} ${formatAmount(Number(line.price))}` : '—'}
                           </Text>
-                          <Text style={{ flex: 1.4, fontSize: 8, color: monoText(mode, '#334155'), textAlign: 'right' }}>
+                          <Text style={{ flex: 1.4, fontSize: fs(8), color: monoText(mode, '#334155'), textAlign: 'right' }}>
                             {line?.total != null ? `${currency} ${formatAmount(Number(line.total))}` : '—'}
                           </Text>
                         </View>
@@ -821,7 +827,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
         <View wrap={false} style={{ marginTop: 14, width: '100%' }}>
           <Text
             style={{
-              fontSize: Number((10 * Math.min(1.15, Math.max(0.85, fontScale))).toFixed(2)),
+              fontSize: fs(10),
               color: monoText(mode, '#475569'),
               textAlign: 'center',
               marginBottom: 8,

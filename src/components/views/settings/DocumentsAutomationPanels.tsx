@@ -22,6 +22,19 @@ import { commsApi, CommunicationTemplate } from '../../../services/v2Api';
 import { IntegrationManager } from '../../admin/IntegrationManager';
 import { Button, StatusBadge } from '../../common/ui';
 import {
+  BODY_FONT_SIZE_MAX,
+  BODY_FONT_SIZE_MIN,
+  BODY_FONT_SIZE_STEP,
+  DEFAULT_BODY_FONT_SIZE,
+  DEFAULT_LOGO_WIDTH_MM,
+  LOGO_WIDTH_MM_MAX,
+  LOGO_WIDTH_MM_MIN,
+  LOGO_WIDTH_MM_STEP,
+  mmToPdfPt,
+  validateBodyFontSize,
+} from '../../../pdf/typeScale';
+import { DocumentDesignPreviewCard } from './DocumentDesignPreviewCard';
+import {
   FieldRow,
   SectionCard,
   SectionSaveBar,
@@ -46,6 +59,12 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
   const s = payload.settings;
 
   const [pdfForm, setPdfForm] = useState(s.pdfTemplates);
+  const [txFontText, setTxFontText] = useState(() =>
+    String(s.pdfTemplates.transactionFontSize ?? s.pdfTemplates.bodyFontSize ?? DEFAULT_BODY_FONT_SIZE)
+  );
+  const [stmtFontText, setStmtFontText] = useState(() =>
+    String(s.pdfTemplates.statementFontSize ?? s.pdfTemplates.bodyFontSize ?? DEFAULT_BODY_FONT_SIZE)
+  );
   const [docForm, setDocForm] = useState(s.documentNumbering);
   const [notifForm, setNotifForm] = useState(s.notifications);
   const [intForm, setIntForm] = useState(s.integrations);
@@ -67,6 +86,12 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
 
   useEffect(() => {
     setPdfForm(s.pdfTemplates);
+    setTxFontText(
+      String(s.pdfTemplates.transactionFontSize ?? s.pdfTemplates.bodyFontSize ?? DEFAULT_BODY_FONT_SIZE)
+    );
+    setStmtFontText(
+      String(s.pdfTemplates.statementFontSize ?? s.pdfTemplates.bodyFontSize ?? DEFAULT_BODY_FONT_SIZE)
+    );
     setDocForm(s.documentNumbering);
     setNotifForm(s.notifications);
     setIntForm(s.integrations);
@@ -79,9 +104,43 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
   }, [destinationId, loadTemplates]);
 
   if (destinationId === 'pdf_templates') {
-    const dirty = JSON.stringify(pdfForm) !== JSON.stringify(s.pdfTemplates);
+    const txFontCheck = validateBodyFontSize(txFontText, 'Transaction documents font size');
+    const stmtFontCheck = validateBodyFontSize(stmtFontText, 'Statements and contracts font size');
+    const hasFontValidationError = !txFontCheck.ok || !stmtFontCheck.ok;
+    const effectivePdfForm = {
+      ...pdfForm,
+      transactionFontSize: txFontCheck.ok ? txFontCheck.value : pdfForm.transactionFontSize,
+      statementFontSize: stmtFontCheck.ok ? stmtFontCheck.value : pdfForm.statementFontSize,
+      bodyFontSize: txFontCheck.ok ? txFontCheck.value : pdfForm.bodyFontSize,
+      logoWidth: Math.round(mmToPdfPt(pdfForm.transactionLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM)),
+    };
+    const dirty =
+      JSON.stringify(effectivePdfForm) !== JSON.stringify(s.pdfTemplates) ||
+      hasFontValidationError;
+    const logoWidthOptions: number[] = [];
+    for (let mm = LOGO_WIDTH_MM_MIN; mm <= LOGO_WIDTH_MM_MAX; mm += LOGO_WIDTH_MM_STEP) {
+      logoWidthOptions.push(mm);
+    }
+    const resetTransactionDefaults = () => {
+      setTxFontText(String(DEFAULT_BODY_FONT_SIZE));
+      setPdfForm(prev => ({
+        ...prev,
+        transactionFontSize: DEFAULT_BODY_FONT_SIZE,
+        bodyFontSize: DEFAULT_BODY_FONT_SIZE,
+        transactionLogoWidthMm: DEFAULT_LOGO_WIDTH_MM,
+        logoWidth: Math.round(mmToPdfPt(DEFAULT_LOGO_WIDTH_MM)),
+      }));
+    };
+    const resetStatementDefaults = () => {
+      setStmtFontText(String(DEFAULT_BODY_FONT_SIZE));
+      setPdfForm(prev => ({
+        ...prev,
+        statementFontSize: DEFAULT_BODY_FONT_SIZE,
+        statementLogoWidthMm: DEFAULT_LOGO_WIDTH_MM,
+      }));
+    };
     const launchSamplePdf = () => {
-      syncMasterSettingsToBrowserCaches({ ...s, pdfTemplates: pdfForm });
+      syncMasterSettingsToBrowserCaches({ ...s, pdfTemplates: effectivePdfForm });
       openPrimePreview(
         'INVOICE',
         {
@@ -207,38 +266,6 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
                 }
               />
             </FieldRow>
-            <FieldRow label="Body Font Size (pt)">
-              <input
-                type="number"
-                min={9}
-                max={11}
-                className="app-input w-full font-mono tabular-nums"
-                value={pdfForm.bodyFontSize}
-                disabled={!canEdit}
-                onChange={e =>
-                  setPdfForm({
-                    ...pdfForm,
-                    bodyFontSize: Math.min(11, Math.max(9, Number(e.target.value) || 10)),
-                  })
-                }
-              />
-            </FieldRow>
-            <FieldRow label="Logo Width (px)">
-              <input
-                type="number"
-                min={80}
-                max={220}
-                className="app-input w-full font-mono tabular-nums"
-                value={pdfForm.logoWidth}
-                disabled={!canEdit}
-                onChange={e =>
-                  setPdfForm({
-                    ...pdfForm,
-                    logoWidth: Math.min(220, Math.max(80, Number(e.target.value) || 140)),
-                  })
-                }
-              />
-            </FieldRow>
             <FieldRow label="Default Document Footer Text" className="sm:col-span-3">
               <textarea
                 rows={2}
@@ -291,6 +318,237 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
         </SectionCard>
 
         <SectionCard
+          title="Transaction documents"
+          subtitle="Applies to sales invoices, quotations, sales orders, purchase orders, supplier bills, credit memos, delivery notes, customer receipts, goods receipts, purchase requisitions, and work orders. Thermal POS receipts stay on their compact scale."
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!canEdit}
+              onClick={resetTransactionDefaults}
+              icon={<RefreshCw className="h-3.5 w-3.5" />}
+            >
+              Reset to default
+            </Button>
+          }
+        >
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="space-y-4">
+              <FieldRow
+                label={`Content font size (${BODY_FONT_SIZE_MIN}–${BODY_FONT_SIZE_MAX}pt, ${BODY_FONT_SIZE_STEP}pt step)`}
+                hint="Headings, labels, tables, totals, and footers scale proportionally from a fixed 10pt design base."
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    aria-label="Transaction documents content font size"
+                    className={`app-input w-28 font-mono tabular-nums ${
+                      !txFontCheck.ok ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20' : ''
+                    }`}
+                    value={txFontText}
+                    disabled={!canEdit}
+                    onChange={e => {
+                      const raw = e.target.value;
+                      setTxFontText(raw);
+                      const check = validateBodyFontSize(raw, 'Transaction documents font size');
+                      if (check.ok) {
+                        setPdfForm(prev => ({
+                          ...prev,
+                          transactionFontSize: check.value,
+                          bodyFontSize: check.value,
+                        }));
+                      }
+                    }}
+                  />
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">pt</span>
+                </div>
+                {!txFontCheck.ok && (
+                  <p className="mt-1 flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {txFontCheck.error}
+                  </p>
+                )}
+              </FieldRow>
+
+              <FieldRow
+                label={`Company logo width (${LOGO_WIDTH_MM_MIN}–${LOGO_WIDTH_MM_MAX}mm, ${LOGO_WIDTH_MM_STEP}mm step)`}
+                hint="Original aspect ratio is preserved automatically without stretching or cropping."
+              >
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    aria-label="Transaction document logo width slider"
+                    min={LOGO_WIDTH_MM_MIN}
+                    max={LOGO_WIDTH_MM_MAX}
+                    step={LOGO_WIDTH_MM_STEP}
+                    disabled={!canEdit}
+                    className="flex-1 accent-teal-700"
+                    value={pdfForm.transactionLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM}
+                    onChange={e => {
+                      const mm = Number(e.target.value);
+                      setPdfForm(prev => ({
+                        ...prev,
+                        transactionLogoWidthMm: mm,
+                        logoWidth: Math.round(mmToPdfPt(mm)),
+                      }));
+                    }}
+                  />
+                  <select
+                    aria-label="Transaction document logo width"
+                    className="app-input w-24 font-mono tabular-nums"
+                    disabled={!canEdit}
+                    value={pdfForm.transactionLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM}
+                    onChange={e => {
+                      const mm = Number(e.target.value);
+                      setPdfForm(prev => ({
+                        ...prev,
+                        transactionLogoWidthMm: mm,
+                        logoWidth: Math.round(mmToPdfPt(mm)),
+                      }));
+                    }}
+                  >
+                    {logoWidthOptions.map(mm => (
+                      <option key={mm} value={mm}>{mm}mm</option>
+                    ))}
+                  </select>
+                </div>
+              </FieldRow>
+            </div>
+
+            <DocumentDesignPreviewCard
+              group="transaction"
+              companyName={s.organization.name}
+              address={s.organization.address}
+              phone={s.organization.phone}
+              email={s.organization.email}
+              logoBase64={s.appearance.logoBase64}
+              showCompanyLogo={pdfForm.showCompanyLogo}
+              fontFamily={pdfForm.fontFamily}
+              accentColor={pdfForm.accentColor}
+              fontSizeInput={txFontCheck.ok ? txFontCheck.value : DEFAULT_BODY_FONT_SIZE}
+              isFontSizeValid={txFontCheck.ok}
+              logoWidthMm={pdfForm.transactionLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM}
+              currencySymbol={s.currencies.currencySymbol}
+            />
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Statements and contracts"
+          subtitle="Applies independently to customer account statements, statement summaries, printing contracts, customer agreements, and contract schedules."
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!canEdit}
+              onClick={resetStatementDefaults}
+              icon={<RefreshCw className="h-3.5 w-3.5" />}
+            >
+              Reset to default
+            </Button>
+          }
+        >
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="space-y-4">
+              <FieldRow
+                label={`Content font size (${BODY_FONT_SIZE_MIN}–${BODY_FONT_SIZE_MAX}pt, ${BODY_FONT_SIZE_STEP}pt step)`}
+                hint="Changing this value never affects transaction documents."
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    aria-label="Statements and contracts content font size"
+                    className={`app-input w-28 font-mono tabular-nums ${
+                      !stmtFontCheck.ok ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20' : ''
+                    }`}
+                    value={stmtFontText}
+                    disabled={!canEdit}
+                    onChange={e => {
+                      const raw = e.target.value;
+                      setStmtFontText(raw);
+                      const check = validateBodyFontSize(raw, 'Statements and contracts font size');
+                      if (check.ok) {
+                        setPdfForm(prev => ({
+                          ...prev,
+                          statementFontSize: check.value,
+                        }));
+                      }
+                    }}
+                  />
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">pt</span>
+                </div>
+                {!stmtFontCheck.ok && (
+                  <p className="mt-1 flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {stmtFontCheck.error}
+                  </p>
+                )}
+              </FieldRow>
+
+              <FieldRow
+                label={`Company logo width (${LOGO_WIDTH_MM_MIN}–${LOGO_WIDTH_MM_MAX}mm, ${LOGO_WIDTH_MM_STEP}mm step)`}
+                hint="Changing this value never affects transaction document logo sizing."
+              >
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    aria-label="Statement and contract logo width slider"
+                    min={LOGO_WIDTH_MM_MIN}
+                    max={LOGO_WIDTH_MM_MAX}
+                    step={LOGO_WIDTH_MM_STEP}
+                    disabled={!canEdit}
+                    className="flex-1 accent-teal-700"
+                    value={pdfForm.statementLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM}
+                    onChange={e => {
+                      const mm = Number(e.target.value);
+                      setPdfForm(prev => ({
+                        ...prev,
+                        statementLogoWidthMm: mm,
+                      }));
+                    }}
+                  />
+                  <select
+                    aria-label="Statement and contract logo width"
+                    className="app-input w-24 font-mono tabular-nums"
+                    disabled={!canEdit}
+                    value={pdfForm.statementLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM}
+                    onChange={e => {
+                      const mm = Number(e.target.value);
+                      setPdfForm(prev => ({
+                        ...prev,
+                        statementLogoWidthMm: mm,
+                      }));
+                    }}
+                  >
+                    {logoWidthOptions.map(mm => (
+                      <option key={mm} value={mm}>{mm}mm</option>
+                    ))}
+                  </select>
+                </div>
+              </FieldRow>
+            </div>
+
+            <DocumentDesignPreviewCard
+              group="statement_contract"
+              companyName={s.organization.name}
+              address={s.organization.address}
+              phone={s.organization.phone}
+              email={s.organization.email}
+              logoBase64={s.appearance.logoBase64}
+              showCompanyLogo={pdfForm.showCompanyLogo}
+              fontFamily={pdfForm.fontFamily}
+              accentColor={pdfForm.accentColor}
+              fontSizeInput={stmtFontCheck.ok ? stmtFontCheck.value : DEFAULT_BODY_FONT_SIZE}
+              isFontSizeValid={stmtFontCheck.ok}
+              logoWidthMm={pdfForm.statementLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM}
+              currencySymbol={s.currencies.currencySymbol}
+            />
+          </div>
+        </SectionCard>
+
+        <SectionCard
           title="Enabled Document Types"
           subtitle="Enable or suppress official PDF templates by commercial document type."
         >
@@ -321,12 +579,25 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
           </div>
         </SectionCard>
 
+        {hasFontValidationError && (
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+            Fix the highlighted font size error(s) before saving. Valid sizes are 9pt to 14pt in 0.5pt increments.
+          </div>
+        )}
+
         <SectionSaveBar
           canEdit={canEdit}
-          dirty={dirty}
+          dirty={dirty && !hasFontValidationError}
           saving={savingSection === 'pdfTemplates'}
-          onReset={() => setPdfForm(s.pdfTemplates)}
-          onSave={() => void onSaveSection('pdfTemplates', pdfForm)}
+          onReset={() => {
+            setPdfForm(s.pdfTemplates);
+            setTxFontText(String(s.pdfTemplates.transactionFontSize ?? DEFAULT_BODY_FONT_SIZE));
+            setStmtFontText(String(s.pdfTemplates.statementFontSize ?? DEFAULT_BODY_FONT_SIZE));
+          }}
+          onSave={() => {
+            if (hasFontValidationError) return;
+            void onSaveSection('pdfTemplates', effectivePdfForm);
+          }}
         />
       </div>
     );

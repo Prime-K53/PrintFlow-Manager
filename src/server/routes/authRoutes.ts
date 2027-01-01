@@ -333,6 +333,13 @@ export function createAuthRouter(db: ServerDatabase): Router {
           ownerEmail: email,
         });
 
+        await tx.query(
+          `INSERT INTO onboarding_state (company_id, needs_onboarding, current_step, skipped_steps, started_at)
+           VALUES ($1, TRUE, 'legal', '[]'::jsonb, NOW())
+           ON CONFLICT (company_id) DO NOTHING`,
+          [comp.companyId]
+        );
+
         const issued = await issueServerSession(tx, db, req, res, {
           userId,
           companyId: comp.companyId,

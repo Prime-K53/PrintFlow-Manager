@@ -7,6 +7,7 @@ export {
   DEFAULT_PRIME_TEMPLATE_SETTINGS,
   getStoredCompanyConfig,
   resolvePrimeTemplateSettings,
+  resolvePrimeTemplateSettingsForDocument,
   getDefaultPaymentTermsLabel,
   type PrimePdfFontFamily,
   type TemplateEngine,

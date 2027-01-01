@@ -1,3 +1,18 @@
+import type { DocumentDesignGroup } from '../typeScale';
+
+export interface DocumentRenderSnapshot {
+  documentGroup?: DocumentDesignGroup;
+  contentFontSize: number;
+  logoWidthMm: number;
+  fontFamily?: string;
+  accentColor?: string;
+  engine?: string;
+  companyNameFontSize?: number;
+  showCompanyLogo?: boolean;
+  templateVersion?: number;
+  capturedAt?: string;
+}
+
 export interface CompanyConfig {
   companyName?: string;
   legalName?: string;
@@ -33,8 +48,12 @@ export interface InvoiceTemplatesConfig {
   accentColor?: string;
   companyNameFontSize?: number;
   bodyFontSize?: number;
-  fontFamily?: string;
+  transactionFontSize?: number;
+  statementFontSize?: number;
   logoWidth?: number;
+  transactionLogoWidthMm?: number;
+  statementLogoWidthMm?: number;
+  fontFamily?: string;
   showCompanyLogo?: boolean;
   showPaymentTerms?: boolean;
   showDueDate?: boolean;

@@ -33,6 +33,7 @@ import {
   getDefaultPaymentTermsLabel,
   getStoredCompanyConfig,
   resolvePrimeTemplateSettings,
+  resolvePrimeTemplateSettingsForDocument,
   PrimeTemplateSettings,
   PRIME_MONO_FONT_FAMILY,
 } from "./templateSettings.ts";
@@ -1177,7 +1178,7 @@ const CleanInvoiceTemplate = ({
             {!!logo ? (
               <Image
                 src={logo}
-                style={{ width: templateSettings.logoWidth, marginBottom: 10 }}
+                style={{ width: templateSettings.logoWidth, maxHeight: 92, objectFit: "contain", marginBottom: 10 }}
               />
             ) : (
               <Text
@@ -2936,12 +2937,12 @@ const ModernInvoiceTemplate = ({
         {/* Centered Logo & Company Header */}
         <View style={{ alignItems: "center", marginBottom: 1.5 }}>
           {!!logo ? (
-            <Image src={logo} style={{ width: templateSettings.logoWidth }} />
+            <Image src={logo} style={{ width: templateSettings.logoWidth, maxHeight: 92, objectFit: "contain" }} />
           ) : (
             <Text
               style={{
                 color: monoText(mode, "#222222"),
-                fontSize: templateSettings.logoWidth * 0.4,
+                fontSize: Math.max(18, Math.min(44, templateSettings.logoWidth * 0.35)),
                 fontWeight: "bold",
               }}
             >
@@ -4288,16 +4289,17 @@ const ProfessionalInvoiceTemplate = ({
             justifyContent: "space-between",
             alignItems: "flex-start",
             marginBottom: 15,
+            gap: 14,
           }}
         >
-          <View style={{ alignItems: "center", justifyContent: "center" }}>
+          <View style={{ flexShrink: 0, maxWidth: "48%", alignItems: "flex-start", justifyContent: "center" }}>
             {!!logo ? (
-              <Image src={logo} style={{ width: templateSettings.logoWidth }} />
+              <Image src={logo} style={{ width: templateSettings.logoWidth, maxHeight: 92, objectFit: "contain" }} />
             ) : (
               <Text
                 style={{
                   color: monoText(mode, "#222222"),
-                  fontSize: templateSettings.logoWidth * 0.4,
+                  fontSize: Math.max(18, Math.min(44, templateSettings.logoWidth * 0.35)),
                   fontWeight: "bold",
                 }}
               >
@@ -4305,7 +4307,7 @@ const ProfessionalInvoiceTemplate = ({
               </Text>
             )}
           </View>
-          <View style={{ textAlign: "right", alignItems: "flex-end" }}>
+          <View style={{ flex: 1, minWidth: 0, textAlign: "right", alignItems: "flex-end" }}>
             <Text
               style={{
                 fontSize: 13 * fontScale,
@@ -5255,7 +5257,11 @@ export const PrimeDocument = ({
   const dataAny = data as Record<string, unknown>;
   const pod = dataAny.proofOfDelivery as Record<string, unknown> | undefined;
   const config = configOverride || getStoredCompanyConfig();
-  const templateSettings = resolvePrimeTemplateSettings(config);
+  const templateSettings = resolvePrimeTemplateSettingsForDocument(
+    config,
+    type,
+    (dataAny?.renderSnapshot || dataAny?.renderDesign || null) as any
+  );
 
   if (isFinancial && templateSettings.engine === "Clean") {
     return (
@@ -5372,6 +5378,8 @@ export const PrimeDocument = ({
         src={logo}
         style={{
           width: templateSettings.logoWidth,
+          maxHeight: 92,
+          objectFit: "contain",
           marginBottom: alignment === "right" ? 0 : 10,
           // Statements and left-header documents pin the logo to the left margin
           ...(alignment === "left"
@@ -5806,7 +5814,7 @@ export const PrimeDocument = ({
     const rSmallSize = scaledFont(9);
     const rMetaSize = scaledFont(10);
     const rSectionSize = scaledFont(10.5);
-    const rLogoWidth = Math.min(templateSettings.logoWidth || 100, 108);
+    const rLogoWidth = Math.min(templateSettings.logoWidth || 85, 171);
 
     const customerNameText = String(rc.customerName || "N/A");
     const receiptCustomerAddress = String(
@@ -6425,7 +6433,7 @@ export const PrimeDocument = ({
     const rSmallSize = scaledFont(9);
     const rMetaSize = scaledFont(10);
     const rSectionSize = scaledFont(10.5);
-    const rLogoWidth = Math.min(templateSettings.logoWidth || 100, 108);
+    const rLogoWidth = Math.min(templateSettings.logoWidth || 85, 171);
 
     const customerNameText = String(adv.customerName || "N/A");
     const receiptCustomerAddress = String(adv.customerAddress || adv.address || "").trim();
@@ -7705,11 +7713,11 @@ export const PrimeDocument = ({
               marginBottom: 12,
             }}
           >
-            <View style={{ flex: 1, paddingRight: 14 }}>
+            <View style={{ flexShrink: 0, maxWidth: "48%", paddingRight: 14 }}>
               {logo ? (
                 <Image
                   src={logo}
-                  style={{ width: Math.min(templateSettings.logoWidth, 120) }}
+                  style={{ width: templateSettings.logoWidth, maxHeight: 92, objectFit: "contain" }}
                 />
               ) : (
                 <Text style={{ fontSize: scaledFont(14), fontWeight: "bold", color: ink }}>
@@ -9786,7 +9794,7 @@ export const PrimeDocument = ({
       );
     };
 
-    const crLogoWidth = Math.min(templateSettings.logoWidth || 100, 110);
+    const crLogoWidth = Math.min(templateSettings.logoWidth || 85, 171);
 
     const kvRow = (
       label: string,
@@ -10765,17 +10773,18 @@ export const PrimeDocument = ({
             {!!logo && (
               <View
                 style={{
-                  maxWidth: Math.min(templateSettings.logoWidth || 100, 108),
+                  maxWidth: Math.min(templateSettings.logoWidth || 85, 171),
                   marginRight: 14,
                   alignItems: "flex-start",
                   justifyContent: "center",
+                  flexShrink: 0,
                 }}
               >
                 <Image
                   src={logo}
                   style={{
-                    maxWidth: Math.min(templateSettings.logoWidth || 100, 108),
-                    maxHeight: 54,
+                    width: Math.min(templateSettings.logoWidth || 85, 171),
+                    maxHeight: 92,
                     objectFit: "contain",
                   }}
                 />
@@ -11775,7 +11784,7 @@ export const PrimeDocument = ({
                     ...s.title,
                     ...titleStyle,
                     ...(type === "INVOICE"
-                      ? { fontSize: 22 * fontScale, height: "auto" }
+                      ? { fontSize: 22 * fontScale, height: "auto", lineHeight: 1.2, marginBottom: 4 }
                       : {}),
                   }}
                 >
@@ -12086,7 +12095,7 @@ export const PrimeDocument = ({
               </View>
             ) : (
               <View style={{ flex: 1, flexDirection: "row" }}>
-                <Text style={{ width: 80, fontWeight: "bold" }}>
+                <Text style={{ width: 80, flexShrink: 0, fontWeight: "bold" }}>
                   {recipientLabel}
                 </Text>
                 <View style={s.recipientInfoText}>

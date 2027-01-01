@@ -23,6 +23,8 @@ import { MobileNavigationOverlay } from './MobileNavigationOverlay';
 import { WorkspaceHubView } from '../views/WorkspaceHubView';
 import { PageTransition } from '../animation';
 import { SubscriptionEnforcementBanner } from '../subscription/SubscriptionEnforcementBanner';
+import { privacyApi, type OnboardingStateResponse } from '../../services/privacyApi';
+import { SetupChecklistCard } from '../onboarding/SetupChecklistCard';
 
 import {
   AccessControlView,
@@ -117,6 +119,12 @@ const NewInvoiceModal = lazyWithRetry(() =>
 );
 const ReceivePaymentModal = lazyWithRetry(() =>
   import('../modals/ReceivePaymentModal').then(m => ({ default: m.ReceivePaymentModal }))
+);
+const HelpCenterView = lazyWithRetry(() =>
+  import('../views/HelpCenterView').then(m => ({ default: m.HelpCenterView }))
+);
+const OnboardingWizard = lazyWithRetry(() =>
+  import('../onboarding/OnboardingWizard').then(m => ({ default: m.OnboardingWizard }))
 );
 const EnterBillModal = lazyWithRetry(() =>
   import('../modals/EnterBillModal').then(m => ({ default: m.EnterBillModal }))
@@ -498,7 +506,29 @@ const AppContent: React.FC = () => {
   } = useAccounting();
   const [routeHydrated, setRouteHydrated] = React.useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = React.useState(false);
+  const [onboardingState, setOnboardingState] = React.useState<OnboardingStateResponse | null>(null);
+  const [onboardingWizardOpen, setOnboardingWizardOpen] = React.useState(false);
   const { isDesktop, isPhone } = useResponsiveHeader();
+
+  useEffect(() => {
+    if (!activeCompany?.id) return;
+    let active = true;
+    privacyApi
+      .getOnboardingState()
+      .then(st => {
+        if (!active) return;
+        setOnboardingState(st);
+        if (st.shouldShowWizard) {
+          setOnboardingWizardOpen(true);
+        }
+      })
+      .catch(() => {
+        // never block workspace load
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeCompany?.id]);
 
   useEffect(() => {
     setIsMobileNavOpen(false);
@@ -753,9 +783,26 @@ const AppContent: React.FC = () => {
         return <DeductionRulesView />;
       case 'salary-advances':
         return <RedirectView onRedirect={() => setCurrentView('payroll', { tab: 'advances' })} label="Opening Payroll → Advances..." />;
+      case 'help':
+        return (
+          <HelpCenterView
+            onLaunchWizard={() => setOnboardingWizardOpen(true)}
+          />
+        );
       case 'dashboard':
       case '':
-        return <DashboardView />;
+        return (
+          <div className="space-y-4">
+            <div className="px-3 pt-3 sm:px-6 sm:pt-4 empty:hidden">
+              <SetupChecklistCard
+                onOpenWizard={() => setOnboardingWizardOpen(true)}
+                onOpenHelp={() => setCurrentView('help')}
+                onNavigate={view => setCurrentView(view)}
+              />
+            </div>
+            <DashboardView />
+          </div>
+        );
       default:
         return (
           <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-16 text-center">
@@ -1013,6 +1060,30 @@ const AppContent: React.FC = () => {
       </LazyModalSlot>
       <LazyModalSlot open={Boolean(transactionSuccess)} label="Transaction Confirmation" onDismiss={closeTransactionSuccess}>
         <TransactionSuccessModal payload={transactionSuccess} onClose={closeTransactionSuccess} />
+      </LazyModalSlot>
+      <LazyModalSlot
+        open={onboardingWizardOpen}
+        label="Workspace Setup Wizard"
+        onDismiss={() => {
+          if (onboardingState?.termsAccepted) setOnboardingWizardOpen(false);
+        }}
+      >
+        <OnboardingWizard
+          open={onboardingWizardOpen}
+          initialState={onboardingState}
+          companyDefaults={{
+            name: companyProfile.name,
+            legalName: companyProfile.legalName,
+            email: companyProfile.email,
+            phone: companyProfile.phone,
+            address: companyProfile.address,
+            baseCurrency: companyProfile.currency || 'MWK',
+            currencySymbol: companyProfile.currency === 'USD' ? '$' : 'K',
+            salesTaxRate: companyProfile.salesTaxRate,
+          }}
+          onClose={() => setOnboardingWizardOpen(false)}
+          onUpdated={next => setOnboardingState(next)}
+        />
       </LazyModalSlot>
     </div>
   );

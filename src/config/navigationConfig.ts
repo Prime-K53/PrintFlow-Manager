@@ -1010,6 +1010,16 @@ export const BUSINESS_HUBS: BusinessHubDefinition[] = [
         aliases: ['admin', 'system', 'subscription'],
       },
       {
+        id: 'help-center',
+        hubId: 'hub-administration',
+        group: 'Support & Privacy',
+        label: 'Help, Privacy & Legal',
+        description: 'Searchable guides, setup wizard, data export, and draft legal policies.',
+        icon: BookOpen,
+        routeViewId: 'help',
+        aliases: ['help', 'onboarding', 'setup', 'privacy', 'legal', 'terms', 'export', 'dpa'],
+      },
+      {
         id: 'health',
         hubId: 'hub-administration',
         group: 'Diagnostics',

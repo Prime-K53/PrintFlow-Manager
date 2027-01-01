@@ -7,6 +7,7 @@ import { AuthPortal } from './components/auth/AuthPortal';
 import { PublicContractSigningPage } from './components/contracts/PublicContractSigningPage';
 import { PublicCataloguePage } from './components/portal/PublicCataloguePage';
 import { CustomerPortalPage } from './components/portal/CustomerPortalPage';
+import { LegalDocumentPage } from './components/legal/LegalDocumentPage';
 import { AppDialogHost } from './design-system';
 import { InstallAppPrompt } from './pwa/InstallAppPrompt';
 import {
@@ -308,6 +309,14 @@ export default function App() {
     return (
       <AppErrorBoundary>
         <CustomerPortalPage />
+      </AppErrorBoundary>
+    );
+  }
+  const legalMatch = pathname.match(/^\/legal(?:\/([^/]+))?\/?$/);
+  if (legalMatch) {
+    return (
+      <AppErrorBoundary>
+        <LegalDocumentPage slug={legalMatch[1] ? decodeURIComponent(legalMatch[1]) : undefined} />
       </AppErrorBoundary>
     );
   }

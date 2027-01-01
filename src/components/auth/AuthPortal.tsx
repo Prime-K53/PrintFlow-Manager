@@ -200,7 +200,7 @@ export const AuthPortal: React.FC = () => {
                   <CheckCircle2 className="h-3.5 w-3.5 text-white/90" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-white/90">Bank-Grade Security</p>
+                  <p className="text-sm font-medium text-white/90">Tenant-Isolated Security</p>
                   <p className="text-xs leading-relaxed text-white/60">
                     RLS isolation, 2FA, and append-only audit trail
                   </p>
@@ -598,6 +598,36 @@ export const AuthPortal: React.FC = () => {
             )}
               </motion.div>
             </AnimatePresence>
+
+            <footer className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-slate-100 pt-4 text-xs text-slate-600 dark:border-white/10 dark:text-slate-400">
+              <a
+                href="/legal/privacy"
+                className="inline-flex min-h-[28px] items-center rounded px-1.5 hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
+              >
+                Privacy Policy (DRAFT)
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href="/legal/terms"
+                className="inline-flex min-h-[28px] items-center rounded px-1.5 hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
+              >
+                Terms (DRAFT)
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href="/legal/refund-policy"
+                className="inline-flex min-h-[28px] items-center rounded px-1.5 hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
+              >
+                Refunds (DRAFT)
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href="/legal/dpa"
+                className="inline-flex min-h-[28px] items-center rounded px-1.5 hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
+              >
+                DPA (DRAFT)
+              </a>
+            </footer>
           </div>
         </div>
       </div>

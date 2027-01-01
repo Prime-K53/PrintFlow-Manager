@@ -93,36 +93,65 @@ function buildPrintableHtmlDocument(
     ${isVendorDoc && doc.counterparty.taxId ? `<div style="font-size:11px;color:#475569;font-family:monospace;">Tax ID / TPIN: ${escapeHtml(doc.counterparty.taxId)}</div>` : ''}
   </div>`;
 
+  const rd = (doc as any).renderDesign || {};
+  const contentPt = Number.isFinite(Number(rd.contentFontSize)) ? Number(rd.contentFontSize) : 10;
+  const fontScale = contentPt / 10;
+  const logoMm = Number.isFinite(Number(rd.logoWidthMm)) ? Number(rd.logoWidthMm) : 30;
+  const fontStack =
+    rd.fontFamily === 'Times-Roman'
+      ? '"Times New Roman", Times, Georgia, serif'
+      : rd.fontFamily === 'Courier'
+        ? '"Courier New", Courier, monospace'
+        : 'system-ui, -apple-system, Arial, Helvetica, sans-serif';
+  const accentHex =
+    typeof rd.accentColor === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rd.accentColor)
+      ? rd.accentColor
+      : '#146b60';
+  const ptSz = (base: number, min = 7.5) => `${Math.max(min, Number((base * fontScale).toFixed(2)))}pt`;
+  const logoDataUrl =
+    rd.showCompanyLogo !== false && typeof (doc.company as any).logoDataUrl === 'string'
+      ? (doc.company as any).logoDataUrl
+      : '';
+  const logoHtml = logoDataUrl
+    ? `<img src="${escapeHtml(logoDataUrl)}" alt="${escapeHtml(doc.company.name)}" style="width:${logoMm}mm;max-width:${logoMm}mm;height:auto;max-height:36mm;object-fit:contain;display:block;margin-bottom:6px;" />`
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(doc.title)} ${escapeHtml(doc.documentNumber)}</title>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 32px; font-size: 12px; }
-  .header { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 20px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-  th { background: #f1f5f9; padding: 8px; border: 1px solid #cbd5e1; text-align: left; font-size: 10px; text-transform: uppercase; }
-  .totals { width: 280px; margin-left: auto; margin-top: 16px; font-family: monospace; }
-  .totals-row { display: flex; justify-content: space-between; padding: 4px 0; }
-  .grand { border-top: 2px solid #0f172a; font-weight: bold; font-size: 14px; margin-top: 6px; padding-top: 6px; }
-  .verify-footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; color: #475569; font-size: 11px; }
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: ${fontStack}; color: #0f172a; margin: 28px; font-size: ${ptSz(10)}; line-height: 1.38; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; border-bottom: 2px solid ${accentHex}; padding-bottom: 14px; margin-bottom: 18px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; table-layout: fixed; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th { background: #f1f5f9; padding: 7px 8px; border: 1px solid #cbd5e1; text-align: left; font-size: ${ptSz(9, 7.5)}; text-transform: uppercase; }
+  td { font-size: ${ptSz(10)}; overflow-wrap: anywhere; }
+  .totals { width: 280px; max-width: 100%; margin-left: auto; margin-top: 16px; font-family: monospace; break-inside: avoid; }
+  .totals-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: ${ptSz(9.5)}; }
+  .grand { border-top: 2px solid ${accentHex}; font-weight: bold; font-size: ${ptSz(12)}; margin-top: 6px; padding-top: 6px; }
+  .verify-footer { margin-top: 24px; padding-top: 12px; border-top: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; color: #475569; font-size: ${ptSz(8, 7.5)}; break-inside: avoid; }
+  @media print { body { margin: 0; } }
 </style>
 </head>
 <body>
   <div class="header">
-    <div>
-      <h1 style="margin:0;font-size:20px;">${escapeHtml(doc.company.name)}</h1>
-      ${doc.company.legalName && doc.company.legalName !== doc.company.name ? `<p style="margin:2px 0 0 0;color:#475569;">${escapeHtml(doc.company.legalName)}</p>` : ''}
-      <p style="margin:4px 0 0 0;color:#475569;">${escapeHtml(doc.company.address || '')} ${escapeHtml(doc.company.cityStateZip || '')}</p>
-      <p style="margin:2px 0 0 0;color:#475569;">${escapeHtml(doc.company.phone || '')} ${escapeHtml(doc.company.email || '')}</p>
-      ${doc.company.ein ? `<p style="margin:2px 0 0 0;color:#475569;font-family:monospace;">Tax ID / TPIN: ${escapeHtml(doc.company.ein)}</p>` : ''}
+    <div style="flex:1;min-width:0;">
+      ${logoHtml}
+      <h1 style="margin:0;font-size:${ptSz(14)};overflow-wrap:anywhere;">${escapeHtml(doc.company.name)}</h1>
+      ${doc.company.legalName && doc.company.legalName !== doc.company.name ? `<p style="margin:2px 0 0 0;color:#475569;font-size:${ptSz(8.5, 7.5)};">${escapeHtml(doc.company.legalName)}</p>` : ''}
+      <p style="margin:4px 0 0 0;color:#475569;font-size:${ptSz(8.5, 7.5)};">${escapeHtml(doc.company.address || '')} ${escapeHtml(doc.company.cityStateZip || '')}</p>
+      <p style="margin:2px 0 0 0;color:#475569;font-size:${ptSz(8.5, 7.5)};">${escapeHtml(doc.company.phone || '')} ${escapeHtml(doc.company.email || '')}</p>
+      ${doc.company.ein ? `<p style="margin:2px 0 0 0;color:#475569;font-family:monospace;font-size:${ptSz(8.5, 7.5)};">Tax ID / TPIN: ${escapeHtml(doc.company.ein)}</p>` : ''}
     </div>
-    <div style="text-align:right;">
-      <div style="font-size:20px;font-weight:800;color:#1e3a8a;">${escapeHtml(doc.title)}</div>
-      <div style="font-family:monospace;font-weight:bold;font-size:14px;margin-top:4px;">${escapeHtml(doc.documentNumber)}</div>
-      <div style="color:#475569;margin-top:4px;">Date: ${escapeHtml(doc.documentDate)}${doc.dueDate ? ` · Due: ${escapeHtml(doc.dueDate)}` : ''}</div>
-      <div style="color:#475569;text-transform:uppercase;">Status: ${escapeHtml(doc.status)}</div>
+    <div style="text-align:right;flex:0 0 auto;max-width:46%;">
+      <div style="font-size:${ptSz(16)};font-weight:800;color:${accentHex};line-height:1.2;">${escapeHtml(doc.title)}</div>
+      <div style="font-family:monospace;font-weight:bold;font-size:${ptSz(11)};margin-top:4px;">${escapeHtml(doc.documentNumber)}</div>
+      <div style="color:#475569;margin-top:4px;font-size:${ptSz(8.5, 7.5)};">Date: ${escapeHtml(doc.documentDate)}${doc.dueDate ? ` · Due: ${escapeHtml(doc.dueDate)}` : ''}</div>
+      <div style="color:#475569;text-transform:uppercase;font-size:${ptSz(8.5, 7.5)};">Status: ${escapeHtml(doc.status)}</div>
     </div>
   </div>
   ${counterpartyBlockHtml}
@@ -142,9 +171,9 @@ function buildPrintableHtmlDocument(
     ${Number(doc.totals.taxAmount || 0) > 0 ? `<div class="totals-row"><span>VAT${escapeHtml(taxRateLabel)}:</span><span>${escapeHtml(formatCurrency(doc.totals.taxAmount, currency))}</span></div>` : ''}
     <div class="totals-row grand"><span>Total:</span><span>${escapeHtml(formatCurrency(doc.totals.total, currency))}</span></div>
     ${!isNonDemandDoc && doc.totals.amountPaid !== undefined ? `<div class="totals-row"><span>Paid / Applied:</span><span>-${escapeHtml(formatCurrency(doc.totals.amountPaid, currency))}</span></div>` : ''}
-    ${!isNonDemandDoc && doc.totals.balanceDue !== undefined ? `<div class="totals-row grand" style="color:#1d4ed8;"><span>Balance Due:</span><span>${escapeHtml(formatCurrency(doc.totals.balanceDue, currency))}</span></div>` : ''}
+    ${!isNonDemandDoc && doc.totals.balanceDue !== undefined ? `<div class="totals-row grand" style="color:${accentHex};"><span>Balance Due:</span><span>${escapeHtml(formatCurrency(doc.totals.balanceDue, currency))}</span></div>` : ''}
   </div>
-  ${doc.notes ? `<div style="margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;color:#475569;"><strong>Notes:</strong> ${escapeHtml(doc.notes)}</div>` : ''}
+  ${doc.notes ? `<div style="margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;color:#475569;font-size:${ptSz(9)};"><strong>Notes:</strong> ${escapeHtml(doc.notes)}</div>` : ''}
   <div class="verify-footer">
     <div>
       <strong>${escapeHtml(doc.company.name)}</strong> · Digitally generated ${escapeHtml(doc.title)} (${escapeHtml(doc.documentNumber)})

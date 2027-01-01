@@ -59,14 +59,17 @@ return StyleSheet.create({
     fontWeight: 'bold',
     textTransform: 'none',
     minHeight: 24,
-    marginBottom: 2,
+    lineHeight: 1.2,
+    marginBottom: 4,
   },
   infoText: {
-    marginTop: 2.25, // 3px gap below Title
+    marginTop: 4,
     flexDirection: 'column',
-    lineHeight: 1.125, // 1.5px spacing between lines
+    lineHeight: 1.25,
   },
   recipientInfoText: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'column',
     lineHeight: 1.2, // Standardizing line height
   },

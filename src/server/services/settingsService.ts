@@ -34,6 +34,14 @@ import {
   ITEM_PICTURE_DISPLAY_MODES,
   POS_PICTURE_LAYOUTS,
 } from '../../shared/itemPicture.ts';
+import {
+  DEFAULT_LOGO_WIDTH_MM,
+  mmToPdfPt,
+  normalizeCompanyNameFontSize,
+  validateBodyFontSize,
+  validateLogoWidthMm,
+} from '../../pdf/typeScale.ts';
+import { resolveCompanyPdfDesignFromJson } from './documentRenderSnapshotService.ts';
 
 type Queryable = {
   query<T = any>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
@@ -610,15 +618,34 @@ export async function readMasterSettingsBundle(
     profitMarkups: sec('profitMarkups', DEFAULT_MASTER_SETTINGS.profitMarkups),
     pricingRules: sec('pricingRules', DEFAULT_MASTER_SETTINGS.pricingRules),
     transport: sec('transport', DEFAULT_MASTER_SETTINGS.transport),
-    pdfTemplates: {
-      ...pdfJson,
-      accentColor: pdfJson.accentColor || c.accent_color || '#146b60',
-      defaultFooterText: kv.get('documents.footer_text') ?? pdfJson.defaultFooterText ?? '',
-      enabledDocuments: {
-        ...DEFAULT_MASTER_SETTINGS.pdfTemplates.enabledDocuments,
-        ...(pdfJson.enabledDocuments || {}),
-      },
-    },
+    pdfTemplates: (() => {
+      const resolvedDesign = resolveCompanyPdfDesignFromJson(pdfJson, c.accent_color);
+      return {
+        ...pdfJson,
+        engine: resolvedDesign.engine as MasterSettingsBundle['pdfTemplates']['engine'],
+        accentColor: resolvedDesign.accentColor,
+        fontFamily: resolvedDesign.fontFamily as MasterSettingsBundle['pdfTemplates']['fontFamily'],
+        companyNameFontSize: resolvedDesign.companyNameFontSize,
+        bodyFontSize: resolvedDesign.transactionFontSize,
+        transactionFontSize: resolvedDesign.transactionFontSize,
+        statementFontSize: resolvedDesign.statementFontSize,
+        logoWidth: Math.round(mmToPdfPt(resolvedDesign.transactionLogoWidthMm)),
+        transactionLogoWidthMm: resolvedDesign.transactionLogoWidthMm,
+        statementLogoWidthMm: resolvedDesign.statementLogoWidthMm,
+        showCompanyLogo: resolvedDesign.showCompanyLogo,
+        showSignature: pdfJson.showSignature !== false,
+        showPaymentTerms: pdfJson.showPaymentTerms !== false,
+        showDueDate: pdfJson.showDueDate !== false,
+        showOutstandingAndWalletBalances: Boolean(pdfJson.showOutstandingAndWalletBalances),
+        showAccountSummary: Boolean(pdfJson.showAccountSummary),
+        showConversionHistory: pdfJson.showConversionHistory !== false,
+        defaultFooterText: kv.get('documents.footer_text') ?? pdfJson.defaultFooterText ?? '',
+        enabledDocuments: {
+          ...DEFAULT_MASTER_SETTINGS.pdfTemplates.enabledDocuments,
+          ...(pdfJson.enabledDocuments || {}),
+        },
+      };
+    })(),
     documentNumbering: {
       ...docJson,
       template: docTemplate,
@@ -1260,6 +1287,51 @@ export async function updateSettingsSection(
         ? accentRaw
         : beforeAll.pdfTemplates.accentColor;
       const defaultFooterText = strVal(patch.defaultFooterText, beforeAll.pdfTemplates.defaultFooterText, 500);
+
+      // Strict server-side validation for independent typography settings (no silent clamping).
+      let transactionFontSize = beforeAll.pdfTemplates.transactionFontSize;
+      if (patch.transactionFontSize !== undefined) {
+        const check = validateBodyFontSize(patch.transactionFontSize, 'Transaction documents font size');
+        if (!check.ok) {
+          throw new AccountingError(400, check.error, 'VALIDATION_ERROR');
+        }
+        transactionFontSize = check.value;
+      } else if (patch.bodyFontSize !== undefined && patch.statementFontSize === undefined) {
+        const check = validateBodyFontSize(patch.bodyFontSize, 'Content font size');
+        if (!check.ok) {
+          throw new AccountingError(400, check.error, 'VALIDATION_ERROR');
+        }
+        transactionFontSize = check.value;
+      }
+
+      let statementFontSize = beforeAll.pdfTemplates.statementFontSize;
+      if (patch.statementFontSize !== undefined) {
+        const check = validateBodyFontSize(patch.statementFontSize, 'Statements and contracts font size');
+        if (!check.ok) {
+          throw new AccountingError(400, check.error, 'VALIDATION_ERROR');
+        }
+        statementFontSize = check.value;
+      }
+
+      // Strict server-side validation for independent logo width settings (15–60mm, 5mm step).
+      let transactionLogoWidthMm = beforeAll.pdfTemplates.transactionLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM;
+      if (patch.transactionLogoWidthMm !== undefined) {
+        const check = validateLogoWidthMm(patch.transactionLogoWidthMm, 'Transaction document logo width');
+        if (!check.ok) {
+          throw new AccountingError(400, check.error, 'VALIDATION_ERROR');
+        }
+        transactionLogoWidthMm = check.value;
+      }
+
+      let statementLogoWidthMm = beforeAll.pdfTemplates.statementLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM;
+      if (patch.statementLogoWidthMm !== undefined) {
+        const check = validateLogoWidthMm(patch.statementLogoWidthMm, 'Statement and contract logo width');
+        if (!check.ok) {
+          throw new AccountingError(400, check.error, 'VALIDATION_ERROR');
+        }
+        statementLogoWidthMm = check.value;
+      }
+
       await upsertSettingKey(tx, companyId, 'documents.footer_text', defaultFooterText);
       const ed = patch.enabledDocuments || {};
       const next = {
@@ -1272,19 +1344,17 @@ export async function updateSettingsSection(
           : patch.fontFamily === 'Comic Sans MS'
             ? 'Helvetica'
             : beforeAll.pdfTemplates.fontFamily,
-        companyNameFontSize: clampNum(
-          Number(patch.companyNameFontSize) === 18 ? 14 : patch.companyNameFontSize,
-          12,
-          20,
-          beforeAll.pdfTemplates.companyNameFontSize
+        companyNameFontSize: normalizeCompanyNameFontSize(
+          patch.companyNameFontSize !== undefined
+            ? patch.companyNameFontSize
+            : beforeAll.pdfTemplates.companyNameFontSize
         ),
-        bodyFontSize: clampNum(
-          Number(patch.bodyFontSize) === 12 ? 10 : patch.bodyFontSize,
-          9,
-          11,
-          beforeAll.pdfTemplates.bodyFontSize
-        ),
-        logoWidth: clampNum(patch.logoWidth, 80, 220, beforeAll.pdfTemplates.logoWidth),
+        bodyFontSize: transactionFontSize,
+        transactionFontSize,
+        statementFontSize,
+        logoWidth: Math.round(mmToPdfPt(transactionLogoWidthMm)),
+        transactionLogoWidthMm,
+        statementLogoWidthMm,
         showCompanyLogo: boolVal(patch.showCompanyLogo, beforeAll.pdfTemplates.showCompanyLogo),
         showSignature: boolVal(patch.showSignature, beforeAll.pdfTemplates.showSignature),
         showPaymentTerms: boolVal(patch.showPaymentTerms, beforeAll.pdfTemplates.showPaymentTerms),

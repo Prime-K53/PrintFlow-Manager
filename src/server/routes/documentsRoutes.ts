@@ -314,36 +314,61 @@ export function createDocumentsRouter(db: ServerDatabase): Router {
             </div>`
           : '';
 
+        const rd = (preview as any).renderDesign || {};
+        const contentPt = Number.isFinite(Number(rd.contentFontSize)) ? Number(rd.contentFontSize) : 10;
+        const fontScale = contentPt / 10;
+        const logoMm = Number.isFinite(Number(rd.logoWidthMm)) ? Number(rd.logoWidthMm) : 30;
+        const fontStack =
+          rd.fontFamily === 'Times-Roman'
+            ? '"Times New Roman", Times, Georgia, serif'
+            : rd.fontFamily === 'Courier'
+              ? '"Courier New", Courier, monospace'
+              : 'Arial, Helvetica, sans-serif';
+        const accentHex =
+          typeof rd.accentColor === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rd.accentColor)
+            ? rd.accentColor
+            : '#146b60';
+        const ptSz = (base: number, min = 7.5) => `${Math.max(min, Number((base * fontScale).toFixed(2)))}pt`;
+        const showLogo = rd.showCompanyLogo !== false && Boolean(company.logoDataUrl);
+        const logoHtml = showLogo
+          ? `<img class="brand-logo" src="${esc(company.logoDataUrl)}" alt="${esc(company.name || 'Company logo')}" />`
+          : '';
+
         const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(company.name || 'Document')} — ${esc(preview.documentNumber || kind)}</title>
 <style>
-  @page { size: A4; margin: 18mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 9px; color: #64748b; } }
-  body{font-family:Arial,Helvetica,sans-serif;margin:32px;color:#0f172a;font-size:12px;line-height:1.45}
-  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:18px;gap:20px}
-  .brand h1{margin:0;font-size:19px;text-transform:uppercase}
-  .legal{color:#475569;font-size:11px}
-  .docmeta{text-align:right}
-  .docmeta .title{font-size:18px;font-weight:800;color:#1e3a8a;text-transform:uppercase}
-  .docmeta .num{font-family:monospace;font-size:13px;font-weight:bold;margin-top:3px}
+  @page { size: A4; margin: 16mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #64748b; } }
+  body{font-family:${fontStack};margin:28px;color:#0f172a;font-size:${ptSz(10)};line-height:1.38}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid ${accentHex};padding-bottom:12px;margin-bottom:18px;gap:18px}
+  .brand{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+  .brand-logo{width:${logoMm}mm;max-width:${logoMm}mm;height:auto;max-height:36mm;object-fit:contain;display:block;margin-bottom:4px}
+  .brand h1{margin:0;font-size:${ptSz(14)};text-transform:uppercase;color:#0f172a;overflow-wrap:anywhere}
+  .legal{color:#475569;font-size:${ptSz(8.5, 7.5)};overflow-wrap:anywhere}
+  .docmeta{text-align:right;flex:0 0 auto;max-width:46%}
+  .docmeta .title{font-size:${ptSz(16)};font-weight:800;color:${accentHex};text-transform:uppercase;line-height:1.2}
+  .docmeta .num{font-family:monospace;font-size:${ptSz(11)};font-weight:bold;margin-top:3px}
   .grid{display:flex;justify-content:space-between;gap:24px;margin-bottom:16px}
-  .cp-label{font-size:10px;text-transform:uppercase;color:#64748b;font-weight:bold;letter-spacing:0.6px}
-  .lines{border-collapse:collapse;width:100%;margin-top:12px}
-  .lines th{background:#f1f5f9;padding:7px 8px;border:1px solid #cbd5e1;text-align:left;font-size:10px;text-transform:uppercase}
-  .lines td{padding:7px 8px;border:1px solid #e2e8f0;vertical-align:top}
+  .cp-label{font-size:${ptSz(9, 7.5)};text-transform:uppercase;color:#64748b;font-weight:bold;letter-spacing:0.6px}
+  .lines{border-collapse:collapse;width:100%;margin-top:12px;table-layout:fixed}
+  .lines thead{display:table-header-group}
+  .lines tr{break-inside:avoid;page-break-inside:avoid}
+  .lines th{background:#f1f5f9;padding:6px 8px;border:1px solid #cbd5e1;text-align:left;font-size:${ptSz(9, 7.5)};text-transform:uppercase}
+  .lines td{padding:6px 8px;border:1px solid #e2e8f0;vertical-align:top;font-size:${ptSz(10)};overflow-wrap:anywhere}
   .num{text-align:right;font-family:monospace}
-  .totals{width:270px;margin-left:auto;margin-top:14px;font-family:monospace}
-  .trow{display:flex;justify-content:space-between;padding:4px 0}
-  .grand{border-top:2px solid #0f172a;font-weight:bold;font-size:13px;margin-top:5px;padding-top:5px}
-  .notes{margin-top:18px;padding-top:10px;border-top:1px solid #e2e8f0;color:#475569}
-  .footer{margin-top:24px;padding-top:10px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center}
-  .meta{font-size:10px;color:#64748b}
+  .totals{width:280px;max-width:100%;margin-left:auto;margin-top:14px;font-family:monospace;break-inside:avoid;page-break-inside:avoid}
+  .trow{display:flex;justify-content:space-between;padding:4px 0;font-size:${ptSz(9.5)}}
+  .grand{border-top:2px solid ${accentHex};font-weight:bold;font-size:${ptSz(12)};margin-top:5px;padding-top:5px}
+  .notes{margin-top:18px;padding-top:10px;border-top:1px solid #e2e8f0;color:#475569;font-size:${ptSz(9)};break-inside:avoid}
+  .footer{margin-top:24px;padding-top:10px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;break-inside:avoid}
+  .meta{font-size:${ptSz(8, 7.5)};color:#64748b}
   .qr{display:flex;flex-direction:column;align-items:flex-end}
-  .qr-label{font-size:9px;color:#64748b;margin-top:3px}
+  .qr-label{font-size:${ptSz(8, 7.5)};color:#64748b;margin-top:3px}
   button{margin-bottom:14px;padding:7px 14px;cursor:pointer}
   @media print{body{margin:0}button{display:none}}
 </style></head><body>
 <button onclick="window.print()">Print / Save PDF</button>
 <div class="header">
   <div class="brand">
+    ${logoHtml}
     <h1>${esc(company.name || 'Company')}</h1>
     ${company.legalName && company.legalName !== company.name ? `<div class="legal">${esc(company.legalName)}</div>` : ''}
     ${company.address || company.cityStateZip ? `<div class="legal">${esc([company.address, company.cityStateZip].filter(Boolean).join(', '))}</div>` : ''}

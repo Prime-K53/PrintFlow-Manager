@@ -2,7 +2,7 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
 import { CompanyConfig } from './stubs/types.ts';
 import { resolvePdfLogoSource, resolvePdfQrCodeSource } from './companyAssetUtils';
-import { resolvePrimeTemplateSettings, getStoredCompanyConfig } from './templateSettings.ts';
+import { resolvePrimeTemplateSettingsForDocument, getStoredCompanyConfig } from './templateSettings.ts';
 import { getCustomerDisplayName } from './stubs/utils/customerDisplay.ts';
 import {
   resolveIssuerIdentity,
@@ -87,6 +87,8 @@ const styles = StyleSheet.create({
     fontSize: PDF_TYPE_SCALE.documentTitle,
     fontWeight: 'bold',
     textTransform: 'uppercase',
+    lineHeight: 1.15,
+    marginBottom: 4,
   },
   companyInfo: {
     textAlign: 'right',
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0f172a',
     color: '#ffffff',
     paddingVertical: 5,
-    paddingHorizontal: 6,
+    paddingHorizontal: 5,
     fontWeight: 'bold',
     fontSize: PDF_TYPE_SCALE.label,
   },
@@ -146,14 +148,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#e2e8f0',
     paddingVertical: 6,
-    paddingHorizontal: 6,
+    paddingHorizontal: 5,
   },
-  colDate: { width: '13%' },
-  colRef: { width: '14%' },
-  colDesc: { width: '27%' },
-  colDebit: { width: '15%', textAlign: 'right' },
-  colCredit: { width: '15%', textAlign: 'right' },
-  colBalance: { width: '16%', textAlign: 'right' },
+  colDate: { width: '15.5%', paddingRight: 4 },
+  colRef: { width: '12.5%', paddingRight: 4 },
+  colDesc: { width: '24%', paddingRight: 5 },
+  colDebit: { width: '15.5%', textAlign: 'right', paddingLeft: 3 },
+  colCredit: { width: '15.5%', textAlign: 'right', paddingLeft: 3 },
+  colBalance: { width: '17%', textAlign: 'right', paddingLeft: 3 },
   securityFooter: {
     marginTop: 24,
     borderTopWidth: 1,
@@ -174,10 +176,9 @@ const styles = StyleSheet.create({
     height: 64,
   },
   logo: {
-    width: 140,
-    height: 40,
     marginBottom: 8,
     alignSelf: 'flex-start',
+    objectFit: 'contain',
   },
 });
 
@@ -187,8 +188,14 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
 }) => {
   const data = stripTransportReserveFields(rawData);
   const config = configOverride || getStoredCompanyConfig();
-  const templateSettings = resolvePrimeTemplateSettings(config);
+  const templateSettings = resolvePrimeTemplateSettingsForDocument(
+    config,
+    'ACCOUNT_STATEMENT',
+    (data as any)?.renderSnapshot || (data as any)?.renderDesign || null
+  );
   const fontScale = getPdfFontScale(templateSettings.bodyFontSize);
+  const fs = (base: number, min = PDF_TYPE_SCALE.footer) =>
+    Number(Math.max(min, base * fontScale).toFixed(2));
   const issuer = resolveIssuerIdentity(config, data as any);
   const companyName = issuer.companyName || 'Prime PRINTING';
   const currency = resolveDocumentCurrency(data, config);
@@ -232,19 +239,34 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
       subject="Customer Account Statement"
       creator={companyName}
     >
-      <Page size="A4" style={[styles.page, { fontFamily: templateSettings.fontFamily, fontSize: PDF_TYPE_SCALE.body * fontScale }]}>
+      <Page
+        size="A4"
+        style={[
+          styles.page,
+          {
+            fontFamily: templateSettings.fontFamily,
+            fontSize: PDF_TYPE_SCALE.body * fontScale,
+            paddingHorizontal: fontScale > 1.15 ? 30 : 40,
+          },
+        ]}
+      >
         <PaginationFurniture identity={identity} companyName={companyName} showPageNumber={false} />
 
         <View style={styles.headerSection}>
-          <View>
-            {logo ? <Image src={logo} style={styles.logo} /> : null}
-            <Text style={[styles.title, { fontSize: PDF_TYPE_SCALE.documentTitle * fontScale }]}>Account Statement</Text>
-            <Text style={{ fontSize: PDF_TYPE_SCALE.label * fontScale, color: '#475569' }}>
+          <View style={{ flexShrink: 0, maxWidth: '52%', paddingRight: 12 }}>
+            {logo ? (
+              <Image
+                src={logo}
+                style={[styles.logo, { width: templateSettings.logoWidth, maxHeight: 92, marginBottom: 8 }]}
+              />
+            ) : null}
+            <Text style={[styles.title, { fontSize: fs(PDF_TYPE_SCALE.documentTitle) }]}>Account Statement</Text>
+            <Text style={{ fontSize: fs(PDF_TYPE_SCALE.label), color: '#475569' }}>
               Ref: {identity.number}
             </Text>
           </View>
-          <View style={styles.companyInfo}>
-            <Text style={{ fontSize: templateSettings.companyNameFontSize, fontWeight: 'bold', color: '#0f172a' }}>{companyName}</Text>
+          <View style={[styles.companyInfo, { flex: 1, minWidth: 0 }]}>
+            <Text style={{ fontSize: fs(PDF_TYPE_SCALE.companyName), fontWeight: 'bold', color: '#0f172a' }}>{companyName}</Text>
             {issuer.legalName ? <Text>{issuer.legalName}</Text> : null}
             {issuer.taxId ? <Text>Tax ID / TPIN: {issuer.taxId}</Text> : null}
           </View>
@@ -252,8 +274,8 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
 
         <View style={styles.customerSection}>
           <View style={{ maxWidth: '55%' }}>
-            <Text style={[styles.sectionTitle, { fontSize: PDF_TYPE_SCALE.label * fontScale }]}>Statement For</Text>
-            <Text style={{ fontSize: PDF_TYPE_SCALE.sectionHeading * fontScale, fontWeight: 'bold' }}>
+            <Text style={[styles.sectionTitle, { fontSize: fs(PDF_TYPE_SCALE.label) }]}>Statement For</Text>
+            <Text style={{ fontSize: fs(PDF_TYPE_SCALE.sectionHeading), fontWeight: 'bold' }}>
               {parentSchoolLabel || customerName}
             </Text>
             {data.customer.address ? <Text>{data.customer.address}</Text> : null}
@@ -261,7 +283,7 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
             {data.customer.phone ? <Text>Tel: {data.customer.phone}</Text> : null}
           </View>
           <View style={styles.periodSection}>
-            <Text style={styles.sectionTitle}>STATEMENT PERIOD:</Text>
+            <Text style={[styles.sectionTitle, { fontSize: fs(PDF_TYPE_SCALE.label) }]}>STATEMENT PERIOD:</Text>
             <Text>
               {data.startDate || 'Beginning'} — {data.endDate || 'Present'}
             </Text>
@@ -270,7 +292,7 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
               {departmentDisplay ? `Department / Branch: ${departmentDisplay}` : 'Account: Main Account'}
             </Text>
             {data.scopeAmbiguous ? (
-              <Text style={{ marginTop: 3, fontSize: 8, color: '#64748b' }}>
+              <Text style={{ marginTop: 3, fontSize: fs(PDF_TYPE_SCALE.footer), color: '#64748b' }}>
                 Note: earlier entries in this period predate branch tagging.
               </Text>
             ) : null}
@@ -279,17 +301,17 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
 
         <View style={styles.summaryGrid}>
           <View style={styles.summaryItem}>
-            <Text style={styles.summaryLabel}>Opening Balance</Text>
-            <Text style={styles.summaryValue}>
+            <Text style={[styles.summaryLabel, { fontSize: fs(PDF_TYPE_SCALE.label) }]}>Opening Balance</Text>
+            <Text style={[styles.summaryValue, { fontSize: fs(PDF_TYPE_SCALE.grandTotal) }]}>
               {currency} {formatMoneyAmount(data.openingBalance)}
             </Text>
           </View>
           <View style={styles.summaryItem}>
-            <Text style={styles.summaryLabel}>Closing Balance</Text>
+            <Text style={[styles.summaryLabel, { fontSize: fs(PDF_TYPE_SCALE.label) }]}>Closing Balance</Text>
             <Text
               style={[
                 styles.summaryValue,
-                { color: data.closingBalance > 0 ? '#e11d48' : '#059669' },
+                { fontSize: fs(PDF_TYPE_SCALE.grandTotal), color: data.closingBalance > 0 ? '#e11d48' : '#059669' },
               ]}
             >
               {currency} {formatMoneyAmount(data.closingBalance)}
@@ -298,7 +320,7 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
         </View>
 
         <View>
-          <View fixed style={styles.tableHeader}>
+          <View fixed style={[styles.tableHeader, { fontSize: fs(PDF_TYPE_SCALE.label) }]}>
             <Text style={styles.colDate}>Date</Text>
             <Text style={styles.colRef}>Reference</Text>
             <Text style={styles.colDesc}>Description</Text>
@@ -307,7 +329,15 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
             <Text style={styles.colBalance}>Balance</Text>
           </View>
           {data.entries.map((entry, index) => (
-            <View key={index} style={[styles.tableRow, index % 2 === 1 ? { backgroundColor: '#f8fafc' } : {}]} wrap={false}>
+            <View
+              key={index}
+              style={[
+                styles.tableRow,
+                { fontSize: fs(PDF_TYPE_SCALE.label) },
+                index % 2 === 1 ? { backgroundColor: '#f8fafc' } : {},
+              ]}
+              wrap={false}
+            >
               <Text style={styles.colDate}>{entry.date}</Text>
               <Text style={styles.colRef}>{entry.id}</Text>
               <Text style={styles.colDesc}>{entry.memo}</Text>
@@ -344,6 +374,7 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
             qrPayload={String(data.securityQrPayload || (data as any)?.verificationUrl || '')}
             verificationUrl={String((data as any)?.verificationUrl || data.securityQrPayload || '')}
             unverifiableDraft={isUnverifiableDraft}
+            fontScale={fontScale}
           />
         </View>
       </Page>

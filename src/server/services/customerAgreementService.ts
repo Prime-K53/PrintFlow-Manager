@@ -11,6 +11,10 @@ import {
   type AgreementPdfSignatory,
 } from './customerAgreementPdfService.ts';
 import {
+  captureDocumentRenderSnapshot,
+  resolveDocumentRenderDesign,
+} from './documentRenderSnapshotService.ts';
+import {
   cleanAddressField,
   formatContactInline,
   formatContactLines,
@@ -372,7 +376,7 @@ async function loadCompanyProfileForContract(
     const settingsRes = await tx.query<{ setting_key: string; setting_value: string }>(
       `SELECT setting_key, setting_value FROM company_settings
         WHERE company_id = $1
-          AND setting_key IN ('branding.logo_base64', 'master_settings.organization', 'invoice_templates', 'master_settings.invoice_templates')`,
+          AND setting_key IN ('branding.logo_base64', 'master_settings.organization', 'master_settings.pdfTemplates', 'invoice_templates', 'master_settings.invoice_templates')`,
       [companyId]
     );
     for (const row of settingsRes.rows) {
@@ -386,7 +390,9 @@ async function loadCompanyProfileForContract(
           // ignore malformed JSON
         }
       } else if (
-        (row.setting_key === 'invoice_templates' || row.setting_key === 'master_settings.invoice_templates') &&
+        (row.setting_key === 'master_settings.pdfTemplates' ||
+          row.setting_key === 'invoice_templates' ||
+          row.setting_key === 'master_settings.invoice_templates') &&
         row.setting_value
       ) {
         try {
@@ -1683,6 +1689,13 @@ export async function issueSigningLink(
         WHERE company_id = $1 AND id = $2`,
       [companyId, agreementId]
     );
+    await captureDocumentRenderSnapshot(tx, companyId, {
+      documentKind: 'customer_agreement',
+      documentId: agreementId,
+      documentNumber: agr.contract_reference,
+      documentGroup: 'statement_contract',
+      source: 'agreement_sent_for_signature',
+    });
   }
 
   const signingUrl = buildPublicContractSigningUrl(rawToken, input.baseUrl);
@@ -2334,6 +2347,15 @@ async function finalizeExecutionIfReady(
       WHERE company_id = $1 AND id = $2`,
     [companyId, Number(agr.current_version_id), now.toISOString()]
   );
+
+  // Capture immutable render design snapshot prior to generating the executed PDF.
+  await captureDocumentRenderSnapshot(tx, companyId, {
+    documentKind: 'customer_agreement',
+    documentId: agreementId,
+    documentNumber: agr.contract_reference,
+    documentGroup: 'statement_contract',
+    source: 'agreement_executed',
+  });
 
   // Generate immutable Executed PDF and store via fileVault + stored_files + attachments
   const pdfData = await buildAgreementPdfRenderData(tx, companyId, agreementId, baseUrl);
@@ -3368,6 +3390,16 @@ export async function buildAgreementPdfRenderData(
     recomputedSha256 === r.content_sha256 &&
     (!r.current_content_sha256 || recomputedSha256 === r.current_content_sha256);
 
+  // Resolve immutable render design snapshot for executed/sent agreements;
+  // editable drafts preview using live statement_contract settings.
+  const renderDesign = await resolveDocumentRenderDesign(tx, companyId, {
+    documentKind: 'customer_agreement',
+    documentId: agreementId,
+    documentNumber: r.contract_reference,
+    documentGroup: 'statement_contract',
+    captureIfFinal: useSnapshotOnly,
+  });
+
   return {
     contractReference: r.contract_reference,
     status: r.status,
@@ -3378,15 +3410,16 @@ export async function buildAgreementPdfRenderData(
     footerContactLine: null,
     supplierName,
     supplierTradingName,
-    supplierLogoDataUrl: liveCompany.supplierLogoDataUrl,
+    supplierLogoDataUrl: renderDesign.showCompanyLogo ? liveCompany.supplierLogoDataUrl : null,
     supplierSlogan: supplierSlogan || null,
     supplierAddress: supplierAddressLines.join('\n'),
     supplierAddressLines,
     supplierContact: supplierContactLines.join('\n'),
     supplierContactLines,
     supplierWebsite,
-    fontFamily: liveCompany.pdfFontFamily,
-    bodyFontSize: liveCompany.pdfBodyFontSize,
+    fontFamily: renderDesign.fontFamily,
+    bodyFontSize: renderDesign.contentFontSize,
+    logoWidthMm: renderDesign.logoWidthMm,
     customerName,
     branchName,
     customerAddress: customerAddressLines.join('\n'),

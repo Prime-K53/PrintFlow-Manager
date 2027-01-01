@@ -150,13 +150,13 @@ export const VerificationFooterBox = ({
     ? resolveVerifyDisplayUrl(verificationUrl, qrPayload, companyWebsite)
     : 'Scan the QR Code';
 
-  const fs = Math.min(1.06, Math.max(0.92, fontScale));
-  const pillSize = Number((8.2 * fs).toFixed(2));
-  const refSize = Number((8.6 * fs).toFixed(2));
-  const metaSize = Number((7.6 * fs).toFixed(2));
-  const metaSizeLarge = metaSize + 1; // sealed meta row renders 1pt larger
-  const urlSize = Number((7.5 * fs).toFixed(2));
-  const codeSize = Number((8.0 * fs).toFixed(2));
+  const fs = Math.min(1.25, Math.max(0.9, fontScale));
+  const pillSize = Number(Math.max(8, 8.2 * fs).toFixed(2));
+  const refSize = Number(Math.max(8, 8.6 * fs).toFixed(2));
+  const metaSize = Number(Math.max(8, 7.6 * fs).toFixed(2));
+  const metaSizeLarge = Number((metaSize + 1).toFixed(2)); // sealed meta row renders 1pt larger
+  const urlSize = Number(Math.max(7.5, 7.5 * fs).toFixed(2));
+  const codeSize = Number(Math.max(8, 8.0 * fs).toFixed(2));
 
   const qrBoxSize = variant === 'compact' ? 44 : 46;
   const qrInnerSize = qrBoxSize - 4;

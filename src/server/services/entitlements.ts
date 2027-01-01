@@ -646,6 +646,7 @@ export function isAllowedInReadOnlyMode(method: string, rawUrl: string): boolean
     '/api/switch-company',
     '/api/export',
     '/api/backups/',
+    '/api/privacy/',
   ];
   return allowedPrefixes.some(p => path.startsWith(p));
 }

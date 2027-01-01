@@ -184,7 +184,7 @@ export const TransportReserveReportDoc: React.FC<PdfExportOptions> = ({
   }
 
   const ts = resolvePrimeTemplateSettings(getStoredCompanyConfig());
-  const fontScale = ts.bodyFontSize / 10;
+  const fontScale = ts.fontScale;
   const boldFont =
     ts.fontFamily === 'Courier'
       ? 'Courier-Bold'
@@ -194,12 +194,12 @@ export const TransportReserveReportDoc: React.FC<PdfExportOptions> = ({
 
   return (
     <Document>
-      <Page size="A4" orientation="landscape" style={[styles.page, { fontFamily: ts.fontFamily, fontSize: 9 * fontScale }]}>
+      <Page size="A4" orientation="landscape" style={[styles.page, { fontFamily: ts.fontFamily, fontSize: Number((9 * fontScale).toFixed(2)) }]}>
         <View style={styles.header}>
           <View>
-            <Text style={[styles.companyName, { fontFamily: boldFont, fontSize: 14 * fontScale }]}>{companyName || 'Prime PRINTING'}</Text>
-            <Text style={[styles.reportTitle, { fontFamily: boldFont, fontSize: 11 * fontScale }]}>{REPORT_TITLES[reportType]}</Text>
-            <Text style={{ fontSize: 8, color: '#991b1b', fontFamily: boldFont, marginTop: 2 }}>
+            <Text style={[styles.companyName, { fontFamily: boldFont, fontSize: Number((14 * fontScale).toFixed(2)) }]}>{companyName || 'Prime PRINTING'}</Text>
+            <Text style={[styles.reportTitle, { fontFamily: boldFont, fontSize: Number((11 * fontScale).toFixed(2)) }]}>{REPORT_TITLES[reportType]}</Text>
+            <Text style={{ fontSize: Number(Math.max(8, 8 * fontScale).toFixed(2)), color: '#991b1b', fontFamily: boldFont, marginTop: 2 }}>
               INTERNAL DOCUMENT — NOT FOR EXTERNAL DISTRIBUTION
             </Text>
           </View>
