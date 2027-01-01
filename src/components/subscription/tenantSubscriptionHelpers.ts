@@ -36,6 +36,10 @@ export function formatMoneyStrict(
   return formatMoneyCentsStrict(cents, currency);
 }
 
+export function formatMoneyMWK(amount: string | number | null | undefined): string {
+  return formatMoneyStrict(amount, 'MWK');
+}
+
 export function moneyEqualStrict(
   a: string | number | null | undefined,
   b: string | number | null | undefined

@@ -855,10 +855,7 @@ export const BankingRegisterView: React.FC = () => {
       const expAcct = acctList.find(a => a.account_type === 'Expense' && a.is_active);
       const feeAcct = acctList.find(a => a.code === '6810' && a.is_active) || expAcct;
       const revAcct = acctList.find(a => a.account_type === 'Income' && a.is_active);
-      if (expAcct && !expOffsetAcctId) {
-        setExpOffsetAcctId(expAcct.id);
-        setRuleTargetAcctId(expAcct.id);
-      }
+      // Do NOT auto-select expense account - user must explicitly choose
       if (feeAcct && !xferFeeAcctId) {
         setXferFeeAcctId(feeAcct.id);
       }
@@ -923,6 +920,10 @@ export const BankingRegisterView: React.FC = () => {
     e.preventDefault();
     if (!expPaymentAcctId) {
       setErrorMsg('Select a Payment Method before posting.');
+      return;
+    }
+    if (!expOffsetAcctId) {
+      setErrorMsg('Select an Expense / Asset Account before posting.');
       return;
     }
     setBusy(true);
@@ -1907,8 +1908,9 @@ export const BankingRegisterView: React.FC = () => {
               </FormField>
             </div>
             <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3 text-xs">
-              <FormField label="Expense / Asset Account">
-                <select value={expOffsetAcctId} onChange={e => setExpOffsetAcctId(Number(e.target.value))} className="app-input">
+              <FormField label="Expense / Asset Account" required>
+                <select value={expOffsetAcctId} onChange={e => setExpOffsetAcctId(Number(e.target.value))} className="app-input" required>
+                  <option value={0}>Select account…</option>
                   {accounts.filter(a => a.is_active).map(a => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
                 </select>
               </FormField>

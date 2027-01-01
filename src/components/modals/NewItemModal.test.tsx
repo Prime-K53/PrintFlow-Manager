@@ -72,6 +72,7 @@ describe('NewItemModal SKU auto-generation', () => {
     await screen.findByDisplayValue('STN-0001');
     fireEvent.change(screen.getByLabelText(/Item category/i), { target: { value: 'stationery' } });
     fireEvent.change(screen.getByLabelText(/Item name/i), { target: { value: 'Glossy Flyers' } });
+    fireEvent.change(screen.getByLabelText(/Retail price/i), { target: { value: '1500' } });
 
     const fileInput = screen.getByLabelText(/Item picture \(optional\)/i) as HTMLInputElement;
     const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);

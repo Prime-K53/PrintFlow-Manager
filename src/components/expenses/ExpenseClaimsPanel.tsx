@@ -136,9 +136,6 @@ export const ExpenseClaimsPanel: React.FC = () => {
     const expOnly = accts.filter(a => ['Expense', 'CostOfGoodsSold', 'OtherExpense'].includes(a.account_type));
     setExpenseAccounts(expOnly);
     setBankAccounts(banks);
-    if (expOnly.length > 0) {
-      setNewClaimAccountId(prev => prev || String(expOnly[0].id));
-    }
   }, []);
 
   useEffect(() => {
@@ -152,9 +149,7 @@ export const ExpenseClaimsPanel: React.FC = () => {
     setNewClaimAmount('');
     setNewClaimDescription('');
     setNewClaimNotes('');
-    if (!newClaimAccountId && expenseAccounts.length > 0) {
-      setNewClaimAccountId(String(expenseAccounts[0].id));
-    }
+    setNewClaimAccountId('');
     setIsNewClaimOpen(true);
   };
 
@@ -163,13 +158,7 @@ export const ExpenseClaimsPanel: React.FC = () => {
     setReimburseDate(new Date().toISOString().slice(0, 10));
     setReimburseMethod('bank_transfer');
     setReimburseRef(claim.claimNumber || claim.claim_number || '');
-    setReimburseExpenseAcctId(
-      claim.expenseAccountId
-        ? String(claim.expenseAccountId)
-        : expenseAccounts[0]
-          ? String(expenseAccounts[0].id)
-          : ''
-    );
+    setReimburseExpenseAcctId(claim.expenseAccountId ? String(claim.expenseAccountId) : '');
     setReimburseBankGlId('');
   };
 
@@ -319,6 +308,7 @@ export const ExpenseClaimsPanel: React.FC = () => {
                   className="app-input"
                   required
                 >
+                  <option value="">Select account…</option>
                   {expenseAccounts.map(a => (
                     <option key={a.id} value={a.id}>
                       {a.code} · {a.name}
@@ -807,6 +797,7 @@ export const ExpenseClaimsPanel: React.FC = () => {
                   className="app-input"
                   required
                 >
+                  <option value="">Select account…</option>
                   {expenseAccounts.map(a => (
                     <option key={a.id} value={a.id}>
                       {a.code} · {a.name}
@@ -932,6 +923,7 @@ export const ExpenseClaimsPanel: React.FC = () => {
                 className="app-input"
                 required
               >
+                <option value="">Select account…</option>
                 {expenseAccounts.map(a => (
                   <option key={a.id} value={a.id}>
                     {a.code} · {a.name}
