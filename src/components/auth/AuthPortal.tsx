@@ -138,8 +138,8 @@ export const AuthPortal: React.FC = () => {
       />
 
       <div className="relative grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-pop lg:grid-cols-12 dark:border-white/10 dark:bg-slate-900">
-        {/* Left Brand Panel: logo, one sentence, generous whitespace */}
-        <div className="relative isolate flex flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 p-8 text-slate-100 lg:col-span-5 lg:min-h-[480px] lg:p-10">
+        {/* Left Brand Panel: enhanced for desktop with features */}
+        <div className="relative isolate flex flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 p-8 text-slate-100 lg:col-span-5 lg:min-h-[600px] lg:p-10">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.16]">
             <div className="absolute -top-24 -right-16 h-72 w-72 rounded-full bg-brand-400 blur-3xl" />
             <div className="absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-gold-500/40 blur-3xl" />
@@ -152,9 +152,62 @@ export const AuthPortal: React.FC = () => {
             </span>
           </div>
 
-          <p className="relative mt-10 max-w-[260px] text-lg font-medium leading-snug tracking-tight text-white/95 lg:mt-0">
-            Bookkeeping, billing, and print production in one place.
-          </p>
+          <div className="relative space-y-8">
+            <p className="max-w-[280px] text-xl font-semibold leading-snug tracking-tight text-white/95">
+              Bookkeeping, billing, and print production in one place.
+            </p>
+
+            {/* Desktop-only feature highlights */}
+            <div className="hidden space-y-4 lg:block">
+              <div className="flex items-start gap-3">
+                <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-white/90" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-white/90">Complete ERP System</p>
+                  <p className="text-xs leading-relaxed text-white/60">
+                    GL, inventory, payroll, and print job tracking
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-white/90" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-white/90">Exam Contract Management</p>
+                  <p className="text-xs leading-relaxed text-white/60">
+                    Retainers, assessments, and digital signing
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-white/90" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-white/90">Prime Intelligence</p>
+                  <p className="text-xs leading-relaxed text-white/60">
+                    AI agents, automations, and predictive checks
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-white/90" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-white/90">Bank-Grade Security</p>
+                  <p className="text-xs leading-relaxed text-white/60">
+                    RLS isolation, 2FA, and append-only audit trail
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <div className="relative hidden lg:block" aria-hidden="true" />
         </div>
