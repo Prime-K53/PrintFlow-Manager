@@ -39,6 +39,7 @@ import {
   type Queryable,
 } from './subscriptionService.ts';
 import { SEAT_PRICE_ITEM_KEY } from './subscriptionSeatsService.ts';
+import { resolveAddonsForRenewal } from './subscriptionAddonService.ts';
 
 export type RenewalFlagReason =
   | 'quote_only_plan'
@@ -46,7 +47,10 @@ export type RenewalFlagReason =
   | 'unpriced_plan'
   | 'unpriced_seats'
   | 'seller_profile_incomplete'
-  | 'downgrade_ineligible';
+  | 'downgrade_ineligible'
+  | 'addon_unpriced'
+  | 'addon_ineligible_on_plan'
+  | 'addon_included_in_plan';
 
 export interface RenewalFlagRecord {
   id: number;
@@ -488,6 +492,41 @@ export async function runScheduledRenewalInvoicingForCompany(
     seatMeta.seatPriceSource = resolvedSeatPrice.source;
   }
 
+  // Collect active recurring add-ons for this renewal period and flag any issues
+  // (unpriced, ineligible on target plan, or already included in target plan).
+  const addonResolution = await resolveAddonsForRenewal(tx, {
+    companyId,
+    targetPlanSlug: targetPlan.slug,
+    targetPlanFeatures: (targetPlan.features ?? {}) as Record<string, boolean>,
+    billingCycle: boundsCycle,
+    targetPeriodStart,
+    now,
+  });
+  for (const af of addonResolution.flags) {
+    await upsertRenewalFlag(tx, {
+      companyId,
+      subscriptionId: subId,
+      planId: targetPlan.id,
+      billingCycle: boundsCycle,
+      targetPeriodStart,
+      targetPeriodEnd,
+      flagReason: af.flagReason,
+      details: af.details,
+      now,
+    });
+  }
+  const addonLines = addonResolution.includedLines;
+  const addonTotalCents = addonResolution.totalAddonCents;
+  totalRenewalCents += addonTotalCents;
+  const addonMeta: Record<string, unknown> =
+    addonLines.length > 0
+      ? {
+          addonLines,
+          addonSubtotal: formatMoneyCents(addonTotalCents),
+          ...(seatMeta.planSubtotal ? {} : { planSubtotal: formatMoneyCents(planSubtotalCents) }),
+        }
+      : {};
+
   const startKey = getZonedDateKey(targetPeriodStart, BILLING_TIMEZONE);
   const endKey = getZonedDateKey(targetPeriodEnd, BILLING_TIMEZONE);
   const idempotencyKey = `auto-renewal:sub:${subId}:${startKey}:${endKey}`;
@@ -495,11 +534,16 @@ export async function runScheduledRenewalInvoicingForCompany(
     .createHash('sha256')
     .update(
       JSON.stringify({
-        v: 2,
+        v: 3,
         invoiceType: 'renewal',
         planSlug: targetPlan.slug.toLowerCase(),
         billingCycle: boundsCycle,
         purchasedSeatsBilled: renewalSeats,
+        addonLines: addonLines.map(l => ({
+          companyAddonId: l.companyAddonId,
+          addonSlug: l.addonSlug,
+          quantity: l.quantity,
+        })),
         targetPeriodStart: targetPeriodStart.toISOString(),
         targetPeriodEnd: targetPeriodEnd.toISOString(),
       })
@@ -530,7 +574,7 @@ export async function runScheduledRenewalInvoicingForCompany(
       now,
       renewalPeriodStart: targetPeriodStart,
       renewalPeriodEnd: targetPeriodEnd,
-      notes: `Scheduled renewal for period ${startKey} to ${endKey}${honoringPendingDowngrade ? ' (pending downgrade applied)' : ''}${renewalSeats > 0 ? ` including ${renewalSeats} purchased extra seat(s)` : ''}${honoringPendingSeatReduction ? ' (scheduled seat reduction applied)' : ''}`,
+      notes: `Scheduled renewal for period ${startKey} to ${endKey}${honoringPendingDowngrade ? ' (pending downgrade applied)' : ''}${renewalSeats > 0 ? ` including ${renewalSeats} purchased extra seat(s)` : ''}${honoringPendingSeatReduction ? ' (scheduled seat reduction applied)' : ''}${addonLines.length > 0 ? ` including ${addonLines.length} add-on(s)` : ''}`,
       metadata: {
         pricingSource: 'server',
         scheduledRenewal: true,
@@ -544,6 +588,7 @@ export async function runScheduledRenewalInvoicingForCompany(
         renewalPeriodEnd: targetPeriodEnd.toISOString(),
         billingTimezone: BILLING_TIMEZONE,
         ...seatMeta,
+        ...addonMeta,
       },
       createdBy: null,
       actorScope: 'system',

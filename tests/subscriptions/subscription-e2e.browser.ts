@@ -23,6 +23,10 @@ import {
   getPlanBySlug,
   grantPlatformAdmin,
 } from '../../src/server/services/subscriptionService.ts';
+import {
+  decidePaymentReversal,
+  requestPaymentReversal,
+} from '../../src/server/services/subscriptionSettlementService.ts';
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 
@@ -214,7 +218,12 @@ async function main() {
 
     const monthlyInput = planDialog.getByPlaceholder('Enter amount (e.g. 0.00)');
     await monthlyInput.fill('50000.00');
-    const annualInput = planDialog.getByPlaceholder('500000.00');
+    const annualInput = planDialog.getByPlaceholder(/500000\.00|Enter annual amount/);
+    await annualInput.waitFor({ state: 'visible', timeout: 10000 });
+    const monthlyVal = await monthlyInput.inputValue();
+    if (monthlyVal !== '50000.00') {
+      await monthlyInput.fill('50000.00');
+    }
     await annualInput.fill('500000.00');
     await planDialog.getByRole('button', { name: 'Save changes' }).click();
 
@@ -370,11 +379,261 @@ async function main() {
     assert.equal(auditCnt, 1);
     console.log('  PASS  Flow 6: Platform Admin filtered ineligible invoice and voided it with audit log');
 
-    assert.equal(pageErrors.length, 0, `Unexpected page errors:\n${pageErrors.join('\n')}`);
-    assert.equal(severeConsoleErrors.length, 0, `Unexpected console errors:\n${severeConsoleErrors.join('\n')}`);
-    assert.equal(unexpectedApiErrors.length, 0, `Unexpected API errors:\n${unexpectedApiErrors.join('\n')}`);
+    // ─── Flow 7: Platform Admin configures extra-seat policy & versioned pricing ───
+    await adminPage.getByRole('tab', { name: /Extra seats/i }).click();
+    await adminPage.getByText('Extra seat policy & eligibility').waitFor({ state: 'visible', timeout: 10000 });
+    await adminPage.getByLabel(silverDisplayName).check();
+    await adminPage.getByPlaceholder('Unconfigured').fill('10');
+    await adminPage.locator('select').first().selectOption('daily_half_up');
+    await adminPage.getByPlaceholder('e.g. Approved seat policy').fill('E2E approved seat policy');
+    await adminPage.getByRole('button', { name: 'Save seat policy' }).click();
+    await adminPage.getByText(/Extra seat policy saved and active/i).first().waitFor({ state: 'visible', timeout: 10000 });
 
-    console.log('ALL 6 PLAYWRIGHT E2E SUBSCRIPTION FLOWS PASSED (0 page errors, 0 console errors, 0 subscription/platform/5xx API errors).');
+    // Record monthly & annual extra_seat prices
+    await adminPage.getByPlaceholder('e.g. 5000.00').fill('5000.00');
+    await adminPage.getByPlaceholder('e.g. Initial seat pricing').fill('E2E initial monthly seat rate');
+    await adminPage.getByRole('button', { name: 'Record extra seat price' }).click();
+    await adminPage.getByText(/Extra seat monthly price v1 .* is now active/i).first().waitFor({ state: 'visible', timeout: 10000 });
+
+    const priceSelects = adminPage.locator('select');
+    await priceSelects.last().selectOption('annual');
+    await adminPage.getByPlaceholder('e.g. 5000.00').fill('50000.00');
+    await adminPage.getByPlaceholder('e.g. Initial seat pricing').fill('E2E initial annual seat rate');
+    await adminPage.getByRole('button', { name: 'Record extra seat price' }).click();
+    await adminPage.getByText(/Extra seat annual price v1 .* is now active/i).first().waitFor({ state: 'visible', timeout: 10000 });
+    console.log('  PASS  Flow 7: Platform Admin configured extra seat policy and monthly/annual pricing');
+
+    // ─── Flow 8: Platform Admin creates a paid add-on in the Add-ons tab ───────────
+    await adminPage.getByRole('tab', { name: /Add-ons/i }).click();
+    await adminPage.getByRole('button', { name: 'New add-on' }).first().click();
+    const addonDialog = adminPage.getByRole('dialog');
+    await addonDialog.getByPlaceholder('printing.exams.basic').first().fill('printing.exams.e2e');
+    await addonDialog.getByPlaceholder('Basic Examination Orders').fill('E2E Exam Orders Pack');
+    await addonDialog.getByPlaceholder('What this add-on unlocks for eligible plans.').fill('Unlocks exam printing orders for E2E verification.');
+    // Fill monthly & annual prices
+    const addonPriceInputs = addonDialog.getByPlaceholder('0.00');
+    await addonPriceInputs.nth(0).fill('12000.00');
+    await addonPriceInputs.nth(1).fill('120000.00');
+    await addonDialog.getByLabel(silverDisplayName).check();
+    await addonDialog.getByPlaceholder('printing.exams.basic').last().fill('printing.exams.basic');
+    await addonDialog.getByPlaceholder('Reason for creating or updating this add-on').fill('E2E add-on creation');
+    await addonDialog.getByRole('button', { name: 'Create add-on' }).click();
+    await adminPage.getByText('E2E Exam Orders Pack').first().waitFor({ state: 'visible', timeout: 10000 });
+    console.log('  PASS  Flow 8: Platform Admin created add-on printing.exams.e2e via UI');
+
+    // ─── Flow 9: Tenant discovers, purchases, pays, activates, cancels & resumes add-on ───
+    await tenantPage.goto(`${proxy.url}/#/workspace/subscription-billing`, { waitUntil: 'domcontentloaded' });
+    await tenantPage.getByRole('heading', { name: 'Subscription & Billing' }).waitFor({ state: 'visible', timeout: 15000 });
+    await tenantPage.getByRole('tab', { name: /Add-ons/i }).click();
+    await tenantPage.getByText('E2E Exam Orders Pack').first().waitFor({ state: 'visible', timeout: 10000 });
+    await tenantPage.getByRole('button', { name: 'Preview & request invoice' }).first().click();
+
+    const addonPurchaseDialog = tenantPage.getByRole('dialog');
+    await addonPurchaseDialog.getByRole('button', { name: 'Request invoice' }).waitFor({ state: 'visible', timeout: 10000 });
+    await addonPurchaseDialog.getByRole('button', { name: 'Request invoice' }).click();
+
+    // Auto-navigates to Invoices & Payments tab -> submit manual payment for add-on invoice
+    const addonSubmitBtn = tenantPage.getByRole('button', { name: 'Submit payment' }).first();
+    await addonSubmitBtn.waitFor({ state: 'visible', timeout: 10000 });
+    await addonSubmitBtn.click();
+    const addonPayDialog = tenantPage.getByRole('dialog');
+    await addonPayDialog.getByPlaceholder('e.g. TXN20261226ABCD').fill('E2EADDONREF01');
+    await addonPayDialog.getByRole('checkbox').check();
+    await addonPayDialog.getByRole('button', { name: 'Submit for verification' }).click();
+    await tenantPage.getByText(/Paid access activates only after independent verification/i).first().waitFor({ state: 'visible', timeout: 10000 });
+
+    // Platform Admin approves the add-on payment
+    await adminPage.getByRole('tab', { name: /Payments/i }).click();
+    await adminPage.getByRole('tab', { name: /Pending verification/i }).click();
+    await adminPage.getByLabel('Search pending payments').fill('E2EADDONREF01');
+    await adminPage.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await adminPage.getByText('E2EADDONREF01').first().waitFor({ state: 'visible', timeout: 10000 });
+    await adminPage.getByRole('button', { name: 'Review' }).first().click();
+    await adminPage.getByRole('dialog').getByRole('button', { name: /Approve & verify payment/i }).click();
+    const addonApproveConfirm = adminPage.getByRole('dialog').last();
+    await addonApproveConfirm.getByRole('checkbox').check();
+    await addonApproveConfirm.getByRole('button', { name: 'Confirm approval' }).click();
+    await adminPage.getByText(/approved and invoice/i).first().waitFor({ state: 'visible', timeout: 10000 });
+
+    // Tenant sees active add-on, cancels at period end, then resumes renewal
+    await tenantPage.getByRole('tab', { name: /Add-ons/i }).click();
+    await tenantPage.getByRole('button', { name: 'Cancel at period end' }).first().waitFor({ state: 'visible', timeout: 10000 });
+    await tenantPage.getByRole('button', { name: 'Cancel at period end' }).first().click();
+    const addonCancelDialog = tenantPage.getByRole('dialog');
+    await addonCancelDialog.getByPlaceholder('Optional note for your billing history').fill('Testing cancel flow');
+    await addonCancelDialog.getByRole('button', { name: 'Confirm cancel at period end' }).click();
+    await tenantPage.getByRole('button', { name: 'Resume renewal' }).first().waitFor({ state: 'visible', timeout: 10000 });
+    await tenantPage.getByRole('button', { name: 'Resume renewal' }).first().click();
+    await tenantPage.getByRole('button', { name: 'Cancel at period end' }).first().waitFor({ state: 'visible', timeout: 10000 });
+    console.log('  PASS  Flow 9: Tenant purchased, paid, activated, cancelled & resumed add-on via UI');
+
+    // ─── Flow 10: Tenant purchases extra seats, pays & Platform Admin approves ────
+    await tenantPage.getByRole('tab', { name: /Overview & Usage/i }).click();
+    await tenantPage.getByText('Buy extra seats').waitFor({ state: 'visible', timeout: 10000 });
+    await tenantPage.getByLabel('Quantity to add').fill('2');
+    await tenantPage.getByRole('button', { name: 'Preview charge' }).click();
+    await tenantPage.getByRole('button', { name: 'Generate invoice' }).waitFor({ state: 'visible', timeout: 10000 });
+    await tenantPage.getByRole('button', { name: 'Generate invoice' }).click();
+
+    await tenantPage.getByText(/Submit payment in Invoices & Payments/i).waitFor({ state: 'visible', timeout: 10000 });
+    await tenantPage.getByRole('tab', { name: /Invoices & Payments/i }).click();
+    await tenantPage.getByRole('button', { name: 'Submit payment' }).first().waitFor({ state: 'visible', timeout: 10000 });
+    await tenantPage.getByRole('button', { name: 'Submit payment' }).first().click();
+    const seatPayDialog = tenantPage.getByRole('dialog');
+    await seatPayDialog.getByPlaceholder('e.g. TXN20261226ABCD').fill('E2ESEATSREF01');
+    await seatPayDialog.getByRole('checkbox').check();
+    await seatPayDialog.getByRole('button', { name: 'Submit for verification' }).click();
+    await tenantPage.getByText(/Paid access activates only after independent verification/i).first().waitFor({ state: 'visible', timeout: 10000 });
+
+    await adminPage.getByRole('tab', { name: /Payments/i }).click();
+    await adminPage.getByRole('tab', { name: /Pending verification/i }).click();
+    await adminPage.getByLabel('Search pending payments').fill('E2ESEATSREF01');
+    await adminPage.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await adminPage.getByText('E2ESEATSREF01').first().waitFor({ state: 'visible', timeout: 10000 });
+    await adminPage.getByRole('button', { name: 'Review' }).first().click();
+    await adminPage.getByRole('dialog').getByRole('button', { name: /Approve & verify payment/i }).click();
+    const seatApproveConfirm = adminPage.getByRole('dialog').last();
+    await seatApproveConfirm.getByRole('checkbox').check();
+    await seatApproveConfirm.getByRole('button', { name: 'Confirm approval' }).click();
+    await adminPage.getByText(/approved and invoice/i).first().waitFor({ state: 'visible', timeout: 10000 });
+
+    const seatsPurchased = await srv.db.withSystemDb(async tx => {
+      const r = await tx.query<{ purchased_extra_seats: number }>(
+        `SELECT purchased_extra_seats FROM subscriptions WHERE company_id = $1 LIMIT 1`,
+        [companyId]
+      );
+      return Number(r.rows[0].purchased_extra_seats);
+    });
+    assert.equal(seatsPurchased, 2, 'Expected 2 purchased extra seats after approval');
+    console.log('  PASS  Flow 10: Tenant purchased 2 extra seats, paid, and Platform Admin approved');
+
+    // ─── Flow 11: Tenant submits a custom quote request via UI ────────────────────
+    await tenantPage.getByRole('tab', { name: /Quotes/i }).click();
+    await tenantPage.getByRole('button', { name: 'Request custom quote' }).first().click();
+    const quoteDialog = tenantPage.getByRole('dialog');
+    await quoteDialog.getByPlaceholder('e.g. 25').fill('25');
+    await quoteDialog.getByPlaceholder(/Describe workflows/i).fill('Need multi-branch Diamond press volume quote for E2E test.');
+    await quoteDialog.getByRole('button', { name: 'Submit request' }).click();
+    await tenantPage.getByText(/Need multi-branch Diamond press volume quote/i).first().waitFor({ state: 'visible', timeout: 10000 });
+    console.log('  PASS  Flow 11: Tenant submitted custom quote request via UI');
+
+    // ─── Flow 12: Tenant cancels subscription at period end and resumes via UI ────
+    await tenantPage.getByRole('tab', { name: /Overview & Usage/i }).click();
+    await tenantPage.getByRole('button', { name: 'Cancel at period end' }).click();
+    const cancelSubDialog = tenantPage.getByRole('dialog');
+    await cancelSubDialog.getByPlaceholder(/Let us know why/i).fill('E2E cancellation verification');
+    await cancelSubDialog.getByRole('checkbox').check();
+    await cancelSubDialog.getByRole('button', { name: 'Confirm cancellation' }).click();
+    await tenantPage.getByText(/Cancellation scheduled at end of your current period/i).first().waitFor({ state: 'visible', timeout: 10000 });
+
+    await tenantPage.getByRole('button', { name: 'Resume subscription' }).click();
+    const resumeSubDialog = tenantPage.getByRole('dialog');
+    await resumeSubDialog.getByRole('button', { name: 'Confirm resume' }).click();
+    await tenantPage.getByText(/Subscription resumed with no charge/i).first().waitFor({ state: 'visible', timeout: 10000 });
+    console.log('  PASS  Flow 12: Tenant cancelled subscription at period end and resumed with no charge');
+
+    // ─── Flow 13: Add-on payment reversal (maker-checker) preserves base Silver plan & tenant 403 denied ───
+    const checkerRegRes = await fetch(`${srv.baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'e2e_checker',
+        email: 'e2e_checker@example.test',
+        password: 'Password123!',
+        displayName: 'E2E Checker Admin',
+        companyName: 'E2E Checker Org',
+      }),
+    });
+    assert.equal(checkerRegRes.status, 201, `Register e2e_checker failed: ${checkerRegRes.status}`);
+    const checkerRegData = (await checkerRegRes.json()) as { user?: { id?: number } };
+    const checkerUserId = Number(checkerRegData.user?.id);
+    assert.ok(checkerUserId > 0, 'Expected checker user id');
+
+    const reversalCheck = await srv.db.withSystemDb(async tx => {
+      const adminRow = await tx.query<{ id: number }>(`SELECT id FROM users WHERE username = 'admin' LIMIT 1`);
+      const adminId = Number(adminRow.rows[0].id);
+      await grantPlatformAdmin(
+        tx,
+        { userId: adminId, username: 'admin' },
+        checkerUserId,
+        'Second platform admin for E2E maker-checker reversal'
+      );
+      const payRow = await tx.query<{ id: number }>(
+        `SELECT id FROM subscription_payment_submissions WHERE normalized_reference = 'E2EADDONREF01' LIMIT 1`
+      );
+      const paymentSubmissionId = Number(payRow.rows[0].id);
+      const req = await requestPaymentReversal(tx, {
+        paymentSubmissionId,
+        reasonCode: 'entered_in_error',
+        reason: 'E2E reversal of standalone add-on payment',
+        actor: { userId: adminId, username: 'admin' },
+        idempotencyKey: 'e2e-addon-rev-001',
+      });
+      await assert.rejects(
+        () =>
+          decidePaymentReversal(tx, {
+            reversalId: Number(req.reversal.id),
+            decision: 'approve',
+            decisionNotes: 'Self-approval must fail',
+            actor: { userId: adminId, username: 'admin' },
+          }),
+        (err: { statusCode?: number; code?: string }) =>
+          err?.statusCode === 403 && err?.code === 'SELF_APPROVAL_FORBIDDEN'
+      );
+      await decidePaymentReversal(tx, {
+        reversalId: Number(req.reversal.id),
+        decision: 'approve',
+        decisionNotes: 'Approved E2E add-on reversal',
+        actor: { userId: checkerUserId, username: 'e2e_checker' },
+      });
+      const sub = await getCompanySubscription(tx, companyId);
+      const addonStatus = await tx.query<{ status: string }>(
+        `SELECT status FROM company_subscription_addons WHERE company_id = $1 ORDER BY id DESC LIMIT 1`,
+        [companyId]
+      );
+      const revRow = await tx.query<{ reversal_mode: string }>(
+        `SELECT reversal_mode FROM subscription_payment_reversals WHERE id = $1`,
+        [Number(req.reversal.id)]
+      );
+      return {
+        subStatus: sub?.status,
+        subPlanSlug: sub?.planSlug,
+        addonStatus: addonStatus.rows[0]?.status,
+        reversalMode: revRow.rows[0]?.reversal_mode,
+      };
+    });
+    assert.equal(reversalCheck.reversalMode, 'addon_revoked');
+    assert.equal(reversalCheck.addonStatus, 'reversed');
+    assert.equal(reversalCheck.subStatus, 'active');
+    assert.equal(reversalCheck.subPlanSlug, 'silver');
+
+    // Verify tenant gets 403 on platform admin endpoints (without failing listener)
+    const tenantPlatformDenial = await tenantPage.evaluate(async () => {
+      const r1 = await fetch('/api/platform/addons', { credentials: 'include' });
+      const r2 = await fetch('/api/platform/subscriptions/seat-policy', { credentials: 'include' });
+      return { addonsStatus: r1.status, seatPolicyStatus: r2.status };
+    });
+    assert.equal(tenantPlatformDenial.addonsStatus, 403);
+    assert.equal(tenantPlatformDenial.seatPolicyStatus, 403);
+
+    // Clear the two expected intentional 403s from our monitor list
+    const filteredApiErrors = unexpectedApiErrors.filter(
+      e =>
+        !(
+          e.startsWith('[tenant] 403 ') &&
+          (e.includes('/api/platform/addons') || e.includes('/api/platform/subscriptions/seat-policy'))
+        )
+    );
+    const filteredConsoleErrors = severeConsoleErrors.filter(
+      e => !(e.startsWith('[tenant]') && e.includes('403'))
+    );
+    console.log('  PASS  Flow 13: Add-on payment reversal preserved Silver plan and tenant received 403 on platform routes');
+
+    assert.equal(pageErrors.length, 0, `Unexpected page errors:\n${pageErrors.join('\n')}`);
+    assert.equal(filteredConsoleErrors.length, 0, `Unexpected console errors:\n${filteredConsoleErrors.join('\n')}`);
+    assert.equal(filteredApiErrors.length, 0, `Unexpected API errors:\n${filteredApiErrors.join('\n')}`);
+
+    console.log('ALL 13 PLAYWRIGHT E2E SUBSCRIPTION FLOWS PASSED (0 page errors, 0 console errors, 0 unexpected API errors).');
   } catch (err) {
     console.error('[E2E] Error before teardown:', err);
     throw err;

@@ -8,9 +8,11 @@ import {
   LayoutDashboard,
   Lock,
   Mail,
+  Package,
   ReceiptText,
   RefreshCw,
   ShieldAlert,
+  Users,
 } from 'lucide-react';
 import {
   platformSubscriptionsApi,
@@ -23,6 +25,8 @@ import { Button, InlineAlert, LoadingState, Tabs } from '../../common/ui';
 import { PlatformOverviewSection } from './PlatformOverviewSection';
 import { PlatformTenantsSection } from './PlatformTenantsSection';
 import { PlatformPlansSection } from './PlatformPlansSection';
+import { PlatformAddonsSection } from './PlatformAddonsSection';
+import { PlatformSeatPolicyPanel } from './PlatformSeatPolicyPanel';
 import { PlatformPaymentsSection } from './PlatformPaymentsSection';
 import { PlatformSellerProfileSection } from './PlatformSellerProfileSection';
 import { PlatformNotificationsSection } from './PlatformNotificationsSection';
@@ -36,6 +40,8 @@ type DashboardTab =
   | 'platform-overview'
   | 'platform-tenants'
   | 'platform-plans'
+  | 'platform-addons'
+  | 'platform-seats'
   | 'platform-quotes'
   | 'platform-payments'
   | 'platform-periods'
@@ -387,6 +393,16 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
             icon: <Layers className="h-3.5 w-3.5" strokeWidth={1.75} />,
           },
           {
+            id: 'platform-addons',
+            label: 'Add-ons',
+            icon: <Package className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+          {
+            id: 'platform-seats',
+            label: 'Extra seats',
+            icon: <Users className="h-3.5 w-3.5" strokeWidth={1.75} />,
+          },
+          {
             id: 'platform-quotes',
             label: 'Quotes',
             icon: <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />,
@@ -455,6 +471,22 @@ export const PlatformSubscriptionsDashboard: React.FC = () => {
           error={plansError}
           onRefresh={() => void loadPlans()}
           onPlanMutated={handleDataMutated}
+        />
+      )}
+
+      {activeTab === 'platform-addons' && (
+        <PlatformAddonsSection
+          plans={plans}
+          refreshTick={refreshTick}
+          onAddonMutated={handleDataMutated}
+        />
+      )}
+
+      {activeTab === 'platform-seats' && (
+        <PlatformSeatPolicyPanel
+          plans={plans}
+          refreshTick={refreshTick}
+          onSaved={handleDataMutated}
         />
       )}
 

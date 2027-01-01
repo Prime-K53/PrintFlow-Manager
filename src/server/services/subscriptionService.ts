@@ -2635,6 +2635,17 @@ export async function activateOrRenewSubscription(
     reason: params.reason ?? null,
   });
 
+  if (Number(params.planId) !== Number(cur.plan_id) && targetPlan) {
+    const { flagAddonsAffectedByPlanChange } = await import('./subscriptionAddonService.ts');
+    await flagAddonsAffectedByPlanChange(tx, {
+      companyId: params.companyId,
+      newPlanSlug: targetPlan.slug,
+      newPlanFeatures: (targetPlan.features ?? {}) as Record<string, boolean>,
+      actor: params.actor,
+      now,
+    });
+  }
+
   return (await getCompanySubscription(tx, params.companyId))!;
 }
 
@@ -4498,6 +4509,15 @@ export async function verifyManualPayment(
       actor: { userId: params.actor.userId, username: params.actor.username, scope: 'platform_admin' },
       now: approvalNow,
     });
+    if (inv.invoice_type === 'renewal' && subscription?.currentPeriodEnd) {
+      const { extendAddonsFromPaidRenewalInvoice } = await import('./subscriptionAddonService.ts');
+      await extendAddonsFromPaidRenewalInvoice(tx, {
+        companyId,
+        invoice: inv,
+        newPeriodEndIso: subscription.currentPeriodEnd,
+        actor: { userId: params.actor.userId, username: params.actor.username },
+      });
+    }
     // Activate any add-ons bundled inside an accepted custom quote atomically.
     if (verifiedQuote && Array.isArray(verifiedQuote.addons_json) && verifiedQuote.addons_json.length > 0) {
       for (const spec of verifiedQuote.addons_json) {
@@ -7184,6 +7204,14 @@ export async function platformAssignSubscriptionPlan(
         },
       });
     }
+    const { flagAddonsAffectedByPlanChange } = await import('./subscriptionAddonService.ts');
+    await flagAddonsAffectedByPlanChange(tx, {
+      companyId: params.companyId,
+      newPlanSlug: targetPlan!.slug,
+      newPlanFeatures: (targetPlan!.features ?? {}) as Record<string, boolean>,
+      actor: { userId: params.actor.userId, username: params.actor.username, scope: 'platform_admin' },
+      now,
+    });
   }
   return (await getCompanySubscription(tx, params.companyId))!;
 }

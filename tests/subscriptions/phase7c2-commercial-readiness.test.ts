@@ -310,10 +310,22 @@ async function run() {
     console.log('  PASS 4. Operational readiness SMTP states, tax status & zero secret leakage');
 
     // 5. Preserved Approved Decisions invariants (Decisions 1, 2, 3)
+    // Post-0184: add-on SKU/billing schema is implemented and seeds ONLY the unpriced,
+    // fail-closed `printing.exams.basic` SKU (0.00 MWK until commercial pricing is approved).
     const addonsRes = await srv.db.withSystemDb(tx =>
-      tx.query<{ cnt: string }>(`SELECT COUNT(*)::text AS cnt FROM subscription_addons`)
+      tx.query<{ slug: string; monthly_price: string; annual_price: string; is_active: boolean }>(
+        `SELECT slug, monthly_price::text, annual_price::text, is_active
+           FROM subscription_addons
+          ORDER BY slug ASC`
+      )
     );
-    assert.equal(Number(addonsRes.rows[0]?.cnt || 0), 0, 'Decision 1: subscription_addons must stay empty until SKU/billing exist');
+    assert.deepEqual(
+      addonsRes.rows.map(r => r.slug),
+      ['printing.exams.basic'],
+      'Decision 1: only the approved unpriced printing.exams.basic SKU may be seeded'
+    );
+    assert.equal(addonsRes.rows[0].monthly_price, '0.00', 'Decision 1: printing.exams.basic monthly price must remain unpriced (fail-closed)');
+    assert.equal(addonsRes.rows[0].annual_price, '0.00', 'Decision 1: printing.exams.basic annual price must remain unpriced (fail-closed)');
 
     const plansRes = await srv.db.withSystemDb(tx =>
       tx.query<{ slug: string; features: Record<string, boolean> }>(`SELECT slug, features FROM subscription_plans`)

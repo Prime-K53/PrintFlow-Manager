@@ -1144,6 +1144,68 @@ export const platformSubscriptionsApi = {
     });
   },
 
+  listPriceVersions(params: {
+    itemType?: 'plan' | 'addon' | 'seat';
+    itemKey?: string;
+    billingCycle?: 'monthly' | 'annual' | 'one_time';
+  } = {}) {
+    return requestJson<{
+      versions: PriceVersionRow[];
+      minPriceIncreaseNoticeDays: number;
+    }>(`/api/platform/price-versions${buildQuery(params)}`);
+  },
+
+  createPriceVersion(payload: {
+    itemType: 'plan' | 'addon' | 'seat';
+    itemKey: string;
+    billingCycle: 'monthly' | 'annual' | 'one_time';
+    unitPrice: string | number;
+    currency?: string;
+    effectiveFrom?: string | null;
+    notifyTenants?: boolean;
+    defaultGrandfatherRule?: 'until_next_renewal' | 'none' | 'indefinite';
+    reason?: string | null;
+  }) {
+    return requestJson<{
+      appliedImmediately: boolean;
+      changeKind: string;
+      version: PriceVersionRow;
+      notificationsQueued: number;
+    }>('/api/platform/price-versions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  resolvePrice(params: {
+    companyId?: number;
+    itemType: 'plan' | 'addon' | 'seat';
+    itemKey: string;
+    billingCycle: 'monthly' | 'annual' | 'one_time';
+    asOf?: string;
+    isRenewal?: boolean;
+  }) {
+    return requestJson<{
+      resolved: {
+        unitPrice: string;
+        currency: string;
+        priceVersionId: number | null;
+        versionNumber: number | null;
+        source: string;
+        grandfatherUntil: string | null;
+      };
+    }>(
+      `/api/platform/price-resolve${buildQuery({
+        companyId: params.companyId,
+        itemType: params.itemType,
+        itemKey: params.itemKey,
+        billingCycle: params.billingCycle,
+        asOf: params.asOf,
+        isRenewal: params.isRenewal !== undefined ? String(params.isRenewal) : undefined,
+      })}`
+    );
+  },
+
   cancelScheduledPriceVersion(versionId: number, reason: string) {
     return requestJson<{ version: PriceVersionRow }>(
       `/api/platform/price-versions/${versionId}/cancel`,

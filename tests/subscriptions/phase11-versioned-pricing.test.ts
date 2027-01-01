@@ -57,17 +57,47 @@ async function run() {
   try {
     const db = srv.db;
 
-    // 1. Capture current plan prices BEFORE round-tripping 0182 and verify exact backfill
+    // 1. Capture current plan prices & add-ons BEFORE rolling back in true reverse dependency order
+    //    (0185 -> 0184 -> 0183 -> 0182) and re-applying forward (0182 -> 0183 -> 0184 -> 0185).
+    //    0184 defines company_subscription_addons.price_version_id REFERENCES subscription_price_versions(id)
+    //    ON DELETE RESTRICT, so 0182.down.sql must never bypass that FK with CASCADE.
     const beforePlans = await db.withSystemDb(tx =>
       tx.query<{ id: number; slug: string; monthly_price: string; annual_price: string; currency: string }>(
         `SELECT id, slug, monthly_price, annual_price, currency FROM subscription_plans ORDER BY id ASC`
       )
     );
-    const downSql = await fs.readFile(path.resolve('db/migrations/0182_versioned_subscription_pricing.down.sql'), 'utf8');
-    const upSql = await fs.readFile(path.resolve('db/migrations/0182_versioned_subscription_pricing.up.sql'), 'utf8');
+    const beforeAddons = await db.withSystemDb(tx =>
+      tx.query<{ id: number; slug: string }>(
+        `SELECT id, slug FROM subscription_addons ORDER BY id ASC`
+      )
+    );
+    const readMig = (name: string) => fs.readFile(path.resolve(`db/migrations/${name}`), 'utf8');
+    const [down0185, down0184, down0183, down0182, up0182, up0183, up0184, up0185] = await Promise.all([
+      readMig('0185_tenant_purchased_seats.down.sql'),
+      readMig('0184_subscription_addons_lifecycle.down.sql'),
+      readMig('0183_scheduled_renewals_and_billing_notifications.down.sql'),
+      readMig('0182_versioned_subscription_pricing.down.sql'),
+      readMig('0182_versioned_subscription_pricing.up.sql'),
+      readMig('0183_scheduled_renewals_and_billing_notifications.up.sql'),
+      readMig('0184_subscription_addons_lifecycle.up.sql'),
+      readMig('0185_tenant_purchased_seats.up.sql'),
+    ]);
+
+    // Confirm standalone 0182.down.sql is safely blocked while 0184's ON DELETE RESTRICT FK is present
+    await assert.rejects(
+      () => db.withSystemDb(tx => tx.exec(down0182)),
+      /depend on it|depends on|foreign key|price_version_id/i
+    );
+
     await db.withSystemDb(async tx => {
-      await tx.exec(downSql);
-      await tx.exec(upSql);
+      await tx.exec(down0185);
+      await tx.exec(down0184);
+      await tx.exec(down0183);
+      await tx.exec(down0182);
+      await tx.exec(up0182);
+      await tx.exec(up0183);
+      await tx.exec(up0184);
+      await tx.exec(up0185);
     });
     const backfilled = await db.withSystemDb(tx =>
       tx.query<any>(`SELECT * FROM subscription_price_versions WHERE item_type = 'plan' AND version_number = 1`)
@@ -82,7 +112,13 @@ async function run() {
       assert.equal(mRow.change_kind, 'migration');
       assert.equal(mRow.status, 'active');
     }
-    console.log('✓ migration 0182 down/up round-trip and lossless v1 backfill verified');
+    const afterAddons = await db.withSystemDb(tx =>
+      tx.query<{ id: number; slug: string }>(
+        `SELECT id, slug FROM subscription_addons ORDER BY id ASC`
+      )
+    );
+    assert.deepEqual(afterAddons.rows, beforeAddons.rows, 'Add-on catalogue rows must be preserved across rollback/re-apply');
+    console.log('✓ migration 0185->0184->0183->0182 rollback/re-apply, RESTRICT FK guard, and lossless v1 backfill verified');
 
     // 2. DB immutability trigger rejects UPDATE of price/effective_from & DELETE
     const firstVerId = Number(backfilled.rows[0].id);

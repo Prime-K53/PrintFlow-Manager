@@ -1,4 +1,6 @@
 -- Rollback Migration 0183: Scheduled Renewal Invoicing, Admin Review Flags & In-App Billing Notifications
+-- Dependent migrations MUST be rolled back first (0190 -> 0189 -> 0188 -> 0185 -> 0184 -> 0183)
+-- so category ('quote') and renewal flag CHECK constraints remain consistent across rollback/re-apply.
 
 DROP TABLE IF EXISTS public.subscription_in_app_notification_reads;
 DROP TABLE IF EXISTS public.subscription_in_app_notifications;

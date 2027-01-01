@@ -518,7 +518,7 @@ export async function decidePaymentReversal(
     );
   }
 
-  // Single platform superuser model: verify active platform_admins membership in DB.
+  // Maker-checker policy: verify active platform_admins membership in DB and forbid self-decision.
   const adminChk = await tx.query<{ id: number }>(
     `SELECT pa.id
        FROM platform_admins pa
@@ -534,6 +534,20 @@ export async function decidePaymentReversal(
       'PLATFORM_ADMIN_REQUIRED'
     );
   }
+  if (Number(rev.requested_by) === Number(params.actor.userId)) {
+    const cntRes = await tx.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt
+         FROM platform_admins pa
+         JOIN users u ON u.id = pa.user_id
+        WHERE pa.is_active = TRUE AND pa.revoked_at IS NULL AND u.is_active = TRUE`
+    );
+    const activeAdmins = Number(cntRes.rows[0]?.cnt ?? 0);
+    const msg =
+      activeAdmins <= 1
+        ? 'Only one active platform administrator exists. Maker-checker requires a second active platform administrator to approve or reject this payment reversal. Grant another platform administrator account first.'
+        : 'Maker-checker policy forbids approving or rejecting a payment reversal that you requested. Another platform administrator must decide it.';
+    throw new AccountingError(403, msg, 'SELF_APPROVAL_FORBIDDEN');
+  }
 
   const notes = params.decisionNotes ? String(params.decisionNotes).trim() : null;
 
@@ -548,6 +562,13 @@ export async function decidePaymentReversal(
         RETURNING *`,
       [params.reversalId, params.actor.userId, notes]
     );
+    if (upd.rows.length === 0) {
+      throw new AccountingError(
+        409,
+        'Reversal request was already decided concurrently.',
+        'REVERSAL_ALREADY_DECIDED'
+      );
+    }
     await writeSubscriptionAuditEvent(tx, {
       companyId,
       actorUserId: params.actor.userId,
@@ -616,8 +637,23 @@ export async function decidePaymentReversal(
 
   const now = new Date();
   let reversalMode = 'read_only_grace';
+  const isStandaloneAddonInvoice =
+    inv?.invoice_type === 'addon' && inv?.metadata?.seatPurchase !== true;
 
-  if (preApprovalSnap && snapshotsMatch(preReversalSnap, postApprovalSnap)) {
+  if (isStandaloneAddonInvoice) {
+    // Standalone add-on reversal: revoke add-on entitlement(s) without reverting the base plan.
+    reversalMode = 'addon_revoked';
+    const { revokeAddonsForReversedPayment } = await import('./subscriptionAddonService.ts');
+    await revokeAddonsForReversedPayment(tx, {
+      companyId,
+      invoice: inv,
+      paymentSubmissionId,
+      mode: 'reversed',
+      actor: { userId: params.actor.userId, username: params.actor.username },
+      reason: notes || rev.reason,
+      now,
+    });
+  } else if (preApprovalSnap && snapshotsMatch(preReversalSnap, postApprovalSnap)) {
     // Exact revert: no subsequent upgrade/renewal has modified the subscription since this payment was approved.
     reversalMode = 'exact_revert';
     const graceEnds =
@@ -722,6 +758,20 @@ export async function decidePaymentReversal(
     );
   }
 
+  // For renewal invoices carrying add-on lines, restore each add-on's prior expires_at.
+  if (inv?.invoice_type === 'renewal') {
+    const { revokeAddonsForReversedPayment } = await import('./subscriptionAddonService.ts');
+    await revokeAddonsForReversedPayment(tx, {
+      companyId,
+      invoice: inv,
+      paymentSubmissionId,
+      mode: 'reversed',
+      actor: { userId: params.actor.userId, username: params.actor.username },
+      reason: notes || rev.reason,
+      now,
+    });
+  }
+
   // Mark invoice status as 'reversed' (original snapshot & amounts remain immutable!).
   await tx.query(
     `UPDATE subscription_invoices
@@ -756,6 +806,13 @@ export async function decidePaymentReversal(
       JSON.stringify(postReversalSnap),
     ]
   );
+  if (updRev.rows.length === 0) {
+    throw new AccountingError(
+      409,
+      'Reversal request was already decided concurrently.',
+      'REVERSAL_ALREADY_DECIDED'
+    );
+  }
 
   await writeSubscriptionAuditEvent(tx, {
     companyId,
@@ -1023,6 +1080,28 @@ export async function decidePaymentRefund(
     actor: { userId: number; username: string };
   }
 ) {
+  const refLookup = await tx.query<any>(
+    `SELECT id, company_id, invoice_id, payment_submission_id, refund_source
+       FROM subscription_refunds WHERE id = $1 LIMIT 1`,
+    [params.refundId]
+  );
+  if (refLookup.rows.length === 0) {
+    throw new AccountingError(404, 'Refund request not found.', 'REFUND_NOT_FOUND');
+  }
+  const refMeta = refLookup.rows[0];
+  if (refMeta.refund_source === 'payment' && refMeta.payment_submission_id && refMeta.invoice_id) {
+    // Global lock order: #1 invoice -> #2 payment -> #3 refund
+    await tx.query(`SELECT id FROM subscription_invoices WHERE company_id = $1 AND id = $2 FOR UPDATE`, [
+      Number(refMeta.company_id),
+      Number(refMeta.invoice_id),
+    ]);
+    await tx.query(`SELECT id FROM subscription_payment_submissions WHERE id = $1 FOR UPDATE`, [
+      Number(refMeta.payment_submission_id),
+    ]);
+  } else if (refMeta.refund_source === 'tenant_credit') {
+    await acquireAdvisoryKey(tx, 'tenant_credit', String(refMeta.company_id));
+  }
+
   const refRes = await tx.query<any>(
     `SELECT * FROM subscription_refunds WHERE id = $1 FOR UPDATE`,
     [params.refundId]
@@ -1046,7 +1125,7 @@ export async function decidePaymentRefund(
     );
   }
 
-  // Single platform superuser model: verify active platform_admins membership in DB.
+  // Maker-checker policy: verify active platform_admins membership in DB and forbid self-decision.
   const adminChk = await tx.query<{ id: number }>(
     `SELECT pa.id
        FROM platform_admins pa
@@ -1062,6 +1141,36 @@ export async function decidePaymentRefund(
       'PLATFORM_ADMIN_REQUIRED'
     );
   }
+  if (Number(refund.requested_by) === Number(params.actor.userId)) {
+    const cntRes = await tx.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt
+         FROM platform_admins pa
+         JOIN users u ON u.id = pa.user_id
+        WHERE pa.is_active = TRUE AND pa.revoked_at IS NULL AND u.is_active = TRUE`
+    );
+    const activeAdmins = Number(cntRes.rows[0]?.cnt ?? 0);
+    const msg =
+      activeAdmins <= 1
+        ? 'Only one active platform administrator exists. Maker-checker requires a second active platform administrator to approve or reject this refund request. Grant another platform administrator account first.'
+        : 'Maker-checker policy forbids approving or rejecting a refund request that you submitted. Another platform administrator must decide it.';
+    throw new AccountingError(403, msg, 'SELF_APPROVAL_FORBIDDEN');
+  }
+
+  if (params.decision === 'approve' && refund.refund_source === 'payment' && refund.payment_submission_id) {
+    const revExists = await tx.query<{ id: number }>(
+      `SELECT id FROM subscription_payment_reversals
+        WHERE payment_submission_id = $1 AND status = 'approved'
+        LIMIT 1`,
+      [Number(refund.payment_submission_id)]
+    );
+    if (revExists.rows.length > 0) {
+      throw new AccountingError(
+        409,
+        'Cannot approve a refund for a payment that has already been reversed.',
+        'PAYMENT_ALREADY_REVERSED'
+      );
+    }
+  }
 
   const nextStatus = params.decision === 'approve' ? 'approved' : 'rejected';
   const notes = params.decisionNotes ? String(params.decisionNotes).trim() : null;
@@ -1075,6 +1184,9 @@ export async function decidePaymentRefund(
       RETURNING *`,
     [params.refundId, nextStatus, params.actor.userId, notes]
   );
+  if (upd.rows.length === 0) {
+    throw new AccountingError(409, 'Refund was already decided concurrently.', 'REFUND_ALREADY_DECIDED');
+  }
 
   await writeSubscriptionAuditEvent(tx, {
     companyId: Number(refund.company_id),
@@ -1179,6 +1291,18 @@ export async function recordManualRefundPayout(
     );
   }
 
+  const isLegacySelfApproved =
+    refund.approved_by !== null &&
+    refund.approved_by !== undefined &&
+    Number(refund.approved_by) === Number(refund.requested_by);
+  if (isLegacySelfApproved && (!notes || notes.length < 10)) {
+    throw new AccountingError(
+      400,
+      'This refund was historically self-approved prior to migration 0190. Provide payoutNotes (at least 10 characters) documenting payout verification to proceed without altering its historical approval record.',
+      'LEGACY_PAYOUT_NOTE_REQUIRED'
+    );
+  }
+
   const companyId = Number(refund.company_id);
   const amountCents = parseMoneyCents(refund.amount);
 
@@ -1189,6 +1313,21 @@ export async function recordManualRefundPayout(
         409,
         `Refund amount (${formatMoneyCents(amountCents)} ${refund.currency}) exceeds remaining net paid (${formatMoneyCents(net.netPaidCents)} ${refund.currency}).`,
         'REFUND_EXCEEDS_NET_PAID'
+      );
+    }
+  } else if (refund.refund_source === 'tenant_credit') {
+    const rawBalRes = await tx.query<{ total: string }>(
+      `SELECT COALESCE(SUM(amount_delta), 0)::NUMERIC(14,2) AS total
+         FROM subscription_tenant_credits
+        WHERE company_id = $1`,
+      [companyId]
+    );
+    const rawBalCents = parseMoneyCents(rawBalRes.rows[0]?.total ?? '0.00');
+    if (amountCents > rawBalCents) {
+      throw new AccountingError(
+        409,
+        `Refund amount (${formatMoneyCents(amountCents)} ${refund.currency}) exceeds available tenant credit ledger balance (${formatMoneyCents(rawBalCents)} ${refund.currency}).`,
+        'REFUND_EXCEEDS_CREDIT'
       );
     }
   }
@@ -1205,6 +1344,9 @@ export async function recordManualRefundPayout(
       RETURNING *`,
     [params.refundId, method, reference, notes, params.actor.userId]
   );
+  if (upd.rows.length === 0) {
+    throw new AccountingError(409, 'Refund payout was already recorded concurrently.', 'REFUND_ALREADY_PAID');
+  }
 
   // If refund came from tenant credit, write negative ledger entry atomically.
   if (refund.refund_source === 'tenant_credit') {
@@ -1224,6 +1366,32 @@ export async function recordManualRefundPayout(
         params.actor.userId,
       ]
     );
+  } else if (refund.refund_source === 'payment' && refund.payment_submission_id && refund.invoice_id) {
+    // Only revoke/restore add-ons when the payment is FULLY refunded (remaining net paid == 0).
+    // Partial refunds leave active add-ons untouched.
+    const remaining = await getPaymentNetPaidCents(tx, Number(refund.payment_submission_id));
+    if (remaining.netPaidCents === 0n) {
+      const refInvRes = await tx.query<any>(
+        `SELECT * FROM subscription_invoices WHERE company_id = $1 AND id = $2 LIMIT 1`,
+        [companyId, Number(refund.invoice_id)]
+      );
+      const refInv = refInvRes.rows[0];
+      if (
+        refInv &&
+        ((refInv.invoice_type === 'addon' && refInv.metadata?.seatPurchase !== true) ||
+          refInv.invoice_type === 'renewal')
+      ) {
+        const { revokeAddonsForReversedPayment } = await import('./subscriptionAddonService.ts');
+        await revokeAddonsForReversedPayment(tx, {
+          companyId,
+          invoice: refInv,
+          paymentSubmissionId: Number(refund.payment_submission_id),
+          mode: 'refunded',
+          actor: { userId: params.actor.userId, username: params.actor.username },
+          reason: notes || refund.reason,
+        });
+      }
+    }
   }
 
   await writeSubscriptionAuditEvent(tx, {
@@ -1241,6 +1409,15 @@ export async function recordManualRefundPayout(
       currency: refund.currency,
       payoutMethod: method,
       payoutReference: reference,
+      ...(isLegacySelfApproved
+        ? {
+            legacySelfApproved: true,
+            originalRequestedBy: Number(refund.requested_by),
+            originalApprovedBy: Number(refund.approved_by),
+            originalApprovedAt: refund.approved_at ? new Date(refund.approved_at).toISOString() : null,
+            payoutRecordedBy: params.actor.userId,
+          }
+        : {}),
     },
     reason: notes || refund.reason,
   });
@@ -1803,6 +1980,25 @@ export async function applyTenantCreditToInvoice(
         invoiceType: inv.invoice_type as 'new' | 'renewal' | 'upgrade_proration',
         activationSource: 'manual_payment',
         actor: { userId: params.actor.userId, username: params.actor.username, scope: 'platform_admin' },
+      });
+      if (inv.invoice_type === 'renewal' && subscription?.currentPeriodEnd) {
+        const { extendAddonsFromPaidRenewalInvoice } = await import('./subscriptionAddonService.ts');
+        await extendAddonsFromPaidRenewalInvoice(tx, {
+          companyId: params.companyId,
+          invoice: inv,
+          newPeriodEndIso: subscription.currentPeriodEnd,
+          actor: { userId: params.actor.userId, username: params.actor.username },
+        });
+      }
+    } else if (inv.invoice_type === 'addon' && inv.metadata?.seatPurchase !== true) {
+      const { activateAddonFromPaidInvoice } = await import('./subscriptionAddonService.ts');
+      await activateAddonFromPaidInvoice(tx, {
+        companyId: params.companyId,
+        subscriptionId: Number(inv.subscription_id),
+        invoice: inv,
+        paymentSubmissionId: null,
+        subscriptionCurrentPeriodEnd: subscription?.currentPeriodEnd ?? null,
+        actor: { userId: params.actor.userId, username: params.actor.username },
       });
     }
   } else {

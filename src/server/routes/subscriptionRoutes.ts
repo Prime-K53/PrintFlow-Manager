@@ -98,6 +98,23 @@ import {
   type SeatProrationRule,
 } from '../services/subscriptionSeatsService.ts';
 import {
+  cancelTenantAddonAtPeriodEnd,
+  createAddonPurchaseInvoice,
+  createPlatformAddon,
+  listPlatformAddons,
+  listTenantAddonCatalogue,
+  previewAddonPurchase,
+  reactivatePlatformAddon,
+  retirePlatformAddon,
+  resumeTenantAddon,
+  updatePlatformAddon,
+} from '../services/subscriptionAddonService.ts';
+import type {
+  AddonBillingCycle,
+  AddonBillingPeriod,
+  AddonType,
+} from '../services/subscriptionAddonMath.ts';
+import {
   acceptTenantQuote,
   approvePlatformQuote,
   cancelPlatformQuote,
@@ -225,7 +242,8 @@ function handleErr(res: Response, err: unknown): Response {
     }
     if (
       constraint === 'uq_sub_invoice_standard_idempotency' ||
-      constraint === 'uq_sub_invoice_upgrade_idempotency'
+      constraint === 'uq_sub_invoice_upgrade_idempotency' ||
+      constraint === 'uq_sub_invoice_addon_idempotency'
     ) {
       return res.status(409).json({
         error: 'Idempotency key was already used with a different invoice request.',
@@ -233,6 +251,15 @@ function handleErr(res: Response, err: unknown): Response {
       });
     }
     return res.status(409).json({ error: 'Duplicate record conflict.', code: 'DUPLICATE_RECORD' });
+  }
+  if (pgErr?.code === '23514') {
+    const constraint = String(pgErr.constraint || '').toLowerCase();
+    if (constraint === 'chk_sub_refund_maker_checker' || constraint === 'chk_sub_reversal_maker_checker') {
+      return res.status(403).json({
+        error: 'Maker-checker policy requires a different platform administrator to decide this request.',
+        code: 'SELF_APPROVAL_FORBIDDEN',
+      });
+    }
   }
   if (pgErr?.code === '22003') {
     return res.status(400).json({ error: 'Amount exceeds supported numeric limit.', code: 'INVALID_MONEY_AMOUNT' });
@@ -1886,6 +1913,167 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
           })
         );
         return res.json({ summary });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  // ─── Tenant Add-ons Management (/api/subscriptions/addons*) ──────────────────
+  router.get(
+    '/subscriptions/addons',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const catalogue = await db.withSystemDb(tx =>
+          listTenantAddonCatalogue(tx, { companyId: auth.companyId })
+        );
+        return res.json(catalogue);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/addons/preview',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const addonSlug = String(req.body?.addonSlug || '').trim().toLowerCase();
+        if (!addonSlug) {
+          throw new AccountingError(400, 'addonSlug is required.', 'ADDON_SLUG_REQUIRED');
+        }
+        const rawCycle = req.body?.billingCycle ? String(req.body.billingCycle) : undefined;
+        if (rawCycle && !['monthly', 'annual', 'one_time'].includes(rawCycle)) {
+          throw new AccountingError(400, 'Invalid add-on billing cycle.', 'INVALID_BILLING_CYCLE');
+        }
+        const quantity =
+          req.body?.quantity !== undefined ? Number(req.body.quantity) : undefined;
+        const preview = await db.withSystemDb(tx =>
+          previewAddonPurchase(tx, {
+            companyId: auth.companyId,
+            addonSlug,
+            billingCycle: rawCycle as AddonBillingCycle | undefined,
+            quantity,
+          })
+        );
+        return res.json(preview);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/addons/purchase',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const addonSlug = String(req.body?.addonSlug || '').trim().toLowerCase();
+        if (!addonSlug) {
+          throw new AccountingError(400, 'addonSlug is required.', 'ADDON_SLUG_REQUIRED');
+        }
+        const rawCycle = req.body?.billingCycle ? String(req.body.billingCycle) : undefined;
+        if (rawCycle && !['monthly', 'annual', 'one_time'].includes(rawCycle)) {
+          throw new AccountingError(400, 'Invalid add-on billing cycle.', 'INVALID_BILLING_CYCLE');
+        }
+        const quantity =
+          req.body?.quantity !== undefined ? Number(req.body.quantity) : undefined;
+        const idempotencyKey =
+          (typeof req.headers['idempotency-key'] === 'string' && req.headers['idempotency-key']) ||
+          (typeof req.headers['x-idempotency-key'] === 'string' && req.headers['x-idempotency-key']) ||
+          (typeof req.body?.idempotencyKey === 'string' && req.body.idempotencyKey) ||
+          null;
+        const result = await db.withSystemDb(async tx => {
+          const [platform, owner] = await Promise.all([
+            isPlatformAdmin(tx, auth.userId),
+            isSubscriptionOwner(tx, auth.companyId, auth.userId),
+          ]);
+          const actorScope = platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin';
+          return createAddonPurchaseInvoice(tx, {
+            companyId: auth.companyId,
+            addonSlug,
+            billingCycle: rawCycle as AddonBillingCycle | undefined,
+            quantity,
+            idempotencyKey,
+            actor: { userId: auth.userId, username: auth.username, scope: actorScope },
+          });
+        });
+        return res.status(result.idempotentReplay ? 200 : 201).json(result);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/addons/:companyAddonId/cancel',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const companyAddonId = parsePositiveIntParam(req.params.companyAddonId, 'companyAddonId');
+        const reason = typeof req.body?.reason === 'string' ? req.body.reason : null;
+        const addon = await db.withSystemDb(async tx => {
+          const [platform, owner] = await Promise.all([
+            isPlatformAdmin(tx, auth.userId),
+            isSubscriptionOwner(tx, auth.companyId, auth.userId),
+          ]);
+          const actorScope = platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin';
+          return cancelTenantAddonAtPeriodEnd(tx, {
+            companyId: auth.companyId,
+            companyAddonId,
+            reason,
+            actor: { userId: auth.userId, username: auth.username, scope: actorScope },
+          });
+        });
+        return res.json({ addon });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/addons/:companyAddonId/resume',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const companyAddonId = parsePositiveIntParam(req.params.companyAddonId, 'companyAddonId');
+        const reason = typeof req.body?.reason === 'string' ? req.body.reason : null;
+        const addon = await db.withSystemDb(async tx => {
+          const [platform, owner] = await Promise.all([
+            isPlatformAdmin(tx, auth.userId),
+            isSubscriptionOwner(tx, auth.companyId, auth.userId),
+          ]);
+          const actorScope = platform ? 'platform_admin' : owner ? 'owner' : 'billing_admin';
+          return resumeTenantAddon(tx, {
+            companyId: auth.companyId,
+            companyAddonId,
+            reason,
+            actor: { userId: auth.userId, username: auth.username, scope: actorScope },
+          });
+        });
+        return res.json({ addon });
       } catch (err) {
         return handleErr(res, err);
       }
@@ -4671,6 +4859,135 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
         })
       );
       return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // ─── Platform Add-ons Catalogue Management (/api/platform/addons*) ───────────
+  router.get('/platform/addons', async (req: Request, res: Response) => {
+    try {
+      const includeRetired =
+        req.query?.includeRetired === undefined
+          ? true
+          : String(req.query.includeRetired) !== 'false';
+      const addons = await db.withSystemDb(tx =>
+        listPlatformAddons(tx, { includeRetired })
+      );
+      return res.json({ addons });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/addons', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const body = req.body ?? {};
+      const addon = await db.withSystemDb(tx =>
+        createPlatformAddon(
+          tx,
+          {
+            slug: String(body.slug || ''),
+            displayName: String(body.displayName || ''),
+            description: body.description ?? null,
+            addonType: body.addonType as AddonType | undefined,
+            billingPeriod: body.billingPeriod as AddonBillingPeriod | undefined,
+            currency: typeof body.currency === 'string' ? body.currency : undefined,
+            monthlyPrice: body.monthlyPrice,
+            annualPrice: body.annualPrice,
+            oneTimePrice: body.oneTimePrice,
+            compatibleTiers: Array.isArray(body.compatibleTiers) ? body.compatibleTiers : undefined,
+            requiredEntitlements: Array.isArray(body.requiredEntitlements)
+              ? body.requiredEntitlements
+              : undefined,
+            grantedEntitlements: Array.isArray(body.grantedEntitlements)
+              ? body.grantedEntitlements
+              : undefined,
+            allowanceDelta:
+              body.allowanceDelta && typeof body.allowanceDelta === 'object'
+                ? body.allowanceDelta
+                : undefined,
+            allowMultiple: body.allowMultiple !== undefined ? Boolean(body.allowMultiple) : undefined,
+            reason: typeof body.reason === 'string' ? body.reason : null,
+          },
+          { userId: auth.userId, username: auth.username }
+        )
+      );
+      return res.status(201).json({ addon });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.patch('/platform/addons/:addonId', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const addonId = parsePositiveIntParam(req.params.addonId, 'addonId');
+      const body = req.body ?? {};
+      const result = await db.withSystemDb(tx =>
+        updatePlatformAddon(
+          tx,
+          addonId,
+          {
+            displayName: body.displayName,
+            description: body.description,
+            billingPeriod: body.billingPeriod as AddonBillingPeriod | undefined,
+            compatibleTiers: Array.isArray(body.compatibleTiers) ? body.compatibleTiers : undefined,
+            requiredEntitlements: Array.isArray(body.requiredEntitlements)
+              ? body.requiredEntitlements
+              : undefined,
+            grantedEntitlements: Array.isArray(body.grantedEntitlements)
+              ? body.grantedEntitlements
+              : undefined,
+            allowanceDelta:
+              body.allowanceDelta && typeof body.allowanceDelta === 'object'
+                ? body.allowanceDelta
+                : undefined,
+            allowMultiple: body.allowMultiple !== undefined ? Boolean(body.allowMultiple) : undefined,
+            monthlyPrice: body.monthlyPrice,
+            annualPrice: body.annualPrice,
+            oneTimePrice: body.oneTimePrice,
+            effectiveFrom: body.effectiveFrom ?? null,
+            notifyTenants: body.notifyTenants === true,
+            reason: typeof body.reason === 'string' ? body.reason : null,
+          },
+          { userId: auth.userId, username: auth.username }
+        )
+      );
+      return res.json(result);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/addons/:addonId/retire', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const addonId = parsePositiveIntParam(req.params.addonId, 'addonId');
+      const addon = await db.withSystemDb(tx =>
+        retirePlatformAddon(tx, addonId, {
+          reason: String(req.body?.reason || ''),
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json({ addon });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.post('/platform/addons/:addonId/reactivate', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const addonId = parsePositiveIntParam(req.params.addonId, 'addonId');
+      const addon = await db.withSystemDb(tx =>
+        reactivatePlatformAddon(tx, addonId, {
+          reason: typeof req.body?.reason === 'string' ? req.body.reason : null,
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json({ addon });
     } catch (err) {
       return handleErr(res, err);
     }

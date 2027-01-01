@@ -1449,7 +1449,7 @@ export async function activateAddonFromPaidInvoice(
     companyId: number;
     subscriptionId: number;
     invoice: any;
-    paymentSubmissionId: number;
+    paymentSubmissionId: number | null;
     subscriptionCurrentPeriodEnd: string | null;
     actor: { userId: number; username: string };
     now?: Date;
@@ -1627,7 +1627,7 @@ export async function flagAddonsAffectedByPlanChange(
     companyId: number;
     newPlanSlug: string;
     newPlanFeatures: Record<string, boolean>;
-    actor: { userId: number; username: string; scope: ActorScope };
+    actor: { userId: number | null; username: string; scope: ActorScope };
     now?: Date;
   }
 ): Promise<Array<{ companyAddonId: number; addonSlug: string; status: AddonPlanChangeStatus; note: string }>> {

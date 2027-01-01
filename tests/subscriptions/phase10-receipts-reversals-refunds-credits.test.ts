@@ -668,6 +668,123 @@ async function run() {
     assert.equal(creditsB.data.balance, '2000.00');
     console.log('✓ overpayment credit, apply-credit, underpayment (partially_paid), and credit refund verified');
 
+    // 8. Historical self-approved refund (created under 0189) payout under 0190 without rewriting history
+    const mig0189DownSql = await fs.readFile(
+      path.resolve('db/migrations/0189_single_superuser_approval_policy.down.sql'),
+      'utf8'
+    );
+    const mig0190UpSql = await fs.readFile(
+      path.resolve('db/migrations/0190_enforce_refund_reversal_maker_checker.up.sql'),
+      'utf8'
+    );
+    const { legacyRefundId, origApprovedAt } = await db.withSystemDb(async tx => {
+      // Simulate pre-0190 state where single-superuser 0189 allowed approved_by = requested_by.
+      await tx.query(`ALTER TABLE subscription_refunds DROP CONSTRAINT IF EXISTS chk_sub_refund_maker_checker`);
+      await tx.query(`DROP TRIGGER IF EXISTS trg_sub_refund_maker_checker ON subscription_refunds`);
+      const ins = await tx.query<{ id: number; approved_at: string }>(
+        `INSERT INTO subscription_refunds (
+           company_id, refund_source, amount, currency, reason, status,
+           requested_by, requested_at, approved_by, approved_at, decision_notes
+         ) VALUES (
+           $1, 'tenant_credit', 500.00, 'MWK', 'Pre-0190 single-superuser refund',
+           'approved', $2, NOW() - INTERVAL '2 days', $2, NOW() - INTERVAL '1 day',
+           'Approved under 0189 single-superuser policy'
+         )
+         RETURNING id, approved_at::text`,
+        [companyBId, admin1UserId]
+      );
+      await tx.exec(mig0190UpSql);
+      return {
+        legacyRefundId: Number(ins.rows[0].id),
+        origApprovedAt: String(ins.rows[0].approved_at),
+      };
+    });
+
+    // Direct SQL self-approval on a new/requested row is strictly blocked by trg_sub_refund_maker_checker (23514)
+    await assert.rejects(
+      () =>
+        db.withSystemDb(tx =>
+          tx.query(
+            `INSERT INTO subscription_refunds (
+               company_id, refund_source, amount, currency, reason, status,
+               requested_by, approved_by, approved_at
+             ) VALUES ($1, 'tenant_credit', 100.00, 'MWK', 'New self-approve attempt', 'approved', $2, $2, NOW())`,
+            [companyBId, admin1UserId]
+          )
+        ),
+      (err: any) => err?.code === '23514'
+    );
+
+    // Mutating amount or approved_by on the historical self-approved row is strictly blocked (23514)
+    await assert.rejects(
+      () =>
+        db.withSystemDb(tx =>
+          tx.query(`UPDATE subscription_refunds SET amount = 999.00 WHERE id = $1`, [legacyRefundId])
+        ),
+      (err: any) => err?.code === '23514'
+    );
+    await assert.rejects(
+      () =>
+        db.withSystemDb(tx =>
+          tx.query(`UPDATE subscription_refunds SET approved_by = $2 WHERE id = $1 AND status = 'approved' AND amount = 500.00`, [
+            legacyRefundId,
+            admin1UserId,
+          ])
+        ),
+      (err: any) => err?.code === '23514'
+    );
+
+    // Payout without payoutNotes fails closed (400 LEGACY_PAYOUT_NOTE_REQUIRED)
+    const missingNotePayout = await admin1.post(`/api/platform/refunds/${legacyRefundId}/payout`, {
+      payoutMethod: 'bank_transfer',
+      payoutReference: 'BANK-LEGACY-500',
+    });
+    assert.equal(missingNotePayout.status, 400);
+    assert.equal(missingNotePayout.data.code, 'LEGACY_PAYOUT_NOTE_REQUIRED');
+
+    // Payout WITH payoutNotes succeeds, preserves requested_by === approved_by & approved_at, and writes legacySelfApproved audit metadata
+    const legacyPaid = await admin1.post(`/api/platform/refunds/${legacyRefundId}/payout`, {
+      payoutMethod: 'bank_transfer',
+      payoutReference: 'BANK-LEGACY-500',
+      payoutNotes: 'Verified bank transfer for historical 0189 refund',
+    });
+    assert.equal(legacyPaid.status, 200, `legacy payout failed: ${legacyPaid.text}`);
+    assert.equal(legacyPaid.data.refund.status, 'paid');
+    assert.equal(Number(legacyPaid.data.refund.requested_by), admin1UserId);
+    assert.equal(Number(legacyPaid.data.refund.approved_by), admin1UserId);
+
+    const legacyCheck = await db.withSystemDb(async tx => {
+      const refRow = await tx.query<{ requested_by: number; approved_by: number; approved_at: string; status: string }>(
+        `SELECT requested_by, approved_by, approved_at::text, status FROM subscription_refunds WHERE id = $1`,
+        [legacyRefundId]
+      );
+      const audRow = await tx.query<{ new_state: any }>(
+        `SELECT new_state FROM subscription_audit_events
+          WHERE entity_type = 'subscription_refunds' AND entity_id = $1 AND event_type = 'REFUND_PAID'
+          ORDER BY id DESC LIMIT 1`,
+        [legacyRefundId]
+      );
+      return { ref: refRow.rows[0], auditNew: audRow.rows[0]?.new_state };
+    });
+    assert.equal(legacyCheck.ref.status, 'paid');
+    assert.equal(Number(legacyCheck.ref.requested_by), admin1UserId);
+    assert.equal(Number(legacyCheck.ref.approved_by), admin1UserId);
+    assert.equal(legacyCheck.ref.approved_at, origApprovedAt);
+    assert.equal(legacyCheck.auditNew?.legacySelfApproved, true);
+    assert.equal(Number(legacyCheck.auditNew?.originalRequestedBy), admin1UserId);
+    assert.equal(Number(legacyCheck.auditNew?.originalApprovedBy), admin1UserId);
+
+    // Idempotent replay succeeds cleanly
+    const legacyReplay = await admin1.post(`/api/platform/refunds/${legacyRefundId}/payout`, {
+      payoutMethod: 'bank_transfer',
+      payoutReference: 'BANK-LEGACY-500',
+      payoutNotes: 'Verified bank transfer for historical 0189 refund',
+    });
+    assert.equal(legacyReplay.status, 200);
+    assert.equal(legacyReplay.data.idempotentReplay, true);
+    void mig0189DownSql;
+    console.log('✓ historical self-approved 0189 refund payout under 0190 (immutable history + audited) verified');
+
     console.log('\nPASS: phase10-receipts-reversals-refunds-credits');
   } finally {
     await srv.close();

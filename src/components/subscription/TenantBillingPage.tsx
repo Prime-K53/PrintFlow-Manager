@@ -6,6 +6,7 @@ import {
   Layers,
   LayoutDashboard,
   Lock,
+  Package,
   ReceiptText,
   RefreshCw,
 } from 'lucide-react';
@@ -45,12 +46,14 @@ import {
   type TenantBillingAlertSummary,
 } from './TenantBillingWorkspaceSection';
 import { TenantQuotesSection } from './TenantQuotesSection';
+import { TenantAddonsSection } from './TenantAddonsSection';
 import { BillingNotificationsPanel, BillingUnreadBellChip } from './BillingNotificationsPanel';
 import { extractTenantApiError, formatShortDate } from './tenantSubscriptionHelpers';
 
 type TenantBillingTab =
   | 'tenant-sub-overview'
   | 'tenant-sub-plans'
+  | 'tenant-sub-addons'
   | 'tenant-sub-quotes'
   | 'tenant-sub-billing'
   | 'tenant-sub-notifications';
@@ -60,6 +63,8 @@ const TAB_ALIAS_MAP: Record<string, TenantBillingTab> = {
   'tenant-sub-overview': 'tenant-sub-overview',
   plans: 'tenant-sub-plans',
   'tenant-sub-plans': 'tenant-sub-plans',
+  addons: 'tenant-sub-addons',
+  'tenant-sub-addons': 'tenant-sub-addons',
   quotes: 'tenant-sub-quotes',
   'tenant-sub-quotes': 'tenant-sub-quotes',
   billing: 'tenant-sub-billing',
@@ -506,6 +511,11 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
               ...(current.authority.canManageBilling
                 ? [
                     {
+                      id: 'tenant-sub-addons' as TenantBillingTab,
+                      label: 'Add-ons',
+                      icon: <Package className="h-3.5 w-3.5" strokeWidth={1.75} />,
+                    },
+                    {
                       id: 'tenant-sub-quotes' as TenantBillingTab,
                       label: 'Quotes',
                       icon: <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />,
@@ -588,6 +598,15 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
           />
         )}
 
+        {activeTab === 'tenant-sub-addons' && current.authority.canManageBilling && (
+          <TenantAddonsSection
+            current={current}
+            refreshTick={refreshTick}
+            onMutated={handleMutated}
+            onOpenBilling={() => setActiveTab('tenant-sub-billing')}
+          />
+        )}
+
         {activeTab === 'tenant-sub-quotes' && current.authority.canManageBilling && (
           <TenantQuotesSection
             current={current}
@@ -627,6 +646,8 @@ export const TenantBillingPage: React.FC<TenantBillingPageProps> = ({ embedded =
               const link = item.linkPath || '';
               if (link.includes('tab=quotes')) {
                 setActiveTab('tenant-sub-quotes');
+              } else if (link.includes('tab=addons')) {
+                setActiveTab('tenant-sub-addons');
               } else if (link.includes('tab=plans')) {
                 setActiveTab('tenant-sub-plans');
               } else if (link.includes('tab=billing')) {

@@ -78,20 +78,68 @@ async function run() {
   try {
     const db = srv.db;
 
-    // 1. Migration 0183 down/up round-trip
-    const downSql = await fs.readFile(
-      path.resolve('db/migrations/0183_scheduled_renewals_and_billing_notifications.down.sql'),
-      'utf8'
-    );
-    const upSql = await fs.readFile(
-      path.resolve('db/migrations/0183_scheduled_renewals_and_billing_notifications.up.sql'),
-      'utf8'
-    );
+    // 1. Migration 0183 rollback/re-apply in true reverse dependency order
+    //    (0190 -> 0189 -> 0188 -> 0185 -> 0184 -> 0183, then re-apply forward)
+    //    so 0188's 'quote' notification category CHECK and 0184/0185's renewal flag CHECKs stay intact.
+    const readMig = (name: string) => fs.readFile(path.resolve(`db/migrations/${name}`), 'utf8');
+    const [
+      down0190,
+      down0189,
+      down0188,
+      down0185,
+      down0184,
+      down0183,
+      up0183,
+      up0184,
+      up0185,
+      up0188,
+      up0189,
+      up0190,
+    ] = await Promise.all([
+      readMig('0190_enforce_refund_reversal_maker_checker.down.sql'),
+      readMig('0189_single_superuser_approval_policy.down.sql'),
+      readMig('0188_subscription_quotes.down.sql'),
+      readMig('0185_tenant_purchased_seats.down.sql'),
+      readMig('0184_subscription_addons_lifecycle.down.sql'),
+      readMig('0183_scheduled_renewals_and_billing_notifications.down.sql'),
+      readMig('0183_scheduled_renewals_and_billing_notifications.up.sql'),
+      readMig('0184_subscription_addons_lifecycle.up.sql'),
+      readMig('0185_tenant_purchased_seats.up.sql'),
+      readMig('0188_subscription_quotes.up.sql'),
+      readMig('0189_single_superuser_approval_policy.up.sql'),
+      readMig('0190_enforce_refund_reversal_maker_checker.up.sql'),
+    ]);
     await db.withSystemDb(async tx => {
-      await tx.exec(downSql);
-      await tx.exec(upSql);
+      await tx.exec(down0190);
+      await tx.exec(down0189);
+      await tx.exec(down0188);
+      await tx.exec(down0185);
+      await tx.exec(down0184);
+      await tx.exec(down0183);
+      await tx.exec(up0183);
+      await tx.exec(up0184);
+      await tx.exec(up0185);
+      await tx.exec(up0188);
+      await tx.exec(up0189);
+      await tx.exec(up0190);
+
+      // Verify category CHECKs on BOTH notification tables allow 'quote' after round-trip
+      const checks = await tx.query<{ conname: string; def: string }>(
+        `SELECT conname, pg_get_constraintdef(oid) AS def
+           FROM pg_constraint
+          WHERE conname IN (
+            'subscription_in_app_notifications_category_check',
+            'subscription_notification_outbox_category_check',
+            'subscription_renewal_flags_flag_reason_check'
+          )`
+      );
+      const byName = new Map(checks.rows.map(r => [r.conname, r.def]));
+      assert.match(byName.get('subscription_in_app_notifications_category_check') || '', /'quote'/);
+      assert.match(byName.get('subscription_notification_outbox_category_check') || '', /'quote'/);
+      assert.match(byName.get('subscription_renewal_flags_flag_reason_check') || '', /'addon_unpriced'/);
+      assert.match(byName.get('subscription_renewal_flags_flag_reason_check') || '', /'unpriced_seats'/);
     });
-    console.log('✓ migration 0183 down/up round-trip verified');
+    console.log('✓ migration 0190->0189->0188->0185->0184->0183 rollback/re-apply & CHECK constraints verified');
 
     // 2. Africa/Blantyre (UTC+2) day boundaries & month-end rollover
     assert.equal(getZonedDateKey(new Date('2026-01-31T21:59:59Z'), BILLING_TIMEZONE), '2026-01-31');

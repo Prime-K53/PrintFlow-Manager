@@ -20,6 +20,7 @@ on:
       - 'tests/subscriptions/phase2b1-payment-concurrency.pg.test.ts'
       - 'tests/subscriptions/phase2b2-migration-0172.pg.test.ts'
       - 'tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts'
+      - 'tests/subscriptions/phase9-subscription-concurrency.pg.test.ts'
       - '.github/workflows/phase2b1-pg-concurrency.yml'
   pull_request:
     paths:
@@ -39,6 +40,7 @@ on:
       - 'tests/subscriptions/phase2b1-payment-concurrency.pg.test.ts'
       - 'tests/subscriptions/phase2b2-migration-0172.pg.test.ts'
       - 'tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts'
+      - 'tests/subscriptions/phase9-subscription-concurrency.pg.test.ts'
       - '.github/workflows/phase2b1-pg-concurrency.yml'
   workflow_dispatch:
     inputs:
@@ -144,6 +146,14 @@ jobs:
           REQUIRE_TEST_POSTGRES: '1'
         run: npx tsx tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts
 
+      - name: Run Phase 9 subscription concurrency suite (ephemeral PostgreSQL 16)
+        env:
+          TEST_POSTGRES_URL: postgresql://pms_ci:pms_ci_ephemeral_only@localhost:5432/pms_test_disposable
+          TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'
+          TEST_POSTGRES_EXPECTED_DB: pms_test_disposable
+          REQUIRE_TEST_POSTGRES: '1'
+        run: npx tsx tests/subscriptions/phase9-subscription-concurrency.pg.test.ts
+
   # Optional manual path: runs ONLY when explicitly dispatched with use_external_secret=true.
   # Refuses to execute if TEST_POSTGRES_URL matches DATABASE_URL, SUPABASE_URL, or blocked refs.
   external-disposable-postgres:
@@ -218,3 +228,16 @@ jobs:
           TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'
           REQUIRE_TEST_POSTGRES: '1'
         run: npx tsx tests/subscriptions/phase7c1-pg16-workflows.pg.test.ts
+
+      - name: Run Phase 9 subscription concurrency suite (external disposable DB)
+        env:
+          TEST_POSTGRES_URL: ${{ secrets.TEST_POSTGRES_URL }}
+          TEST_POSTGRES_EXPECTED_DB: ${{ secrets.TEST_POSTGRES_EXPECTED_DB }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ secrets.PRODUCTION_SUPABASE_PROJECT_REF }}
+          ALLOW_DISPOSABLE_SUPABASE_TEST: ${{ vars.ALLOW_DISPOSABLE_SUPABASE_TEST || 'false' }}
+          TEST_POSTGRES_DISPOSABLE_CONFIRMED: 'true'
+          REQUIRE_TEST_POSTGRES: '1'
+        run: npx tsx tests/subscriptions/phase9-subscription-concurrency.pg.test.ts

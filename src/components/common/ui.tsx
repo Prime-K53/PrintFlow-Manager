@@ -1765,7 +1765,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
 interface FormFieldProps {
   label: string;
   required?: boolean;
-  hint?: string;
+  hint?: React.ReactNode;
   error?: string;
   children: React.ReactNode;
   className?: string;

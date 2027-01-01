@@ -26,6 +26,7 @@ import {
   getCompanySubscription,
   getPlanBySlug,
 } from '../../src/server/services/subscriptionService.ts';
+import { recordPriceVersion } from '../../src/server/services/subscriptionPricingService.ts';
 import {
   resolveCompanyEntitlements,
   hasEntitlement,
@@ -290,13 +291,13 @@ async function main() {
       assert.equal(hardLock.status, 200, `Silver YE close failed: ${JSON.stringify(hardLock.json)}`);
       assert.equal(hardLock.json.period.status, 'closed');
 
-      // Silver CANNOT reopen locked period
+      // Silver tenant CANNOT reopen locked period (0189: platform superuser only)
       const reopenBlocked = await reqJson(baseUrl, 'POST', `/api/periods/${yeId}/reopen`, {
         token: silver.token,
-        body: { reason: 'Attempted unauthorized Silver reopen' },
+        body: { reason: 'Attempted unauthorized Silver reopen', confirmReopen: true },
       });
       assert.equal(reopenBlocked.status, 403);
-      assert.equal(reopenBlocked.json.code, 'ENTITLEMENT_REQUIRED');
+      assert.equal(reopenBlocked.json.code, 'PLATFORM_ADMIN_REQUIRED');
 
       // Silver CANNOT access Diamond checklist
       const checklistBlocked = await reqJson(baseUrl, 'GET', `/api/periods/${yeId}/checklist`, {
@@ -450,22 +451,49 @@ async function main() {
       const originalClosedAt = closeRes.json.period.closed_at;
       const originalClosedBy = closeRes.json.period.closed_by;
 
-      // Separation of duties: Accountant cannot reopen
+      // Separation of duties + 0189 policy: tenant Accountant AND tenant Owner cannot reopen closed periods
       const sodBlocked = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
         token: goldAccountant.token,
-        body: { reason: 'Accountant trying to reopen locked month' },
+        body: { reason: 'Accountant trying to reopen locked month', confirmReopen: true },
       });
       assert.equal(sodBlocked.status, 403);
+      assert.equal(sodBlocked.json.code, 'PLATFORM_ADMIN_REQUIRED');
 
-      // Empty/trivial reason rejected
+      const ownerBlocked = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
+        token: gold.token,
+        body: { reason: 'Tenant owner trying to reopen locked month', confirmReopen: true },
+      });
+      assert.equal(ownerBlocked.status, 403);
+      assert.equal(ownerBlocked.json.code, 'PLATFORM_ADMIN_REQUIRED');
+
+      // Grant a verified platform superuser session for Gold company to test 0189 controlled reopen
+      const platGold = await addCompanyUser(db, baseUrl, gold.companyId, 'plat_super_gold_p7b4', 'Administrator');
+      await db.withSystemDb(async tx => {
+        await tx.query(
+          `INSERT INTO platform_admins (user_id, is_active, granted_at, grant_reason)
+           VALUES ($1, TRUE, NOW(), 'Phase 7B.4 platform superuser reopen verification')
+           ON CONFLICT (user_id) DO UPDATE SET is_active = TRUE, revoked_at = NULL`,
+          [platGold.userId]
+        );
+      });
+
+      // Empty/trivial justification rejected (400 PERIOD_JUSTIFICATION_REQUIRED)
       for (const badReason of ['', '   ', 'ok', '...---...']) {
         const badRes = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
-          token: gold.token,
-          body: { reason: badReason },
+          token: platGold.token,
+          body: { reason: badReason, confirmReopen: true },
         });
         assert.equal(badRes.status, 400, `Reason "${badReason}" should fail`);
-        assert.equal(badRes.json.code, 'INVALID_REOPEN_REASON');
+        assert.equal(badRes.json.code, 'PERIOD_JUSTIFICATION_REQUIRED');
       }
+
+      // Missing explicit confirmReopen rejected (400 PERIOD_CONFIRMATION_REQUIRED)
+      const unconfirmedRes = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
+        token: platGold.token,
+        body: { reason: 'Late supplier invoice accrual adjustment approved by FD' },
+      });
+      assert.equal(unconfirmedRes.status, 400);
+      assert.equal(unconfirmedRes.json.code, 'PERIOD_CONFIRMATION_REQUIRED');
 
       // Active closingDate covering period blocks reopen with 409 CLOSING_DATE_LOCK_ACTIVE
       const setClosing = await reqJson(baseUrl, 'PUT', '/api/settings/sections/financialYears', {
@@ -474,8 +502,8 @@ async function main() {
       });
       assert.equal(setClosing.status, 200);
       const lockedByClosingDate = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
-        token: gold.token,
-        body: { reason: 'Reopen attempt while closing date lock active' },
+        token: platGold.token,
+        body: { reason: 'Reopen attempt while closing date lock active', confirmReopen: true },
       });
       assert.equal(lockedByClosingDate.status, 409);
       assert.equal(lockedByClosingDate.json.code, 'CLOSING_DATE_LOCK_ACTIVE');
@@ -492,11 +520,11 @@ async function main() {
       });
       assert.equal(clearOk.status, 200);
 
-      // Meaningful reopen succeeds and preserves original close metadata + appends note
+      // Meaningful platform-superuser reopen succeeds and preserves original close metadata + appends note
       const reopenReason = 'Late supplier invoice accrual adjustment approved by FD';
       const reopenRes = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
-        token: gold.token,
-        body: { reason: reopenReason },
+        token: platGold.token,
+        body: { reason: reopenReason, confirmReopen: true },
       });
       assert.equal(reopenRes.status, 200, `Gold reopen failed: ${JSON.stringify(reopenRes.json)}`);
       assert.equal(reopenRes.json.period.status, 'open');
@@ -504,16 +532,17 @@ async function main() {
       assert.equal(reopenRes.json.period.closed_at, originalClosedAt);
       assert.ok(String(reopenRes.json.period.notes).includes('Original Gold month-end close note'));
       assert.ok(String(reopenRes.json.period.notes).includes(reopenReason));
+      assert.ok(reopenRes.json.reopenAudit?.id, 'Must return append-only accounting_period_reopen_audit record');
 
       // Repeated reopen returns 409 PERIOD_ALREADY_OPEN
       const repeatReopen = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
-        token: gold.token,
-        body: { reason: 'Second reopen attempt on open period' },
+        token: platGold.token,
+        body: { reason: 'Second reopen attempt on open period', confirmReopen: true },
       });
       assert.equal(repeatReopen.status, 409);
       assert.equal(repeatReopen.json.code, 'PERIOD_ALREADY_OPEN');
 
-      // Audit trail recorded PERIOD_REOPENED and CLOSING_DATE_LOCK_REOPENED
+      // Audit trail recorded PERIOD_REOPENED, CLOSING_DATE_LOCK_REOPENED, and accounting_period_reopen_audit
       const auditRes = await reqJson(baseUrl, 'GET', '/api/audit/logs?limit=50', { token: gold.token });
       assert.equal(auditRes.status, 200);
       const logs = (auditRes.json.logs || auditRes.json.auditLogs || []) as any[];
@@ -522,6 +551,15 @@ async function main() {
       const details = reopenLog.newValues || {};
       assert.equal(details.reason, reopenReason);
       assert.ok(logs.some(l => l.action === 'CLOSING_DATE_LOCK_REOPENED'), 'CLOSING_DATE_LOCK_REOPENED audit missing');
+      await db.withSystemDb(async tx => {
+        const ra = await tx.query<{ justification: string; confirmed: boolean }>(
+          `SELECT justification, confirmed FROM accounting_period_reopen_audit WHERE company_id = $1 AND period_id = $2 AND action = 'reopen'`,
+          [gold.companyId, periodId]
+        );
+        assert.equal(ra.rows.length, 1);
+        assert.equal(ra.rows[0].justification, reopenReason);
+        assert.equal(ra.rows[0].confirmed, true);
+      });
 
       // Concurrent close requests serialize safely (one succeeds, one conflicts)
       const [c1, c2] = await Promise.all([
@@ -599,20 +637,15 @@ async function main() {
       });
       assert.equal(closeOk.status, 200, `Diamond close failed: ${JSON.stringify(closeOk.json)}`);
 
-      // Default period_reopen policy is NOT enabled -> direct reopen succeeds
-      const directReopen = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
+      // Under 0189, even Diamond tenant administrators cannot reopen closed periods directly
+      const tenantReopenDenied = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
         token: diamond.token,
-        body: { reason: 'Direct reopen when approval policy is not enabled' },
+        body: { reason: 'Tenant reopen attempt on locked Diamond period', confirmReopen: true },
       });
-      assert.equal(directReopen.status, 200);
+      assert.equal(tenantReopenDenied.status, 403);
+      assert.equal(tenantReopenDenied.json.code, 'PLATFORM_ADMIN_REQUIRED');
 
-      // Re-close and enable Diamond company-configured period_reopen approval policy
-      const reclose = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/close`, {
-        token: diamond.token,
-        body: { notes: 'Reclosed before maker-checker test' },
-      });
-      assert.equal(reclose.status, 200);
-
+      // Company-level period_reopen approval policy can still be configured (preserved metadata)
       const enablePolicy = await reqJson(baseUrl, 'PUT', '/api/approvals/policies', {
         token: diamond.token,
         body: {
@@ -624,48 +657,43 @@ async function main() {
       });
       assert.equal(enablePolicy.status, 200, `Enable period_reopen policy failed: ${JSON.stringify(enablePolicy.json)}`);
 
-      // Reopen now returns 202 approvalRequired
-      const gatedReopen = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
-        token: diamond.token,
-        body: { reason: 'Maker-checker controlled reopen for audit review' },
-      });
-      assert.equal(gatedReopen.status, 202, `Expected 202 approvalRequired, got ${gatedReopen.status} ${JSON.stringify(gatedReopen.json)}`);
-      assert.equal(gatedReopen.json.approvalRequired, true);
-      const approvalRequestId = Number(gatedReopen.json.approvalRequest.id);
-
-      // Requester cannot self-approve (maker-checker returns 409)
-      const selfApprove = await reqJson(baseUrl, 'POST', `/api/approvals/${approvalRequestId}/approve`, {
-        token: diamond.token,
-        body: { note: 'Self approval attempt' },
-      });
-      assert.equal(selfApprove.status, 409);
-
-      // Different approver approves
-      const otherApprove = await reqJson(baseUrl, 'POST', `/api/approvals/${approvalRequestId}/approve`, {
+      // Even with policy enabled, tenant admin stays denied (0189: platform superuser only)
+      const gatedTenantDenied = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
         token: diamondApprover.token,
-        body: { note: 'Independent reviewer approval granted' },
+        body: { reason: 'Second tenant admin reopen attempt on Diamond period', confirmReopen: true },
       });
-      assert.equal(otherApprove.status, 200, `Second approver approve failed: ${JSON.stringify(otherApprove.json)}`);
+      assert.equal(gatedTenantDenied.status, 403);
+      assert.equal(gatedTenantDenied.json.code, 'PLATFORM_ADMIN_REQUIRED');
 
-      // Retry reopen with approvalRequestId succeeds and consumes request
+      // Verified platform superuser reopens Diamond period with justification, confirmation, and append-only audit
+      const platDiamond = await addCompanyUser(db, baseUrl, diamond.companyId, 'plat_super_diamond_p7b4', 'Administrator');
+      await db.withSystemDb(async tx => {
+        await tx.query(
+          `INSERT INTO platform_admins (user_id, is_active, granted_at, grant_reason)
+           VALUES ($1, TRUE, NOW(), 'Phase 7B.4 Diamond platform superuser reopen')
+           ON CONFLICT (user_id) DO UPDATE SET is_active = TRUE, revoked_at = NULL`,
+          [platDiamond.userId]
+        );
+      });
       const finalReopen = await reqJson(baseUrl, 'POST', `/api/periods/${periodId}/reopen`, {
-        token: diamond.token,
+        token: platDiamond.token,
         body: {
-          reason: 'Maker-checker controlled reopen for audit review',
-          approvalRequestId,
+          reason: 'Platform superuser approved reopen for Diamond audit review',
+          confirmReopen: true,
         },
       });
-      assert.equal(finalReopen.status, 200, `Approved reopen failed: ${JSON.stringify(finalReopen.json)}`);
+      assert.equal(finalReopen.status, 200, `Superuser reopen failed: ${JSON.stringify(finalReopen.json)}`);
       assert.equal(finalReopen.json.period.status, 'open');
-
-      const auditRes = await reqJson(baseUrl, 'GET', '/api/audit/logs?limit=50', { token: diamond.token });
-      const logs = (auditRes.json.logs || auditRes.json.auditLogs || []) as any[];
-      const mcLog = logs.find(l => {
-        if (l.action !== 'PERIOD_REOPENED') return false;
-        const d = l.newValues || {};
-        return Number(d?.approvalRequestId) === approvalRequestId;
+      assert.ok(finalReopen.json.reopenAudit?.id, 'Append-only reopen audit record must exist');
+      await db.withSystemDb(async tx => {
+        const ra = await tx.query<{ superuser_user_id: number; confirmed: boolean }>(
+          `SELECT superuser_user_id, confirmed FROM accounting_period_reopen_audit WHERE company_id = $1 AND period_id = $2 AND action = 'reopen'`,
+          [diamond.companyId, periodId]
+        );
+        assert.equal(ra.rows.length, 1);
+        assert.equal(Number(ra.rows[0].superuser_user_id), platDiamond.userId);
+        assert.equal(ra.rows[0].confirmed, true);
       });
-      assert.ok(mcLog, 'PERIOD_REOPENED audit log must include approvalRequestId');
     });
 
     // 6. Approved Decision 6 — Historical read-only access after downgrade (Diamond -> Silver)
@@ -859,13 +887,49 @@ async function main() {
         const silverPlan = await getPlanBySlug(tx, 'silver');
         const goldPlan = await getPlanBySlug(tx, 'gold');
         assert.ok(silverPlan && goldPlan);
-        // Seed disposable test-only published prices so quote hits Finding J guard instead of PLAN_PRICE_NOT_CONFIGURED
-        await tx.query(
-          `UPDATE subscription_plans
-              SET monthly_price = CASE slug WHEN 'silver' THEN 50000.00 WHEN 'gold' THEN 100000.00 WHEN 'diamond' THEN 250000.00 END,
-                  annual_price  = CASE slug WHEN 'silver' THEN 500000.00 WHEN 'gold' THEN 1000000.00 WHEN 'diamond' THEN 2500000.00 END
-            WHERE slug IN ('silver', 'gold', 'diamond')`
-        );
+        // Seed disposable test-only versioned prices via recordPriceVersion (0182) so
+        // resolveEffectivePrice succeeds and the quote hits Finding J guard instead of PLAN_PRICE_NOT_CONFIGURED.
+        const actor = { userId: fjTenant.userId, username: fjTenant.username };
+        await recordPriceVersion(tx, {
+          itemType: 'plan',
+          itemKey: 'silver',
+          planId: silverPlan.id,
+          billingCycle: 'monthly',
+          unitPrice: '50000.00',
+          currency: 'MWK',
+          reason: 'Phase 7B.4 Finding J test price',
+          actor,
+        });
+        await recordPriceVersion(tx, {
+          itemType: 'plan',
+          itemKey: 'silver',
+          planId: silverPlan.id,
+          billingCycle: 'annual',
+          unitPrice: '500000.00',
+          currency: 'MWK',
+          reason: 'Phase 7B.4 Finding J test price',
+          actor,
+        });
+        await recordPriceVersion(tx, {
+          itemType: 'plan',
+          itemKey: 'gold',
+          planId: goldPlan.id,
+          billingCycle: 'monthly',
+          unitPrice: '100000.00',
+          currency: 'MWK',
+          reason: 'Phase 7B.4 Finding J test price',
+          actor,
+        });
+        await recordPriceVersion(tx, {
+          itemType: 'plan',
+          itemKey: 'gold',
+          planId: goldPlan.id,
+          billingCycle: 'annual',
+          unitPrice: '1000000.00',
+          currency: 'MWK',
+          reason: 'Phase 7B.4 Finding J test price',
+          actor,
+        });
         // Simulate an early renewal stacking current_period_start into the future
         await tx.query(
           `UPDATE subscriptions

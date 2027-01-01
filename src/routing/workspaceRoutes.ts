@@ -17,6 +17,7 @@ export const WORKSPACE_PATH_PREFIX = '/workspace/';
 export interface WorkspaceRouteQuery {
   tab?: string;
   filter?: string;
+  scope?: string;
 }
 
 export interface ParsedWorkspaceRoute {
@@ -48,8 +49,10 @@ function parseWorkspaceQuery(rawQuery: string | undefined): WorkspaceRouteQuery 
   const query: WorkspaceRouteQuery = {};
   const tab = params.get('tab')?.trim();
   const filter = params.get('filter')?.trim();
+  const scope = params.get('scope')?.trim();
   if (tab && /^[a-z0-9_-]+$/i.test(tab)) query.tab = tab;
   if (filter && /^[a-z0-9_-]+$/i.test(filter)) query.filter = filter;
+  if (scope && /^[a-z0-9_-]+$/i.test(scope)) query.scope = scope;
   return Object.keys(query).length > 0 ? query : undefined;
 }
 
@@ -118,6 +121,7 @@ export function buildWorkspaceHash(
   const params = new URLSearchParams();
   if (query.tab) params.set('tab', query.tab);
   if (query.filter) params.set('filter', query.filter);
+  if (query.scope) params.set('scope', query.scope);
   const qs = params.toString();
   return qs ? `${pathWithRecord}?${qs}` : pathWithRecord;
 }
