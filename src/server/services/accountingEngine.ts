@@ -969,12 +969,18 @@ export async function assertPeriodOpenForDate(
   txnDate: string,
   options: { isAdjusting?: boolean; allowSoftClosed?: boolean } = {}
 ): Promise<void> {
+  // Lock the period row FOR SHARE so a concurrent close/reopen cannot change its status
+  // between this check and COMMIT. Close/reopen use FOR UPDATE on the same row, so the race
+  // serializes cleanly: either the posting commits first and close then succeeds, or close
+  // commits first and this query observes 'closed' and returns PERIOD_CLOSED instead of
+  // relying on the deferred DB trigger to reject the commit with a raw check_violation.
   const periodRes = await tx.query<{ id: number; period_name: string; status: string }>(
     `SELECT id, period_name, status
        FROM fiscal_periods
       WHERE company_id = $1
         AND $2::DATE BETWEEN start_date AND end_date
-      LIMIT 1`,
+      LIMIT 1
+      FOR SHARE`,
     [companyId, txnDate]
   );
   if (periodRes.rows.length > 0) {
@@ -996,12 +1002,14 @@ export async function assertPeriodOpenForDate(
   }
 
   // Also enforce financial_years lock status so year-end locks cannot be bypassed.
+  // Share-lock the matching FY row to serialize against concurrent FY close/reopen updates.
   const fyRes = await tx.query<{ id: number; label: string; status: string }>(
     `SELECT id, label, status
        FROM financial_years
       WHERE company_id = $1
         AND $2::DATE BETWEEN start_date AND end_date
-      LIMIT 1`,
+      LIMIT 1
+      FOR SHARE`,
     [companyId, txnDate]
   );
   if (fyRes.rows.length > 0) {
