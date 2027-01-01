@@ -3576,7 +3576,7 @@ function mapPgPaymentError(err: unknown): AccountingError | null {
   return null;
 }
 
-function normalizeIdempotencyKey(raw?: string | null): string | null {
+export function normalizeIdempotencyKey(raw?: string | null): string | null {
   if (raw === null || raw === undefined) return null;
   const trimmed = String(raw).trim();
   if (!trimmed) return null;
