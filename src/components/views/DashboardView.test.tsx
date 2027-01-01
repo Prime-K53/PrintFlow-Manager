@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DashboardView } from './DashboardView';
 import { WORKSPACE_READY_EVENT } from '../../services/workspaceEvents';
 
@@ -206,8 +206,10 @@ describe('DashboardView', () => {
     expect(container.textContent).toContain('K0.00');
     const revenueCard = screen.getByRole('button', { name: 'Revenue, FY-2026: K5,400.00' });
     expect(revenueCard).toHaveTextContent('Revenue');
-    expect(revenueCard).toHaveTextContent('FY-2026');
-    expect(screen.getByText('Gross profit')).toBeInTheDocument();
+    // Business Performance panel has no financial-period selector; period label remains in metric aria labels.
+    expect(screen.getByText('Business Performance')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Select financial period')).not.toBeInTheDocument();
+    expect(screen.getByText('Gross Profit')).toBeInTheDocument();
     expect(screen.getByText('60.2% margin')).toBeInTheDocument();
     expect(screen.getAllByText('Expenses')).toHaveLength(2);
     expect(screen.getByText('Active print contracts')).toBeInTheDocument();
@@ -313,18 +315,26 @@ describe('DashboardView', () => {
     );
 
     render(<DashboardView />);
-    expect(await screen.findByText('▲ 20%')).toBeInTheDocument();
+    const revenueCard = await screen.findByRole('button', { name: 'Revenue, FY-2026: K5,400.00' });
+    await waitFor(() => {
+      expect(revenueCard).toHaveTextContent('20%');
+    });
+    expect(revenueCard).toHaveTextContent('vs FY-2025');
     expect(screen.getAllByText('vs FY-2025').length).toBeGreaterThan(0);
     expect(screen.queryByText('vs FY-2025 to date')).not.toBeInTheDocument();
   });
 
   it('falls back to last month comparison instead of vs FY-2025 when prior year figure is zero', async () => {
-    const now = new Date();
-    const prevDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    // Mirror the component's reference month: the FY end month once today is
+    // past it, otherwise the current month.
+    const fyEndDate = '2026-12-31';
+    const todayYm = new Date().toISOString().slice(0, 7);
+    const currYm = fyEndDate < `${todayYm}-01` ? fyEndDate.slice(0, 7) : todayYm;
+    const [refYear, refMonth] = currYm.split('-').map(Number);
+    const prevDate = new Date(Date.UTC(refYear, refMonth - 2, 1));
     const expectedPrevMonth = prevDate
       .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
       .toUpperCase();
-    const currYm = now.toISOString().slice(0, 7);
     const prevYm = prevDate.toISOString().slice(0, 7);
 
     mockFinancialYears.items = [
@@ -347,18 +357,20 @@ describe('DashboardView', () => {
     );
 
     render(<DashboardView />);
-    expect((await screen.findAllByText(`vs ${expectedPrevMonth}`)).length).toBe(2);
+    expect((await screen.findAllByText(`vs ${expectedPrevMonth}`)).length).toBe(3);
     expect(screen.queryByText('vs FY-2025')).not.toBeInTheDocument();
-    expect(screen.getAllByText('▲ 25%').length).toBe(2);
+    expect(screen.getAllByText('+25%').length).toBe(2);
   });
 
   it('shows No prior data vs last month when both prior year and prior month are zero', async () => {
-    const now = new Date();
-    const prevDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const fyEndDate = '2026-12-31';
+    const todayYm = new Date().toISOString().slice(0, 7);
+    const currYm = fyEndDate < `${todayYm}-01` ? fyEndDate.slice(0, 7) : todayYm;
+    const [refYear, refMonth] = currYm.split('-').map(Number);
+    const prevDate = new Date(Date.UTC(refYear, refMonth - 2, 1));
     const expectedPrevMonth = prevDate
       .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
       .toUpperCase();
-    const currYm = now.toISOString().slice(0, 7);
 
     mockFinancialYears.items = [
       { id: 6, code: 'FY-2025', label: 'Year 6', startDate: '2025-01-01', endDate: '2025-12-31', isCurrent: false },
@@ -379,6 +391,24 @@ describe('DashboardView', () => {
     render(<DashboardView />);
     expect((await screen.findAllByText('No prior data')).length).toBe(3);
     expect(screen.queryByText('vs FY-2025')).not.toBeInTheDocument();
-    expect(screen.getAllByText(`vs ${expectedPrevMonth}`).length).toBe(2);
+    expect(screen.getAllByText(`vs ${expectedPrevMonth}`).length).toBe(3);
+  });
+
+  it('shows plain empty hints instead of change pills when all KPIs are zero', async () => {
+    getAnalyticsOverviewMock.mockResolvedValue({
+      ...sampleOverview,
+      kpis: { ...sampleOverview.kpis, ytdRevenue: 0, ytdCogs: 0, ytdExpenses: 0 },
+    });
+
+    render(<DashboardView />);
+    const panel = await screen.findByLabelText('Business Performance');
+    await waitFor(() => {
+      expect(within(panel).getByText('No revenue recorded')).toBeInTheDocument();
+    });
+    expect(within(panel).getByText('Margin unavailable')).toBeInTheDocument();
+    expect(within(panel).getByText('No expenses recorded')).toBeInTheDocument();
+    expect(panel.textContent).not.toContain('No change');
+    expect(panel.textContent).not.toContain('No prior data');
+    expect(within(panel).getAllByText('K0.00')).toHaveLength(3);
   });
 });

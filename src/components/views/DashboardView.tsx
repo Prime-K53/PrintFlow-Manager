@@ -2,8 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowDown,
   ArrowRight,
-  BarChart3,
+  ArrowUp,
+  ChartColumnIncreasing,
+  ChartPie,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -14,6 +17,7 @@ import {
   Landmark,
   Minus,
   Printer,
+  ReceiptText,
   RefreshCw,
   Send,
   Settings,
@@ -210,38 +214,71 @@ function formatDeltaBadge(delta?: { direction: 'up' | 'down' | 'flat'; pct: numb
   return `${arrow} ${formattedPct}%`;
 }
 
-function cardSparkPillClasses(
-  delta: { direction: 'up' | 'down' | 'flat' } | null | undefined,
-  invertPolarity = false
-): string {
-  if (!delta || delta.direction === 'flat') return 'kpi-spark-pill';
-  const isPositive = invertPolarity ? delta.direction === 'down' : delta.direction === 'up';
-  return isPositive ? 'kpi-spark-pill is-positive' : 'kpi-spark-pill is-negative';
-}
+/**
+ * Single-line KPI delta: "▲ 20% vs FY-2025" (arrow + pct + comparison label).
+ * Flat / no-prior-data render as one muted sentence instead of a pill plus a
+ * separate caption, and a zero value with nothing meaningful to compare
+ * collapses to the metric's empty hint (e.g. "No revenue recorded").
+ */
+const KpiDeltaLine: React.FC<{
+  delta: PeriodComparison | null;
+  value: number;
+  emptyHint: string;
+  invertPolarity?: boolean;
+  children?: React.ReactNode;
+}> = ({ delta, value, emptyHint, invertPolarity = false, children }) => {
+  const isUnchanged = !delta || delta.direction === 'flat' || delta.pct === null;
 
-const KpiWaveBackdrop: React.FC = () => (
-  <svg
-    viewBox="0 0 260 170"
-    preserveAspectRatio="none"
-    className="kpi-spark-wave"
-    aria-hidden="true"
-  >
-    <path
-      d="M 108 170 C 148 118, 198 66, 260 28 L 260 170 Z"
-      fill="var(--kpi-wave-a)"
-    />
-    <path
-      d="M 162 170 C 194 114, 224 72, 260 44 L 260 170 Z"
-      fill="var(--kpi-wave-b)"
-    />
-    <path
-      d="M 108 170 C 148 118, 198 66, 260 28"
-      fill="none"
-      stroke="var(--kpi-wave-stroke)"
-      strokeWidth="1.25"
-    />
-  </svg>
-);
+  if (value === 0 && isUnchanged && emptyHint) {
+    return (
+      <span className="kpi-delta-line">
+        <Minus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+        <span>{emptyHint}</span>
+        {children}
+      </span>
+    );
+  }
+
+  if (!delta) {
+    return children ? <span className="kpi-delta-line">{children}</span> : null;
+  }
+
+  if (delta.direction === 'flat' || delta.pct === null) {
+    return (
+      <span className="kpi-delta-line">
+        <Minus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+        <span>{delta.pct === null ? 'No prior data' : 'No change'}</span>
+        <span className="kpi-delta-vs">{delta.label}</span>
+        {children ? (
+          <>
+            <span className="kpi-delta-sep" aria-hidden="true">·</span>
+            {children}
+          </>
+        ) : null}
+      </span>
+    );
+  }
+
+  const isPositive = invertPolarity ? delta.direction === 'down' : delta.direction === 'up';
+  const DirectionIcon = delta.direction === 'up' ? ArrowUp : ArrowDown;
+  const formattedPct = Number.isInteger(delta.pct) ? delta.pct.toString() : delta.pct.toFixed(1);
+  const signedPct = `${delta.direction === 'up' ? '+' : '-'}${formattedPct}%`;
+  return (
+    <span className={`kpi-delta-line ${isPositive ? 'is-positive' : 'is-negative'}`}>
+      <span className="kpi-delta-pill">
+        <DirectionIcon className="h-4 w-4 shrink-0" strokeWidth={2.6} aria-hidden="true" />
+        <span className="font-bold">{signedPct}</span>
+      </span>
+      <span className="kpi-delta-vs">{delta.label}</span>
+      {children ? (
+        <>
+          <span className="kpi-delta-sep" aria-hidden="true">·</span>
+          {children}
+        </>
+      ) : null}
+    </span>
+  );
+};
 
 export const DashboardView: React.FC = () => {
   const {
@@ -791,7 +828,7 @@ export const DashboardView: React.FC = () => {
         </InlineAlert>
       )}
 
-      {/* Hero Financial Row: Deep Emerald Cash Card (left) + 3 KPI Cards + Horizontal Contracts Strip (right) */}
+      {/* Hero Financial Row: Deep Emerald Cash Card (left) + Performance panel + Contracts Strip (right) */}
       <section className="grid grid-cols-1 gap-3 xl:gap-4 lg:grid-cols-12 items-stretch" aria-label="Financial overview">
         {/* Left Dominant Cash Position Card */}
         <div className="group lg:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#066547] via-[#063f32] to-[#04271e] px-6 xl:px-7 py-3.5 xl:py-4 text-white ring-1 ring-inset ring-white/10 shadow-[0_12px_32px_-12px_rgba(4,39,30,0.46)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_38px_-14px_rgba(4,39,30,0.54)] motion-reduce:transform-none flex flex-col justify-between">
@@ -912,125 +949,149 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column: 3 KPI Sparkline Cards + Full-Width Active Print Contracts Strip */}
-        <div className="lg:col-span-7 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-rows-[1fr_auto]">
-          {/* Card 1: Revenue */}
-          <button
-            type="button"
-            onClick={canReadReports ? () => setCurrentView('reports') : undefined}
-            title={formatCurrency(totalIncome, currency)}
-            aria-label={`Revenue, ${periodLabel}: ${formatCurrency(totalIncome, currency)}`}
-            className={`group kpi-card kpi-card--spark kpi-card--emerald ${
-              canReadReports ? 'kpi-card--clickable cursor-pointer' : 'cursor-default'
-            }`}
+        {/* Right Column: segmented Performance panel + Full-Width Active Print Contracts Strip */}
+        <div className="lg:col-span-7 flex flex-col gap-3 xl:gap-4">
+          <section
+            aria-label="Business Performance"
+            className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]"
           >
-            <KpiWaveBackdrop />
-            <div className="kpi-spark-content">
-              <div className="kpi-spark-header">
-                <span className="kpi-spark-icon" aria-hidden="true">
-                  <BarChart3 className="h-5 w-5" strokeWidth={2.2} />
-                </span>
-                <div className="min-w-0">
-                  <div className="kpi-spark-title">Revenue</div>
-                  <div className="kpi-spark-sub">{periodLabel}</div>
-                </div>
-              </div>
-
-              {isInitialLoading ? (
-                <div className="skeleton mt-3.5 h-10 w-28 rounded" />
-              ) : (
-                <div className="kpi-spark-value">{formatWholeMoney(totalIncome, currency)}</div>
-              )}
-
-              <div className="kpi-spark-footer">
-                <span className={cardSparkPillClasses(revenueDelta)}>
-                  {formatDeltaBadge(revenueDelta)}
-                </span>
-                <span className="kpi-spark-desc">
-                  {revenueDelta ? revenueDelta.label : 'Posted revenue'}
-                </span>
-              </div>
+            <div className="flex items-center gap-2 px-5 pt-3 xl:px-6">
+              <TrendingUp
+                className="h-5 w-5 shrink-0 text-[var(--color-success-text)]"
+                strokeWidth={2.4}
+                aria-hidden="true"
+              />
+              <h2 className="truncate text-[17px] font-bold text-[var(--color-fg-heading)]">
+                Business Performance
+              </h2>
             </div>
-          </button>
 
-          {/* Card 2: Gross profit */}
-          <button
-            type="button"
-            onClick={canReadReports ? () => setCurrentView('reports') : undefined}
-            title={formatCurrency(grossProfit, currency)}
-            aria-label={`Gross profit: ${formatCurrency(grossProfit, currency)}`}
-            className={`group kpi-card kpi-card--spark kpi-card--sky ${
-              canReadReports ? 'kpi-card--clickable cursor-pointer' : 'cursor-default'
-            }`}
-          >
-            <KpiWaveBackdrop />
-            <div className="kpi-spark-content">
-              <div className="kpi-spark-header">
-                <span className="kpi-spark-icon" aria-hidden="true">
-                  <TrendingUp className="h-5 w-5" strokeWidth={2.2} />
+            <div className="mt-1 grid flex-1 grid-cols-1 divide-y divide-[var(--color-line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {/* Metric 1: Revenue */}
+              <button
+                type="button"
+                onClick={canReadReports ? () => setCurrentView('reports') : undefined}
+                title={formatCurrency(totalIncome, currency)}
+                aria-label={`Revenue, ${periodLabel}: ${formatCurrency(totalIncome, currency)}`}
+                className={`kpi-metric kpi-metric--revenue flex flex-col justify-center px-5 py-3 text-left xl:px-6 ${
+                  canReadReports ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <span className="block text-[15px] font-medium text-[var(--color-fg-heading)]">
+                    Revenue
+                  </span>
+                  <span className="kpi-metric-icon" aria-hidden="true">
+                    <ChartColumnIncreasing className="h-5 w-5" strokeWidth={2.2} />
+                  </span>
                 </span>
-                <div className="min-w-0 kpi-spark-title">Gross profit</div>
-              </div>
+                {isInitialLoading ? (
+                  <span className="skeleton mt-2 block h-9 w-24 rounded" />
+                ) : (
+                  <span className="mt-2 block text-[26px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[var(--color-fg-heading)] xl:text-[28px]">
+                    {formatCurrency(totalIncome, currency)}
+                  </span>
+                )}
+                <span className="mt-2 block min-h-[20px]">
+                  {isInitialLoading ? (
+                    <span className="skeleton block h-4 w-20 rounded" />
+                  ) : (
+                    <KpiDeltaLine delta={revenueDelta} value={totalIncome} emptyHint="No revenue recorded" />
+                  )}
+                </span>
+              </button>
 
-              {isInitialLoading ? (
-                <div className="skeleton mt-3.5 h-10 w-28 rounded" />
-              ) : (
-                <div className="kpi-spark-value">{formatWholeMoney(grossProfit, currency)}</div>
-              )}
+              {/* Metric 2: Gross profit */}
+              <button
+                type="button"
+                onClick={canReadReports ? () => setCurrentView('reports') : undefined}
+                title={formatCurrency(grossProfit, currency)}
+                aria-label={`Gross Profit, ${periodLabel}: ${formatCurrency(grossProfit, currency)}`}
+                className={`kpi-metric kpi-metric--gross flex flex-col justify-center px-5 py-3 text-left xl:px-6 ${
+                  canReadReports ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <span className="block text-[15px] font-medium text-[var(--color-fg-heading)]">
+                    Gross Profit
+                  </span>
+                  <span className="kpi-metric-icon" aria-hidden="true">
+                    <ChartPie className="h-5 w-5" strokeWidth={2.2} />
+                  </span>
+                </span>
+                {isInitialLoading ? (
+                  <span className="skeleton mt-2 block h-9 w-24 rounded" />
+                ) : (
+                  <span className="mt-2 block text-[26px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[var(--color-fg-heading)] xl:text-[28px]">
+                    {formatCurrency(grossProfit, currency)}
+                  </span>
+                )}
+                <span className="mt-2 block min-h-[20px]">
+                  {isInitialLoading ? (
+                    <span className="skeleton block h-4 w-20 rounded" />
+                  ) : (
+                    <KpiDeltaLine
+                      delta={grossProfitDelta}
+                      value={grossProfit}
+                      emptyHint={grossMarginPct === null ? 'Margin unavailable' : ''}
+                    >
+                      {grossMarginPct !== null ? (
+                        <span className="kpi-delta-extra">
+                          {grossMarginPct.toFixed(1)}% margin
+                        </span>
+                      ) : undefined}
+                    </KpiDeltaLine>
+                  )}
+                </span>
+              </button>
 
-              <div className="kpi-spark-footer">
-                <span className={cardSparkPillClasses(grossProfitDelta)}>
-                  {formatDeltaBadge(grossProfitDelta)}
+              {/* Metric 3: Expenses */}
+              <button
+                type="button"
+                onClick={canReadReports ? () => setCurrentView('expenses') : undefined}
+                title={formatCurrency(totalExpenses, currency)}
+                aria-label={`Expenses, ${periodLabel}: ${formatCurrency(totalExpenses, currency)}`}
+                className={`kpi-metric kpi-metric--expenses flex flex-col justify-center px-5 py-3 text-left xl:px-6 ${
+                  canReadReports ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <span className="block text-[15px] font-medium text-[var(--color-fg-heading)]">
+                    Expenses
+                  </span>
+                  <span className="kpi-metric-icon" aria-hidden="true">
+                    <ReceiptText className="h-5 w-5" strokeWidth={2.2} />
+                  </span>
                 </span>
-                <span className="kpi-spark-desc tabular-nums">
-                  {grossMarginPct !== null ? `${grossMarginPct.toFixed(1)}% margin` : 'No revenue'}
+                {isInitialLoading ? (
+                  <span className="skeleton mt-2 block h-9 w-24 rounded" />
+                ) : (
+                  <span className="mt-2 block text-[26px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[var(--color-fg-heading)] xl:text-[28px]">
+                    {formatCurrency(totalExpenses, currency)}
+                  </span>
+                )}
+                <span className="mt-2 block min-h-[20px]">
+                  {isInitialLoading ? (
+                    <span className="skeleton block h-4 w-20 rounded" />
+                  ) : (
+                    <KpiDeltaLine
+                      delta={expensesDelta}
+                      value={totalExpenses}
+                      emptyHint="No expenses recorded"
+                      invertPolarity
+                    />
+                  )}
                 </span>
-              </div>
+              </button>
             </div>
-          </button>
-
-          {/* Card 3: Expenses */}
-          <button
-            type="button"
-            onClick={canReadReports ? () => setCurrentView('expenses') : undefined}
-            title={formatCurrency(totalExpenses, currency)}
-            aria-label={`Expenses: ${formatCurrency(totalExpenses, currency)}`}
-            className={`group kpi-card kpi-card--spark kpi-card--amber ${
-              canReadReports ? 'kpi-card--clickable cursor-pointer' : 'cursor-default'
-            }`}
-          >
-            <KpiWaveBackdrop />
-            <div className="kpi-spark-content">
-              <div className="kpi-spark-header">
-                <span className="kpi-spark-icon" aria-hidden="true">
-                  <FileText className="h-5 w-5" strokeWidth={2.2} />
-                </span>
-                <div className="min-w-0 kpi-spark-title">Expenses</div>
-              </div>
-
-              {isInitialLoading ? (
-                <div className="skeleton mt-3.5 h-10 w-28 rounded" />
-              ) : (
-                <div className="kpi-spark-value">{formatWholeMoney(totalExpenses, currency)}</div>
-              )}
-
-              <div className="kpi-spark-footer">
-                <span className={cardSparkPillClasses(expensesDelta, true)}>
-                  {formatDeltaBadge(expensesDelta)}
-                </span>
-                <span className="kpi-spark-desc">
-                  {expensesDelta ? expensesDelta.label : 'Operating total'}
-                </span>
-              </div>
-            </div>
-          </button>
+          </section>
 
           {/* Horizontal Full-Width Strip: Active print contracts */}
           <button
             type="button"
             onClick={canReadContracts ? () => setCurrentView('contracts') : undefined}
             aria-label={`Active print contracts: ${inForceContractsCount} (${activeContractsCount} active, ${suspendedContractsCount} suspended, ${draftContractsCount} draft), ${formatCurrency(activePrepaidBalance, currency)} prepaid`}
-            className={`group sm:col-span-3 flex items-center justify-between gap-4 rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] px-5 xl:px-6 py-2.5 text-left shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
+            className={`group flex items-center justify-between gap-4 rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] px-5 xl:px-6 py-2.5 text-left shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
               canReadContracts
                 ? 'hover:-translate-y-0.5 hover:border-[#a2c8bc] dark:hover:border-emerald-400/30 hover:shadow-[0_10px_22px_-14px_rgba(8,122,91,0.26)] cursor-pointer'
                 : 'cursor-default'
