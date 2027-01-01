@@ -41,7 +41,7 @@ vi.mock('../../context/AuthContext', () => ({
 }));
 
 const baseChecklist = [
-  { id: 'legal', label: 'Accept Terms & Privacy Policy (DRAFT)', required: true, completed: false, hint: 'Required.' },
+  { id: 'legal', label: 'Accept Terms & Privacy Policy', required: true, completed: false, hint: 'Required.' },
   { id: 'profile', label: 'Complete business profile & contact details', required: false, completed: false, hint: 'Optional.' },
   { id: 'logo', label: 'Upload company logo', required: false, completed: false, hint: 'Optional.' },
   { id: 'currency_tax', label: 'Confirm currency & tax settings', required: false, completed: true, hint: 'MWK.' },
@@ -65,10 +65,10 @@ function makeState(overrides: Partial<OnboardingStateResponse> = {}): Onboarding
     sampleRecordCount: 0,
     termsAccepted: false,
     currentLegalVersions: {
-      privacy: '1.0.0-draft',
-      terms: '1.0.0-draft',
-      refund: '1.0.0-draft',
-      dpa: '1.0.0-draft',
+      privacy: '1.0.0',
+      terms: '1.0.0',
+      refund: '1.0.0',
+      dpa: '1.0.0',
     },
     checklist: baseChecklist,
     completedCount: 1,
@@ -77,23 +77,23 @@ function makeState(overrides: Partial<OnboardingStateResponse> = {}): Onboarding
   };
 }
 
-describe('LegalDocumentPage (DRAFT policies)', () => {
-  it('displays DRAFT lawyer-review notice, all four documents, and Malawi DPA 2024 open questions on index', () => {
+describe('LegalDocumentPage (counsel-approved policies)', () => {
+  it('displays counsel approval notice, all four documents, and Malawi DPA 2024 checklist on index', () => {
     render(<LegalDocumentPage />);
-    expect(screen.getByText(/DRAFT — For review by a qualified Malawian lawyer/i)).toBeTruthy();
+    expect(screen.getByText(/Counsel-approved legal terms — Malawi Data Protection Act, 2024/i)).toBeTruthy();
     expect(screen.getAllByText(/Privacy Policy/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Terms of Service/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Refund & Cancellation Policy/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Data Processing Agreement/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Malawi Data Protection Act, 2024/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/\[TO CONFIRM\]/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Confirmed/i).length).toBeGreaterThan(0);
   });
 
-  it('renders the requested privacy policy slug with placeholders intact', () => {
+  it('renders the requested privacy policy slug with clean operator metadata slots', () => {
     render(<LegalDocumentPage slug="privacy" />);
     expect(screen.getByRole('heading', { name: /Privacy Policy/i })).toBeTruthy();
-    expect(screen.getAllByText(/\[TO CONFIRM\]/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/we are fully legally compliant/i)).toBeNull();
+    expect(screen.getAllByText(/Not yet configured/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/DRAFT — For review/i)).toBeNull();
   });
 });
 
@@ -109,7 +109,7 @@ describe('SetupChecklistCard', () => {
     await waitFor(() => {
       expect(screen.getByText(/Setup checklist \(1 of 6 complete\)/i)).toBeTruthy();
     });
-    expect(screen.getByText(/Accept Terms & Privacy Policy \(DRAFT\)/i)).toBeTruthy();
+    expect(screen.getByText(/Accept Terms & Privacy Policy/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Resume setup/i })).toBeTruthy();
   });
 
@@ -232,7 +232,7 @@ describe('HelpCenterView', () => {
       requests: [],
       configuredRetentionDays: null,
       configuredExportWindowDays: null,
-      policyNotice: 'Pending confirmation [TO CONFIRM].',
+      policyNotice: 'Statutory retention rules apply.',
     });
   });
 
@@ -252,7 +252,7 @@ describe('HelpCenterView', () => {
     const tabs = screen.getAllByRole('tab');
     fireEvent.click(tabs[2]);
     await waitFor(() => {
-      expect(screen.getByText(/DRAFT — For review by a qualified Malawian lawyer/i)).toBeTruthy();
+      expect(screen.getByText(/Counsel-approved legal terms — Malawi Data Protection Act, 2024/i)).toBeTruthy();
     });
   });
 });

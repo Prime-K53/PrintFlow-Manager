@@ -58,7 +58,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   // Step 1: Legal acceptance (REQUIRED)
   const [acceptTerms, setAcceptTerms] = useState(Boolean(initialState?.termsAccepted));
@@ -101,6 +103,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const saved = initialState?.currentStep as StepId | undefined;
     if (saved && STEPS.some(s => s.id === saved)) {
       setStep(initialState?.termsAccepted ? saved : 'legal');
@@ -112,6 +115,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     setSoloConfirmed(Boolean(initialState?.soloOperator));
     setSampleActive(Boolean(initialState?.sampleDataActive));
     setTimeout(() => headingRef.current?.focus(), 0);
+    return () => {
+      previousFocusRef.current?.focus?.();
+    };
   }, [open, initialState]);
 
   useEffect(() => {
@@ -119,6 +125,27 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && (initialState?.termsAccepted || (acceptTerms && acceptPrivacy))) {
         onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter(el => el.offsetParent !== null || el === document.activeElement);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey) {
+          if (!active || active === first || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !dialogRef.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -370,19 +397,26 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-wizard-title"
+      aria-describedby="onboarding-wizard-desc"
     >
-      <div className="flex max-h-[95dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-slate-900 sm:rounded-2xl">
+      <div
+        ref={dialogRef}
+        className="flex max-h-[95dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-pop dark:border-white/10 dark:bg-slate-900 sm:rounded-2xl"
+      >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-white/10 sm:px-6">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">
+            <p
+              id="onboarding-wizard-desc"
+              className="text-xs font-semibold text-brand-700 dark:text-brand-300"
+            >
               Workspace Setup · Step {stepIndex + 1} of {STEPS.length}
             </p>
             <h2
               id="onboarding-wizard-title"
               ref={headingRef}
               tabIndex={-1}
-              className="mt-0.5 text-lg font-bold tracking-tight text-slate-900 focus:outline-none dark:text-white"
+              className="mt-0.5 text-lg font-bold tracking-tight text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:rounded dark:text-white"
             >
               {currentMeta.label}
             </h2>
@@ -467,8 +501,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           {step === 'legal' && (
             <div className="space-y-4">
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Before entering business records, please review and accept the current{' '}
-                <strong>DRAFT</strong> legal documents (prepared for Malawian legal review).
+                Before entering business records, please review and accept the current
+                legal documents aligned with the Malawi Data Protection Act, 2024.
                 Your acceptance is saved with the document version and timestamp.
               </p>
 
@@ -478,17 +512,17 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     type="checkbox"
                     checked={acceptTerms}
                     onChange={e => setAcceptTerms(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-1"
                   />
-                  <span>
+                  <span className="min-w-0 break-words">
                     I accept the{' '}
                     <a
                       href="/legal/terms"
                       target="_blank"
                       rel="noreferrer"
-                      className="font-semibold text-brand-700 underline dark:text-brand-300"
+                      className="rounded font-semibold text-brand-700 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:text-brand-300"
                     >
-                      Terms of Service (DRAFT v{LEGAL_CURRENT_VERSIONS.terms})
+                      Terms of Service (v{LEGAL_CURRENT_VERSIONS.terms})
                     </a>{' '}
                     covering billing, renewals, data ownership, and liability.
                   </span>
@@ -499,17 +533,17 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     type="checkbox"
                     checked={acceptPrivacy}
                     onChange={e => setAcceptPrivacy(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-1"
                   />
-                  <span>
+                  <span className="min-w-0 break-words">
                     I have read and accept the{' '}
                     <a
                       href="/legal/privacy"
                       target="_blank"
                       rel="noreferrer"
-                      className="font-semibold text-brand-700 underline dark:text-brand-300"
+                      className="rounded font-semibold text-brand-700 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:text-brand-300"
                     >
-                      Privacy Policy (DRAFT v{LEGAL_CURRENT_VERSIONS.privacy})
+                      Privacy Policy (v{LEGAL_CURRENT_VERSIONS.privacy})
                     </a>{' '}
                     and understand tenants must only upload lawful, necessary personal data.
                   </span>

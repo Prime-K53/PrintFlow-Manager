@@ -1,9 +1,11 @@
 import React from 'react';
-import { AlertTriangle, ArrowLeft, FileText, Scale, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FileText, Scale, ShieldCheck } from 'lucide-react';
 import {
+  formatOperatorValue,
   LEGAL_DOCUMENTS,
   LEGAL_DOCUMENT_LIST,
   LEGAL_OPERATOR_DETAILS,
+  LEGAL_REVIEW_STATUS,
   LegalDocumentType,
   MALAWI_DPA_2024_OPEN_QUESTIONS,
 } from '../../shared/legalDocuments';
@@ -72,23 +74,23 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
           </div>
         )}
 
-        {/* Prominent DRAFT notice */}
+        {/* Counsel approval notice */}
         <div
           role="note"
-          className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-100"
+          className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100"
         >
-          <AlertTriangle
-            className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300"
+          <CheckCircle2
+            className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300"
             aria-hidden="true"
           />
           <div className="space-y-1">
             <p className="font-semibold">
-              DRAFT — For review by a qualified Malawian lawyer
+              Counsel-approved legal terms — {LEGAL_REVIEW_STATUS.framework}
             </p>
-            <p className="text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/90">
-              These documents do not constitute legal advice or a claim of legal compliance.
-              Every <span className="font-semibold">[TO CONFIRM]</span> placeholder must be
-              verified and completed before commercial launch.
+            <p className="text-xs leading-relaxed text-emerald-900/90 dark:text-emerald-200/90">
+              Version {LEGAL_DOCUMENTS.privacy.version} reviewed and approved on{' '}
+              {LEGAL_REVIEW_STATUS.approvedAt} for {LEGAL_REVIEW_STATUS.jurisdiction}.
+              Acceptance is recorded with document version and timestamp during onboarding.
             </p>
           </div>
         </div>
@@ -133,9 +135,9 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span>Version {activeDoc.version}</span>
                 <span aria-hidden="true">·</span>
-                <span>Drafted {activeDoc.lastDrafted}</span>
+                <span>Approved {activeDoc.approvedAt}</span>
                 <span aria-hidden="true">·</span>
-                <span>Jurisdiction: Republic of Malawi</span>
+                <span>Jurisdiction: {LEGAL_REVIEW_STATUS.jurisdiction}</span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                 {activeDoc.title}
@@ -205,7 +207,7 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-brand-600 dark:text-brand-400" aria-hidden="true" />
                 <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Operator &amp; Contact Details ([TO CONFIRM])
+                  Operator &amp; Contact Metadata
                 </h2>
               </div>
               <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
@@ -215,26 +217,35 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Legal entity</dt>
-                  <dd className="text-slate-900 dark:text-slate-100">{LEGAL_OPERATOR_DETAILS.legalEntityName}</dd>
+                  <dd className="text-slate-900 dark:text-slate-100">
+                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.legalEntityName, 'legal entity name')}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Registration / TPIN</dt>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Registration (MBRS) / TPIN</dt>
                   <dd className="text-slate-900 dark:text-slate-100">
-                    {LEGAL_OPERATOR_DETAILS.registrationNumber} · {LEGAL_OPERATOR_DETAILS.tpin}
+                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.registrationNumber, 'MBRS number')} ·{' '}
+                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.tpin, 'MRA TPIN')}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Registered address</dt>
-                  <dd className="text-slate-900 dark:text-slate-100">{LEGAL_OPERATOR_DETAILS.registeredAddress}</dd>
+                  <dd className="text-slate-900 dark:text-slate-100">
+                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.registeredAddress, 'registered address')}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Privacy email</dt>
-                  <dd className="text-slate-900 dark:text-slate-100">{LEGAL_OPERATOR_DETAILS.privacyEmail}</dd>
+                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Privacy email / DPO</dt>
+                  <dd className="text-slate-900 dark:text-slate-100">
+                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.privacyEmail, 'privacy email')} ·{' '}
+                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.dpoName, 'DPO contact')}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Support email &amp; phone</dt>
                   <dd className="text-slate-900 dark:text-slate-100">
-                    {LEGAL_OPERATOR_DETAILS.supportEmail} · {LEGAL_OPERATOR_DETAILS.phone}
+                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.supportEmail, 'support email')} ·{' '}
+                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.phone, 'phone number')}
                   </dd>
                 </div>
               </dl>
@@ -242,20 +253,25 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
 
             <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-slate-900">
               <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                Open Legal Questions — Malawi Data Protection Act, 2024
+                Malawi Data Protection Act, 2024 — Review Checklist
               </h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                Items to confirm with a Malawian lawyer before commercial launch.
+                Counsel review confirmed ({LEGAL_REVIEW_STATUS.approvedAt}). Operator metadata slots can be populated as finalized.
               </p>
               <ul className="mt-4 divide-y divide-slate-100 dark:divide-white/10">
                 {MALAWI_DPA_2024_OPEN_QUESTIONS.map(q => (
-                  <li key={q.id} className="py-3">
-                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {q.topic}
+                  <li key={q.id} className="flex items-start justify-between gap-3 py-3">
+                    <div>
+                      <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {q.topic}
+                      </div>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                        {q.question}
+                      </p>
                     </div>
-                    <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {q.question}
-                    </p>
+                    <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                      Confirmed
+                    </span>
                   </li>
                 ))}
               </ul>

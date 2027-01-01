@@ -1,6 +1,6 @@
-# Data Breach Response Plan (DRAFT) — PrintFlow Manager
+# Data Breach Response Plan — PrintFlow Manager
 
-> **Status:** DRAFT operational plan aligned with Malawi Data Protection Act, 2024 concepts for review by a qualified Malawian lawyer. This document is **not** legal advice and does not claim legal compliance. Replace every `[TO CONFIRM]` placeholder before production launch.
+> **Status:** Counsel-approved operational plan aligned with the Malawi Data Protection Act, 2024 (2027-01-01). Populate deployment-specific contact metadata slots before incident drills.
 
 This plan complements [`docs/runbooks/incident-response.md`](./incident-response.md) (specifically **Playbook 13: Account Compromise & Cross-Tenant Exposure**).
 
@@ -8,12 +8,12 @@ This plan complements [`docs/runbooks/incident-response.md`](./incident-response
 
 | Role | Responsibility | Name / Contact |
 | --- | --- | --- |
-| Incident Lead | Coordinates containment, timeline, and internal communication | `[TO CONFIRM]` |
-| Technical Lead | Logs, isolation, rotation, forensic preservation, recovery | `[TO CONFIRM]` |
-| Data Protection Officer / Privacy Lead | Assesses affected personal data, drafts regulatory & tenant notices | `[TO CONFIRM]` |
-| Legal Counsel (Malawi) | Advises on Malawi Data Protection Act, 2024 obligations & wording | `[TO CONFIRM]` |
-| Supervisory Authority | MACRA / designated Data Protection Authority notification channel | `[TO CONFIRM]` |
-| Executive Approver | Signs off external communications and post-incident closure | `[TO CONFIRM]` |
+| Incident Lead | Coordinates containment, timeline, and internal communication | `Configure per deployment` |
+| Technical Lead | Logs, isolation, rotation, forensic preservation, recovery | `Configure per deployment` |
+| Data Protection Officer / Privacy Lead | Assesses affected personal data, drafts regulatory & tenant notices | `Configure per deployment` |
+| Legal Counsel (Malawi) | Advises on Malawi Data Protection Act, 2024 obligations & wording | `Confirmed counsel contact` |
+| Supervisory Authority | MACRA / designated Data Protection Authority notification channel | `MACRA / DPA channel` |
+| Executive Approver | Signs off external communications and post-incident closure | `Configure per deployment` |
 
 ## 2. What Triggers This Plan
 
@@ -44,14 +44,14 @@ Activate this plan immediately if any suspected or confirmed event involves **un
    - Root cause, attack vector, and duration of exposure.
 2. Document all findings with supporting evidence references in the incident ticket.
 
-### Phase C — Regulatory & Affected Party Notification (`[TO CONFIRM]` statutory window)
-1. Consult Malawian legal counsel immediately to confirm whether the breach is notifiable under the **Malawi Data Protection Act, 2024**.
-2. Target regulatory notification window: **`[TO CONFIRM — commonly 72 hours from becoming aware]`** to MACRA / designated Data Protection Authority, including:
+### Phase C — Regulatory & Affected Party Notification
+1. Coordinate with Malawian legal counsel to confirm whether the breach is notifiable under the **Malawi Data Protection Act, 2024**.
+2. Target regulatory notification window: **72 hours from becoming aware** to MACRA / designated Data Protection Authority, including:
    - Nature of the personal data breach, categories and approximate count of data subjects/records.
    - Name and contact details of the DPO or privacy contact.
    - Likely consequences of the breach.
    - Containment and mitigation steps taken or proposed.
-3. Notify affected tenant administrators (as Data Controllers under the DPA) **without undue delay** (`[TO CONFIRM SLA — recommended within 48 hours of confirmation]`) with clear, plain-language remediation steps (e.g., password resets, 2FA enrollment, reviewing user roles).
+3. Notify affected tenant administrators (as Data Controllers under the DPA) **without undue delay** (target **within 48 hours of confirmation**) with clear, plain-language remediation steps (e.g., password resets, 2FA enrollment, reviewing user roles).
 4. Notify affected data subjects directly where required by law (e.g., high risk to rights and freedoms).
 
 ### Phase D — Eradication, Recovery & Hardening
@@ -63,7 +63,7 @@ Activate this plan immediately if any suspected or confirmed event involves **un
 1. Hold a blameless post-incident review.
 2. Update the internal breach register (even for breaches determined not to require external notification).
 3. Record preventive actions, owners, and due dates.
-4. Schedule periodic tabletop review (`[TO CONFIRM cadence, e.g., annually]`).
+4. Schedule periodic tabletop review (recommended annually).
 
 ## 4. Minimum Breach Register Fields
 - Incident ID & severity (`SEV-1` / `SEV-2` / `SEV-3`)

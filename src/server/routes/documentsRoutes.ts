@@ -17,7 +17,7 @@ import {
   UnifiedDocumentKind,
 } from '../services/documentsService.ts';
 import { writeAuditLog } from '../audit.ts';
-import { deleteCompanyFile, loadCompanyFileBuffer } from '../services/fileVault.ts';
+import { createSignedCompanyFileUrl, deleteCompanyFile, loadCompanyFileBuffer } from '../services/fileVault.ts';
 import { renderContractToRenderModel } from '../services/contractRenderService.ts';
 import * as documentQrService from '../services/documentQrService.ts';
 import { resolveDocumentRegistryEntry } from '../../shared/documentRegistry.ts';
@@ -605,6 +605,72 @@ ${preview.notes ? `<div class="notes"><strong>Notes & Terms:</strong> ${esc(prev
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Content-Disposition', `inline; filename="${safeFileName}"`);
         return res.send(buffer);
+      } catch (err) {
+        return handleDocumentsError(res, err);
+      }
+    }
+  );
+
+  // Authenticated short-lived signed URL for private Supabase `pms` bucket objects.
+  // Never exposes public bucket URLs; enforces tenant + branch scope before signing.
+  router.get(
+    '/attachments/:id/signed-url',
+    requirePermission('attachments:read'),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const attachmentId = Number(req.params.id);
+        if (!Number.isInteger(attachmentId) || attachmentId <= 0) {
+          return res.status(400).json({ error: 'Invalid attachment id' });
+        }
+        const rawTtl = Number(req.query.expiresIn ?? 300);
+        const expiresInSeconds = Number.isFinite(rawTtl)
+          ? Math.max(30, Math.min(3600, Math.floor(rawTtl)))
+          : 300;
+
+        const fileRow = await db.withCompanyDb(auth.companyId, async tx => {
+          const row = await getAttachmentForServing(tx, auth.companyId, attachmentId);
+          if (!row) return null;
+          await assertAttachmentBranchAccess(
+            tx,
+            auth.companyId,
+            row.entity_type,
+            Number(row.entity_id),
+            auth.allowedBranchIds ?? null
+          );
+          return row;
+        });
+        if (!fileRow) {
+          return res.status(404).json({ error: 'Attachment not found in active company' });
+        }
+
+        if (fileRow.storage_kind !== 'supabase' || !db.config.supabaseStorageBucket) {
+          return res.json({
+            mode: 'authenticated_proxy',
+            signedUrl: `/api/attachments/${attachmentId}/preview`,
+            expiresInSeconds: null,
+          });
+        }
+
+        const signed = await createSignedCompanyFileUrl({
+          config: db.config,
+          companyId: auth.companyId,
+          storageKey: fileRow.storage_key,
+          expiresInSeconds,
+        });
+        if (!signed) {
+          return res.status(503).json({
+            error: 'Unable to mint signed URL from private storage bucket',
+            code: 'SIGNED_URL_UNAVAILABLE',
+          });
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        return res.json({
+          mode: 'signed_url',
+          bucket: db.config.supabaseStorageBucket,
+          signedUrl: signed.signedUrl,
+          expiresInSeconds: signed.expiresInSeconds,
+        });
       } catch (err) {
         return handleDocumentsError(res, err);
       }

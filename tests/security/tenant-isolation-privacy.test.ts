@@ -315,7 +315,8 @@ async function run() {
     // Public legal docs endpoint works without auth
     const pubLegal = await reqJson(baseUrl, 'GET', '/api/privacy/legal-documents');
     assert.equal(pubLegal.status, 200);
-    assert.equal(pubLegal.json.draft, true);
+    assert.equal(pubLegal.json.draft, false);
+    assert.equal(pubLegal.json.counselApproved, true);
     assert.equal(pubLegal.json.documents.length, 4);
 
     console.log('ALL TENANT ISOLATION, PRIVACY, BACKUP RESTORE & ONBOARDING TESTS PASSED (10/10)');

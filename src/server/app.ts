@@ -93,12 +93,40 @@ export function createApiExpressApp(db: ServerDatabase): Express {
 
   const isProduction = process.env.NODE_ENV === 'production';
 
-  // Security headers (HSTS, nosniff, etc.). Frameguard/COOP/CORP are disabled
-  // so the app can run embedded inside the AI Studio preview iframe. CSP is
-  // enabled in production (bundled assets) and disabled in dev for Vite.
-  // Allow only blob: preview frames/workers and wasm-unsafe-eval for @react-pdf.
+  // Enforce HTTPS redirect in production behind a TLS-terminating reverse proxy
+  // (respects X-Forwarded-Proto when TRUST_PROXY is enabled; skips health probe
+  // and localhost).
+  if (isProduction) {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      const host = String(req.headers.host || '').split(':')[0].toLowerCase();
+      const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+      if (forwardedProto === 'http' && !isLocal && req.path !== '/api/health') {
+        return res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
+      }
+      return next();
+    });
+  }
+
+  // Security headers (HSTS, nosniff, referrer-policy, permissions-policy).
+  // Frameguard/COOP/CORP remain disabled so the app can run embedded inside
+  // preview iframes. CSP is enabled in production (bundled assets) and disabled
+  // in dev for Vite. Allow only blob: preview frames/workers and wasm-unsafe-eval
+  // for @react-pdf.
   app.use(
     helmet({
+      hsts: isProduction
+        ? {
+            maxAge: 31_536_000,
+            includeSubDomains: true,
+            preload: true,
+          }
+        : false,
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      noSniff: true,
       contentSecurityPolicy: isProduction
         ? {
             directives: {
@@ -122,6 +150,13 @@ export function createApiExpressApp(db: ServerDatabase): Express {
       frameguard: false,
     })
   );
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=(self), payment=(), usb=()'
+    );
+    next();
+  });
 
   // CORS: allow all in dev; in production allow APP_URL + CORS_ALLOWED_ORIGINS.
   const allowedOrigins = [

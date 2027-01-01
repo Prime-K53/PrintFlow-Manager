@@ -535,7 +535,8 @@ describe('TenantBillingPage', () => {
     expect(await screen.findByText('Subscription & Billing')).toBeInTheDocument();
     expect(screen.getByText('Growth Test')).toBeInTheDocument();
     expect(screen.getByText('Approaching limit')).toBeInTheDocument();
-    expect(screen.getByText('Limit reached')).toBeInTheDocument();
+    // Both responsive mobile card (sm:hidden) and desktop table (hidden sm:block) render this badge in jsdom.
+    expect(screen.getAllByText('Limit reached').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Inventory Management')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel at period end' })).toBeInTheDocument();
     expect(screen.getByText(/Branch counts are not currently tracked/i)).toBeInTheDocument();

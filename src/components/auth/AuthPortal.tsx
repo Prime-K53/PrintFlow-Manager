@@ -604,28 +604,28 @@ export const AuthPortal: React.FC = () => {
                 href="/legal/privacy"
                 className="inline-flex min-h-[28px] items-center rounded px-1.5 hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
               >
-                Privacy Policy (DRAFT)
+                Privacy Policy
               </a>
               <span aria-hidden="true">·</span>
               <a
                 href="/legal/terms"
                 className="inline-flex min-h-[28px] items-center rounded px-1.5 hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
               >
-                Terms (DRAFT)
+                Terms
               </a>
               <span aria-hidden="true">·</span>
               <a
                 href="/legal/refund-policy"
                 className="inline-flex min-h-[28px] items-center rounded px-1.5 hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
               >
-                Refunds (DRAFT)
+                Refunds
               </a>
               <span aria-hidden="true">·</span>
               <a
                 href="/legal/dpa"
                 className="inline-flex min-h-[28px] items-center rounded px-1.5 hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
               >
-                DPA (DRAFT)
+                DPA
               </a>
             </footer>
           </div>

@@ -81,7 +81,7 @@ const HELP_ARTICLES: HelpArticle[] = [
     steps: [
       'Open the Privacy & Data Rights tab on this page and click Download Data Export (JSON).',
       'Individual customers can be anonymised via the API/admin tools while preserving accounting invoices.',
-      'Account closure records an export window before scheduled deletion ([TO CONFIRM] retention period with Malawian counsel).',
+      'Account closure records an export window before scheduled deletion per our published retention policy.',
     ],
   },
   {
@@ -247,11 +247,30 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
     }
   };
 
+  const HELP_TABS = [
+    { id: 'guides' as const, label: 'Searchable Help', Icon: BookOpen },
+    { id: 'privacy' as const, label: 'Privacy & Data Rights', Icon: Shield },
+    { id: 'legal' as const, label: 'Legal & DPA', Icon: Scale },
+  ];
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % HELP_TABS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + HELP_TABS.length) % HELP_TABS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = HELP_TABS.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const target = HELP_TABS[nextIdx];
+    setTab(target.id);
+    document.getElementById(`help-tab-${target.id}`)?.focus();
+  };
+
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="min-w-0 space-y-6 p-4 sm:p-6">
       <PageHeader
         title="Help, Privacy & Legal Center"
-        subtitle="Searchable guides, setup checklist, tenant data rights, and DRAFT legal policies for Malawi."
+        subtitle="Searchable guides, setup checklist, tenant data rights, and legal policies for Malawi."
         actions={
           isAdmin && (
             <Button variant="primary" size="sm" onClick={() => void handleResetChecklist()} disabled={busy}>
@@ -265,23 +284,23 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
       <div
         role="tablist"
         aria-label="Help center sections"
-        className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-white/10"
+        className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-3 dark:border-white/10"
       >
-        {[
-          { id: 'guides' as const, label: 'Searchable Help', Icon: BookOpen },
-          { id: 'privacy' as const, label: 'Privacy & Data Rights', Icon: Shield },
-          { id: 'legal' as const, label: 'Legal Drafts & DPA', Icon: Scale },
-        ].map(t => {
+        {HELP_TABS.map((t, idx) => {
           const Icon = t.Icon;
           const active = tab === t.id;
           return (
             <button
               key={t.id}
+              id={`help-tab-${t.id}`}
               type="button"
               role="tab"
               aria-selected={active}
+              aria-controls={`help-panel-${t.id}`}
+              tabIndex={active ? 0 : -1}
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+              onKeyDown={e => handleTabKeyDown(e, idx)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-1 ${
                 active
                   ? 'bg-brand-600 text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -314,7 +333,12 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
       )}
 
       {tab === 'guides' && (
-        <div className="space-y-5">
+        <div
+          id="help-panel-guides"
+          role="tabpanel"
+          aria-labelledby="help-tab-guides"
+          className="space-y-5"
+        >
           <div className="relative max-w-lg">
             <label htmlFor="help-search-input" className="sr-only">
               Search help articles
@@ -374,7 +398,12 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
       )}
 
       {tab === 'privacy' && (
-        <div className="space-y-6">
+        <div
+          id="help-panel-privacy"
+          role="tabpanel"
+          aria-labelledby="help-tab-privacy"
+          className="space-y-6"
+        >
           {isAdmin && (
             <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -484,7 +513,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                 {policyNotice ||
-                  'Financial, tax, and audit records required by Malawian law may be retained after closure ([TO CONFIRM] retention period).'}
+                  'Financial, tax, and audit records required by Malawian law may be retained after closure per statutory retention rules.'}
               </p>
 
               <form onSubmit={handleRequestClosure} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -540,7 +569,9 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
       )}
 
       {tab === 'legal' && (
-        <LegalDocumentPage embedded slug={legalDoc === 'index' ? undefined : legalDoc} onNavigateDoc={setLegalDoc} />
+        <div id="help-panel-legal" role="tabpanel" aria-labelledby="help-tab-legal">
+          <LegalDocumentPage embedded slug={legalDoc === 'index' ? undefined : legalDoc} onNavigateDoc={setLegalDoc} />
+        </div>
       )}
     </div>
   );

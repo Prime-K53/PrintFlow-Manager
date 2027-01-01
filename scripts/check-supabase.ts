@@ -149,6 +149,30 @@ async function main() {
     `);
     console.log(`  pms_app_role grants on migration_batches: ${mbGrants.rows.length}`);
 
+    const roleCheck = await pool.query(`
+      SELECT rolname, rolsuper, rolbypassrls
+        FROM pg_roles
+       WHERE rolname IN (current_user, 'pms_app_role')
+    `);
+    const appRoleRow = roleCheck.rows.find((r: any) => r.rolname === 'pms_app_role');
+    const connRoleRow = roleCheck.rows.find((r: any) => r.rolname !== 'pms_app_role') ?? roleCheck.rows[0];
+    const appRoleBad = !appRoleRow || Boolean(appRoleRow.rolsuper) || Boolean(appRoleRow.rolbypassrls);
+    const connRoleBypass = Boolean(connRoleRow?.rolsuper) || Boolean(connRoleRow?.rolbypassrls);
+    console.log(
+      `  pms_app_role least-privilege check: ${
+        appRoleRow
+          ? `rolsuper=${Boolean(appRoleRow.rolsuper)}, rolbypassrls=${Boolean(appRoleRow.rolbypassrls)}`
+          : 'MISSING'
+      }`
+    );
+    if (connRoleRow) {
+      console.log(
+        `  Connected role "${connRoleRow.rolname}": rolsuper=${Boolean(connRoleRow.rolsuper)}, rolbypassrls=${Boolean(connRoleRow.rolbypassrls)}${
+          connRoleBypass ? ' [WARN: must use least-privilege role in production]' : ' [OK]'
+        }`
+      );
+    }
+
     const secDefs = await pool.query(`
       SELECT p.proname, p.proconfig
         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -166,12 +190,13 @@ async function main() {
       tenantNoPolicy.length > 0 ||
       exposedGrants.rows.length > 0 ||
       mbGrants.rows.length > 0 ||
+      appRoleBad ||
       badSecDef.length > 0;
     if (hasFailures) {
       console.log('  [FAIL] One or more PostgreSQL security checks failed.');
       process.exitCode = 1;
     } else {
-      console.log('  [PASS] All read-only RLS, grant, SECURITY DEFINER, and migration_batches checks passed.');
+      console.log('  [PASS] All read-only RLS, least-privilege role, grant, SECURITY DEFINER, and migration_batches checks passed.');
     }
 
     const firstTable = tables[0];

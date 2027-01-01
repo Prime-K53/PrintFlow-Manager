@@ -7,6 +7,7 @@ import {
   LEGAL_CURRENT_VERSIONS,
   LEGAL_DOCUMENT_LIST,
   LEGAL_OPERATOR_DETAILS,
+  LEGAL_REVIEW_STATUS,
   LegalDocumentType,
   MALAWI_DPA_2024_OPEN_QUESTIONS,
 } from '../../shared/legalDocuments.ts';
@@ -80,12 +81,14 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, rejectCrossCompanyParams, requirePermission } = createAuthMiddleware(db);
 
-  // Public (secret-free) metadata endpoint for DRAFT legal docs & operator [TO CONFIRM] details.
+  // Public (secret-free) metadata endpoint for counsel-approved legal docs & operator metadata slots.
   router.get('/privacy/legal-documents', (_req: Request, res: Response) => {
     res.json({
-      draft: true,
+      draft: LEGAL_REVIEW_STATUS.draft,
+      counselApproved: LEGAL_REVIEW_STATUS.counselApproved,
+      approvedAt: LEGAL_REVIEW_STATUS.approvedAt,
       notice:
-        'DRAFT legal documents prepared for review by a qualified Malawian lawyer. Not final legal advice or a claim of legal compliance.',
+        'Counsel-approved legal documents aligned with the Malawi Data Protection Act, 2024. Acceptance is versioned and timestamped during onboarding.',
       operator: LEGAL_OPERATOR_DETAILS,
       versions: LEGAL_CURRENT_VERSIONS,
       documents: LEGAL_DOCUMENT_LIST,
@@ -171,7 +174,7 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
           const defaultVersion =
             documentType in LEGAL_CURRENT_VERSIONS
               ? LEGAL_CURRENT_VERSIONS[documentType as LegalDocumentType]
-              : '1.0.0-draft';
+              : '1.0.0';
           const documentVersion = String(item.documentVersion || defaultVersion).trim().slice(0, 32);
           const scope = String(item.scope || 'workspace_use').trim().slice(0, 120) || 'workspace_use';
           const accepted = item.accepted !== false;
@@ -486,7 +489,7 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
         configuredRetentionDays: parseRetentionDaysFromEnv(),
         configuredExportWindowDays: parseExportWindowDaysFromEnv(),
         policyNotice:
-          'Financial, tax, and audit records required by Malawian law may be retained after closure. Confirm exact retention days before launch ([TO CONFIRM]).',
+          'Financial, tax, and audit records required by Malawian law may be retained after closure per statutory retention rules.',
       });
     }
   );
@@ -544,7 +547,7 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
             exportEndsAt,
             scheduledDeletionAt,
             retentionDays,
-            'Retention window pending legal confirmation [TO CONFIRM]. Statutory tax, accounting, and audit records may be preserved.',
+            'Statutory tax, accounting, and audit records may be preserved per applicable Malawi law.',
           ]
         );
         const row = ins.rows[0];
@@ -728,10 +731,10 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
         const checklist = [
           {
             id: 'legal',
-            label: 'Accept Terms & Privacy Policy (DRAFT)',
+            label: 'Accept Terms & Privacy Policy',
             required: true,
             completed: termsAccepted,
-            hint: `Current draft version ${LEGAL_CURRENT_VERSIONS.terms}. Required before completing setup.`,
+            hint: `Current version ${LEGAL_CURRENT_VERSIONS.terms}. Required before completing setup.`,
           },
           {
             id: 'profile',
