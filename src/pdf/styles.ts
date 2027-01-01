@@ -1,6 +1,12 @@
 import { StyleSheet } from '@react-pdf/renderer';
 import type { PrimeColorMode } from './pdfPrintMode';
 import { monoText, monoFill, monoLine } from './pdfPrintMode';
+import {
+  PDF_DEFAULT_FONT_FAMILY,
+  PDF_LINE_HEIGHT,
+  PDF_TYPE_SCALE,
+  PRIME_BRAND_TEAL_HEX,
+} from './typeScale';
 
 /**
  * Brand (screen/download) vs mono (print) style sets.
@@ -17,8 +23,9 @@ return StyleSheet.create({
     // footer (bottom ~26px + ~60px content) so flowing body content breaks
     // to the next page instead of printing underneath it.
     paddingBottom: 100,
-    fontFamily: 'Helvetica',
-    fontSize: 12, // 16px body
+    fontFamily: PDF_DEFAULT_FONT_FAMILY,
+    fontSize: PDF_TYPE_SCALE.body,
+    lineHeight: PDF_LINE_HEIGHT,
     color: '#000',
     position: 'relative', // Allows absolute positioning for legal footer
   },
@@ -48,11 +55,11 @@ return StyleSheet.create({
     marginBottom: 0,
   },
   title: {
-    fontSize: 27.75, // Further reduced by 2px from 29.75
+    fontSize: PDF_TYPE_SCALE.documentTitle,
     fontWeight: 'bold',
     textTransform: 'none',
-    height: 42,
-    marginBottom: 1.125, // 1.5px spacing
+    minHeight: 24,
+    marginBottom: 2,
   },
   infoText: {
     marginTop: 2.25, // 3px gap below Title
@@ -131,13 +138,13 @@ return StyleSheet.create({
     marginTop: 0,
   },
   statusLabel: {
-    fontSize: 9,
+    fontSize: PDF_TYPE_SCALE.label,
     fontWeight: 'bold',
     color: monoText(mode, '#64748b'),
     textTransform: 'uppercase',
   },
   statusValue: {
-    fontSize: 11,
+    fontSize: PDF_TYPE_SCALE.sectionHeading,
     fontWeight: 'bold',
     marginTop: 1,
   },
@@ -167,7 +174,7 @@ return StyleSheet.create({
     paddingBottom: 35,
   },
   thankYouText: {
-    fontSize: 12,
+    fontSize: PDF_TYPE_SCALE.body,
     marginBottom: 20,
   },
   footerLine: {
@@ -177,18 +184,18 @@ return StyleSheet.create({
     marginBottom: 15,
   },
   companyName: {
-    fontSize: 13, // Reduced as requested to match footer statement
+    fontSize: PDF_TYPE_SCALE.companyName,
     fontWeight: 'bold',
-    marginBottom: 1.125,
+    marginBottom: 2,
   },
   footerDetail: {
-    fontSize: 12,
-    lineHeight: 1.5, // 1.5px line spacing
-    marginBottom: 1.125, // 1.5px gap
+    fontSize: PDF_TYPE_SCALE.label,
+    lineHeight: PDF_LINE_HEIGHT,
+    marginBottom: 1.5,
   },
   quotationFooterDetail: {
-    fontSize: 12,
-    lineHeight: 1.4,
+    fontSize: PDF_TYPE_SCALE.label,
+    lineHeight: PDF_LINE_HEIGHT,
     marginBottom: 2,
   },
 
@@ -353,7 +360,7 @@ return StyleSheet.create({
     marginBottom: 40,
   },
   receiptTitle: {
-    fontSize: 24,
+    fontSize: PDF_TYPE_SCALE.documentTitle,
     fontWeight: 'bold',
     textDecoration: 'underline',
   },
@@ -363,7 +370,7 @@ return StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     marginBottom: 5,
-    fontSize: 12,
+    fontSize: PDF_TYPE_SCALE.label,
   },
   metaLabel: {
     width: 100,
@@ -406,14 +413,14 @@ return StyleSheet.create({
     alignSelf: 'center',
   },
   settlementHeaderText: {
-    fontSize: 12,
+    fontSize: PDF_TYPE_SCALE.sectionHeading,
     fontWeight: 'bold',
-    letterSpacing: 2,
+    letterSpacing: 1.5,
   },
   receiptNarrative: {
-    fontSize: 12,
-    lineHeight: 1.6,
-    marginBottom: 20,
+    fontSize: PDF_TYPE_SCALE.body,
+    lineHeight: PDF_LINE_HEIGHT,
+    marginBottom: 18,
   },
   amountHighlight: {
     backgroundColor: monoFill(mode, '#f1f5f9'),
@@ -453,7 +460,7 @@ return StyleSheet.create({
     paddingVertical: 4,
     borderBottomWidth: 0.5,
     borderColor: monoLine(mode, '#eee'),
-    fontSize: 12,
+    fontSize: PDF_TYPE_SCALE.body,
   },
   totalSettledBox: {
     marginTop: 15,
@@ -465,22 +472,22 @@ return StyleSheet.create({
     borderRadius: 6,
   },
   totalSettledLabel: {
-    fontSize: 12,
+    fontSize: PDF_TYPE_SCALE.grandTotal,
     fontWeight: 'bold',
     color: monoText(mode, '#1e293b'),
     textTransform: 'uppercase',
   },
   totalSettledValue: {
-    fontSize: 12,
+    fontSize: PDF_TYPE_SCALE.grandTotal,
     fontWeight: 'bold',
-    color: monoText(mode, '#2563eb'),
+    color: monoText(mode, PRIME_BRAND_TEAL_HEX),
   },
 
   // Narrative and Ledger spacing
   narrativeText: {
-    fontSize: 12,
-    lineHeight: 1.6,
-    marginTop: 20,
+    fontSize: PDF_TYPE_SCALE.body,
+    lineHeight: PDF_LINE_HEIGHT,
+    marginTop: 18,
     marginBottom: 10,
   },
 

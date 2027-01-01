@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AiAssistPanel } from '../ai/AiAssistPanel';
 import { RefreshCw, Search, Wrench } from 'lucide-react';
-import { Button, CompactStatusPill, CompactTransactionCard, CompactTxnMeta, EmptyState, LoadingState, PageHeader, PageShell } from '../common/ui';
+import { Button, CompactStatusPill, CompactTransactionCard, CompactTxnMeta, EmptyState, LoadingState, PageHeader, PageShell, Tabs } from '../common/ui';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 import { requestJson } from '../../services/http';
 import { commercialApi } from '../../services/commercialApi';
@@ -11,6 +11,7 @@ import { StatusBadge } from '../../design-system';
 import { WorkOrderDetailsWorkspace } from '../documents/WorkOrderDetailsWorkspace';
 import { ContentReveal } from '../animation';
 import { getViewCache, setViewCache } from '../../services/viewDataCache';
+import { OperationalReportsPanel } from '../reports/OperationalReportsPanel';
 
 const NEXT_STATUSES: Record<string, string[]> = {
   pending: ['scheduled', 'in_production', 'cancelled'],
@@ -29,6 +30,8 @@ export const WorkOrdersView: React.FC = () => {
   const { triggerShortcutNotice } = useAccounting();
   const { activeCompany, hasPermission } = useAuth();
   const canWrite = hasPermission('work_orders:write');
+  const canReadReports = hasPermission('reports:read');
+  const [sectionTab, setSectionTab] = useState<'orders' | 'spoilage'>('orders');
   const initialWoCache = useMemo(
     () => getViewCache<any[]>('work-orders:list', activeCompany?.id),
     [activeCompany?.id]
@@ -132,6 +135,22 @@ export const WorkOrdersView: React.FC = () => {
         }
       />
 
+      {canReadReports && (
+        <Tabs<'orders' | 'spoilage'>
+          ariaLabel="Work order sections"
+          value={sectionTab}
+          onChange={setSectionTab}
+          tabs={[
+            { id: 'orders', label: 'Work Orders' },
+            { id: 'spoilage', label: 'Printing Spoilage' },
+          ]}
+        />
+      )}
+
+      {sectionTab === 'spoilage' && canReadReports ? (
+        <OperationalReportsPanel fixedReportKey="spoilage" />
+      ) : (
+      <>
       <div className="register-shell">
         <div className="register-toolbar">
           <div className="relative w-full min-[600px]:w-72">
@@ -284,6 +303,8 @@ export const WorkOrdersView: React.FC = () => {
           ]}
         />
       </div>
+      </>
+      )}
     </PageShell>
   );
 };

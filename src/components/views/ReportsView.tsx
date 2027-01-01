@@ -41,11 +41,20 @@ import {
 } from 'lucide-react';
 import { appDialog } from '../../design-system';
 import { printWorkspaceWithVerifiedQr } from '../../pdf/verifiedPrint';
-import { Button, InlineAlert, LoadingState, PageHeader, PageShell, StatusBadge } from '../common/ui';
+import { Button, InlineAlert, LoadingState, PageHeader, PageShell, StatusBadge, Tabs } from '../common/ui';
 import { AnimatedCounter, ContentReveal } from '../animation';
 import { getViewCache, setViewCache } from '../../services/viewDataCache';
 import { RecordNumberLink } from '../common/RecordNumberLink';
-import { openJournalRecord, openViewTabTarget } from '../../services/recordNavigation';
+import {
+  OPEN_VIEW_TAB_EVENT,
+  consumePendingViewTabTarget,
+  openJournalRecord,
+  openViewTabTarget,
+  type ViewTabTarget,
+} from '../../services/recordNavigation';
+import { parseWorkspaceLocation } from '../../routing/workspaceRoutes';
+import { OperationalReportsPanel } from '../reports/OperationalReportsPanel';
+import { ScheduledReportsPanel } from '../reports/ScheduledReportsPanel';
 
 type ReportKey =
   | 'pnl'
@@ -83,6 +92,28 @@ export const ReportsView: React.FC = () => {
   const canWriteBudgets = hasPermission('budgets:write');
   const canWriteAccounts = hasPermission('accounts:write');
 
+  const canReadReports = hasPermission('reports:read');
+  const [sectionTab, setSectionTab] = useState<'financial' | 'operational' | 'schedules'>(() => {
+    const pending = consumePendingViewTabTarget('reports');
+    const urlQuery = typeof window !== 'undefined' ? parseWorkspaceLocation(window.location)?.query : undefined;
+    const reqTab = pending?.tab ?? urlQuery?.tab;
+    if (reqTab === 'operational' || reqTab === 'schedules' || reqTab === 'financial') {
+      return reqTab;
+    }
+    return 'financial';
+  });
+
+  useEffect(() => {
+    const onTab = (e: Event) => {
+      const detail = (e as CustomEvent<ViewTabTarget>).detail;
+      if (!detail || detail.view !== 'reports') return;
+      if (detail.tab === 'operational' || detail.tab === 'schedules' || detail.tab === 'financial') {
+        setSectionTab(detail.tab);
+      }
+    };
+    window.addEventListener(OPEN_VIEW_TAB_EVENT, onTab);
+    return () => window.removeEventListener(OPEN_VIEW_TAB_EVENT, onTab);
+  }, []);
   const [activeReport, setActiveReport] = useState<ReportKey>('pnl');
   const [accountingBasis, setAccountingBasis] = useState<'accrual' | 'cash'>('accrual');
   const [excludeAdjusting, setExcludeAdjusting] = useState(false);
@@ -627,14 +658,13 @@ export const ReportsView: React.FC = () => {
                     <Printer className="h-3.5 w-3.5 text-slate-500" />
                     Print report
                   </button>
-                  {hasPermission('reports:read') && (
+                  {canReadReports && (
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => {
                         setExportMenuOpen(false);
-                        openViewTabTarget({ view: 'finance-controls', tab: 'reports' });
-                        setCurrentView('finance-controls');
+                        setSectionTab('operational');
                       }}
                       className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:text-slate-200 dark:hover:bg-white/[0.06]"
                     >
@@ -665,6 +695,27 @@ export const ReportsView: React.FC = () => {
         }
       />
 
+      <Tabs<'financial' | 'operational' | 'schedules'>
+        ariaLabel="Report sections"
+        value={sectionTab}
+        onChange={setSectionTab}
+        tabs={[
+          { id: 'financial', label: 'Financial Statements' },
+          ...(canReadReports
+            ? ([
+                { id: 'operational', label: 'Operational Reports' },
+                { id: 'schedules', label: 'Scheduled Reports' },
+              ] as const)
+            : []),
+        ]}
+      />
+
+      {sectionTab === 'operational' && canReadReports ? (
+        <OperationalReportsPanel excludeKeys={['spoilage']} />
+      ) : sectionTab === 'schedules' && canReadReports ? (
+        <ScheduledReportsPanel />
+      ) : (
+      <>
       {/* Unified Report Toolbar: report, period, basis, and options (collapsed on phone) */}
       <div className="surface p-3 sm:p-3 text-xs">
         <button
@@ -862,12 +913,12 @@ export const ReportsView: React.FC = () => {
       )}
 
       {/* REPORT PAPER CONTAINER */}
-      <div className="bg-white text-slate-900 rounded-xl border border-slate-300 shadow-sm p-7 max-w-6xl mx-auto space-y-6 text-xs font-sans print:border-none print:shadow-none">
-        <div className="text-center border-b pb-4 space-y-1">
-          <h2 className="text-lg font-bold uppercase text-slate-900 tracking-tight">
+      <div className="bg-white text-slate-900 rounded-xl border border-slate-300 shadow-sm p-7 max-w-6xl mx-auto space-y-6 text-xs font-sans dark:bg-[var(--color-surface)] dark:text-[var(--color-fg)] dark:border-[var(--color-line)] print:bg-white print:text-slate-900 print:border-none print:shadow-none">
+        <div className="text-center border-b border-slate-200 dark:border-white/10 pb-4 space-y-1 print:border-slate-200">
+          <h2 className="text-lg font-bold uppercase text-slate-900 dark:text-slate-100 print:text-slate-900 tracking-tight">
             {activeCompany?.name || companyProfile.legalName}
           </h2>
-          <div className="text-base font-bold text-blue-900 uppercase">
+          <div className="text-base font-bold text-blue-900 dark:text-brand-300 print:text-blue-900 uppercase">
             {activeReport === 'pnl' && 'Profit & Loss Statement'}
             {activeReport === 'balanceSheet' && 'Balance Sheet'}
             {activeReport === 'cashFlow' && 'Statement of Cash Flows (Indirect Method)'}
@@ -879,13 +930,13 @@ export const ReportsView: React.FC = () => {
             {activeReport === 'saved' && 'Saved Reports & Scheduled Configurations'}
             {activeReport === 'audit' && 'Cryptographic Tamper-Evident Audit Trail'}
           </div>
-          <div className="text-slate-500 text-xs font-mono">
+          <div className="text-slate-500 dark:text-slate-400 print:text-slate-500 text-xs font-mono">
             {activeReport === 'balanceSheet' || activeReport === 'aging'
               ? `As of ${asOfDate}`
               : activeReport === 'budgets'
               ? `Fiscal Year ${fiscalYear}`
               : `${startDate} to ${endDate}`}{' '}
-            · Basis: <strong className="text-blue-900">{accountingBasis.toUpperCase()}</strong>
+            · Basis: <strong className="text-blue-900 dark:text-brand-300 print:text-blue-900">{accountingBasis.toUpperCase()}</strong>
             {excludeAdjusting ? ' · Unadjusted' : ''} · Currency: {currency}
           </div>
         </div>
@@ -901,23 +952,23 @@ export const ReportsView: React.FC = () => {
         {!loading && activeReport === 'pnl' && pnlReport && (
           <div className="space-y-4 font-mono text-xs">
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">
                 Operating Income
               </div>
-              <div className="divide-y divide-slate-100 p-2 space-y-1">
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06] print:divide-slate-100 p-2 space-y-1">
                 {pnlReport.sections.income.length === 0 && (
-                  <div className="py-1 pl-4 text-slate-500 font-sans">No operating revenue in period</div>
+                  <div className="py-1 pl-4 text-slate-500 dark:text-slate-400 font-sans">No operating revenue in period</div>
                 )}
                 {pnlReport.sections.income.map(a => (
                   <div key={a.accountId ?? a.accountName} className="flex justify-between py-1">
-                    <span className="font-sans text-slate-700 pl-4">
+                    <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700 pl-4">
                       {a.accountCode ? `${a.accountCode} - ` : ''}
                       {a.accountPath}
                     </span>
                     <span className="tabular-nums font-semibold">{formatCurrency(a.amountNum, currency)}</span>
                   </div>
                 ))}
-                <div className="flex justify-between pt-2 font-bold border-t border-slate-400">
+                <div className="flex justify-between pt-2 font-bold border-t border-slate-400 dark:border-white/20 print:border-slate-400">
                   <span className="font-sans pl-4">Total Operating Income</span>
                   <span className="tabular-nums">
                     {formatCurrency(pnlReport.totals.totalOperatingIncomeNum, currency)}
@@ -927,32 +978,32 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">
                 Cost of Goods Sold
               </div>
-              <div className="divide-y divide-slate-100 p-2 space-y-1">
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06] print:divide-slate-100 p-2 space-y-1">
                 {pnlReport.sections.cogs.length === 0 && (
-                  <div className="py-1 pl-4 text-slate-500 font-sans">No COGS posted in period</div>
+                  <div className="py-1 pl-4 text-slate-500 dark:text-slate-400 font-sans">No COGS posted in period</div>
                 )}
                 {pnlReport.sections.cogs.map(a => (
                   <div key={a.accountId ?? a.accountName} className="flex justify-between py-1">
-                    <span className="font-sans text-slate-700 pl-4">
+                    <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700 pl-4">
                       {a.accountCode ? `${a.accountCode} - ` : ''}
                       {a.accountPath}
                     </span>
                     <span className="tabular-nums font-semibold">{formatCurrency(a.amountNum, currency)}</span>
                   </div>
                 ))}
-                <div className="flex justify-between pt-2 font-bold border-t border-slate-400">
+                <div className="flex justify-between pt-2 font-bold border-t border-slate-400 dark:border-white/20 print:border-slate-400">
                   <span className="font-sans pl-4">Total Cost of Goods Sold</span>
                   <span className="tabular-nums">{formatCurrency(pnlReport.totals.totalCogsNum, currency)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="p-3 bg-blue-50 border border-blue-200 flex justify-between font-bold text-sm">
+            <div className="p-3 bg-blue-50 border border-blue-200 dark:bg-brand-500/15 dark:border-brand-500/30 print:bg-blue-50 print:border-blue-200 flex justify-between font-bold text-sm">
               <span className="font-sans">GROSS PROFIT</span>
-              <span className="tabular-nums text-blue-900">
+              <span className="tabular-nums text-blue-900 dark:text-brand-300 print:text-blue-900">
                 <AnimatedCounter
                   value={pnlReport.totals.operatingGrossProfitNum}
                   durationMs={750}
@@ -962,23 +1013,23 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">
                 Operating Expenses
               </div>
-              <div className="divide-y divide-slate-100 p-2 space-y-1">
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06] print:divide-slate-100 p-2 space-y-1">
                 {pnlReport.sections.expenses.length === 0 && (
-                  <div className="py-1 pl-4 text-slate-500 font-sans">No operating expenses posted in period</div>
+                  <div className="py-1 pl-4 text-slate-500 dark:text-slate-400 font-sans">No operating expenses posted in period</div>
                 )}
                 {pnlReport.sections.expenses.map(a => (
                   <div key={a.accountId ?? a.accountName} className="flex justify-between py-1">
-                    <span className="font-sans text-slate-700 pl-4">
+                    <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700 pl-4">
                       {a.accountCode ? `${a.accountCode} - ` : ''}
                       {a.accountPath}
                     </span>
                     <span className="tabular-nums font-semibold">{formatCurrency(a.amountNum, currency)}</span>
                   </div>
                 ))}
-                <div className="flex justify-between pt-2 font-bold border-t border-slate-400">
+                <div className="flex justify-between pt-2 font-bold border-t border-slate-400 dark:border-white/20 print:border-slate-400">
                   <span className="font-sans pl-4">Total Operating Expenses</span>
                   <span className="tabular-nums">
                     {formatCurrency(pnlReport.totals.totalOperatingExpensesNum, currency)}
@@ -987,7 +1038,7 @@ export const ReportsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 bg-slate-100 border border-slate-300 flex justify-between font-bold text-sm">
+            <div className="p-3 bg-slate-100 border border-slate-300 dark:bg-white/[0.06] dark:border-white/15 print:bg-slate-100 print:border-slate-300 flex justify-between font-bold text-sm">
               <span className="font-sans">NET OPERATING INCOME</span>
               <span className="tabular-nums">
                 <AnimatedCounter
@@ -1001,33 +1052,33 @@ export const ReportsView: React.FC = () => {
 
             {pnlReport.hasOther && (
               <div>
-                <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">
+                <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">
                   Other Income & Expense
                 </div>
-                <div className="divide-y divide-slate-100 p-2 space-y-1">
+                <div className="divide-y divide-slate-100 dark:divide-white/[0.06] print:divide-slate-100 p-2 space-y-1">
                   {pnlReport.sections.otherIncome.map(a => (
                     <div key={`oi-${a.accountId}`} className="flex justify-between py-1">
-                      <span className="font-sans text-slate-700 pl-4">
+                      <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700 pl-4">
                         {a.accountCode ? `${a.accountCode} - ` : ''}
                         {a.accountPath}
                       </span>
-                      <span className="tabular-nums font-semibold text-emerald-700">
+                      <span className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-300 print:text-emerald-700">
                         {formatCurrency(a.amountNum, currency)}
                       </span>
                     </div>
                   ))}
                   {pnlReport.sections.otherExpense.map(a => (
                     <div key={`oe-${a.accountId}`} className="flex justify-between py-1">
-                      <span className="font-sans text-slate-700 pl-4">
+                      <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700 pl-4">
                         {a.accountCode ? `${a.accountCode} - ` : ''}
                         {a.accountPath}
                       </span>
-                      <span className="tabular-nums font-semibold text-rose-700">
+                      <span className="tabular-nums font-semibold text-rose-700 dark:text-rose-300 print:text-rose-700">
                         {formatCurrency(-a.amountNum, currency)}
                       </span>
                     </div>
                   ))}
-                  <div className="flex justify-between pt-2 font-bold border-t border-slate-400">
+                  <div className="flex justify-between pt-2 font-bold border-t border-slate-400 dark:border-white/20 print:border-slate-400">
                     <span className="font-sans pl-4">Net Other Income</span>
                     <span className="tabular-nums">{formatCurrency(pnlReport.totals.netOtherIncomeNum, currency)}</span>
                   </div>
@@ -1035,7 +1086,7 @@ export const ReportsView: React.FC = () => {
               </div>
             )}
 
-            <div className="p-4 bg-emerald-50 border-2 border-emerald-400 rounded-lg flex justify-between font-bold text-base text-emerald-950">
+            <div className="p-4 bg-emerald-50 border-2 border-emerald-400 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-200 print:bg-emerald-50 print:border-emerald-400 print:text-emerald-950 rounded-lg flex justify-between font-bold text-base text-emerald-950">
               <span className="font-sans">NET INCOME</span>
               <span className="tabular-nums">
                 <AnimatedCounter
@@ -1053,12 +1104,12 @@ export const ReportsView: React.FC = () => {
         {!loading && activeReport === 'balanceSheet' && bsReport && (
           <div className="space-y-4 font-mono text-xs">
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">Assets</div>
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">Assets</div>
               <div className="p-2 space-y-2">
-                <div className="font-bold font-sans text-slate-600 pl-2">Current Assets</div>
+                <div className="font-bold font-sans text-slate-600 dark:text-slate-300 print:text-slate-600 pl-2">Current Assets</div>
                 {bsReport.groups.currentAssets.map(a => (
                   <div key={a.accountId ?? a.accountName} className="flex justify-between pl-6 py-0.5">
-                    <span className="font-sans text-slate-700">
+                    <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700">
                       {a.accountCode ? `${a.accountCode} - ` : ''}
                       {a.accountPath}
                     </span>
@@ -1068,10 +1119,10 @@ export const ReportsView: React.FC = () => {
 
                 {bsReport.groups.fixedAssets.length > 0 && (
                   <>
-                    <div className="font-bold font-sans text-slate-600 pl-2 pt-2">Fixed Assets</div>
+                    <div className="font-bold font-sans text-slate-600 dark:text-slate-300 print:text-slate-600 pl-2 pt-2">Fixed Assets</div>
                     {bsReport.groups.fixedAssets.map(a => (
                       <div key={a.accountId ?? a.accountName} className="flex justify-between pl-6 py-0.5">
-                        <span className="font-sans text-slate-700">
+                        <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700">
                           {a.accountCode ? `${a.accountCode} - ` : ''}
                           {a.accountPath}
                         </span>
@@ -1083,10 +1134,10 @@ export const ReportsView: React.FC = () => {
 
                 {bsReport.groups.otherAssets.length > 0 && (
                   <>
-                    <div className="font-bold font-sans text-slate-600 pl-2 pt-2">Other Assets</div>
+                    <div className="font-bold font-sans text-slate-600 dark:text-slate-300 print:text-slate-600 pl-2 pt-2">Other Assets</div>
                     {bsReport.groups.otherAssets.map(a => (
                       <div key={a.accountId ?? a.accountName} className="flex justify-between pl-6 py-0.5">
-                        <span className="font-sans text-slate-700">
+                        <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700">
                           {a.accountCode ? `${a.accountCode} - ` : ''}
                           {a.accountPath}
                         </span>
@@ -1096,9 +1147,9 @@ export const ReportsView: React.FC = () => {
                   </>
                 )}
 
-                <div className="flex justify-between pt-3 font-bold text-sm border-t border-slate-400">
+                <div className="flex justify-between pt-3 font-bold text-sm border-t border-slate-400 dark:border-white/20 print:border-slate-400">
                   <span className="font-sans">TOTAL ASSETS</span>
-                  <span className="tabular-nums text-blue-900">
+                  <span className="tabular-nums text-blue-900 dark:text-brand-300 print:text-blue-900">
                     <AnimatedCounter
                       value={bsReport.totals.totalAssetsNum}
                       durationMs={800}
@@ -1110,12 +1161,12 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">Liabilities</div>
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">Liabilities</div>
               <div className="p-2 space-y-1">
-                <div className="font-bold font-sans text-slate-600 pl-2">Current Liabilities</div>
+                <div className="font-bold font-sans text-slate-600 dark:text-slate-300 print:text-slate-600 pl-2">Current Liabilities</div>
                 {bsReport.groups.currentLiabilities.map(a => (
                   <div key={a.accountId ?? a.accountName} className="flex justify-between pl-6 py-0.5">
-                    <span className="font-sans text-slate-700">
+                    <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700">
                       {a.accountCode ? `${a.accountCode} - ` : ''}
                       {a.accountPath}
                     </span>
@@ -1125,10 +1176,10 @@ export const ReportsView: React.FC = () => {
 
                 {bsReport.groups.longTermLiabilities.length > 0 && (
                   <>
-                    <div className="font-bold font-sans text-slate-600 pl-2 pt-2">Long-Term Liabilities</div>
+                    <div className="font-bold font-sans text-slate-600 dark:text-slate-300 print:text-slate-600 pl-2 pt-2">Long-Term Liabilities</div>
                     {bsReport.groups.longTermLiabilities.map(a => (
                       <div key={a.accountId ?? a.accountName} className="flex justify-between pl-6 py-0.5">
-                        <span className="font-sans text-slate-700">
+                        <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700">
                           {a.accountCode ? `${a.accountCode} - ` : ''}
                           {a.accountPath}
                         </span>
@@ -1138,7 +1189,7 @@ export const ReportsView: React.FC = () => {
                   </>
                 )}
 
-                <div className="flex justify-between pt-2 font-bold border-t border-slate-400">
+                <div className="flex justify-between pt-2 font-bold border-t border-slate-400 dark:border-white/20 print:border-slate-400">
                   <span className="font-sans">Total Liabilities</span>
                   <span className="tabular-nums">{formatCurrency(bsReport.totals.totalLiabilitiesNum, currency)}</span>
                 </div>
@@ -1146,13 +1197,13 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">Equity</div>
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">Equity</div>
               <div className="p-2 space-y-1">
                 {bsReport.groups.equity.map((a, idx) => (
                   <div
                     key={a.accountId ?? `syn-${a.syntheticLine}-${idx}`}
                     className={`flex justify-between pl-6 py-0.5 ${
-                      a.syntheticLine ? 'font-bold text-blue-800' : ''
+                      a.syntheticLine ? 'font-bold text-blue-800 dark:text-brand-300 print:text-blue-800' : ''
                     }`}
                   >
                     <span className="font-sans">
@@ -1162,7 +1213,7 @@ export const ReportsView: React.FC = () => {
                     <span className="tabular-nums font-semibold">{formatCurrency(a.amountNum, currency)}</span>
                   </div>
                 ))}
-                <div className="flex justify-between pt-2 font-bold border-t border-slate-400">
+                <div className="flex justify-between pt-2 font-bold border-t border-slate-400 dark:border-white/20 print:border-slate-400">
                   <span className="font-sans">Total Equity</span>
                   <span className="tabular-nums">{formatCurrency(bsReport.totals.totalEquityNum, currency)}</span>
                 </div>
@@ -1172,15 +1223,15 @@ export const ReportsView: React.FC = () => {
             <div
               className={`p-4 rounded-lg flex flex-wrap items-center justify-between gap-2 font-bold text-base border-2 ${
                 bsReport.totals.isBalanced
-                  ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
-                  : 'bg-rose-50 border-rose-400 text-rose-950'
+                  ? 'bg-emerald-50 border-emerald-400 text-emerald-950 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-200 print:bg-emerald-50 print:border-emerald-400 print:text-emerald-950'
+                  : 'bg-rose-50 border-rose-400 text-rose-950 dark:bg-rose-500/15 dark:border-rose-500/40 dark:text-rose-200 print:bg-rose-50 print:border-rose-400 print:text-rose-950'
               }`}
             >
               <span className="font-sans flex items-center gap-2">
                 {bsReport.totals.isBalanced ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 print:text-emerald-700" />
                 ) : (
-                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-300 print:text-rose-600" />
                 )}
                 TOTAL LIABILITIES & EQUITY
               </span>
@@ -1200,13 +1251,13 @@ export const ReportsView: React.FC = () => {
         {!loading && activeReport === 'cashFlow' && cfReport && (
           <div className="space-y-4 font-mono text-xs">
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">
                 Operating Activities
               </div>
               <div className="p-3 space-y-1.5">
                 {cfReport.operating.map((row, idx) => (
                   <div key={idx} className="flex justify-between">
-                    <span className="font-sans text-slate-700">
+                    <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700">
                       {row.accountCode ? `${row.accountCode} - ` : ''}
                       {row.accountName}
                     </span>
@@ -1215,7 +1266,7 @@ export const ReportsView: React.FC = () => {
                     </span>
                   </div>
                 ))}
-                <div className="flex justify-between pt-2 border-t border-slate-300 font-bold">
+                <div className="flex justify-between pt-2 border-t border-slate-300 dark:border-white/15 print:border-slate-300 font-bold">
                   <span className="font-sans">Net Cash Provided by Operating Activities</span>
                   <span className="tabular-nums">
                     {formatCurrency(cfReport.totalOperatingNum, currency, { showSign: true })}
@@ -1225,16 +1276,16 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">
                 Investing Activities
               </div>
               <div className="p-3 space-y-1.5">
                 {cfReport.investing.length === 0 ? (
-                  <div className="text-slate-500 font-sans">No investing cash flows in period</div>
+                  <div className="text-slate-500 dark:text-slate-400 font-sans">No investing cash flows in period</div>
                 ) : (
                   cfReport.investing.map((row, idx) => (
                     <div key={idx} className="flex justify-between">
-                      <span className="font-sans text-slate-700">
+                      <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700">
                         {row.accountCode ? `${row.accountCode} - ` : ''}
                         {row.accountName}
                       </span>
@@ -1244,7 +1295,7 @@ export const ReportsView: React.FC = () => {
                     </div>
                   ))
                 )}
-                <div className="flex justify-between pt-2 border-t border-slate-300 font-bold">
+                <div className="flex justify-between pt-2 border-t border-slate-300 dark:border-white/15 print:border-slate-300 font-bold">
                   <span className="font-sans">Net Cash Used in Investing Activities</span>
                   <span className="tabular-nums">
                     {formatCurrency(cfReport.totalInvestingNum, currency, { showSign: true })}
@@ -1254,16 +1305,16 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div>
-              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 p-2 font-sans">
+              <div className="font-bold text-xs uppercase text-slate-800 bg-slate-100 dark:text-slate-100 dark:bg-white/[0.06] print:text-slate-800 print:bg-slate-100 p-2 font-sans">
                 Financing Activities
               </div>
               <div className="p-3 space-y-1.5">
                 {cfReport.financing.length === 0 ? (
-                  <div className="text-slate-500 font-sans">No financing cash flows in period</div>
+                  <div className="text-slate-500 dark:text-slate-400 font-sans">No financing cash flows in period</div>
                 ) : (
                   cfReport.financing.map((row, idx) => (
                     <div key={idx} className="flex justify-between">
-                      <span className="font-sans text-slate-700">
+                      <span className="font-sans text-slate-700 dark:text-slate-200 print:text-slate-700">
                         {row.accountCode ? `${row.accountCode} - ` : ''}
                         {row.accountName}
                       </span>
@@ -1273,7 +1324,7 @@ export const ReportsView: React.FC = () => {
                     </div>
                   ))
                 )}
-                <div className="flex justify-between pt-2 border-t border-slate-300 font-bold">
+                <div className="flex justify-between pt-2 border-t border-slate-300 dark:border-white/15 print:border-slate-300 font-bold">
                   <span className="font-sans">Net Cash Provided by Financing Activities</span>
                   <span className="tabular-nums">
                     {formatCurrency(cfReport.totalFinancingNum, currency, { showSign: true })}
@@ -1282,7 +1333,7 @@ export const ReportsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 rounded-lg bg-emerald-50 border-2 border-emerald-400 space-y-1.5 text-emerald-950">
+            <div className="p-4 rounded-lg bg-emerald-50 border-2 border-emerald-400 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-200 print:bg-emerald-50 print:border-emerald-400 print:text-emerald-950 space-y-1.5 text-emerald-950">
               <div className="flex justify-between">
                 <span className="font-sans font-semibold">Net Change in Cash</span>
                 <span className="tabular-nums font-bold">
@@ -1293,9 +1344,9 @@ export const ReportsView: React.FC = () => {
                 <span className="font-sans font-semibold">Beginning Cash Balance</span>
                 <span className="tabular-nums font-bold">{formatCurrency(cfReport.beginningCashNum, currency)}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-emerald-300 text-sm font-bold">
+              <div className="flex justify-between pt-2 border-t border-emerald-300 dark:border-emerald-500/40 print:border-emerald-300 text-sm font-bold">
                 <span className="font-sans flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 print:text-emerald-700" />
                   Ending Cash Balance
                 </span>
                 <span className="tabular-nums">
@@ -1313,27 +1364,27 @@ export const ReportsView: React.FC = () => {
         {/* 4. TRIAL BALANCE */}
         {!loading && activeReport === 'trialBalance' && tbReport && (
           <div className="space-y-4 overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-300">
-              <thead className="bg-slate-100 text-slate-700 font-bold text-xs uppercase border-b border-slate-300">
+            <table className="w-full text-left text-xs border border-slate-300 dark:border-white/15 print:border-slate-300">
+              <thead className="bg-slate-100 text-slate-700 dark:bg-white/[0.06] dark:text-slate-200 print:bg-slate-100 print:text-slate-700 font-bold text-xs uppercase border-b border-slate-300 dark:border-white/15">
                 <tr>
-                  <th className="p-2 border-r">CODE</th>
-                  <th className="p-2 border-r">ACCOUNT NAME</th>
-                  <th className="p-2 border-r">TYPE</th>
-                  <th className="p-2 text-right border-r w-28">DEBIT ({currency})</th>
-                  <th className="p-2 text-right border-r w-28">CREDIT ({currency})</th>
+                  <th className="p-2 border-r border-slate-300 dark:border-white/10">CODE</th>
+                  <th className="p-2 border-r border-slate-300 dark:border-white/10">ACCOUNT NAME</th>
+                  <th className="p-2 border-r border-slate-300 dark:border-white/10">TYPE</th>
+                  <th className="p-2 text-right border-r border-slate-300 dark:border-white/10 w-28">DEBIT ({currency})</th>
+                  <th className="p-2 text-right border-r border-slate-300 dark:border-white/10 w-28">CREDIT ({currency})</th>
                   <th className="p-2 text-right w-16 no-print">ACTIONS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 font-mono">
+              <tbody className="divide-y divide-slate-200 dark:divide-white/10 font-mono">
                 {tbReport.rows.map((r, idx) => (
-                  <tr key={r.accountId ?? `derived-${idx}`} className="hover:bg-slate-50">
-                    <td className="p-2 font-bold text-slate-500 border-r">{r.accountCode || '—'}</td>
-                    <td className="p-2 font-sans font-semibold text-slate-900 border-r">{r.accountPath}</td>
-                    <td className="p-2 font-sans text-slate-500 text-xs border-r">{r.accountType}</td>
-                    <td className="p-2 text-right border-r font-bold tabular-nums">
+                  <tr key={r.accountId ?? `derived-${idx}`} className="hover:bg-slate-50 dark:hover:bg-white/[0.04]">
+                    <td className="p-2 font-bold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-white/10">{r.accountCode || '—'}</td>
+                    <td className="p-2 font-sans font-semibold text-slate-900 dark:text-slate-100 print:text-slate-900 border-r border-slate-200 dark:border-white/10">{r.accountPath}</td>
+                    <td className="p-2 font-sans text-slate-500 dark:text-slate-400 text-xs border-r border-slate-200 dark:border-white/10">{r.accountType}</td>
+                    <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 font-bold tabular-nums">
                       {r.debitNum > 0 ? formatCurrency(r.debitNum, currency) : '—'}
                     </td>
-                    <td className="p-2 text-right border-r font-bold tabular-nums">
+                    <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 font-bold tabular-nums">
                       {r.creditNum > 0 ? formatCurrency(r.creditNum, currency) : '—'}
                     </td>
                     <td className="p-2 text-right font-sans no-print">
@@ -1341,14 +1392,14 @@ export const ReportsView: React.FC = () => {
                     </td>
                   </tr>
                 ))}
-                <tr className="bg-slate-100 font-bold border-t-2 border-slate-900 text-sm">
+                <tr className="bg-slate-100 dark:bg-white/[0.06] print:bg-slate-100 font-bold border-t-2 border-slate-900 dark:border-white/30 print:border-slate-900 text-sm">
                   <td colSpan={3} className="p-2 font-sans uppercase">
                     Trial Balance Totals ({tbReport.isBalanced ? 'Balanced' : 'Unbalanced'})
                   </td>
-                  <td className="p-2 text-right border-r tabular-nums text-blue-900">
+                  <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums text-blue-900 dark:text-brand-300 print:text-blue-900">
                     {formatCurrency(tbReport.totalDebitNum, currency)}
                   </td>
-                  <td className="p-2 text-right border-r tabular-nums text-blue-900">
+                  <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums text-blue-900 dark:text-brand-300 print:text-blue-900">
                     {formatCurrency(tbReport.totalCreditNum, currency)}
                   </td>
                   <td className="p-2 no-print" />
@@ -1426,39 +1477,39 @@ export const ReportsView: React.FC = () => {
         {!loading && activeReport === 'aging' && (
           <div className="space-y-6 overflow-x-auto">
             <div>
-              <h3 className="font-bold text-xs mb-2 text-blue-900">
+              <h3 className="font-bold text-xs mb-2 text-blue-900 dark:text-brand-300 print:text-blue-900">
                 Accounts Receivable Aging Summary (As of {arAging?.asOfDate || asOfDate})
               </h3>
-              <table className="w-full text-left text-xs border border-slate-300">
-                <thead className="bg-slate-100 font-bold text-xs uppercase">
+              <table className="w-full text-left text-xs border border-slate-300 dark:border-white/15 print:border-slate-300">
+                <thead className="bg-slate-100 dark:bg-white/[0.06] print:bg-slate-100 font-bold text-xs uppercase">
                   <tr>
-                    <th className="p-2 border-r">CUSTOMER</th>
-                    <th className="p-2 text-right border-r">CURRENT</th>
-                    <th className="p-2 text-right border-r">1 - 30 DAYS</th>
-                    <th className="p-2 text-right border-r">31 - 60 DAYS</th>
-                    <th className="p-2 text-right border-r">61 - 90 DAYS</th>
-                    <th className="p-2 text-right border-r">&gt; 90 DAYS</th>
-                    <th className="p-2 text-right border-r">TOTAL DUE</th>
+                    <th className="p-2 border-r border-slate-300 dark:border-white/10">CUSTOMER</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">CURRENT</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">1 - 30 DAYS</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">31 - 60 DAYS</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">61 - 90 DAYS</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">&gt; 90 DAYS</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">TOTAL DUE</th>
                     <th className="p-2 text-right w-16 no-print">ACTIONS</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 font-mono">
+                <tbody className="divide-y divide-slate-200 dark:divide-white/10 font-mono">
                   {(arAging?.customers || []).length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-4 text-center text-slate-500 font-sans">
+                      <td colSpan={8} className="p-4 text-center text-slate-500 dark:text-slate-400 font-sans">
                         No open customer receivables as of {asOfDate}.
                       </td>
                     </tr>
                   ) : (
                     (arAging?.customers || []).map((c: any) => (
                       <tr key={c.customerId}>
-                        <td className="p-2 font-sans font-semibold border-r">{c.customerName}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(c.current || 0), currency)}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(c.days1To30 || 0), currency)}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(c.days31To60 || 0), currency)}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(c.days61To90 || 0), currency)}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(c.daysOver90 || 0), currency)}</td>
-                        <td className="p-2 text-right border-r font-bold text-blue-700 tabular-nums">
+                        <td className="p-2 font-sans font-semibold border-r border-slate-200 dark:border-white/10">{c.customerName}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(c.current || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(c.days1To30 || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(c.days31To60 || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(c.days61To90 || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(c.daysOver90 || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 font-bold text-blue-700 dark:text-brand-300 print:text-blue-700 tabular-nums">
                           {formatCurrency(Number(c.total || 0), currency)}
                         </td>
                         <td className="p-2 text-right font-sans no-print">
@@ -1468,14 +1519,14 @@ export const ReportsView: React.FC = () => {
                     ))
                   )}
                   {arAging?.totals && (
-                    <tr className="bg-slate-100 font-bold border-t-2 border-slate-900">
-                      <td className="p-2 font-sans border-r">TOTAL RECEIVABLES</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(arAging.totals.current || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(arAging.totals.days1To30 || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(arAging.totals.days31To60 || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(arAging.totals.days61To90 || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(arAging.totals.daysOver90 || 0), currency)}</td>
-                      <td className="p-2 text-right border-r text-blue-900 tabular-nums">{formatCurrency(Number(arAging.totals.total || 0), currency)}</td>
+                    <tr className="bg-slate-100 dark:bg-white/[0.06] print:bg-slate-100 font-bold border-t-2 border-slate-900 dark:border-white/30 print:border-slate-900">
+                      <td className="p-2 font-sans border-r border-slate-300 dark:border-white/10">TOTAL RECEIVABLES</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(arAging.totals.current || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(arAging.totals.days1To30 || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(arAging.totals.days31To60 || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(arAging.totals.days61To90 || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(arAging.totals.daysOver90 || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 text-blue-900 dark:text-brand-300 print:text-blue-900 tabular-nums">{formatCurrency(Number(arAging.totals.total || 0), currency)}</td>
                       <td className="p-2 no-print" />
                     </tr>
                   )}
@@ -1484,39 +1535,39 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div>
-              <h3 className="font-bold text-xs mb-2 text-rose-900">
+              <h3 className="font-bold text-xs mb-2 text-rose-900 dark:text-rose-300 print:text-rose-900">
                 Accounts Payable Aging Summary (As of {apAging?.asOfDate || asOfDate})
               </h3>
-              <table className="w-full text-left text-xs border border-slate-300">
-                <thead className="bg-slate-100 font-bold text-xs uppercase">
+              <table className="w-full text-left text-xs border border-slate-300 dark:border-white/15 print:border-slate-300">
+                <thead className="bg-slate-100 dark:bg-white/[0.06] print:bg-slate-100 font-bold text-xs uppercase">
                   <tr>
-                    <th className="p-2 border-r">VENDOR</th>
-                    <th className="p-2 text-right border-r">CURRENT</th>
-                    <th className="p-2 text-right border-r">1 - 30 DAYS</th>
-                    <th className="p-2 text-right border-r">31 - 60 DAYS</th>
-                    <th className="p-2 text-right border-r">61 - 90 DAYS</th>
-                    <th className="p-2 text-right border-r">&gt; 90 DAYS</th>
-                    <th className="p-2 text-right border-r">TOTAL PAYABLE</th>
+                    <th className="p-2 border-r border-slate-300 dark:border-white/10">VENDOR</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">CURRENT</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">1 - 30 DAYS</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">31 - 60 DAYS</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">61 - 90 DAYS</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">&gt; 90 DAYS</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">TOTAL PAYABLE</th>
                     <th className="p-2 text-right w-16 no-print">ACTIONS</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 font-mono">
+                <tbody className="divide-y divide-slate-200 dark:divide-white/10 font-mono">
                   {(apAging?.vendors || []).length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-4 text-center text-slate-500 font-sans">
+                      <td colSpan={8} className="p-4 text-center text-slate-500 dark:text-slate-400 font-sans">
                         No open vendor payables as of {asOfDate}.
                       </td>
                     </tr>
                   ) : (
                     (apAging?.vendors || []).map((v: any) => (
                       <tr key={v.vendorId}>
-                        <td className="p-2 font-sans font-semibold border-r">{v.vendorName}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(v.current || 0), currency)}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(v.days1To30 || 0), currency)}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(v.days31To60 || 0), currency)}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(v.days61To90 || 0), currency)}</td>
-                        <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(v.daysOver90 || 0), currency)}</td>
-                        <td className="p-2 text-right border-r font-bold text-rose-700 tabular-nums">
+                        <td className="p-2 font-sans font-semibold border-r border-slate-200 dark:border-white/10">{v.vendorName}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(v.current || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(v.days1To30 || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(v.days31To60 || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(v.days61To90 || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(v.daysOver90 || 0), currency)}</td>
+                        <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 font-bold text-rose-700 dark:text-rose-300 print:text-rose-700 tabular-nums">
                           {formatCurrency(Number(v.total || 0), currency)}
                         </td>
                         <td className="p-2 text-right font-sans no-print">
@@ -1526,14 +1577,14 @@ export const ReportsView: React.FC = () => {
                     ))
                   )}
                   {apAging?.totals && (
-                    <tr className="bg-slate-100 font-bold border-t-2 border-slate-900">
-                      <td className="p-2 font-sans border-r">TOTAL PAYABLES</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(apAging.totals.current || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(apAging.totals.days1To30 || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(apAging.totals.days31To60 || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(apAging.totals.days61To90 || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(apAging.totals.daysOver90 || 0), currency)}</td>
-                      <td className="p-2 text-right border-r text-rose-900 tabular-nums">{formatCurrency(Number(apAging.totals.total || 0), currency)}</td>
+                    <tr className="bg-slate-100 dark:bg-white/[0.06] print:bg-slate-100 font-bold border-t-2 border-slate-900 dark:border-white/30 print:border-slate-900">
+                      <td className="p-2 font-sans border-r border-slate-300 dark:border-white/10">TOTAL PAYABLES</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(apAging.totals.current || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(apAging.totals.days1To30 || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(apAging.totals.days31To60 || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(apAging.totals.days61To90 || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 tabular-nums">{formatCurrency(Number(apAging.totals.daysOver90 || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-300 dark:border-white/10 text-rose-900 dark:text-rose-300 print:text-rose-900 tabular-nums">{formatCurrency(Number(apAging.totals.total || 0), currency)}</td>
                       <td className="p-2 no-print" />
                     </tr>
                   )}
@@ -1548,55 +1599,55 @@ export const ReportsView: React.FC = () => {
           <div className="space-y-6 overflow-x-auto">
             {bvaReport?.summary && (
               <div className="grid grid-cols-3 gap-3">
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                  <div className="text-xs font-bold uppercase text-slate-500">Revenue (Budget vs Actual)</div>
+                <div className="p-3 bg-slate-50 border border-slate-200 dark:bg-white/[0.04] dark:border-white/10 print:bg-slate-50 print:border-slate-200 rounded-lg">
+                  <div className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Revenue (Budget vs Actual)</div>
                   <div className="font-mono font-semibold text-sm mt-1 tabular-nums">
                     {formatCurrency(Number(bvaReport.summary.actualRevenue || 0), currency)} /{' '}
-                    <span className="text-slate-500">{formatCurrency(Number(bvaReport.summary.budgetedRevenue || 0), currency)}</span>
+                    <span className="text-slate-500 dark:text-slate-400">{formatCurrency(Number(bvaReport.summary.budgetedRevenue || 0), currency)}</span>
                   </div>
                 </div>
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                  <div className="text-xs font-bold uppercase text-slate-500">Expenses (Actual vs Budget)</div>
+                <div className="p-3 bg-slate-50 border border-slate-200 dark:bg-white/[0.04] dark:border-white/10 print:bg-slate-50 print:border-slate-200 rounded-lg">
+                  <div className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Expenses (Actual vs Budget)</div>
                   <div className="font-mono font-semibold text-sm mt-1 tabular-nums">
                     {formatCurrency(Number(bvaReport.summary.actualExpenses || 0), currency)} /{' '}
-                    <span className="text-slate-500">{formatCurrency(Number(bvaReport.summary.budgetedExpenses || 0), currency)}</span>
+                    <span className="text-slate-500 dark:text-slate-400">{formatCurrency(Number(bvaReport.summary.budgetedExpenses || 0), currency)}</span>
                   </div>
                 </div>
-                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                  <div className="text-xs font-bold uppercase text-blue-700">Net Income (Actual vs Budget)</div>
-                  <div className="font-mono font-semibold text-sm mt-1 text-blue-900 tabular-nums">
+                <div className="p-3 bg-blue-50 border border-blue-200 dark:bg-brand-500/15 dark:border-brand-500/30 print:bg-blue-50 print:border-blue-200 rounded-lg">
+                  <div className="text-xs font-bold uppercase text-blue-700 dark:text-brand-300 print:text-blue-700">Net Income (Actual vs Budget)</div>
+                  <div className="font-mono font-semibold text-sm mt-1 text-blue-900 dark:text-brand-200 print:text-blue-900 tabular-nums">
                     {formatCurrency(Number(bvaReport.summary.actualNetIncome || 0), currency)} /{' '}
-                    <span className="text-blue-600">{formatCurrency(Number(bvaReport.summary.budgetedNetIncome || 0), currency)}</span>
+                    <span className="text-blue-600 dark:text-brand-300 print:text-blue-600">{formatCurrency(Number(bvaReport.summary.budgetedNetIncome || 0), currency)}</span>
                   </div>
                 </div>
               </div>
             )}
 
             <div>
-              <h3 className="font-bold text-xs mb-2 text-slate-800">
+              <h3 className="font-bold text-xs mb-2 text-slate-800 dark:text-slate-100 print:text-slate-800">
                 Budget vs. Actual Variance Report ({fiscalYear})
               </h3>
-              <table className="w-full text-left text-xs border border-slate-300">
-                <thead className="bg-slate-100 text-slate-700 font-bold text-xs uppercase border-b border-slate-300">
+              <table className="w-full text-left text-xs border border-slate-300 dark:border-white/15 print:border-slate-300">
+                <thead className="bg-slate-100 text-slate-700 dark:bg-white/[0.06] dark:text-slate-200 print:bg-slate-100 print:text-slate-700 font-bold text-xs uppercase border-b border-slate-300 dark:border-white/15">
                   <tr>
-                    <th className="p-2 border-r">CODE</th>
-                    <th className="p-2 border-r">ACCOUNT</th>
-                    <th className="p-2 border-r">TYPE</th>
-                    <th className="p-2 text-right border-r">BUDGET</th>
-                    <th className="p-2 text-right border-r">ACTUAL</th>
-                    <th className="p-2 text-right border-r">VARIANCE</th>
+                    <th className="p-2 border-r border-slate-300 dark:border-white/10">CODE</th>
+                    <th className="p-2 border-r border-slate-300 dark:border-white/10">ACCOUNT</th>
+                    <th className="p-2 border-r border-slate-300 dark:border-white/10">TYPE</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">BUDGET</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">ACTUAL</th>
+                    <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">VARIANCE</th>
                     <th className="p-2 text-center">STATUS</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 font-mono">
+                <tbody className="divide-y divide-slate-200 dark:divide-white/10 font-mono">
                   {(bvaReport?.lines || []).map((l: any) => (
                     <tr key={l.accountId}>
-                      <td className="p-2 border-r text-slate-500">{l.code || '—'}</td>
-                      <td className="p-2 border-r font-sans font-semibold">{l.name}</td>
-                      <td className="p-2 border-r font-sans text-slate-500">{l.accountType}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(l.budget || 0), currency)}</td>
-                      <td className="p-2 text-right border-r tabular-nums">{formatCurrency(Number(l.actual || 0), currency)}</td>
-                      <td className="p-2 text-right border-r font-bold tabular-nums">
+                      <td className="p-2 border-r border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400">{l.code || '—'}</td>
+                      <td className="p-2 border-r border-slate-200 dark:border-white/10 font-sans font-semibold">{l.name}</td>
+                      <td className="p-2 border-r border-slate-200 dark:border-white/10 font-sans text-slate-500 dark:text-slate-400">{l.accountType}</td>
+                      <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(l.budget || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 tabular-nums">{formatCurrency(Number(l.actual || 0), currency)}</td>
+                      <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 font-bold tabular-nums">
                         {formatCurrency(Number(l.variance || 0), currency, { showSign: true })}
                       </td>
                       <td className="p-2 text-center font-sans">
@@ -1612,7 +1663,7 @@ export const ReportsView: React.FC = () => {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-xs text-slate-800">
+                <h3 className="font-bold text-xs text-slate-800 dark:text-slate-100 print:text-slate-800">
                   12-Month Account Budget Matrix ({fiscalYear})
                 </h3>
                 {canWriteBudgets && (
@@ -1627,34 +1678,34 @@ export const ReportsView: React.FC = () => {
                   </button>
                 )}
               </div>
-              <div className="overflow-x-auto border border-slate-300 rounded">
+              <div className="overflow-x-auto border border-slate-300 dark:border-white/15 print:border-slate-300 rounded">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 font-bold uppercase text-xs">
+                  <thead className="bg-slate-100 dark:bg-white/[0.06] print:bg-slate-100 font-bold uppercase text-xs">
                     <tr>
-                      <th className="p-2 border-r sticky left-0 bg-slate-100 min-w-[160px]">Account</th>
+                      <th className="p-2 border-r border-slate-300 dark:border-white/10 sticky left-0 bg-slate-100 dark:bg-[var(--color-surface-subtle)] print:bg-slate-100 min-w-[160px]">Account</th>
                       {MONTH_LABELS.map(m => (
-                        <th key={m} className="p-1.5 text-right border-r min-w-[68px]">{m}</th>
+                        <th key={m} className="p-1.5 text-right border-r border-slate-300 dark:border-white/10 min-w-[68px]">{m}</th>
                       ))}
                       <th className="p-1.5 text-right min-w-[80px]">Total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 font-mono">
+                  <tbody className="divide-y divide-slate-200 dark:divide-white/10 font-mono">
                     {budgetRows.map(r => (
                       <tr key={r.accountId}>
-                        <td className="p-1.5 border-r font-sans font-semibold sticky left-0 bg-white">
+                        <td className="p-1.5 border-r border-slate-200 dark:border-white/10 font-sans font-semibold sticky left-0 bg-white dark:bg-[var(--color-surface)] print:bg-white">
                           {r.code ? `${r.code} ` : ''}{r.name}
                         </td>
                         {MONTH_LABELS.map((_, idx) => {
                           const key = `${r.accountId}-${idx + 1}`;
                           return (
-                            <td key={key} className="p-1 border-r">
+                            <td key={key} className="p-1 border-r border-slate-200 dark:border-white/10">
                               <input
                                 type="number"
                                 step="0.01"
                                 disabled={!canWriteBudgets}
                                 value={budgetDraft[key] ?? '0'}
                                 onChange={e => setBudgetDraft(prev => ({ ...prev, [key]: e.target.value }))}
-                                className="w-full text-right bg-slate-50 border border-slate-200 rounded px-1 py-0.5 tabular-nums disabled:bg-transparent disabled:border-transparent"
+                                className="w-full text-right bg-slate-50 border border-slate-200 dark:bg-white/[0.04] dark:border-white/10 rounded px-1 py-0.5 tabular-nums disabled:bg-transparent disabled:border-transparent"
                               />
                             </td>
                           );
@@ -1675,44 +1726,44 @@ export const ReportsView: React.FC = () => {
         {!loading && activeReport === 'fx' && (
           <div className="space-y-4 overflow-x-auto">
             {canWriteAccounts && (
-              <form onSubmit={handleSaveFxRate} className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-wrap items-end gap-3 text-xs">
+              <form onSubmit={handleSaveFxRate} className="p-3 bg-slate-50 border border-slate-200 dark:bg-white/[0.04] dark:border-white/10 rounded-lg flex flex-wrap items-end gap-3 text-xs">
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">From Currency</label>
+                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">From Currency</label>
                   <input aria-label="From Currency"
                     type="text"
                     maxLength={3}
                     value={fxFrom}
                     onChange={e => setFxFrom(e.target.value.toUpperCase())}
-                    className="border border-slate-300 rounded px-2.5 py-1.5 font-mono w-20 bg-white"
+                    className="border border-slate-300 dark:border-white/15 rounded px-2.5 py-1.5 font-mono w-20 bg-white dark:bg-[var(--color-surface-inset)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">To Base</label>
+                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">To Base</label>
                   <input aria-label="To Base"
                     type="text"
                     maxLength={3}
                     value={fxTo}
                     onChange={e => setFxTo(e.target.value.toUpperCase())}
-                    className="border border-slate-300 rounded px-2.5 py-1.5 font-mono w-20 bg-white"
+                    className="border border-slate-300 dark:border-white/15 rounded px-2.5 py-1.5 font-mono w-20 bg-white dark:bg-[var(--color-surface-inset)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">Effective Date</label>
+                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Effective Date</label>
                   <input aria-label="Effective Date"
                     type="date"
                     value={fxDate}
                     onChange={e => setFxDate(e.target.value)}
-                    className="border border-slate-300 rounded px-2.5 py-1.5 font-mono bg-white"
+                    className="border border-slate-300 dark:border-white/15 rounded px-2.5 py-1.5 font-mono bg-white dark:bg-[var(--color-surface-inset)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">Rate (1 From = X To)</label>
+                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Rate (1 From = X To)</label>
                   <input aria-label="Rate (1 From = X To)"
                     type="number"
                     step="0.000001"
                     value={fxRateVal}
                     onChange={e => setFxRateVal(e.target.value)}
-                    className="border border-slate-300 rounded px-2.5 py-1.5 font-mono w-28 bg-white"
+                    className="border border-slate-300 dark:border-white/15 rounded px-2.5 py-1.5 font-mono w-28 bg-white dark:bg-[var(--color-surface-inset)]"
                   />
                 </div>
                 <button
@@ -1726,29 +1777,29 @@ export const ReportsView: React.FC = () => {
               </form>
             )}
 
-            <table className="w-full text-left text-xs border border-slate-300">
-              <thead className="bg-slate-100 font-bold text-xs uppercase">
+            <table className="w-full text-left text-xs border border-slate-300 dark:border-white/15">
+              <thead className="bg-slate-100 dark:bg-white/[0.06] font-bold text-xs uppercase">
                 <tr>
-                  <th className="p-2 border-r">PAIR</th>
-                  <th className="p-2 border-r">EFFECTIVE DATE</th>
-                  <th className="p-2 text-right border-r">EXCHANGE RATE</th>
+                  <th className="p-2 border-r border-slate-300 dark:border-white/10">PAIR</th>
+                  <th className="p-2 border-r border-slate-300 dark:border-white/10">EFFECTIVE DATE</th>
+                  <th className="p-2 text-right border-r border-slate-300 dark:border-white/10">EXCHANGE RATE</th>
                   <th className="p-2">SOURCE</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 font-mono">
+              <tbody className="divide-y divide-slate-200 dark:divide-white/10 font-mono">
                 {fxRates.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="p-6 text-center text-slate-500 font-sans">
+                    <td colSpan={4} className="p-6 text-center text-slate-500 dark:text-slate-400 font-sans">
                       No foreign exchange rates recorded yet.
                     </td>
                   </tr>
                 ) : (
                   fxRates.map((r: any) => (
                     <tr key={r.id}>
-                      <td className="p-2 border-r font-bold">{r.from_currency || r.fromCurrency} / {r.to_currency || r.toCurrency}</td>
-                      <td className="p-2 border-r">{String(r.rate_date || r.rateDate).slice(0, 10)}</td>
-                      <td className="p-2 text-right border-r font-bold tabular-nums">{Number(r.rate).toFixed(6)}</td>
-                      <td className="p-2 font-sans text-slate-600">{r.source || 'manual'}</td>
+                      <td className="p-2 border-r border-slate-200 dark:border-white/10 font-bold">{r.from_currency || r.fromCurrency} / {r.to_currency || r.toCurrency}</td>
+                      <td className="p-2 border-r border-slate-200 dark:border-white/10">{String(r.rate_date || r.rateDate).slice(0, 10)}</td>
+                      <td className="p-2 text-right border-r border-slate-200 dark:border-white/10 font-bold tabular-nums">{Number(r.rate).toFixed(6)}</td>
+                      <td className="p-2 font-sans text-slate-600 dark:text-slate-300">{r.source || 'manual'}</td>
                     </tr>
                   ))
                 )}
@@ -1760,24 +1811,24 @@ export const ReportsView: React.FC = () => {
         {/* 6d. SAVED REPORTS */}
         {!loading && activeReport === 'saved' && (
           <div className="space-y-5 overflow-x-auto">
-            <form onSubmit={handleCreateSavedReport} className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-wrap items-end gap-3 text-xs">
+            <form onSubmit={handleCreateSavedReport} className="p-3 bg-slate-50 border border-slate-200 dark:bg-white/[0.04] dark:border-white/10 rounded-lg flex flex-wrap items-end gap-3 text-xs">
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-xs font-medium text-slate-500 mb-1">Report Configuration Name</label>
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Report Configuration Name</label>
                 <input aria-label="Report Configuration Name"
                   type="text"
                   required
                   value={newSavedName}
                   onChange={e => setNewSavedName(e.target.value)}
                   placeholder="e.g. Monthly Board P&L Pack"
-                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+                  className="w-full border border-slate-300 dark:border-white/15 rounded px-2.5 py-1.5 bg-white dark:bg-[var(--color-surface-inset)]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-500 mb-1">Report Type</label>
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Report Type</label>
                 <select
                   value={newSavedType}
                   onChange={e => setNewSavedType(e.target.value)}
-                  className="border border-slate-300 rounded px-2.5 py-1.5 bg-white"
+                  className="border border-slate-300 dark:border-white/15 rounded px-2.5 py-1.5 bg-white dark:bg-[var(--color-surface-inset)]"
                 >
                   <option value="profit_and_loss">Profit &amp; Loss</option>
                   <option value="balance_sheet">Balance Sheet</option>
@@ -1786,7 +1837,7 @@ export const ReportsView: React.FC = () => {
                   <option value="ar_aging">AR Aging</option>
                   <option value="ap_aging">AP Aging</option>
                   <option value="budget_vs_actual">Budget vs. Actual</option>
-                  <option value="tax_summary">Sales &amp; Use Tax Summary</option>
+                  <option value="tax_summary">VAT Summary</option>
                 </select>
               </div>
               <button
@@ -1798,28 +1849,28 @@ export const ReportsView: React.FC = () => {
               </button>
             </form>
 
-            <table className="w-full text-left text-xs border border-slate-300">
-              <thead className="bg-slate-100 font-bold text-xs uppercase">
+            <table className="w-full text-left text-xs border border-slate-300 dark:border-white/15">
+              <thead className="bg-slate-100 dark:bg-white/[0.06] font-bold text-xs uppercase">
                 <tr>
-                  <th className="p-2 border-r">NAME</th>
-                  <th className="p-2 border-r">TYPE</th>
-                  <th className="p-2 border-r">LAST RUN</th>
+                  <th className="p-2 border-r border-slate-300 dark:border-white/10">NAME</th>
+                  <th className="p-2 border-r border-slate-300 dark:border-white/10">TYPE</th>
+                  <th className="p-2 border-r border-slate-300 dark:border-white/10">LAST RUN</th>
                   <th className="p-2 text-right">ACTIONS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200 dark:divide-white/10">
                 {savedReports.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="p-6 text-center text-slate-500">
+                    <td colSpan={4} className="p-6 text-center text-slate-500 dark:text-slate-400">
                       No saved report presets yet.
                     </td>
                   </tr>
                 ) : (
                   savedReports.map((sr: any) => (
                     <tr key={sr.id}>
-                      <td className="p-2 border-r font-semibold">{sr.name}</td>
-                      <td className="p-2 border-r font-mono text-xs text-slate-600">{sr.report_type || sr.reportType}</td>
-                      <td className="p-2 border-r font-mono text-xs text-slate-500">
+                      <td className="p-2 border-r border-slate-200 dark:border-white/10 font-semibold">{sr.name}</td>
+                      <td className="p-2 border-r border-slate-200 dark:border-white/10 font-mono text-xs text-slate-600 dark:text-slate-300">{sr.report_type || sr.reportType}</td>
+                      <td className="p-2 border-r border-slate-200 dark:border-white/10 font-mono text-xs text-slate-500 dark:text-slate-400">
                         {sr.last_run_at || sr.lastRunAt ? new Date(sr.last_run_at || sr.lastRunAt).toLocaleString() : 'Never'}
                       </td>
                       <td className="p-2 text-right space-x-2">
@@ -1833,7 +1884,7 @@ export const ReportsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleDeleteSavedReport(sr.id)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-xs"
                         >
                           <Trash2 className="w-3 h-3" /> Delete
                         </button>
@@ -1844,9 +1895,9 @@ export const ReportsView: React.FC = () => {
               </tbody>
             </table>
 
-            <div className="border border-slate-200 rounded-lg p-3 bg-slate-50">
+            <div className="border border-slate-200 dark:border-white/10 rounded-lg p-3 bg-slate-50 dark:bg-white/[0.04]">
               <div className="flex items-center justify-between mb-2">
-                <div className="text-xs font-bold text-slate-700">Export Snapshots</div>
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-200">Export Snapshots</div>
                 <button
                   type="button"
                   className="px-2.5 py-1 rounded bg-slate-800 text-white text-xs font-bold"
@@ -1883,7 +1934,7 @@ export const ReportsView: React.FC = () => {
                     <tbody>
                       {exportSnapshots.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="text-center text-slate-500">No snapshots.</td>
+                          <td colSpan={4} className="text-center text-slate-500 dark:text-slate-400">No snapshots.</td>
                         </tr>
                       ) : (
                         exportSnapshots.slice(0, 20).map((s: any) => (
@@ -1891,7 +1942,7 @@ export const ReportsView: React.FC = () => {
                             <td className="font-mono text-xs whitespace-nowrap">{String(s.created_at || s.createdAt || '').slice(0, 19).replace('T', ' ')}</td>
                             <td>{s.report_key || s.reportKey}</td>
                             <td>{s.format}</td>
-                            <td className="font-mono text-slate-500">{String(s.snapshot_hash || s.snapshotHash || '').slice(0, 16)}…</td>
+                            <td className="font-mono text-slate-500 dark:text-slate-400">{String(s.snapshot_hash || s.snapshotHash || '').slice(0, 16)}…</td>
                           </tr>
                         ))
                       )}
@@ -1908,7 +1959,7 @@ export const ReportsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSavedRunResult(null)}
-                    className="text-slate-500 hover:text-white text-xs"
+                    className="text-slate-400 hover:text-white text-xs"
                   >
                     Close
                   </button>
@@ -1922,38 +1973,38 @@ export const ReportsView: React.FC = () => {
         {/* 7. TAMPER-EVIDENT AUDIT TRAIL (LIVE POSTGRESQL AUDIT LOG) */}
         {!loading && activeReport === 'audit' && (
           <div className="space-y-4">
-            <div className="p-3 bg-slate-50 border rounded-lg text-xs space-y-1">
-              <span className="font-bold text-slate-800 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-700" />
+            <div className="p-3 bg-slate-50 border border-slate-200 dark:bg-white/[0.04] dark:border-white/10 rounded-lg text-xs space-y-1">
+              <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                 PostgreSQL Tamper-Evident Audit Trail
               </span>
-              <p className="text-slate-600 text-xs">
+              <p className="text-slate-600 dark:text-slate-300 text-xs">
                 Every Chart of Accounts update, journal posting, reversal, period lock, and CSV export is sealed with a SHA-256 hash.
               </p>
             </div>
 
-            <div className="divide-y divide-slate-200 font-mono text-xs">
+            <div className="divide-y divide-slate-200 dark:divide-white/10 font-mono text-xs">
               {auditLogs.length === 0 ? (
-                <div className="py-6 text-center text-slate-500 font-sans">No audit entries available.</div>
+                <div className="py-6 text-center text-slate-500 dark:text-slate-400 font-sans">No audit entries available.</div>
               ) : (
                 auditLogs.map(log => (
                   <div key={log.id} className="py-2.5 space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-sans font-bold text-slate-900">
+                      <span className="font-sans font-bold text-slate-900 dark:text-slate-100">
                         {log.action} ({log.tableName} #{log.recordId})
                       </span>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
                         {new Date(log.occurredAt).toLocaleString()}
                       </span>
                     </div>
                     {log.newValues && (
-                      <div className="font-sans text-slate-600 text-xs">
+                      <div className="font-sans text-slate-600 dark:text-slate-300 text-xs">
                         {JSON.stringify(log.newValues)}
                       </div>
                     )}
-                    <div className="text-xs text-slate-500 break-all">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 break-all">
                       Actor: {log.actorUsername || 'system'} · SHA-256:{' '}
-                      <span className="text-emerald-700">{log.sha256Hash}</span>
+                      <span className="text-emerald-700 dark:text-emerald-300">{log.sha256Hash}</span>
                     </div>
                   </div>
                 ))
@@ -1963,6 +2014,8 @@ export const ReportsView: React.FC = () => {
         )}
         </ContentReveal>
       </div>
+      </>
+      )}
     </PageShell>
   );
 };

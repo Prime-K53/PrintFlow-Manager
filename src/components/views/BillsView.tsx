@@ -2877,7 +2877,7 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                       value={shortfallJobId}
                       onChange={e => setShortfallJobId(e.target.value ? Number(e.target.value) : '')}
                       disabled={!canWrite || busy}
-                      className="app-input app-input-mono w-full min-[600px]:max-w-[210px]"
+                      className="app-input app-input-mono w-full min-[600px]:w-72 min-[600px]:max-w-[360px]"
                       title="Printing job whose material shortfall should raise a requisition"
                     >
                       <option value="">Select a printing job…</option>
@@ -3196,21 +3196,6 @@ export const BillsView: React.FC<BillsViewProps> = ({ lockedTab, title, subtitle
                         <option value="number_asc">Receipt # (A–Z)</option>
                       </select>
                     </div>
-                    {canWrite && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="shrink-0 w-full min-[600px]:w-auto"
-                        onClick={() => {
-                          const openPo = purchaseOrders.find(p => p.status !== 'closed' && p.status !== 'cancelled');
-                          setGrPoId(openPo?.id || 0);
-                          setIsGrModalOpen(true);
-                        }}
-                        icon={<PackageCheck className="w-3.5 h-3.5" />}
-                      >
-                        Record Receipt
-                      </Button>
-                    )}
                   </div>
                 </div>
               }

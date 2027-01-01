@@ -180,6 +180,27 @@ function comparePeriod(current: number, previous: number, previousLabel: string)
   return { direction: diff > 0 ? 'up' : 'down', pct, label: `vs ${previousLabel}` };
 }
 
+function shiftYearMonth(ym: string, deltaMonths: number): string {
+  const [yStr, mStr] = ym.slice(0, 7).split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return ym.slice(0, 7);
+  const date = new Date(Date.UTC(y, m - 1 + deltaMonths, 1));
+  const outY = date.getUTCFullYear();
+  const outM = String(date.getUTCMonth() + 1).padStart(2, '0');
+  return `${outY}-${outM}`;
+}
+
+function formatShortMonthUpper(ym: string): string {
+  const [yStr, mStr] = ym.slice(0, 7).split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return ym;
+  return new Date(Date.UTC(y, m - 1, 1))
+    .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+    .toUpperCase();
+}
+
 function formatDeltaBadge(delta?: { direction: 'up' | 'down' | 'flat'; pct: number | null } | null): string {
   if (!delta) return 'No change';
   if (delta.pct === null) return 'No prior data';
@@ -189,120 +210,38 @@ function formatDeltaBadge(delta?: { direction: 'up' | 'down' | 'flat'; pct: numb
   return `${arrow} ${formattedPct}%`;
 }
 
-function cardDeltaClasses(
+function cardSparkPillClasses(
   delta: { direction: 'up' | 'down' | 'flat' } | null | undefined,
   invertPolarity = false
 ): string {
-  if (!delta || delta.direction === 'flat') {
-    return 'bg-[#eef3f1] text-[#455a56] dark:bg-white/10 dark:text-slate-300';
-  }
+  if (!delta || delta.direction === 'flat') return 'kpi-spark-pill';
   const isPositive = invertPolarity ? delta.direction === 'down' : delta.direction === 'up';
-  return isPositive
-    ? 'bg-[#e1f4eb] text-[#0c6c4a] dark:bg-emerald-500/15 dark:text-emerald-300'
-    : 'bg-[#fde9e9] text-[#c23535] dark:bg-rose-500/15 dark:text-rose-300';
+  return isPositive ? 'kpi-spark-pill is-positive' : 'kpi-spark-pill is-negative';
 }
 
-/**
- * Smooth SVG sparkline built strictly from real monthlyTrend ledger points.
- * Never fabricates points: when fewer than 2 real periods exist, draws a calm
- * baseline rule instead of synthetic peaks.
- */
-const KpiSparkline: React.FC<{
-  values: number[];
-  stroke: string;
-  gradientId: string;
-}> = ({ values, stroke, gradientId }) => {
-  const width = 240;
-  const height = 54;
-  const padTop = 8;
-  const padBottom = 6;
-  const padRight = 4;
-  const cleanValues = values.filter(v => Number.isFinite(v));
-
-  if (cleanValues.length < 2) {
-    return (
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-        className="mt-1.5 h-[30px] xl:h-[34px] w-full overflow-visible"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={stroke} stopOpacity="0.18" />
-            <stop offset="100%" stopColor={stroke} stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
-        <path
-          d={`M 0 ${height - 14} L ${width} ${height - 14} L ${width} ${height} L 0 ${height} Z`}
-          fill={`url(#${gradientId})`}
-        />
-        <line
-          x1="0"
-          y1={height - 14}
-          x2={width}
-          y2={height - 14}
-          stroke={stroke}
-          strokeWidth="1.8"
-          strokeOpacity="0.48"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  }
-
-  const min = Math.min(...cleanValues);
-  const max = Math.max(...cleanValues);
-  const span = max - min;
-  const usableH = height - padTop - padBottom;
-  const usableW = width - padRight;
-
-  const coords = cleanValues.map((v, i) => {
-    const x = (i / (cleanValues.length - 1)) * usableW;
-    const norm = span === 0 ? 0.5 : (v - min) / span;
-    const y = padTop + (1 - norm) * usableH;
-    return { x, y };
-  });
-
-  // Smooth monotone-like cubic bezier curve between consecutive points.
-  let linePath = `M ${coords[0].x.toFixed(2)} ${coords[0].y.toFixed(2)}`;
-  for (let i = 1; i < coords.length; i += 1) {
-    const prev = coords[i - 1];
-    const curr = coords[i];
-    const cpX = (prev.x + curr.x) / 2;
-    linePath += ` C ${cpX.toFixed(2)} ${prev.y.toFixed(2)}, ${cpX.toFixed(2)} ${curr.y.toFixed(2)}, ${curr.x.toFixed(2)} ${curr.y.toFixed(2)}`;
-  }
-
-  const lastPt = coords[coords.length - 1];
-  const areaPath = `${linePath} L ${lastPt.x.toFixed(2)} ${height} L 0 ${height} Z`;
-
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="none"
-      className="mt-1.5 h-[30px] xl:h-[34px] w-full overflow-visible"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={stroke} stopOpacity="0.28" />
-          <stop offset="70%" stopColor={stroke} stopOpacity="0.08" />
-          <stop offset="100%" stopColor={stroke} stopOpacity="0.01" />
-        </linearGradient>
-      </defs>
-      <path d={areaPath} fill={`url(#${gradientId})`} />
-      <path
-        d={linePath}
-        fill="none"
-        stroke={stroke}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx={lastPt.x} cy={lastPt.y} r="3.2" fill="#ffffff" stroke={stroke} strokeWidth="2" />
-    </svg>
-  );
-};
+const KpiWaveBackdrop: React.FC = () => (
+  <svg
+    viewBox="0 0 260 170"
+    preserveAspectRatio="none"
+    className="kpi-spark-wave"
+    aria-hidden="true"
+  >
+    <path
+      d="M 108 170 C 148 118, 198 66, 260 28 L 260 170 Z"
+      fill="var(--kpi-wave-a)"
+    />
+    <path
+      d="M 162 170 C 194 114, 224 72, 260 44 L 260 170 Z"
+      fill="var(--kpi-wave-b)"
+    />
+    <path
+      d="M 108 170 C 148 118, 198 66, 260 28"
+      fill="none"
+      stroke="var(--kpi-wave-stroke)"
+      strokeWidth="1.25"
+    />
+  </svg>
+);
 
 export const DashboardView: React.FC = () => {
   const {
@@ -547,29 +486,60 @@ export const DashboardView: React.FC = () => {
   const expensesBarPct = totalExpenses > 0 ? Math.min(100, Math.max(3, (totalExpenses / barMax) * 100)) : 0;
 
   const monthlyTrend = overview?.monthlyTrend ?? [];
-  const revenueSeries = monthlyTrend.map(m => Number(m.revenue || 0));
-  const grossProfitSeries = monthlyTrend.map(m => Number(m.revenue || 0) - Number(m.cogs || 0));
-  const expensesSeries = monthlyTrend.map(m =>
-    Number(m.operatingExpenses !== undefined ? m.operatingExpenses : m.expenses || 0)
-  );
+
+  // Reference month for fallback month-over-month comparison when prior year has no data.
+  const todayYm = new Date().toISOString().slice(0, 7);
+  const refYm =
+    fyEndDate && fyEndDate < `${todayYm}-01`
+      ? fyEndDate.slice(0, 7)
+      : todayYm;
+  const prevYm = shiftYearMonth(refYm, -1);
+  const prevMonthLabel = formatShortMonthUpper(prevYm);
+  const currMonthPoint = monthlyTrend.find(m => m.month.slice(0, 7) === refYm);
+  const prevMonthPoint = monthlyTrend.find(m => m.month.slice(0, 7) === prevYm);
+
+  const currMonthRevenue = Number(currMonthPoint?.revenue ?? 0);
+  const prevMonthRevenue = Number(prevMonthPoint?.revenue ?? 0);
+  const currMonthGrossProfit = currMonthRevenue - Number(currMonthPoint?.cogs ?? 0);
+  const prevMonthGrossProfit = prevMonthRevenue - Number(prevMonthPoint?.cogs ?? 0);
+  const currMonthExpenses = Number(currMonthPoint?.expenses ?? 0);
+  const prevMonthExpenses = Number(prevMonthPoint?.expenses ?? 0);
 
   const priorKpis = comparisonOverview?.kpis;
-  const revenueDelta =
-    previousFinancialYear && priorKpis
-      ? comparePeriod(totalIncome, Number(priorKpis.ytdRevenue ?? 0), comparisonPeriodLabel)
-      : null;
-  const grossProfitDelta =
-    previousFinancialYear && priorKpis
-      ? comparePeriod(
-          grossProfit,
-          Number(priorKpis.ytdRevenue ?? 0) - Number(priorKpis.ytdCogs ?? 0),
-          comparisonPeriodLabel
-        )
-      : null;
-  const expensesDelta =
-    previousFinancialYear && priorKpis
-      ? comparePeriod(totalExpenses, Number(priorKpis.ytdExpenses ?? 0), comparisonPeriodLabel)
-      : null;
+  const resolveKpiDelta = (
+    priorYearCurrent: number,
+    priorYearPrevious: number | undefined,
+    monthCurrent: number,
+    monthPrevious: number
+  ): PeriodComparison | null => {
+    if (previousFinancialYear && priorKpis && priorYearPrevious !== undefined) {
+      const yoy = comparePeriod(priorYearCurrent, priorYearPrevious, comparisonPeriodLabel);
+      if (yoy && yoy.pct !== null) {
+        return yoy;
+      }
+      // On "No prior data" vs prior FY, compare against last month (e.g. vs FEB).
+      return comparePeriod(monthCurrent, monthPrevious, prevMonthLabel);
+    }
+    return null;
+  };
+  const revenueDelta = resolveKpiDelta(
+    totalIncome,
+    priorKpis ? Number(priorKpis.ytdRevenue ?? 0) : undefined,
+    currMonthRevenue,
+    prevMonthRevenue
+  );
+  const grossProfitDelta = resolveKpiDelta(
+    grossProfit,
+    priorKpis ? Number(priorKpis.ytdRevenue ?? 0) - Number(priorKpis.ytdCogs ?? 0) : undefined,
+    currMonthGrossProfit,
+    prevMonthGrossProfit
+  );
+  const expensesDelta = resolveKpiDelta(
+    totalExpenses,
+    priorKpis ? Number(priorKpis.ytdExpenses ?? 0) : undefined,
+    currMonthExpenses,
+    prevMonthExpenses
+  );
 
   const cashMoM = overview?.monthOverMonth?.cash ?? null;
   const arMoM = overview?.monthOverMonth?.ar ?? null;
@@ -944,50 +914,37 @@ export const DashboardView: React.FC = () => {
             onClick={canReadReports ? () => setCurrentView('reports') : undefined}
             title={formatCurrency(totalIncome, currency)}
             aria-label={`Revenue, ${periodLabel}: ${formatCurrency(totalIncome, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
-              canReadReports
-                ? 'hover:-translate-y-0.5 hover:border-[#a2c8bc] dark:hover:border-emerald-400/30 hover:shadow-[0_12px_24px_-12px_rgba(8,122,91,0.24)] cursor-pointer'
-                : 'cursor-default'
+            className={`group kpi-card kpi-card--spark kpi-card--emerald ${
+              canReadReports ? 'kpi-card--clickable cursor-pointer' : 'cursor-default'
             }`}
           >
-            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#119b6c] to-[#4ad19e]" aria-hidden="true" />
-            <div className="px-5">
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e3f5ee] text-[#0d8b60] dark:bg-emerald-500/15 dark:text-emerald-300 ring-1 ring-[#159b68]/10 transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
-                  aria-hidden="true"
-                >
-                  <BarChart3 className="h-[19px] w-[19px]" strokeWidth={2.1} />
+            <KpiWaveBackdrop />
+            <div className="kpi-spark-content">
+              <div className="kpi-spark-header">
+                <span className="kpi-spark-icon" aria-hidden="true">
+                  <BarChart3 className="h-5 w-5" strokeWidth={2.2} />
                 </span>
-                <div className="min-w-0 leading-tight">
-                  <div className="text-[14px] font-semibold text-[#172b27] dark:text-white">
-                    Revenue
-                  </div>
-                  <div className="mt-0.5 text-[12px] font-normal text-[#607570] dark:text-slate-400">
-                    {periodLabel}
-                  </div>
+                <div className="min-w-0">
+                  <div className="kpi-spark-title">Revenue</div>
+                  <div className="kpi-spark-sub">{periodLabel}</div>
                 </div>
               </div>
 
               {isInitialLoading ? (
-                <div className="skeleton mt-2 h-9 w-28 rounded" />
+                <div className="skeleton mt-3.5 h-10 w-28 rounded" />
               ) : (
-                <div className="mt-2 text-[28px] xl:text-[32px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[#172b27] dark:text-white">
-                  {formatWholeMoney(totalIncome, currency)}
-                </div>
+                <div className="kpi-spark-value">{formatWholeMoney(totalIncome, currency)}</div>
               )}
 
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
-                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${cardDeltaClasses(revenueDelta)}`}>
+              <div className="kpi-spark-footer">
+                <span className={cardSparkPillClasses(revenueDelta)}>
                   {formatDeltaBadge(revenueDelta)}
                 </span>
-                <span className="text-[#566b66] dark:text-slate-400">
+                <span className="kpi-spark-desc">
                   {revenueDelta ? revenueDelta.label : 'Posted revenue'}
                 </span>
               </div>
             </div>
-
-            <KpiSparkline values={revenueSeries} stroke="#159b68" gradientId="pf-spark-revenue" />
           </button>
 
           {/* Card 2: Gross profit */}
@@ -996,45 +953,34 @@ export const DashboardView: React.FC = () => {
             onClick={canReadReports ? () => setCurrentView('reports') : undefined}
             title={formatCurrency(grossProfit, currency)}
             aria-label={`Gross profit: ${formatCurrency(grossProfit, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
-              canReadReports
-                ? 'hover:-translate-y-0.5 hover:border-[#9bc2dc] dark:hover:border-sky-400/30 hover:shadow-[0_12px_24px_-12px_rgba(39,135,199,0.24)] cursor-pointer'
-                : 'cursor-default'
+            className={`group kpi-card kpi-card--spark kpi-card--sky ${
+              canReadReports ? 'kpi-card--clickable cursor-pointer' : 'cursor-default'
             }`}
           >
-            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#2787c7] to-[#6bb7ea]" aria-hidden="true" />
-            <div className="px-5">
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e4f2fb] text-[#1d75b0] dark:bg-sky-500/15 dark:text-sky-300 ring-1 ring-[#2787c7]/12 transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
-                  aria-hidden="true"
-                >
-                  <TrendingUp className="h-[19px] w-[19px]" strokeWidth={2.1} />
+            <KpiWaveBackdrop />
+            <div className="kpi-spark-content">
+              <div className="kpi-spark-header">
+                <span className="kpi-spark-icon" aria-hidden="true">
+                  <TrendingUp className="h-5 w-5" strokeWidth={2.2} />
                 </span>
-                <div className="min-w-0 text-[14px] font-semibold text-[#172b27] dark:text-white leading-tight">
-                  Gross profit
-                </div>
+                <div className="min-w-0 kpi-spark-title">Gross profit</div>
               </div>
 
               {isInitialLoading ? (
-                <div className="skeleton mt-2 h-9 w-28 rounded" />
+                <div className="skeleton mt-3.5 h-10 w-28 rounded" />
               ) : (
-                <div className="mt-2 text-[28px] xl:text-[32px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[#172b27] dark:text-white">
-                  {formatWholeMoney(grossProfit, currency)}
-                </div>
+                <div className="kpi-spark-value">{formatWholeMoney(grossProfit, currency)}</div>
               )}
 
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
-                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${cardDeltaClasses(grossProfitDelta)}`}>
+              <div className="kpi-spark-footer">
+                <span className={cardSparkPillClasses(grossProfitDelta)}>
                   {formatDeltaBadge(grossProfitDelta)}
                 </span>
-                <span className="text-[#566b66] dark:text-slate-400 tabular-nums">
+                <span className="kpi-spark-desc tabular-nums">
                   {grossMarginPct !== null ? `${grossMarginPct.toFixed(1)}% margin` : 'No revenue'}
                 </span>
               </div>
             </div>
-
-            <KpiSparkline values={grossProfitSeries} stroke="#2787c7" gradientId="pf-spark-gp" />
           </button>
 
           {/* Card 3: Expenses */}
@@ -1043,45 +989,34 @@ export const DashboardView: React.FC = () => {
             onClick={canReadReports ? () => setCurrentView('expenses') : undefined}
             title={formatCurrency(totalExpenses, currency)}
             aria-label={`Expenses: ${formatCurrency(totalExpenses, currency)}`}
-            className={`group relative overflow-hidden text-left rounded-2xl border border-[#dce6e2] dark:border-white/10 bg-white dark:bg-[#1e2330] pt-2.5 pb-0 shadow-[0_1px_2px_rgba(6,60,50,0.03),0_4px_14px_-6px_rgba(6,60,50,0.06)] transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40 motion-reduce:transform-none ${
-              canReadReports
-                ? 'hover:-translate-y-0.5 hover:border-[#e6c48c] dark:hover:border-amber-400/30 hover:shadow-[0_12px_24px_-12px_rgba(217,154,43,0.24)] cursor-pointer'
-                : 'cursor-default'
+            className={`group kpi-card kpi-card--spark kpi-card--amber ${
+              canReadReports ? 'kpi-card--clickable cursor-pointer' : 'cursor-default'
             }`}
           >
-            <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#df912e] to-[#f2bd6b]" aria-hidden="true" />
-            <div className="px-5">
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fdf1e1] text-[#c77c1f] dark:bg-amber-500/15 dark:text-amber-300 ring-1 ring-[#df912e]/14 transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
-                  aria-hidden="true"
-                >
-                  <FileText className="h-[19px] w-[19px]" strokeWidth={2.1} />
+            <KpiWaveBackdrop />
+            <div className="kpi-spark-content">
+              <div className="kpi-spark-header">
+                <span className="kpi-spark-icon" aria-hidden="true">
+                  <FileText className="h-5 w-5" strokeWidth={2.2} />
                 </span>
-                <div className="min-w-0 text-[14px] font-semibold text-[#172b27] dark:text-white leading-tight">
-                  Expenses
-                </div>
+                <div className="min-w-0 kpi-spark-title">Expenses</div>
               </div>
 
               {isInitialLoading ? (
-                <div className="skeleton mt-2 h-9 w-28 rounded" />
+                <div className="skeleton mt-3.5 h-10 w-28 rounded" />
               ) : (
-                <div className="mt-2 text-[28px] xl:text-[32px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[#172b27] dark:text-white">
-                  {formatWholeMoney(totalExpenses, currency)}
-                </div>
+                <div className="kpi-spark-value">{formatWholeMoney(totalExpenses, currency)}</div>
               )}
 
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px]">
-                <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${cardDeltaClasses(expensesDelta, true)}`}>
+              <div className="kpi-spark-footer">
+                <span className={cardSparkPillClasses(expensesDelta, true)}>
                   {formatDeltaBadge(expensesDelta)}
                 </span>
-                <span className="text-[#566b66] dark:text-slate-400">
+                <span className="kpi-spark-desc">
                   {expensesDelta ? expensesDelta.label : 'Operating total'}
                 </span>
               </div>
             </div>
-
-            <KpiSparkline values={expensesSeries} stroke="#e08934" gradientId="pf-spark-expenses" />
           </button>
 
           {/* Horizontal Full-Width Strip: Active print contracts */}

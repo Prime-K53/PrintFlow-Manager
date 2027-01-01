@@ -460,7 +460,7 @@ export function AdvancedActionsMenu<TRecord = unknown>({
                   <div className={`my-1 border-t ${isDark ? 'border-slate-700' : 'border-slate-100'}`} />
                 )}
                 {group.label && (
-                  <div className={`px-3 pt-1 pb-0.5 text-xs font-bold ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                  <div className={`px-3 pt-1 pb-0.5 text-xs font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                     {group.label}
                   </div>
                 )}

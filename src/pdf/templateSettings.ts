@@ -52,22 +52,12 @@ export const initializePrimePdfFonts = async () => {
   fontsInitialized = true;
   
   try {
-    // Standard PDF fonts (Helvetica, Courier, Times-Roman) are built-in to @react-pdf/renderer
-    // Registering Comic Sans MS which requires custom TTF files
-    Font.register({
-      family: 'Comic Sans MS',
-      fonts: [
-        { src: '/fonts/comic.ttf' },
-        { src: '/fonts/comicbd.ttf', fontWeight: 'bold' },
-        { src: '/fonts/comici.ttf', fontStyle: 'italic' },
-        { src: '/fonts/comicz.ttf', fontWeight: 'bold', fontStyle: 'italic' },
-      ],
-    });
+    // Built-in standard PDF fonts (Helvetica, Courier, Times-Roman) require no TTF registration.
     // The integrity digest uses its own embedded mono face; register it on
     // every initialisation path (idempotent).
     registerPrimeMonoFont();
     if (pdfDebugLoggingEnabled) {
-      console.log('[PDF Fonts] Custom fonts (Comic Sans MS, JetBrains Mono) registered successfully');
+      console.log('[PDF Fonts] Custom fonts (JetBrains Mono) registered successfully');
     }
   } catch (error) {
     if (pdfDebugLoggingEnabled) {

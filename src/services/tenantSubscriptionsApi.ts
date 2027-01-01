@@ -66,6 +66,9 @@ export interface TenantSubscriptionRecord {
   pendingBillingCycle: TenantBillingCycle | null;
   pendingChangeEffectiveAt: string | null;
   extraSeats: number;
+  purchasedExtraSeats?: number;
+  pendingPurchasedExtraSeats?: number | null;
+  pendingSeatsEffectiveAt?: string | null;
   customAllowances: TenantPlanAllowances;
   suspendedAt: string | null;
   suspendedReason: string | null;
@@ -620,7 +623,105 @@ export const tenantSubscriptionsApi = {
       method: 'POST',
     });
   },
+
+  getSeats() {
+    return requestJson<TenantSeatSummaryResponse>('/api/subscriptions/seats');
+  },
+
+  quoteExtraSeats(quantity: number) {
+    return requestJson<TenantSeatPurchaseQuoteResponse>('/api/subscriptions/seats/quote', {
+      method: 'POST',
+      body: JSON.stringify({ quantity }),
+    });
+  },
+
+  createExtraSeatInvoice(quantity: number, idempotencyKey: string) {
+    return requestJson<{
+      invoice: TenantInvoiceRow;
+      quote: TenantSeatPurchaseQuoteResponse;
+      idempotentReplay: boolean;
+    }>('/api/subscriptions/seats/invoices', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify({ quantity }),
+    });
+  },
+
+  scheduleSeatReduction(targetPurchasedSeats: number) {
+    return requestJson<{ summary: TenantSeatSummaryResponse; warning: string | null }>(
+      '/api/subscriptions/seats/reduce',
+      {
+        method: 'POST',
+        body: JSON.stringify({ targetPurchasedSeats }),
+      }
+    );
+  },
+
+  cancelScheduledSeatReduction() {
+    return requestJson<{ summary: TenantSeatSummaryResponse }>(
+      '/api/subscriptions/seats/reduce',
+      { method: 'DELETE' }
+    );
+  },
 };
+
+export interface TenantSeatSummaryResponse {
+  companyId: number;
+  planSlug: string | null;
+  planDisplayName: string | null;
+  billingCycle: string | null;
+  effectiveStatus: string;
+  planBaseSeats: number | null;
+  adminGrantSeats: number;
+  adminGrantExpired: boolean;
+  purchasedExtraSeats: number;
+  pendingPurchasedExtraSeats: number | null;
+  pendingSeatsEffectiveAt: string | null;
+  effectiveSeatLimit: number | null;
+  activeUsers: number;
+  availableSeats: number | null;
+  isOverLimit: boolean;
+  overLimitBy: number;
+  projectedLimitAfterReduction: number | null;
+  wouldBeOverLimitAfterReduction: boolean;
+  overLimitByAfterReduction: number;
+  policyConfigured: boolean;
+  policyMissingFields: string[];
+  pricingConfigured: boolean;
+  currentUnitPrice: string | null;
+  currency: string;
+  eligiblePlanSlugs: string[] | null;
+  isCurrentPlanEligible: boolean;
+  maxPurchasedSeats: number | null;
+  prorationRule: 'daily_half_up' | 'full_period_no_proration' | 'first_day_next_period' | null;
+  canPurchaseSeats: boolean;
+  purchaseBlockedReason: string | null;
+  purchaseBlockedCode: string | null;
+}
+
+export interface TenantSeatPurchaseQuoteResponse {
+  quantity: number;
+  currentPurchasedSeats: number;
+  targetPurchasedSeats: number;
+  adminGrantSeatsUnbilled: number;
+  planBaseSeats: number | null;
+  projectedTotalSeats: number | null;
+  planSlug: string;
+  planDisplayName: string;
+  billingCycle: 'monthly' | 'annual';
+  currency: string;
+  unitPrice: string;
+  fullPeriodCharge: string;
+  proratedCharge: string;
+  totalDue: string;
+  prorationRule: 'daily_half_up' | 'full_period_no_proration' | 'first_day_next_period';
+  totalPeriodDays: number | null;
+  remainingDays: number | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  maxPurchasedSeats: number;
+  activatesOn: 'payment_approval' | 'next_period';
+}
 
 export interface BillingNotificationItem {
   id: number;

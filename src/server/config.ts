@@ -44,13 +44,23 @@ function parseSslMode(raw: string | undefined): DatabaseSslMode {
   return 'auto';
 }
 
+export function parseTrustProxy(raw?: string): boolean | number {
+  const v = (raw || '').trim().toLowerCase();
+  if (!v || v === 'false' || v === '0' || v === 'off' || v === 'no') return false;
+  if (v === 'true' || v === '1' || v === 'on' || v === 'yes') return 1;
+  const n = Number.parseInt(v, 10);
+  return Number.isInteger(n) && n > 0 && n <= 10 ? n : false;
+}
+
 export function resolveDatabaseSsl(
   connectionString: string,
   sslMode: DatabaseSslMode
 ): false | { rejectUnauthorized: boolean } {
   if (sslMode === 'disable') return false;
+  const rawReject = (process.env.DATABASE_SSL_REJECT_UNAUTHORIZED || '').trim().toLowerCase();
+  const isProd = (process.env.NODE_ENV || '').trim() === 'production';
   const rejectUnauthorized =
-    (process.env.DATABASE_SSL_REJECT_UNAUTHORIZED || '').trim().toLowerCase() === 'true';
+    rawReject === 'true' ? true : rawReject === 'false' ? false : isProd;
   if (sslMode === 'require') return { rejectUnauthorized };
   try {
     const parsed = new URL(connectionString);
@@ -252,9 +262,13 @@ export function validateProductionConfig(
       const sslReject = (env.DATABASE_SSL_REJECT_UNAUTHORIZED || '').trim().toLowerCase();
       if (config.databaseSsl === 'disable') {
         errors.push('DATABASE_SSL=disable is not permitted for non-local production PostgreSQL connections.');
+      } else if (sslReject === 'false') {
+        errors.push(
+          'DATABASE_SSL_REJECT_UNAUTHORIZED=false disables TLS certificate verification and is not permitted for remote production PostgreSQL connections.'
+        );
       } else if (sslReject !== 'true') {
         warnings.push(
-          'DATABASE_SSL_REJECT_UNAUTHORIZED is not set to "true"; remote TLS certificates will not be strictly verified.'
+          'DATABASE_SSL_REJECT_UNAUTHORIZED is not explicitly set; remote production PostgreSQL connections will strictly verify TLS certificates by default.'
         );
       }
     }
@@ -376,10 +390,10 @@ export function validateProductionConfig(
     }
   }
 
-  const trustProxy = (env.TRUST_PROXY || '').trim().toLowerCase();
-  if (trustProxy !== '1' && trustProxy !== 'true') {
+  const trustProxy = parseTrustProxy(env.TRUST_PROXY);
+  if (!trustProxy) {
     warnings.push(
-      'TRUST_PROXY is not set to "1" or "true"; behind a reverse proxy, auth IP lockouts will see the proxy IP while Express req.ip trusts hop 1.'
+      'TRUST_PROXY is not enabled; Express will not trust X-Forwarded-For headers. Set TRUST_PROXY=1 when running behind a reverse proxy.'
     );
   }
 

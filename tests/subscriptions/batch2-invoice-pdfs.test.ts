@@ -114,7 +114,7 @@ async function main() {
 
   // 0. Pure seller-config check: no unconfigured fields invented
   const sellerCfg = buildSubscriptionSellerConfig('K');
-  assert.equal(sellerCfg.companyName, 'Prime Books');
+  assert.equal(sellerCfg.companyName, 'PrintFlow Manager');
   assert.equal(sellerCfg.legalName, undefined);
   assert.equal(sellerCfg.address, undefined);
   assert.equal(sellerCfg.phone, undefined);
@@ -394,7 +394,7 @@ async function main() {
     const openText = extractPdfText(openPdf.buffer);
     assert.ok(openText.includes(setup.openInv.invoice_number), 'Missing invoice number');
     assert.ok(openText.includes('SUBSCRIPTION INVOICE'), 'Missing title');
-    assert.ok(openText.includes('Prime Books'), 'Missing seller name');
+    assert.ok(openText.includes('PrintFlow Manager'), 'Missing seller name');
     assert.ok(openText.includes('Alpha Print House Limited'), 'Missing customer legal name');
     assert.ok(openText.includes('Plot 77, Kamuzu Procession Road'), 'Missing customer address');
     assert.ok(openText.includes('accounts@alphaprint.example'), 'Missing customer email');

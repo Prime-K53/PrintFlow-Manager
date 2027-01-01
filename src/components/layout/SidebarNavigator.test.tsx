@@ -117,8 +117,8 @@ const storedCustomization = () =>
     window.localStorage.getItem(SIDEBAR_CUSTOMIZATION_STORAGE_KEY) ?? '{}'
   ) as Record<string, unknown>;
 
-describe('SidebarNavigator (11-hub navigation)', () => {
-  it('renders Pinned defaults, Global Workspace (Dashboard, All Documents), and all 11 Business Hubs', () => {
+describe('SidebarNavigator (12-hub navigation)', () => {
+  it('renders Pinned defaults, Global Workspace (Dashboard, All Documents), and all 12 Business Hubs', () => {
     render(<SidebarNavigator />);
 
     const pinnedGroup = screen.getByRole('group', { name: 'Pinned' });
@@ -131,23 +131,36 @@ describe('SidebarNavigator (11-hub navigation)', () => {
     expect(navIds(hubsGroup)).toEqual([
       'hub-customers-sales',
       'hub-customers',
-      'hub-operations',
       'hub-purchasing-suppliers',
       'hub-inventory-materials',
       'hub-production-printing',
+      'hub-fulfilment',
       'hub-finance-accounting',
       'hub-people-compliance',
+      'hub-operations',
       'hub-communications',
       'hub-analytics-reports',
       'hub-administration',
     ]);
 
-    // Expanding Customers reveals Customers and Online Portal inside
+    // Expanding Customers reveals Customers, Statements, and Online Portal (Suppliers moved to Procurement)
     fireEvent.click(screen.getByRole('button', { name: 'Expand Customers modules' }));
     const customersModules = screen.getByRole('group', { name: 'Customers modules' });
     expect(within(customersModules).getByRole('link', { name: /^Customers$/ })).toBeInTheDocument();
+    expect(within(customersModules).getByRole('link', { name: /^Statements$/ })).toBeInTheDocument();
     expect(within(customersModules).getByRole('link', { name: /^Online Portal$/ })).toBeInTheDocument();
-    expect(within(customersModules).getByRole('link', { name: /^Suppliers$/ })).toBeInTheDocument();
+    expect(within(customersModules).queryByRole('link', { name: /^Suppliers$/ })).toBeNull();
+
+    // Suppliers and Expense Claims live under Procurement
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Procurement modules' }));
+    const procurementModules = screen.getByRole('group', { name: 'Procurement modules' });
+    expect(within(procurementModules).getByRole('link', { name: /^Suppliers$/ })).toBeInTheDocument();
+    expect(within(procurementModules).getByRole('link', { name: /^Expense Claims$/ })).toBeInTheDocument();
+
+    // Assistant moved to the top bar, out of Administration
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Administration modules' }));
+    const adminModules = screen.getByRole('group', { name: 'Administration modules' });
+    expect(within(adminModules).queryByRole('link', { name: /^Assistant$/ })).toBeNull();
   });
 
   it('opens hub landing pages when clicking hubs and highlights active parent hub', () => {

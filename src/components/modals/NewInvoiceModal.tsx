@@ -232,8 +232,15 @@ const SearchDropdown: React.FC<{
                   <span className="block break-words font-medium leading-snug text-slate-800 dark:text-slate-100">
                     {it.name}
                   </span>
-                  <span className="mt-0.5 inline-flex items-center gap-1 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                  <span className="mt-0.5 inline-flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
                     <span>{hasVariants ? `From ${formatMoney(fromPrice)}` : formatMoney(it.price)}</span>
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
+                      {it.itemType.includes('service')
+                        ? 'Service'
+                        : it.itemType.includes('stationery')
+                        ? 'Stationery'
+                        : 'Product'}
+                    </span>
                     {hasVariants && <ChevronDown className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />}
                   </span>
                 </span>
@@ -322,6 +329,7 @@ export const NewInvoiceModal: React.FC<{
     Record<string, Partial<Record<'quantity' | 'rate', string>>>
   >({});
   const [lastAdded, setLastAdded] = useState<SearchItem | null>(null);
+  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
 
   const [quickPrintOpen, setQuickPrintOpen] = useState(false);
 
@@ -396,15 +404,11 @@ export const NewInvoiceModal: React.FC<{
 
   // Raw materials are non-invoiceable (they carry zero sales price and are
   // consumed via BOM roll-up on print jobs), so they must never appear in the
-  // item/services search dropdowns on quote/invoice modals.
-  const itemCatalog = useMemo(
-    () => catalog.filter(c => !c.itemType.includes('service') && !c.itemType.includes('raw_material')),
+  // unified item/service search dropdown on quote/invoice modals.
+  const unifiedCatalog = useMemo(
+    () => catalog.filter(c => !c.itemType.includes('raw_material')),
     [catalog],
   );
-  const serviceCatalog = useMemo(() => {
-    const svc = catalog.filter(c => c.itemType.includes('service'));
-    return svc.length ? svc : catalog.filter(c => !c.itemType.includes('raw_material'));
-  }, [catalog]);
 
   const termsDays = (label: string) =>
     paymentTerms.find(t => t.name === label)?.netDays ??
@@ -541,7 +545,7 @@ export const NewInvoiceModal: React.FC<{
           : null;
         const pre =
           prefillCustomer ?? (initialCustomerId ? custs.find(c => Number(c.id) === Number(initialCustomerId)) : null);
-        const firstCustomer = pre ?? custs[0] ?? null;
+        const firstCustomer = pre ?? null;
         setCustomerId(firstCustomer ? String(firstCustomer.id) : '');
         setInvoiceCurrency(firstCustomer?.currencyCode || baseCurrency || '');
         setLoading(false);
@@ -1468,7 +1472,7 @@ export const NewInvoiceModal: React.FC<{
       beforeClose={beforeClose}
       size="5xl"
       titleId="invoice-modal-title"
-      className="create-invoice-modal !w-screen !max-w-none !h-[100dvh] !max-h-[100dvh] !rounded-none !m-0"
+      className="create-invoice-modal min-[600px]:h-[min(80dvh,calc(100dvh-4rem))] min-[600px]:max-h-[min(80dvh,calc(100dvh-4rem))] min-[600px]:max-w-[min(96vw,1360px)]"
     >
       <ModalHeader
         title={isQuoteMode ? 'New Quotation' : isReceiptDefault ? 'Create Sales Receipt' : 'Create Invoice'}
@@ -1508,7 +1512,9 @@ export const NewInvoiceModal: React.FC<{
                 required
                 disabled={loading}
               >
-                {customers.length === 0 && <option value="">No customers</option>}
+                <option value="">
+                  {customers.length === 0 ? 'No customers' : 'Select customer…'}
+                </option>
                 {customers.map(c => (
                   <option key={c.id} value={c.id}>
                     {c.companyName}
@@ -1579,6 +1585,17 @@ export const NewInvoiceModal: React.FC<{
             )}
           </div>
 
+          <button
+            type="button"
+            onClick={() => setMobileDetailsOpen(v => !v)}
+            className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 min-[900px]:hidden dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
+            aria-expanded={mobileDetailsOpen}
+          >
+            <span>{isQuoteMode ? 'Quotation details & notes' : 'Invoice details & notes'}</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${mobileDetailsOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          <div className={`${mobileDetailsOpen ? 'block' : 'hidden'} space-y-4 min-[900px]:block`}>
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-brand-700 dark:text-brand-400">
               <span>{isQuoteMode ? 'Quotation details' : 'Invoice details'}</span>
@@ -1598,15 +1615,10 @@ export const NewInvoiceModal: React.FC<{
                 id="inv-number"
                 value={invoiceNumber}
                 readOnly
+                tabIndex={-1}
                 placeholder="Auto-generated"
                 className="app-input min-h-10 h-10 font-mono text-sm font-semibold text-brand-700 dark:text-brand-300 bg-slate-50 dark:bg-slate-800/60 cursor-default"
               />
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Auto-generated number:{' '}
-                <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                  {invoiceNumber || 'Fetching…'}
-                </span>
-              </p>
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="inv-date">
@@ -1700,6 +1712,7 @@ export const NewInvoiceModal: React.FC<{
               placeholder="Add a note for the customer…"
               className="app-input !h-auto resize-none py-2"
             />
+          </div>
           </div>
         </aside>
 
@@ -1850,16 +1863,37 @@ export const NewInvoiceModal: React.FC<{
             </div>
           )}
 
-          <div className="relative z-20 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SearchDropdown label="Item" placeholder="Search inventory…" items={itemCatalog} onPick={handlePickItem} formatMoney={fmt} />
-            <SearchDropdown label="Services" placeholder="Search services…" items={serviceCatalog} onPick={handlePickItem} formatMoney={fmt} />
+          <div className="relative z-20">
+            <SearchDropdown
+              label="Item / Service"
+              placeholder="Search products, stationery & services…"
+              items={unifiedCatalog}
+              onPick={handlePickItem}
+              formatMoney={fmt}
+            />
           </div>
 
-          <div className="flex items-center gap-2 text-caption text-slate-500 dark:text-slate-400">
-            <span>Units left: <span className="font-mono font-medium text-slate-700 dark:text-slate-200">{unitsLeft == null ? '—' : unitsLeft}</span></span>
-            <span className="text-slate-300 dark:text-slate-700">|</span>
-            <span className="text-brand-600 dark:text-brand-400">Alt+F2 · Item History</span>
-          </div>
+          {lastAdded && (
+            <div className="flex flex-wrap items-center gap-2 text-caption text-slate-500 dark:text-slate-400">
+              <span>
+                Units left:{' '}
+                <span className="font-mono font-medium text-slate-700 dark:text-slate-200">
+                  {unitsLeft == null ? 'Not stocked' : unitsLeft}
+                </span>
+              </span>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentView('inventory');
+                  close();
+                }}
+                className="font-medium text-brand-600 hover:underline dark:text-brand-400"
+              >
+                Item history
+              </button>
+            </div>
+          )}
 
           <div className="surface relative z-0 overflow-hidden">
             {isMobileLayout ? (
@@ -2330,7 +2364,7 @@ export const NewInvoiceModal: React.FC<{
                 </p>
               )}
               <div className="flex items-center gap-2">
-                <label htmlFor="inv-tax" className="w-16 text-caption text-slate-500 dark:text-slate-400">Tax %</label>
+                <label htmlFor="inv-tax" className="w-16 text-caption text-slate-500 dark:text-slate-400">VAT %</label>
                 <input
                   id="inv-tax"
                   type="number"
@@ -2343,7 +2377,7 @@ export const NewInvoiceModal: React.FC<{
                   className="app-input !w-28 text-right font-mono tabular-nums"
                 />
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  {isExempt ? 'Tax exempt' : 'Company tax policy'}
+                  {isExempt ? 'Tax exempt' : 'Company VAT policy'}
                 </span>
               </div>
 
@@ -2449,7 +2483,7 @@ export const NewInvoiceModal: React.FC<{
               )}
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500 dark:text-slate-400">
-                  Sales Tax ({isExempt ? 0 : taxPercent}%)
+                  VAT ({isExempt ? 0 : taxPercent}%)
                 </span>
                 <span className="font-mono tabular-nums text-slate-700 dark:text-slate-200">
                   {fmt(taxAmount)}
@@ -2497,12 +2531,12 @@ export const NewInvoiceModal: React.FC<{
         </div>
       )}
 
-      <footer className="modal-foot flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 min-[600px]:px-6 py-3 dark:border-white/10">
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="modal-status tabular-nums">
+      <footer className="modal-foot shrink-0 flex flex-col gap-2 border-t border-slate-200 px-4 py-2.5 min-[600px]:flex-row min-[600px]:flex-wrap min-[600px]:items-center min-[600px]:justify-between min-[600px]:gap-3 min-[600px]:px-6 min-[600px]:py-3 dark:border-white/10">
+        <div className="flex flex-wrap items-center gap-2 text-xs min-[600px]:gap-3 min-[600px]:text-sm">
+          <span className="modal-status truncate tabular-nums">
             {loading
               ? 'Loading customers & items…'
-              : `${fmt(total)} · ${selectedCustomer?.companyName || companyProfile?.name || 'No customer selected'}`}
+              : `${fmt(total)} · ${selectedCustomer?.companyName || 'No customer selected'}`}
           </span>
           {!loading && saveDisabledReason && (
             <span className="text-xs font-medium text-amber-700 dark:text-amber-300" role="status">
@@ -2510,11 +2544,11 @@ export const NewInvoiceModal: React.FC<{
             </span>
           )}
         </div>
-        <div className="flex w-full min-[600px]:w-auto flex-wrap items-center justify-end gap-2">
+        <div className="flex w-full flex-nowrap items-center justify-end gap-2 min-[600px]:w-auto">
           <button
             type="button"
             onClick={beforeClose}
-            className="btn btn-secondary modal-btn-secondary min-h-10 flex-1 min-[600px]:flex-initial"
+            className="btn btn-secondary modal-btn-secondary min-h-9 px-3 text-xs min-[600px]:min-h-10 min-[600px]:px-4 min-[600px]:text-sm"
           >
             Cancel
           </button>
@@ -2524,7 +2558,7 @@ export const NewInvoiceModal: React.FC<{
               onClick={() => handleSave(true)}
               disabled={saveDisabled || !bankAccountId}
               title={saveDisabledReason || (!bankAccountId ? 'Select a payment method' : undefined)}
-              className="btn btn-secondary min-h-10 flex-1 min-[600px]:flex-initial"
+              className="btn btn-secondary min-h-9 px-3 text-xs whitespace-nowrap min-[600px]:min-h-10 min-[600px]:px-4 min-[600px]:text-sm"
             >
               Save &amp; Pay
             </button>
@@ -2540,7 +2574,7 @@ export const NewInvoiceModal: React.FC<{
             }
             disabled={saveDisabled || (isReceiptDefault && !bankAccountId)}
             title={saveDisabledReason || undefined}
-            className="btn modal-btn-primary min-h-10 w-full min-[480px]:w-auto"
+            className="btn modal-btn-primary min-h-9 flex-1 whitespace-nowrap px-3 text-xs min-[600px]:min-h-10 min-[600px]:flex-initial min-[600px]:px-4 min-[600px]:text-sm"
           >
             {isQuoteMode ? 'Save Quotation' : isEstimate ? 'Save Estimate' : isReceiptDefault ? 'Save Receipt' : 'Save & Finalise'}
           </button>

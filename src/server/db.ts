@@ -324,8 +324,10 @@ export async function seedDemoWorkspaceIfEmpty(db: ServerDatabase): Promise<void
   await db.withSystemDb(async tx => {
     await tx.exec(`SET LOCAL app.bypass_rls = 'on';`);
 
-    // Create default operational demo users (Administrator + multi-role team)
-    const demoPassHash = hashPassword('PrintingAdmin#2026');
+    // Create default operational demo users (Administrator + multi-role team).
+    // Only ever invoked when seedDemo is enabled (never in production).
+    const demoPassword = (process.env.DEMO_SEED_PASSWORD || '').trim() || 'PrintingAdmin#2026';
+    const demoPassHash = hashPassword(demoPassword);
     const uAdmin = await tx.query<{ id: number }>(
       `INSERT INTO users (username, email, display_name, password_hash, is_active)
        VALUES ('admin', 'admin@primepress.zm', 'Chanda Mwansa (Director)', $1, TRUE)

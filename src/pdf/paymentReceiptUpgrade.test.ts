@@ -403,10 +403,10 @@ describe('Premium Payment Receipt upgrade & K 0.00 fix', () => {
     expect(tree).not.toContain('Your account balance');
     expect(tree).toContain('Thank you for choosing');
     expect(tree).toContain('PAYMENT RECEIVED');
-    // Receipt caps logoWidth at 108 and scales heading/section fonts by bodyFontSize (14/12)
+    // Receipt caps logoWidth at 108 and clamps bodyFontSize to 11 (scale 1.1) and companyNameFontSize to 20.
     expect(tree).toContain('"maxWidth":108');
-    expect(tree).toContain('"fontSize":23.33');
-    expect(tree).toContain('"fontSize":12.25');
+    expect(tree).toContain('"fontSize":22');
+    expect(tree).toContain('"fontSize":11.55');
 
     const { VerificationFooterBox } = await import('./VerificationFooter');
     const footerTree = JSON.stringify(
@@ -633,9 +633,9 @@ describe('Premium Payment Receipt upgrade & K 0.00 fix', () => {
         configOverride: noLogoConfig,
       })
     );
-    expect(cleanNoLogoTree).toContain('"fontSize":21');
-    expect(stmtTree).toContain('"fontSize":21');
-    expect(stmtSummaryNoLogoTree).toContain('"fontSize":21');
-    expect(receiptTree).toContain('"fontSize":21.67');
+    expect(cleanNoLogoTree).toContain('"fontSize":20');
+    expect(stmtTree).toContain('"fontSize":20');
+    expect(stmtSummaryNoLogoTree).toContain('"fontSize":20');
+    expect(receiptTree).toContain('"fontSize":22');
   });
 });

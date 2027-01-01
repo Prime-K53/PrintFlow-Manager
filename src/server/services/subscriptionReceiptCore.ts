@@ -17,6 +17,9 @@ export interface SubscriptionSnapshotState {
   current_period_end: string | null;
   grace_ends_at: string | null;
   cancel_at_period_end: boolean;
+  purchased_extra_seats?: number;
+  pending_purchased_extra_seats?: number | null;
+  pending_seats_effective_at?: string | null;
 }
 
 export function serializeSubSnapshot(row: any): SubscriptionSnapshotState | null {
@@ -36,6 +39,14 @@ export function serializeSubSnapshot(row: any): SubscriptionSnapshotState | null
     current_period_end: iso(row.current_period_end ?? row.currentPeriodEnd),
     grace_ends_at: iso(row.grace_ends_at ?? row.graceEndsAt),
     cancel_at_period_end: Boolean(row.cancel_at_period_end ?? row.cancelAtPeriodEnd ?? false),
+    purchased_extra_seats: Number(row.purchased_extra_seats ?? row.purchasedExtraSeats ?? 0),
+    pending_purchased_extra_seats:
+      row.pending_purchased_extra_seats !== undefined && row.pending_purchased_extra_seats !== null
+        ? Number(row.pending_purchased_extra_seats)
+        : row.pendingPurchasedExtraSeats !== undefined && row.pendingPurchasedExtraSeats !== null
+          ? Number(row.pendingPurchasedExtraSeats)
+          : null,
+    pending_seats_effective_at: iso(row.pending_seats_effective_at ?? row.pendingSeatsEffectiveAt),
   };
 }
 

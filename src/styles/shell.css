@@ -815,6 +815,12 @@
   border-color: var(--brand);
 }
 
+.app-topbar .hdr-bell-search-input:focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+  outline: none;
+}
+
 .hdr-bell-search-clear {
   position: absolute;
   top: 50%;

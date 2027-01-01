@@ -148,7 +148,6 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
                 <option value="Helvetica">Helvetica</option>
                 <option value="Times-Roman">Times New Roman</option>
                 <option value="Courier">Courier</option>
-                <option value="Comic Sans MS">Comic Sans MS</option>
               </select>
             </FieldRow>
             <FieldRow label="PDF Accent Color">
@@ -173,14 +172,14 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
               <input
                 type="number"
                 min={12}
-                max={32}
+                max={20}
                 className="app-input w-full font-mono tabular-nums"
                 value={pdfForm.companyNameFontSize}
                 disabled={!canEdit}
                 onChange={e =>
                   setPdfForm({
                     ...pdfForm,
-                    companyNameFontSize: Math.min(32, Math.max(12, Number(e.target.value) || 18)),
+                    companyNameFontSize: Math.min(20, Math.max(12, Number(e.target.value) || 14)),
                   })
                 }
               />
@@ -189,14 +188,14 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
               <input
                 type="number"
                 min={9}
-                max={16}
+                max={11}
                 className="app-input w-full font-mono tabular-nums"
                 value={pdfForm.bodyFontSize}
                 disabled={!canEdit}
                 onChange={e =>
                   setPdfForm({
                     ...pdfForm,
-                    bodyFontSize: Math.min(16, Math.max(9, Number(e.target.value) || 12)),
+                    bodyFontSize: Math.min(11, Math.max(9, Number(e.target.value) || 10)),
                   })
                 }
               />

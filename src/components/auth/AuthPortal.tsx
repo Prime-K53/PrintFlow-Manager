@@ -311,8 +311,6 @@ export const AuthPortal: React.FC = () => {
                         { label: 'Bookkeeper', user: 'bookkeeper' },
                         { label: 'Accountant', user: 'accountant' },
                         { label: 'Production Manager', user: 'production' },
-                        // TODO(dev): remove Super Admin quick-fill after development
-                        { label: 'Super Admin', user: 'superadmin' },
                       ].map(d => (
                         <button
                           key={d.user}

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ServerCompanyRole, useAuth } from '../../context/AuthContext';
 import { requestJsonRaw } from '../../services/http';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
-import { TwoFactorSetup } from '../auth/TwoFactorSetup';
 import {
   Button,
   ModalBody,
@@ -69,7 +68,7 @@ interface AuditLogEntry {
   sha256Hash: string;
 }
 
-type SectionTab = 'members' | 'companies' | 'matrix' | 'audit' | 'security';
+type SectionTab = 'members' | 'matrix' | 'audit';
 
 type ConfirmMemberAction =
   | { kind: 'revoke'; member: MemberRow }
@@ -89,10 +88,7 @@ export const AccessControlView: React.FC = () => {
   const {
     user,
     activeCompany,
-    companies,
     hasPermission,
-    switchCompany,
-    createCompany,
     refreshStatus,
   } = useAuth();
 
@@ -122,12 +118,7 @@ export const AccessControlView: React.FC = () => {
   const [invExpiresOn, setInvExpiresOn] = useState('');
   const [issuedToken, setIssuedToken] = useState<string | null>(null);
 
-  // Create company form state
-  const [newCompName, setNewCompName] = useState('');
-  const [newCompEin, setNewCompEin] = useState('');
-
   const canManageUsers = hasPermission('users:list');
-  const canCreateCompany = hasPermission('companies:create');
   const canReadAudit = hasPermission('audit:read');
 
   useEffect(() => {
@@ -289,23 +280,6 @@ export const AccessControlView: React.FC = () => {
     }
   };
 
-  const handleCreateCompany = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatusMsg(null);
-    const ok = await createCompany({
-      name: newCompName,
-      ein: newCompEin || 'TPIN-000000',
-    });
-    if (ok) {
-      setNewCompName('');
-      setNewCompEin('');
-      setStatusMsg({ type: 'ok', text: 'Created isolated company book and switched active tenant context.' });
-      await loadData();
-    } else {
-      setStatusMsg({ type: 'err', text: 'Could not create company.' });
-    }
-  };
-
   const confirmCopy = (() => {
     if (!confirmAction) return null;
     const name = confirmAction.member.displayName || confirmAction.member.username;
@@ -365,10 +339,8 @@ export const AccessControlView: React.FC = () => {
         ariaLabel="Users and permissions sections"
         tabs={[
           { id: 'members', label: 'Members & Invites' },
-          { id: 'companies', label: 'Companies' },
           { id: 'matrix', label: 'Permission Matrix' },
           { id: 'audit', label: 'Security Audit Log' },
-          { id: 'security', label: 'My 2FA' },
         ]}
         value={tab}
         onChange={id => setTab(id as SectionTab)}
@@ -978,102 +950,7 @@ export const AccessControlView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: COMPANIES & SWITCHING */}
-      {tab === 'companies' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Your Authorized Companies</h2>
-              <span className="text-xs font-mono tabular-nums text-slate-500">{companies.length} companies</span>
-            </div>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {companies.map(c => {
-                const isActive = c.id === activeCompany?.id;
-                return (
-                  <div key={c.id} className="px-4 py-3 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <Avatar
-                          name={c.name}
-                          shape="square"
-                          size={32}
-                          status={isActive ? 'online' : undefined}
-                        />
-                        <span className="font-semibold text-sm text-slate-900 dark:text-white truncate">{c.name}</span>
-                      </div>
-                      <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                        <span className="font-mono">{c.slug}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>Role: {c.role}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>Currency: {c.currencySymbol || 'K'} ({c.baseCurrency || 'MWK'})</span>
-                      </div>
-                    </div>
-                    {isActive ? (
-                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0 flex items-center gap-1">
-                        <UserCheck className="w-3.5 h-3.5" /> Active Context
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const ok = await switchCompany(c.id);
-                          if (ok) setStatusMsg({ type: 'ok', text: `Switched active context to ${c.name}.` });
-                        }}
-                        className="btn btn-primary btn-sm whitespace-nowrap shrink-0"
-                      >
-                        Switch Company
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-4 self-start">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Create New Isolated Company</h2>
-            {!canCreateCompany ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Only an Administrator can provision an additional isolated company book inside your workspace.
-              </p>
-            ) : (
-              <form onSubmit={handleCreateCompany} className="space-y-3">
-                <div>
-                  <label className="block text-xs font-medium mb-1">Company Name</label>
-                  <input aria-label="Company Name"
-                    type="text"
-                    required
-                    value={newCompName}
-                    onChange={e => setNewCompName(e.target.value)}
-                    placeholder="Kitwe Educational Publishers"
-                    className="w-full px-3 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium mb-1">TPIN / Tax ID</label>
-                  <input aria-label="TPIN / Tax ID"
-                    type="text"
-                    value={newCompEin}
-                    onChange={e => setNewCompEin(e.target.value)}
-                    placeholder="TPIN-300441920"
-                    className="w-full px-3 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="btn btn-primary w-full justify-center"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Create &amp; Switch Company</span>
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: RBAC PERMISSION MATRIX */}
+      {/* TAB 2: RBAC PERMISSION MATRIX */}
       {tab === 'matrix' && (
         <div className="surface overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between">
@@ -1191,12 +1068,6 @@ export const AccessControlView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 5: MY 2FA */}
-      {tab === 'security' && (
-        <div className="space-y-6">
-          <TwoFactorSetup />
-        </div>
-      )}
     </PageShell>
   );
 };

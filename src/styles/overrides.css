@@ -69,6 +69,17 @@ html:not(.dark) .hover\:bg-slate-50\/80:hover,
   color: var(--color-fg-heading);
 }
 
+/* Dark mode secondary/muted text contrast (>= 4.5:1 on dark surfaces) */
+.dark .text-slate-600 {
+  color: #c4d5d1;
+}
+.dark .text-slate-500 {
+  color: #9eb3ae;
+}
+.dark .text-slate-400 {
+  color: #b4c7c3;
+}
+
 /* Unified page max-width measure */
 .app-canvas .page-shell {
   max-width: var(--page-max-width);
@@ -177,11 +188,22 @@ html:not(.dark) .hover\:bg-slate-50\/80:hover,
   background: var(--color-surface);
 }
 
-/* Keyboard focus fallback for controls that use outline-none */
+/* Keyboard focus fallback for standalone controls that use outline-none */
 .outline-none:focus-visible,
 .focus\:outline-none:focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
+}
+
+/* Composite search bars, command palettes, and dropdown inputs carry focus on
+   their outer wrapper (or their own focus:border / focus:ring classes). Suppress
+   the inner rectangular outline drawn by base.css / the fallback above so
+   only one clean focus ring appears. */
+:is([class*='focus-within:border-'], [class*='focus-within:ring-']) :is(input, textarea, select):is(.bg-transparent, .border-0, .outline-none):focus-visible,
+.border-b > :is(input, textarea, select):is(.bg-transparent, .border-0):focus-visible,
+:is(input, textarea, select):is(.outline-none, .focus\:outline-none):is([class*='focus:ring-'], [class*='focus:border-']):focus-visible {
+  outline: none;
+  outline-offset: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

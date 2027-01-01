@@ -429,15 +429,29 @@ export function buildInvoiceLineDescription(params: {
   const typeLabel = formatSubscriptionInvoiceTypeLabel(params.invoiceType);
   const metadata =
     params.metadata && typeof params.metadata === 'object' ? params.metadata : null;
+  const cycleLabel = String(params.billingCycle || '').trim();
+  if (params.invoiceType === 'addon' && metadata && metadata.addonKind === 'extra_seats') {
+    const qty = Number(metadata.seatQuantity ?? 0);
+    const qtyLabel = qty > 0 ? `+${qty} seat${qty === 1 ? '' : 's'}` : 'Extra seats';
+    const parts = [typeLabel, `Extra User Seats (${qtyLabel})`];
+    if (cycleLabel) parts.push(`(${cycleLabel})`);
+    return parts.join(' — ');
+  }
   const metaSlug =
     metadata && typeof metadata.targetPlanSlug === 'string'
       ? metadata.targetPlanSlug.trim()
       : '';
   const planLabel = String(params.planDisplayName || params.planSlug || metaSlug || '').trim();
-  const cycleLabel = String(params.billingCycle || '').trim();
   const parts = [typeLabel];
   if (planLabel) parts.push(planLabel);
   if (cycleLabel) parts.push(`(${cycleLabel})`);
+  const billedSeats =
+    metadata && Number(metadata.purchasedSeatsBilled ?? 0) > 0
+      ? Number(metadata.purchasedSeatsBilled)
+      : 0;
+  if (params.invoiceType === 'renewal' && billedSeats > 0) {
+    parts.push(`+ ${billedSeats} purchased extra seat${billedSeats === 1 ? '' : 's'}`);
+  }
   return parts.join(' — ');
 }
 

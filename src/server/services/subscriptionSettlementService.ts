@@ -271,7 +271,8 @@ function snapshotsMatch(a: SubscriptionSnapshotState | null, b: SubscriptionSnap
     a.plan_id === b.plan_id &&
     a.billing_cycle === b.billing_cycle &&
     a.current_period_end === b.current_period_end &&
-    a.status === b.status
+    a.status === b.status &&
+    Number(a.purchased_extra_seats ?? 0) === Number(b.purchased_extra_seats ?? 0)
   );
 }
 
@@ -627,6 +628,9 @@ export async function decidePaymentReversal(
               current_period_end = $7::timestamptz,
               grace_ends_at = $8::timestamptz,
               cancel_at_period_end = $9,
+              purchased_extra_seats = $11,
+              pending_purchased_extra_seats = $12,
+              pending_seats_effective_at = $13::timestamptz,
               updated_at = NOW()
         WHERE company_id = $1 AND id = $10`,
       [
@@ -640,6 +644,9 @@ export async function decidePaymentReversal(
         graceEnds,
         preApprovalSnap.cancel_at_period_end,
         subscriptionId,
+        Number(preApprovalSnap.purchased_extra_seats ?? currentSub.purchased_extra_seats ?? 0),
+        preApprovalSnap.pending_purchased_extra_seats ?? null,
+        preApprovalSnap.pending_seats_effective_at ?? null,
       ]
     );
   } else if (preApprovalSnap && postApprovalSnap && !snapshotsMatch(preReversalSnap, postApprovalSnap)) {

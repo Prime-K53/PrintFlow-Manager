@@ -24,6 +24,7 @@ import {
 } from './documentIdentity.ts';
 import { VerificationFooterBox } from './VerificationFooter.tsx';
 import { stripTransportReserveFields } from '../shared/transportReserveSanitizer.ts';
+import { getPdfFontScale } from './typeScale.ts';
 
 // Format amount helper
 const formatAmount = (amount: number) => {
@@ -65,7 +66,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
   const issuer = resolveIssuerIdentity(config, dataAny);
   const companyName = issuer.companyName || 'Prime PRINTING';
   const logo = resolvePdfLogoSource(config, templateSettings.showCompanyLogo);
-  const fontScale = templateSettings.bodyFontSize / 12;
+  const fontScale = getPdfFontScale(templateSettings.bodyFontSize);
   const isUnverifiableDraft =
     String(dataAny?.qrSecurityStatus || '').trim() === 'UNVERIFIABLE_OFFLINE_DRAFT' ||
     !String(dataAny?.verificationToken || '').trim();

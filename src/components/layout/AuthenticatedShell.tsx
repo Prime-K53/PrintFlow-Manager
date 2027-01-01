@@ -31,7 +31,6 @@ import {
   AutoReplenishView,
   BankingRegisterView,
   BankReconciliationView,
-  BiDashboard,
   BillPaymentsView,
   BillsView,
   CashierShiftView,
@@ -39,7 +38,6 @@ import {
   ComplianceView,
   ConsentManagement,
   CreditMemosView,
-  CustomerIntelligenceDashboard,
   CustomersView,
   DashboardView,
   DeductionRulesView,
@@ -47,16 +45,17 @@ import {
   DeliveryScheduling,
   DriverManagement,
   ExaminationView,
+  ExpenseClaimsView,
   ExpensesView,
   FinanceControlsView,
   FixedAssetsView,
   GoodsReceiptsView,
   HealthDashboard,
   InboxView,
+  InsightsView,
   InventoryOperationsView,
   InventoryView,
   InvoicesView,
-  KpiScorecardView,
   LeaveManagementView,
   LotsView,
   MarketingMessagesView,
@@ -75,9 +74,7 @@ import {
   RemindersLogView,
   ReportsView,
   RequisitionsView,
-  SalaryAdvanceModal,
   SalesOrdersView,
-  SalesTrendsView,
   SegmentsPriceListsView,
   CustomerContractsAdminView,
   GrowthPortalDeskView,
@@ -98,6 +95,17 @@ import {
   WorkOrdersView,
   preloadCoreWorkspaceModules,
 } from '../../routing/lazyViews';
+
+const RedirectView: React.FC<{ onRedirect: () => void; label: string }> = ({ onRedirect, label }) => {
+  useEffect(() => {
+    onRedirect();
+  }, [onRedirect]);
+  return (
+    <div className="flex h-full items-center justify-center p-6 text-xs text-slate-500 dark:text-slate-400">
+      {label}
+    </div>
+  );
+};
 
 // Lazy-loaded global modals and PDF preview renderer so initial bundle stays compact
 // and @react-pdf/renderer is fetched only when a document preview is opened.
@@ -639,6 +647,8 @@ const AppContent: React.FC = () => {
         return <VendorsView />;
       case 'expenses':
         return <ExpensesView />;
+      case 'expense-claims':
+        return <ExpenseClaimsView />;
       case 'banking':
         return <BankingRegisterView />;
       case 'fixed-assets':
@@ -693,14 +703,16 @@ const AppContent: React.FC = () => {
         return <AllDocumentsView />;
       case 'smart-operations':
         return <SmartOperationsView />;
+      case 'insights':
+        return <InsightsView initialTab="bi" />;
       case 'sales-trends':
-        return <SalesTrendsView />;
+        return <InsightsView initialTab="trends" />;
       case 'kpi-scorecard':
-        return <KpiScorecardView />;
+        return <InsightsView initialTab="scorecard" />;
       case 'bi-dashboard':
-        return <BiDashboard />;
+        return <InsightsView initialTab="bi" />;
       case 'customer-intelligence':
-        return <CustomerIntelligenceDashboard />;
+        return <InsightsView initialTab="customers" />;
       case 'health':
         return <HealthDashboard />;
       case 'system-admin':
@@ -732,7 +744,7 @@ const AppContent: React.FC = () => {
       case 'deduction-rules':
         return <DeductionRulesView />;
       case 'salary-advances':
-        return <SalaryAdvanceModal onClose={() => setCurrentView('payroll')} />;
+        return <RedirectView onRedirect={() => setCurrentView('payroll', { tab: 'advances' })} label="Opening Payroll → Advances..." />;
       default:
         return <DashboardView />;
     }
@@ -808,6 +820,22 @@ const AppContent: React.FC = () => {
               <ChevronRight className="hidden min-[600px]:block h-3.5 w-3.5 opacity-45 shrink-0" aria-hidden="true" />
               <span aria-current="page" className="module-breadcrumb-current hidden min-[600px]:inline truncate">
                 {activeHubContext.module.label}
+              </span>
+            </nav>
+          )}
+          {currentView === 'ai-agent' && canAccessView('ai-agent', permissions) && (
+            <nav aria-label="Module breadcrumb" className="module-breadcrumb no-print">
+              <button
+                type="button"
+                onClick={() => setCurrentView('dashboard')}
+                className="module-breadcrumb-btn"
+              >
+                <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Home</span>
+              </button>
+              <ChevronRight className="h-3.5 w-3.5 opacity-45 shrink-0" aria-hidden="true" />
+              <span aria-current="page" className="module-breadcrumb-current truncate">
+                Assistant
               </span>
             </nav>
           )}

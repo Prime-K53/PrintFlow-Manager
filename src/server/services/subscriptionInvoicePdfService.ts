@@ -189,7 +189,7 @@ export function buildSubscriptionSellerConfig(
 ): CompanyConfig {
   const snap = readSellerSnapshot(sellerSnapshot);
   return {
-    companyName: 'Prime Books',
+    companyName: 'PrintFlow Manager',
     legalName: snap?.legalName || undefined,
     address: snap?.address || undefined,
     phone: snap?.phone || undefined,
@@ -198,7 +198,7 @@ export function buildSubscriptionSellerConfig(
     ein: snap?.tpin || undefined,
     currencySymbol,
     baseCurrency: 'MWK',
-    footer: 'Prime Books subscription invoice — generated from stored invoice records.',
+    footer: 'PrintFlow Manager subscription invoice — generated from stored invoice records.',
     invoiceTemplates: {
       engine: 'Clean',
       showCompanyLogo: false,

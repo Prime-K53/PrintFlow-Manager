@@ -2,6 +2,7 @@ import express, { Express, Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import { ServerDatabase } from './db.ts';
+import { parseTrustProxy } from './config.ts';
 import {
   detectSupabasePoolMode,
   evaluateSupabaseReadiness,
@@ -87,16 +88,33 @@ import { validateTwilioSignature, twilioRequestUrl } from './services/twilioSign
 export function createApiExpressApp(db: ServerDatabase): Express {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
 
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Security headers (HSTS, nosniff, etc.). Frameguard/COOP/CORP are disabled
   // so the app can run embedded inside the AI Studio preview iframe. CSP is
   // enabled in production (bundled assets) and disabled in dev for Vite.
+  // Allow only blob: preview frames/workers and wasm-unsafe-eval for @react-pdf.
   app.use(
     helmet({
-      contentSecurityPolicy: isProduction ? undefined : false,
+      contentSecurityPolicy: isProduction
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              baseUri: ["'self'"],
+              scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+              styleSrc: ["'self'", "'unsafe-inline'"],
+              imgSrc: ["'self'", 'data:', 'blob:'],
+              fontSrc: ["'self'", 'data:'],
+              connectSrc: ["'self'", 'blob:', 'data:'],
+              frameSrc: ["'self'", 'blob:'],
+              workerSrc: ["'self'", 'blob:'],
+              objectSrc: ["'self'", 'blob:'],
+              formAction: ["'self'"],
+            },
+          }
+        : false,
       crossOriginEmbedderPolicy: false,
       crossOriginOpenerPolicy: false,
       crossOriginResourcePolicy: false,
@@ -119,7 +137,27 @@ export function createApiExpressApp(db: ServerDatabase): Express {
     })
   );
 
-  app.use(express.json({ limit: '6mb' }));
+  // Higher JSON body limit scoped strictly to routes accepting base64 assets,
+  // signatures, backups, OCR payloads, or spreadsheet imports.
+  const largeJsonParser = express.json({ limit: '6mb' });
+  app.use(
+    [
+      '/api/migration',
+      '/api/backups',
+      '/api/ocr',
+      '/api/excel',
+      '/api/redesign',
+      '/api/companies',
+      '/api/documents',
+      '/api/settings',
+      '/api/banking/imports',
+      '/api/customer-agreements',
+      '/api/public/agreements',
+      '/api/agreements',
+    ],
+    largeJsonParser
+  );
+  app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, type: 'application/x-www-form-urlencoded' }));
   app.use((req: Request, res: Response, next: NextFunction) => {
     const cid = (req.headers['x-request-id'] as string) || newCorrelationId();

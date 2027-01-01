@@ -13,6 +13,12 @@ import {
 import { PaginationFurniture, paginationIdentity } from './documentPagination.tsx';
 import { VerificationFooterBox } from './VerificationFooter.tsx';
 import { stripTransportReserveFields } from '../shared/transportReserveSanitizer.ts';
+import {
+  PDF_DEFAULT_FONT_FAMILY,
+  PDF_LINE_HEIGHT,
+  PDF_TYPE_SCALE,
+  getPdfFontScale,
+} from './typeScale.ts';
 
 Font.registerHyphenationCallback((word) => [word]);
 
@@ -63,10 +69,10 @@ const styles = StyleSheet.create({
     paddingTop: 40,
     paddingHorizontal: 40,
     paddingBottom: 70,
-    fontFamily: 'Helvetica',
-    fontSize: 9,
+    fontFamily: PDF_DEFAULT_FONT_FAMILY,
+    fontSize: PDF_TYPE_SCALE.body,
     color: '#0f172a',
-    lineHeight: 1.4,
+    lineHeight: PDF_LINE_HEIGHT,
   },
   headerSection: {
     flexDirection: 'row',
@@ -78,14 +84,14 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   title: {
-    fontSize: 20,
+    fontSize: PDF_TYPE_SCALE.documentTitle,
     fontWeight: 'bold',
     textTransform: 'uppercase',
   },
   companyInfo: {
     textAlign: 'right',
     maxWidth: '48%',
-    fontSize: 8.5,
+    fontSize: PDF_TYPE_SCALE.label,
     color: '#475569',
   },
   customerSection: {
@@ -94,11 +100,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sectionTitle: {
-    fontSize: 8.5,
+    fontSize: PDF_TYPE_SCALE.label,
     fontWeight: 'bold',
     marginBottom: 4,
     color: '#64748b',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
   },
   periodSection: {
     textAlign: 'right',
@@ -117,13 +123,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   summaryLabel: {
-    fontSize: 8,
+    fontSize: PDF_TYPE_SCALE.label,
     color: '#64748b',
     textTransform: 'uppercase',
     marginBottom: 2,
   },
   summaryValue: {
-    fontSize: 11,
+    fontSize: PDF_TYPE_SCALE.grandTotal,
     fontWeight: 'bold',
   },
   tableHeader: {
@@ -133,7 +139,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 6,
     fontWeight: 'bold',
-    fontSize: 8.5,
+    fontSize: PDF_TYPE_SCALE.label,
   },
   tableRow: {
     flexDirection: 'row',
@@ -182,7 +188,7 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
   const data = stripTransportReserveFields(rawData);
   const config = configOverride || getStoredCompanyConfig();
   const templateSettings = resolvePrimeTemplateSettings(config);
-  const fontScale = templateSettings.bodyFontSize / 12;
+  const fontScale = getPdfFontScale(templateSettings.bodyFontSize);
   const issuer = resolveIssuerIdentity(config, data as any);
   const companyName = issuer.companyName || 'Prime PRINTING';
   const currency = resolveDocumentCurrency(data, config);
@@ -226,19 +232,19 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
       subject="Customer Account Statement"
       creator={companyName}
     >
-      <Page size="A4" style={[styles.page, { fontFamily: templateSettings.fontFamily, fontSize: 9 * fontScale }]}>
+      <Page size="A4" style={[styles.page, { fontFamily: templateSettings.fontFamily, fontSize: PDF_TYPE_SCALE.body * fontScale }]}>
         <PaginationFurniture identity={identity} companyName={companyName} showPageNumber={false} />
 
         <View style={styles.headerSection}>
           <View>
             {logo ? <Image src={logo} style={styles.logo} /> : null}
-            <Text style={[styles.title, { fontSize: 20 * fontScale }]}>Account Statement</Text>
-            <Text style={{ fontSize: 8.5 * fontScale, color: '#475569' }}>
+            <Text style={[styles.title, { fontSize: PDF_TYPE_SCALE.documentTitle * fontScale }]}>Account Statement</Text>
+            <Text style={{ fontSize: PDF_TYPE_SCALE.label * fontScale, color: '#475569' }}>
               Ref: {identity.number}
             </Text>
           </View>
           <View style={styles.companyInfo}>
-            <Text style={{ fontSize: 10 * fontScale, fontWeight: 'bold', color: '#0f172a' }}>{companyName}</Text>
+            <Text style={{ fontSize: templateSettings.companyNameFontSize, fontWeight: 'bold', color: '#0f172a' }}>{companyName}</Text>
             {issuer.legalName ? <Text>{issuer.legalName}</Text> : null}
             {issuer.taxId ? <Text>Tax ID / TPIN: {issuer.taxId}</Text> : null}
           </View>
@@ -246,8 +252,8 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
 
         <View style={styles.customerSection}>
           <View style={{ maxWidth: '55%' }}>
-            <Text style={[styles.sectionTitle, { fontSize: 8 * fontScale }]}>STATEMENT FOR:</Text>
-            <Text style={{ fontSize: 11 * fontScale, fontWeight: 'bold' }}>
+            <Text style={[styles.sectionTitle, { fontSize: PDF_TYPE_SCALE.label * fontScale }]}>Statement For</Text>
+            <Text style={{ fontSize: PDF_TYPE_SCALE.sectionHeading * fontScale, fontWeight: 'bold' }}>
               {parentSchoolLabel || customerName}
             </Text>
             {data.customer.address ? <Text>{data.customer.address}</Text> : null}

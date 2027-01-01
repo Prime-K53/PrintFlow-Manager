@@ -184,22 +184,20 @@ export const TransportReserveReportDoc: React.FC<PdfExportOptions> = ({
   }
 
   const ts = resolvePrimeTemplateSettings(getStoredCompanyConfig());
-  const fontScale = ts.bodyFontSize / 12;
+  const fontScale = ts.bodyFontSize / 10;
   const boldFont =
     ts.fontFamily === 'Courier'
       ? 'Courier-Bold'
       : ts.fontFamily === 'Times-Roman'
         ? 'Times-Bold'
-        : ts.fontFamily === 'Comic Sans MS'
-          ? 'Comic Sans MS'
-          : 'Helvetica-Bold';
+        : 'Helvetica-Bold';
 
   return (
     <Document>
-      <Page size="A4" orientation="landscape" style={[styles.page, { fontFamily: ts.fontFamily, fontSize: 8.5 * fontScale }]}>
+      <Page size="A4" orientation="landscape" style={[styles.page, { fontFamily: ts.fontFamily, fontSize: 9 * fontScale }]}>
         <View style={styles.header}>
           <View>
-            <Text style={[styles.companyName, { fontFamily: boldFont, fontSize: 13 * fontScale }]}>{companyName || 'Prime PRINTING'}</Text>
+            <Text style={[styles.companyName, { fontFamily: boldFont, fontSize: 14 * fontScale }]}>{companyName || 'Prime PRINTING'}</Text>
             <Text style={[styles.reportTitle, { fontFamily: boldFont, fontSize: 11 * fontScale }]}>{REPORT_TITLES[reportType]}</Text>
             <Text style={{ fontSize: 8, color: '#991b1b', fontFamily: boldFont, marginTop: 2 }}>
               INTERNAL DOCUMENT — NOT FOR EXTERNAL DISTRIBUTION

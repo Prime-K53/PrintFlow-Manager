@@ -72,7 +72,7 @@ describe('NewCustomerModal school location fields', () => {
     expect(districtSelect!.closest('aside')).toBeNull();
 
     // District/Zone come after Phone in document order.
-    const phoneInput = screen.getByPlaceholderText('(555) 000-0000');
+    const phoneInput = screen.getByPlaceholderText('+265 999 123 456');
     expect(phoneInput.compareDocumentPosition(districtSelect!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     // Zone stays disabled until a district is picked, then enables.

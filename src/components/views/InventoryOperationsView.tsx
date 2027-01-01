@@ -10,14 +10,13 @@ import { Button, InlineAlert, MobileRecordCard, PageHeader, PageShell, Tabs } fr
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 import { StockCountWorkspace } from '../inventory/StockCountWorkspace';
 
-type Tab = 'movements' | 'ledger' | 'bom' | 'consumption' | 'suppliers' | 'actions' | 'counts';
+type Tab = 'movements' | 'ledger' | 'bom' | 'consumption' | 'actions' | 'counts';
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'movements', label: 'Movements' },
   { id: 'ledger', label: 'Stock Ledger' },
   { id: 'bom', label: 'BOM' },
   { id: 'consumption', label: 'Consumption' },
-  { id: 'suppliers', label: 'Supplier History' },
   { id: 'actions', label: 'Adjust / Transfer' },
   { id: 'counts', label: 'Stock Counts' },
 ];
@@ -93,9 +92,6 @@ export const InventoryOperationsView: React.FC = () => {
           break;
         case 'consumption':
           result = await commercialApi.getInventoryConsumption(backendId);
-          break;
-        case 'suppliers':
-          result = await commercialApi.getInventorySupplierHistory(backendId);
           break;
         default:
           result = null;
@@ -401,25 +397,10 @@ export const InventoryOperationsView: React.FC = () => {
                   ))}
                 </div>
               )}
-              {tab === 'suppliers' && (data?.vendors || []).length > 0 && (
-                <div className="record-card-list">
-                  {(data?.vendors || []).map((v: any, i: number) => (
-                    <MobileRecordCard
-                      key={i}
-                      title={v.vendorName ?? v.name ?? v.vendor_name}
-                      subtitle={`Last: ${String(v.lastPurchaseDate ?? v.last_purchase ?? v.lastDate ?? '').slice(0, 10) || '—'}`}
-                      amount={formatCurrency(Number(v.totalValue ?? v.total ?? 0), currency)}
-                      amountLabel="Purchases"
-                      fields={[{ label: 'Qty', value: Number(v.totalQuantity ?? v.quantity ?? 0), mono: true }]}
-                    />
-                  ))}
-                </div>
-              )}
               {((tab === 'movements' && (data?.movements || []).length === 0) ||
                 (tab === 'ledger' && (data?.ledger || []).length === 0) ||
                 (tab === 'bom' && (data?.components || []).length === 0) ||
-                (tab === 'consumption' && (data?.jobs || []).length === 0) ||
-                (tab === 'suppliers' && (data?.vendors || []).length === 0)) && (
+                (tab === 'consumption' && (data?.jobs || []).length === 0)) && (
                 <div className="px-4 py-8 text-center text-slate-500 text-xs">
                   <Package className="w-6 h-6 mx-auto mb-1" />
                   No records for this item.
@@ -464,14 +445,6 @@ export const InventoryOperationsView: React.FC = () => {
                       <th>Date</th>
                     </tr>
                   )}
-                  {tab === 'suppliers' && (
-                    <tr>
-                      <th>Vendor</th>
-                      <th className="text-right">Purchases</th>
-                      <th className="text-right">Qty</th>
-                      <th>Last Purchase</th>
-                    </tr>
-                  )}
                 </thead>
                 <tbody>
                   {tab === 'movements' &&
@@ -512,20 +485,10 @@ export const InventoryOperationsView: React.FC = () => {
                         <td className="font-mono">{String(j.date ?? j.created_at ?? '').slice(0, 10)}</td>
                       </tr>
                     ))}
-                  {tab === 'suppliers' &&
-                    (data?.vendors || []).map((v: any, i: number) => (
-                      <tr key={i}>
-                        <td>{v.vendorName ?? v.name ?? v.vendor_name}</td>
-                        <td className="text-right font-mono tabular-nums">{formatCurrency(Number(v.totalValue ?? v.total ?? 0), currency)}</td>
-                        <td className="text-right font-mono tabular-nums">{Number(v.totalQuantity ?? v.quantity ?? 0)}</td>
-                        <td className="font-mono">{String(v.lastPurchaseDate ?? v.last_purchase ?? v.lastDate ?? '').slice(0, 10)}</td>
-                      </tr>
-                    ))}
                   {((tab === 'movements' && (data?.movements || []).length === 0) ||
                     (tab === 'ledger' && (data?.ledger || []).length === 0) ||
                     (tab === 'bom' && (data?.components || []).length === 0) ||
-                    (tab === 'consumption' && (data?.jobs || []).length === 0) ||
-                    (tab === 'suppliers' && (data?.vendors || []).length === 0)) && (
+                    (tab === 'consumption' && (data?.jobs || []).length === 0)) && (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                         <Package className="w-6 h-6 mx-auto mb-1" />

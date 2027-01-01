@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAccounting } from '../../context/AccountingContext';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency } from '../../utils/currency';
-import { Button, InlineAlert, LoadingState, MobileRecordCard, PageHeader, PageShell, Panel, StatusBadge } from '../common/ui';
+import { Button, EmptyState, InlineAlert, LoadingState, MobileRecordCard, PageHeader, PageShell, Panel, StatusBadge } from '../common/ui';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 import { taxApi, ApiTaxCode } from '../../services/taxApi';
 import { ContentReveal } from '../animation';
@@ -140,7 +140,11 @@ export const TaxCodesView: React.FC = () => {
         {isMobileLayout ? (
           <div className="p-3 space-y-2.5">
             {codes.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500">No tax codes defined.</div>
+              <EmptyState
+                icon={<Percent className="h-5 w-5" />}
+                title="No tax codes defined yet"
+                description="Add a tax code above (such as Malawi VAT at 16.5%) to apply consistent rates across invoices and reports."
+              />
             ) : (
               codes.map(c => (
                 <MobileRecordCard
@@ -173,8 +177,12 @@ export const TaxCodesView: React.FC = () => {
               <tbody>
                 {codes.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-500">
-                      No tax codes defined.
+                    <td colSpan={5} className="p-0">
+                      <EmptyState
+                        icon={<Percent className="h-5 w-5" />}
+                        title="No tax codes defined yet"
+                        description="Add a tax code above (such as Malawi VAT at 16.5%) to apply consistent rates across invoices and reports."
+                      />
                     </td>
                   </tr>
                 ) : (

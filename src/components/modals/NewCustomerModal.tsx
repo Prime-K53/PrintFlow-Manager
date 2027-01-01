@@ -295,10 +295,11 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               Customer setup
             </p>
 
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-customer-segment" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Customer segment
             </label>
             <select
+              id="new-customer-segment"
               value={customerSegmentId}
               onChange={e => {
                 const nextId = e.target.value;
@@ -323,10 +324,11 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               )}
             </select>
 
-            <label className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-customer-price-list" className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
               Assigned price list
             </label>
             <select
+              id="new-customer-price-list"
               value={priceListId}
               onChange={e => setPriceListId(e.target.value)}
               className="app-input !py-2"
@@ -339,10 +341,11 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               ))}
             </select>
 
-            <label className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-customer-currency" className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
               Currency
             </label>
             <select
+              id="new-customer-currency"
               value={currency}
               onChange={e => setCurrency(e.target.value)}
               className="app-input !py-2"
@@ -376,10 +379,11 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               Credit &amp; opening balance
             </p>
 
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-customer-credit-limit" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Credit limit
             </label>
             <input
+              id="new-customer-credit-limit"
               type="number"
               step="0.01"
               min="0"
@@ -393,10 +397,11 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               Do not contact (opt out of reminders)
             </label>
 
-            <label className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-customer-opening-balance" className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
               Opening balance
             </label>
             <input
+              id="new-customer-opening-balance"
               type="number"
               step="0.01"
               min="0"
@@ -408,10 +413,11 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
 
             {openingBalance > 0 && (
               <>
-                <label className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
+                <label htmlFor="new-customer-opening-balance-date" className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
                   Opening balance date
                 </label>
                 <input
+                  id="new-customer-opening-balance-date"
                   type="date"
                   value={openingBalanceDate}
                   onChange={e => setOpeningBalanceDate(e.target.value)}
@@ -433,27 +439,29 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-customer-company-name" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Company / school name <span className="text-rose-500">*</span>
               </label>
               <input
+                id="new-customer-company-name"
                 type="text"
                 value={companyName}
                 onChange={e => setCompanyName(e.target.value)}
-                placeholder="e.g. Acme Aerospace Corporation"
+                placeholder="e.g. Lilongwe Packaging Ltd"
                 className="app-input"
                 required
               />
             </div>
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-customer-primary-contact" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Primary contact
               </label>
               <input
+                id="new-customer-primary-contact"
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="e.g. Sarah Lindqvist"
+                placeholder="e.g. Chisomo Banda"
                 className="app-input"
               />
             </div>
@@ -461,26 +469,28 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
 
           <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-customer-email" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Email
               </label>
               <input
+                id="new-customer-email"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="billing@company.com"
+                placeholder="accounts@company.mw"
                 className="app-input"
               />
             </div>
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-customer-phone" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Phone
               </label>
               <input
+                id="new-customer-phone"
                 type="text"
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
-                placeholder="(555) 000-0000"
+                placeholder="+265 999 123 456"
                 className="app-input"
               />
             </div>
@@ -490,7 +500,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
             <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-caption text-slate-500 dark:text-slate-400">
+                  <label htmlFor="new-customer-district" className="block text-caption text-slate-500 dark:text-slate-400">
                     District <span className="text-rose-500">*</span>
                   </label>
                   <SchoolLocationQuickAdd
@@ -511,6 +521,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                   />
                 </div>
                 <select
+                  id="new-customer-district"
                   value={districtId}
                   onChange={e => {
                     const nextDist = e.target.value;
@@ -535,7 +546,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               </div>
               <div>
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-caption text-slate-500 dark:text-slate-400">
+                  <label htmlFor="new-customer-zone" className="block text-caption text-slate-500 dark:text-slate-400">
                     Zone <span className="text-rose-500">*</span>
                   </label>
                   <SchoolLocationQuickAdd
@@ -557,6 +568,7 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
                   />
                 </div>
                 <select
+                  id="new-customer-zone"
                   value={zoneId}
                   onChange={e => setZoneId(e.target.value)}
                   disabled={!districtId}
@@ -581,10 +593,11 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
 
           <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-customer-terms" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Payment terms
               </label>
               <select
+                id="new-customer-terms"
                 value={terms}
                 onChange={e => setTerms(e.target.value)}
                 className="app-input"
@@ -611,23 +624,25 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
           </div>
 
           <div className="mt-3.5">
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-customer-billing-address" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Billing address
             </label>
             <textarea
+              id="new-customer-billing-address"
               value={billingAddress}
               onChange={e => setBillingAddress(e.target.value)}
               rows={2}
-              placeholder="Street, City, State, ZIP"
+              placeholder="Plot / Area, Lilongwe, Malawi"
               className="app-input resize-none"
             />
           </div>
 
           <div className="mt-3.5">
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-customer-notes" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Notes
             </label>
             <textarea
+              id="new-customer-notes"
               value={notes}
               onChange={e => setNotes(e.target.value)}
               rows={3}
@@ -637,12 +652,13 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
           </div>
 
           <div className="mt-3.5">
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-customer-referrer" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Referred By <span className="text-slate-500">(Existing Customer)</span>
             </label>
             <div className="relative">
               <div className="flex items-center gap-2">
                 <input
+                  id="new-customer-referrer"
                   type="text"
                   value={referrerSearch}
                   onChange={e => {
@@ -701,55 +717,6 @@ export const NewCustomerModal: React.FC<{ customer?: any | null }> = ({ customer
               Optional verbal referral. Recorded as acquisition method <span className="font-semibold">verbal</span> and
               attributed to the selected existing customer.
             </p>
-          </div>
-
-          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="truncate text-body font-semibold text-slate-800 dark:text-slate-100">
-                  {companyName.trim() || name.trim() || 'New customer'}
-                </div>
-                <div className="mt-0.5 truncate text-caption text-slate-500 dark:text-slate-400">
-                  {name.trim() || 'No primary contact'} ·{' '}
-                  {segments.find(s => String(s.id) === customerSegmentId)?.name || 'Segment pending'} · {terms}
-                </div>
-              </div>
-              <span className="shrink-0 rounded-md bg-slate-200/70 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
-                CUST-###### auto
-              </span>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3 text-caption dark:border-white/[0.06]">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">Currency</span>
-                <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                  {currency}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">Credit limit</span>
-                <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                  {creditLimit > 0 ? creditLimit.toFixed(2) : 'No limit'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">Opening balance</span>
-                <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                  {openingBalance > 0 ? openingBalance.toFixed(2) : '—'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">Tax status</span>
-                <span
-                  className={`font-semibold ${
-                    isTaxExempt
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {isTaxExempt ? 'Exempt (permit required)' : 'Taxable'}
-                </span>
-              </div>
-            </div>
           </div>
         </section>
       </form>

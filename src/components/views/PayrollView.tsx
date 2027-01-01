@@ -1,4 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  OPEN_VIEW_TAB_EVENT,
+  consumePendingViewTabTarget,
+  type ViewTabTarget,
+} from '../../services/recordNavigation';
+import { parseWorkspaceLocation } from '../../routing/workspaceRoutes';
 import { useAccounting } from '../../context/AccountingContext';
 import { useAuth } from '../../context/AuthContext';
 import { PayrollItem, PayrollRun } from '../../types/accounting';
@@ -84,9 +90,26 @@ export const PayrollView: React.FC = () => {
     financialFigureSourceFromDomains(financialData, ['employees', 'payrollRuns'])
   );
 
-  const [activeTab, setActiveTab] = useState<
-    'runs' | 'wizard' | 'employees' | 'advances' | 'deductions' | 'statutory' | 'controls' | 'bank'
-  >('runs');
+  type PayrollTab = 'runs' | 'wizard' | 'employees' | 'advances' | 'deductions' | 'statutory' | 'controls' | 'bank';
+  const validPayrollTabs: PayrollTab[] = ['runs', 'wizard', 'employees', 'advances', 'deductions', 'statutory', 'controls', 'bank'];
+  const [activeTab, setActiveTab] = useState<PayrollTab>(() => {
+    const pending = consumePendingViewTabTarget('payroll');
+    const urlQuery = typeof window !== 'undefined' ? parseWorkspaceLocation(window.location)?.query : undefined;
+    const reqTab = pending?.tab ?? urlQuery?.tab;
+    return reqTab && validPayrollTabs.includes(reqTab as PayrollTab) ? (reqTab as PayrollTab) : 'runs';
+  });
+
+  useEffect(() => {
+    const onTab = (e: Event) => {
+      const detail = (e as CustomEvent<ViewTabTarget>).detail;
+      if (!detail || detail.view !== 'payroll') return;
+      if (detail.tab && validPayrollTabs.includes(detail.tab as PayrollTab)) {
+        setActiveTab(detail.tab as PayrollTab);
+      }
+    };
+    window.addEventListener(OPEN_VIEW_TAB_EVENT, onTab);
+    return () => window.removeEventListener(OPEN_VIEW_TAB_EVENT, onTab);
+  }, []);
   const [setupOpen, setSetupOpen] = useState(false);
   const [selectedStubRun, setSelectedStubRun] = useState<{ run: PayrollRun; item: PayrollItem } | null>(null);
   const [running, setRunning] = useState(false);
@@ -255,7 +278,6 @@ export const PayrollView: React.FC = () => {
     const defs: AdvancedActionDefinition<any>[] = [
       { id: 'run-payroll', label: 'Run Payroll Wizard', icon: <Play className="w-3.5 h-3.5 text-emerald-700" />, group: 'process', groupLabel: 'Actions', requiredPermission: 'payroll:write', execute: async () => setActiveTab('wizard') },
       { id: 'tax-forms', label: 'View Tax Forms & Summaries', icon: <FileCheck2 className="w-3.5 h-3.5 text-blue-600" />, group: 'view', groupLabel: 'Tax', requiredPermission: 'payroll:read', execute: async () => setCurrentView('tax-forms') },
-      { id: 'copy-ach', label: 'Copy Routing / Acct Info', icon: <Copy className="w-3.5 h-3.5" />, group: 'admin', groupLabel: 'Other', requiredPermission: 'payroll:read', execute: async () => { await navigator.clipboard?.writeText(`${emp.directDepositRouting} / ${emp.directDepositAccountMasked}`); triggerShortcutNotice(`Copied ACH info for ${emp.firstName}`); } },
     ];
     const ctx = buildPayrollActionContext(emp, null);
     const resolved = resolveActions(defs, ctx);
@@ -803,17 +825,11 @@ export const PayrollView: React.FC = () => {
                 }
                 amountLabel={emp.payType === 'hourly' ? 'Hourly Rate' : 'Annual Salary'}
                 fields={[
-                  { label: 'SSN (Masked)', value: emp.ssnMasked || '—', mono: true },
+                  { label: 'National ID / TPIN', value: emp.ssnMasked || '—', mono: true },
                   { label: 'Hire Date', value: emp.hireDate, mono: true },
                   {
-                    label: 'W-4 Filing',
-                    value: `${emp.filingStatus.replace('_', ' ')} (Allow: ${emp.w4Allowances})`,
-                  },
-                  {
-                    label: 'Direct Deposit ACH',
-                    value: `Routing: ${emp.directDepositRouting} · Acct: ${emp.directDepositAccountMasked}`,
-                    mono: true,
-                    fullWidth: true,
+                    label: 'PAYE Tax Status',
+                    value: `${emp.filingStatus.replace(/_/g, ' ')} (Allow: ${emp.w4Allowances})`,
                   },
                 ]}
                 actions={renderEmpActions(emp)}
@@ -828,10 +844,9 @@ export const PayrollView: React.FC = () => {
                   <tr>
                     <th>Employee Name</th>
                     <th>Job Title / Department</th>
-                    <th>SSN (Masked)</th>
+                    <th>National ID / TPIN</th>
                     <th>Compensation</th>
-                    <th>W-4 Filing Status</th>
-                    <th>Direct Deposit ACH</th>
+                    <th>PAYE Tax Status</th>
                     <th>Hire Date</th>
                     <th className="text-right">Actions</th>
                   </tr>
@@ -848,17 +863,14 @@ export const PayrollView: React.FC = () => {
                         </div>
                         <div className="text-xs text-slate-500">{emp.department}</div>
                       </td>
-                      <td className="text-slate-500">{emp.ssnMasked}</td>
+                      <td className="text-slate-500">{emp.ssnMasked || '—'}</td>
                       <td className="font-bold text-slate-900 dark:text-white tabular-nums">
                         {emp.payType === 'hourly'
                           ? `${formatCurrency(emp.payRate, currency)}/hr`
                           : `${formatCurrency(emp.payRate, currency, { decimals: 0 })}/yr`}
                       </td>
                       <td className="font-sans capitalize text-slate-600 dark:text-slate-400">
-                        {emp.filingStatus.replace('_', ' ')} (Allow: {emp.w4Allowances})
-                      </td>
-                      <td className="text-slate-500">
-                        Routing: {emp.directDepositRouting} · Acct: {emp.directDepositAccountMasked}
+                        {emp.filingStatus.replace(/_/g, ' ')} (Allow: {emp.w4Allowances})
                       </td>
                       <td className="text-slate-500">{emp.hireDate}</td>
                       <td className="text-right font-sans">
@@ -936,7 +948,7 @@ export const PayrollView: React.FC = () => {
                       </div>
                       <div className="text-slate-600">{emp?.title}</div>
                       <div className="text-slate-500 font-mono text-xs mt-1">
-                        SSN: {emp?.ssnMasked} · Dep: {emp?.department}
+                        ID / TPIN: {emp?.ssnMasked || '—'} · Dept: {emp?.department}
                       </div>
                     </div>
 
@@ -946,12 +958,12 @@ export const PayrollView: React.FC = () => {
                         <span className="font-semibold">{run.payPeriodStart} - {run.payPeriodEnd}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 text-xs">Filing Status: </span>
-                        <span className="font-semibold capitalize">{emp?.filingStatus}</span>
+                        <span className="text-slate-500 text-xs">PAYE Status: </span>
+                        <span className="font-semibold capitalize">{emp?.filingStatus?.replace(/_/g, ' ')}</span>
                       </div>
                       <div>
                         <span className="text-slate-500 text-xs">Disbursement: </span>
-                        <span className="font-semibold">Direct Deposit ACH ({emp?.directDepositAccountMasked})</span>
+                        <span className="font-semibold">Bank Transfer{emp?.directDepositAccountMasked ? ` (${emp.directDepositAccountMasked})` : ''}</span>
                       </div>
                     </div>
                   </div>

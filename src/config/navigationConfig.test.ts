@@ -4,6 +4,7 @@ import {
   ALL_HUB_MODULES,
   BUSINESS_HUBS,
   GLOBAL_WORKSPACE_ITEMS,
+  TOP_BAR_ITEMS,
   getAuthorizedGlobalItems,
   getAuthorizedHubs,
   getAuthorizedModulesForHub,
@@ -15,7 +16,7 @@ import {
 } from './navigationConfig';
 
 describe('navigationConfig', () => {
-  it('defines the 2 global workspace destinations and 11 business hubs', () => {
+  it('defines the 2 global workspace destinations, top-bar assistant, and 12 business hubs', () => {
     expect(GLOBAL_WORKSPACE_ITEMS.map(g => g.label)).toEqual([
       'Dashboard',
       'All Documents',
@@ -24,12 +25,13 @@ describe('navigationConfig', () => {
     expect(BUSINESS_HUBS.map(h => h.title)).toEqual([
       'Sales',
       'Customers',
-      'Operations',
       'Procurement',
       'Inventory',
       'Production',
+      'Fulfilment',
       'Finance',
       'Workforce',
+      'Marketing',
       'Communications',
       'Analytics',
       'Administration',
@@ -39,6 +41,7 @@ describe('navigationConfig', () => {
   it('covers every existing view in VIEW_REQUIRED_PERMISSION without silent omissions', () => {
     const mappedRoutes = new Set<string>([
       ...GLOBAL_WORKSPACE_ITEMS.map(g => g.routeViewId),
+      ...TOP_BAR_ITEMS.map(t => t.routeViewId),
       ...ALL_HUB_MODULES.map(m => m.routeViewId),
       ...ALL_HUB_MODULES.flatMap(m => m.routeAliases ?? []),
     ]);
@@ -88,36 +91,64 @@ describe('navigationConfig', () => {
     expect(directExpMatch?.hub.id).toBe('hub-purchasing-suppliers');
     expect(directExpMatch?.module?.id).toBe('expenses');
 
-    // Tab-scoped views route to their logical hub
+    // Tab-scoped legacy bookmark routes to Procurement → Expense Claims
     const expMatch = resolveHubForView('finance-controls', { tab: 'expenses' });
     expect(expMatch?.hub.id).toBe('hub-purchasing-suppliers');
     expect(expMatch?.module?.id).toBe('expense-claims');
+
+    const directClaimMatch = resolveHubForView('expense-claims');
+    expect(directClaimMatch?.hub.id).toBe('hub-purchasing-suppliers');
+    expect(directClaimMatch?.module?.id).toBe('expense-claims');
 
     const fcMatch = resolveHubForView('finance-controls', { tab: 'approvals' });
     expect(fcMatch?.hub.id).toBe('hub-finance-accounting');
     expect(fcMatch?.module?.id).toBe('finance-controls');
 
-    // Payments is a standalone Customers & Sales module/view (not invoices?tab=payments)
-    const paymentsMatch = resolveHubForView('payments');
-    expect(paymentsMatch?.hub.id).toBe('hub-customers-sales');
-    expect(paymentsMatch?.module?.id).toBe('payments');
+    // Payments, Customer Advances, Till, Pricing, Contracts, and SIG & Recovery belong to Sales
+    for (const viewId of [
+      'payments',
+      'reminders-log',
+      'customer-advances',
+      'cashier-shift',
+      'segments-pricing',
+      'price-cards',
+      'promotions',
+      'contracts',
+      'customer-contracts',
+      'sig-recovery',
+    ]) {
+      const match = resolveHubForView(viewId);
+      expect(match?.hub.id).toBe('hub-customers-sales');
+      expect(match?.module?.id).toBe(viewId);
+    }
 
-    const collectionsMatch = resolveHubForView('reminders-log');
-    expect(collectionsMatch?.hub.id).toBe('hub-customers-sales');
-    expect(collectionsMatch?.module?.id).toBe('reminders-log');
+    // Suppliers live under Procurement; Tax Codes under Finance; Transcription under Production
+    expect(resolveHubForView('vendors')?.hub.id).toBe('hub-purchasing-suppliers');
+    expect(resolveHubForView('tax-codes')?.hub.id).toBe('hub-finance-accounting');
+    expect(resolveHubForView('transcription-redesign')?.hub.id).toBe('hub-production-printing');
 
-    // Customers hub owns Customer Center, Segments & Price Lists, Vendor Center, and Customer Statements
+    // Delivery Notes & Delivery & Fleet live together under Fulfilment
+    expect(resolveHubForView('delivery-notes')?.hub.id).toBe('hub-fulfilment');
+    expect(resolveHubForView('delivery-fleet')?.hub.id).toBe('hub-fulfilment');
+
+    // Customers hub owns Customers, Statements, and Online Portal
     expect(resolveHubForView('hub-customers')?.hub.id).toBe('hub-customers');
-    for (const viewId of ['customers', 'segments-pricing', 'vendors', 'customer-statement']) {
+    for (const viewId of ['customers', 'customer-statement', 'growth-portal']) {
       const match = resolveHubForView(viewId);
       expect(match?.hub.id).toBe('hub-customers');
       expect(match?.module?.id).toBe(viewId);
     }
 
-    // Smart Operations sections are standalone Operations Hub modules/views
+    // Marketing & Referrals live under the Marketing hub (id retained as hub-operations)
     const marketingMatch = resolveHubForView('marketing-messages');
     expect(marketingMatch?.hub.id).toBe('hub-operations');
+    expect(marketingMatch?.hub.title).toBe('Marketing');
     expect(marketingMatch?.module?.id).toBe('marketing-messages');
+    expect(resolveHubForView('referrals')?.hub.id).toBe('hub-operations');
+
+    // Assistant lives in the top bar, not inside Administration
+    expect(TOP_BAR_ITEMS.map(item => item.routeViewId)).toContain('ai-agent');
+    expect(resolveHubForView('ai-agent')).toBeNull();
   });
 
   it('filters global items, hubs, modules, and search results by user permissions', () => {
@@ -126,17 +157,24 @@ describe('navigationConfig', () => {
     // Globals with null permission remain accessible
     expect(getAuthorizedGlobalItems(limitedPerms).length).toBe(2);
 
-    // Sales hub follows the full order-to-cash task-subgroup sequence
+    // Sales hub groups Orders, Billing & Payments, Contracts, Pricing, and Recovery
     expect(getAuthorizedModulesForHub('hub-customers-sales', []).map(m => m.id)).toEqual([
       'quotes',
       'sales-orders',
-      'delivery-notes',
       'invoices',
       'payments',
-      'recurring',
+      'customer-advances',
       'credit-memos',
       'sales-exchanges',
+      'recurring',
       'reminders-log',
+      'cashier-shift',
+      'contracts',
+      'customer-contracts',
+      'segments-pricing',
+      'price-cards',
+      'promotions',
+      'sig-recovery',
     ]);
 
     // Only Sales, Customers, and Administration (subscription-billing has null permission) are authorized
@@ -150,15 +188,15 @@ describe('navigationConfig', () => {
       'quotes',
       'invoices',
       'payments',
-      'recurring',
       'credit-memos',
       'sales-exchanges',
+      'recurring',
       'reminders-log',
     ]);
     expect(hubs[1].modules.map(m => m.id)).toEqual([
       'customers',
-      'growth-portal',
       'customer-statement',
+      'growth-portal',
     ]);
 
     expect(getAuthorizedModulesForHub('hub-administration', limitedPerms).map(m => m.id)).toEqual([

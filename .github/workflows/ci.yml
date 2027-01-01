@@ -78,10 +78,20 @@ jobs:
             npm run build
           fi
 
-      - name: Test
+      - name: Test (backend)
         run: |
           if [ "${{ steps.pm.outputs.pm }}" = "pnpm" ]; then
             pnpm test
           else
             npm test
+          fi
+
+      - name: Test (src unit & PDF checks)
+        run: |
+          if [ "${{ steps.pm.outputs.pm }}" = "pnpm" ]; then
+            pnpm run test:unit
+            pnpm run test:node-src
+          else
+            npm run test:unit
+            npm run test:node-src
           fi

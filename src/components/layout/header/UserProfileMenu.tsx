@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   CircleHelp,
   Download,
@@ -8,6 +8,7 @@ import {
   Server,
   Settings,
   Shield,
+  ShieldCheck,
   Sparkles,
   User,
 } from 'lucide-react';
@@ -20,6 +21,8 @@ import { settingsApi } from '../../../services/settingsApi';
 import { requestInstall, useInstaller } from '../../../pwa/installer';
 import { useSpotlight } from '../../animation';
 import { Avatar } from '../../../design-system';
+import { ModalBody, ModalHeader, ModalShell } from '../../common/ui';
+import { TwoFactorSetup } from '../../auth/TwoFactorSetup';
 
 interface UserProfileMenuProps {
   open: boolean;
@@ -45,6 +48,7 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
   const { installed: appInstalled } = useInstaller();
   const { triggerSpotlight } = useSpotlight();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
 
   const userDisplayName = user?.displayName || user?.username || 'User';
   const role = activeCompany?.role || companyProfile.currentUserRole;
@@ -187,6 +191,16 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
             role="menuitem"
             data-menu-item
             className="hdr-menu-item"
+            onClick={() => closeAndRun(() => setTwoFactorOpen(true))}
+          >
+            <ShieldCheck aria-hidden="true" className="hdr-menu-item-icon hdr-icon-emerald" />
+            <span className="hdr-menu-item-label">My 2FA</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            data-menu-item
+            className="hdr-menu-item"
             onClick={() => navigateTo('access-control')}
           >
             <Shield aria-hidden="true" className="hdr-menu-item-icon hdr-icon-emerald" />
@@ -267,6 +281,25 @@ export const UserProfileMenu: React.FC<UserProfileMenuProps> = ({
           <span>Server-backed · {role}</span>
         </div>
       </DropdownPanel>
+
+      <ModalShell
+        open={twoFactorOpen}
+        onClose={() => setTwoFactorOpen(false)}
+        size="lg"
+        titleId="my-2fa-modal-title"
+      >
+        <ModalHeader
+          titleId="my-2fa-modal-title"
+          title="My Two-Factor Authentication"
+          subtitle="Protect your account with an authenticator app and backup codes."
+          icon={<ShieldCheck className="h-4 w-4" />}
+          tone="emerald"
+          onClose={() => setTwoFactorOpen(false)}
+        />
+        <ModalBody>
+          <TwoFactorSetup />
+        </ModalBody>
+      </ModalShell>
     </div>
   );
 };

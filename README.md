@@ -1,4 +1,4 @@
-# PrimeBooks
+# PrintFlow Manager
 
 A full-stack printing & accounting ERP (React 19 + Vite + Express + embedded PostgreSQL via PGlite). Covers accounting (invoices, bills, banking, inventory), printing operations (quick print, production, exams, printing contracts), payroll, POS, AI document OCR, and analytics — with row-level tenant isolation, an append-only audit trail, and a checksummed migration system.
 

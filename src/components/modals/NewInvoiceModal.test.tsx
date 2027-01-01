@@ -79,13 +79,16 @@ const customer = (over: Record<string, unknown> = {}) => ({
 
 const item = { id: 10, name: 'A4 Paper', sales_price: 50, item_type: 'stationery', unit_cost: 20 };
 
-async function openAndLoad() {
+async function openAndLoad(opts: { selectCustomer?: boolean } = {}) {
   render(<NewInvoiceModal />);
   await waitFor(() => expect(screen.queryByText('Loading customers & items…')).not.toBeInTheDocument());
+  if (opts.selectCustomer !== false) {
+    fireEvent.change(screen.getByLabelText(/Bill to/i), { target: { value: '1' } });
+  }
 }
 
 async function addItem() {
-  fireEvent.change(screen.getByLabelText('Item'), { target: { value: 'A4' } });
+  fireEvent.change(screen.getByLabelText('Item / Service'), { target: { value: 'A4' } });
   fireEvent.mouseDown(await screen.findByText('A4 Paper'));
 }
 
@@ -138,7 +141,7 @@ describe('NewInvoiceModal', () => {
     (commercialApi.createInvoice as any).mockResolvedValue({ id: 2, invoiceNumber: 'INV-2', total: 65 });
     await openAndLoad();
 
-    fireEvent.change(screen.getByLabelText('Item'), { target: { value: 'A4' } });
+    fireEvent.change(screen.getByLabelText('Item / Service'), { target: { value: 'A4' } });
     const resultRow = (await screen.findByText('A4 Paper')).closest('button');
     // Variant row advertises the lowest variant price with a dropdown chevron
     expect(resultRow?.textContent).toContain('From');
@@ -178,7 +181,7 @@ describe('NewInvoiceModal', () => {
     await addItem();
 
     expect(screen.getByText('Tax exempt')).toBeInTheDocument();
-    expect(screen.getByText('Sales Tax (0%)')).toBeInTheDocument();
+    expect(screen.getByText('VAT (0%)')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save & Finalise' }));
     await waitFor(() => expect(commercialApi.createInvoice).toHaveBeenCalledTimes(1));
@@ -318,26 +321,31 @@ describe('NewInvoiceModal', () => {
     // The catalog item has a known unit cost in this fixture, so profit is shown.
     expect(screen.queryByText('Unavailable')).not.toBeInTheDocument();
     // Add a service line that has a description but no known cost.
-    fireEvent.change(screen.getByLabelText('Services'), { target: { value: 'Manual' } });
+    fireEvent.change(screen.getByLabelText('Item / Service'), { target: { value: 'Manual' } });
     fireEvent.mouseDown(await screen.findByText('Manual Service'));
     expect((await screen.findAllByText('Unavailable')).length).toBeGreaterThan(0);
   });
 
+  it('starts with no customer preselected when not opened from a customer', async () => {
+    await openAndLoad({ selectCustomer: false });
+    const customerSelect = screen.getByLabelText(/Bill to/i) as HTMLSelectElement;
+    expect(customerSelect.value).toBe('');
+  });
+
   it('tax field is policy-driven and read-only', async () => {
     await openAndLoad();
-    const taxInput = screen.getByLabelText('Tax %') as HTMLInputElement;
+    const taxInput = screen.getByLabelText('VAT %') as HTMLInputElement;
     expect(taxInput).toBeDisabled();
     expect(taxInput).toHaveAttribute('readOnly');
   });
 
-  it('displays auto-generated invoice number as read-only and underneath the text box', async () => {
+  it('displays auto-generated invoice number once as read-only', async () => {
     (commercialApi.getNextNumber as any).mockResolvedValue('INV-P24-015-0001');
     await openAndLoad();
     const numInput = screen.getByLabelText(/Invoice number/i) as HTMLInputElement;
     expect(numInput).toHaveAttribute('readOnly');
     expect(numInput.value).toBe('INV-P24-015-0001');
-    expect(screen.getByText(/Auto-generated number:/i)).toBeInTheDocument();
-    expect(screen.getByText('INV-P24-015-0001')).toBeInTheDocument();
+    expect(screen.queryByText(/Auto-generated number:/i)).not.toBeInTheDocument();
   });
 
   it('toggles between fixed K and % discount, keeps line rates gross, and computes net total accurately', async () => {

@@ -52,8 +52,9 @@ import {
   type CompactStatusTone,
 } from '../common/ui';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
+import { OperationalAlertsPanel } from '../alerts/OperationalAlertsPanel';
 
-type CentreTab = 'inbox' | 'all' | 'failed' | 'whatsapp' | 'rules';
+type CentreTab = 'inbox' | 'all' | 'failed' | 'whatsapp' | 'alerts' | 'rules';
 
 const CATEGORY_OPTIONS: Array<{ value: string; label: string }> = [
   { value: '', label: 'All categories' },
@@ -142,6 +143,7 @@ export const NotificationsView: React.FC = () => {
   const canRead = hasPermission('notifications:read');
   const canWrite = hasPermission('notifications:write');
   const canManageRules = hasPermission('notifications:manage_rules');
+  const canReadReports = hasPermission('reports:read');
 
   const [tab, setTab] = useState<CentreTab>(() => {
     const pending = consumePendingViewTabTarget('notifications');
@@ -152,6 +154,7 @@ export const NotificationsView: React.FC = () => {
       reqTab === 'all' ||
       reqTab === 'failed' ||
       reqTab === 'whatsapp' ||
+      reqTab === 'alerts' ||
       reqTab === 'rules'
     ) {
       return reqTab;
@@ -175,6 +178,7 @@ export const NotificationsView: React.FC = () => {
         detail.tab === 'all' ||
         detail.tab === 'failed' ||
         detail.tab === 'whatsapp' ||
+        detail.tab === 'alerts' ||
         detail.tab === 'rules'
       ) {
         setTab(detail.tab);
@@ -577,6 +581,7 @@ export const NotificationsView: React.FC = () => {
               { id: 'inbox', label: 'Inbox', badge: counts.unread },
               { id: 'whatsapp', label: 'Customer WhatsApp', badge: counts.preparedWhatsApp },
               { id: 'failed', label: 'Failed Queue', badge: counts.failed },
+              ...(canReadReports ? ([{ id: 'alerts', label: 'Operational Alerts', badge: null }] as const) : []),
               { id: 'all', label: 'All History', badge: null },
               { id: 'rules', label: 'Notification Rules', badge: null },
             ] as const
@@ -635,7 +640,9 @@ export const NotificationsView: React.FC = () => {
 
       {/* Body */}
       <div>
-        {tab === 'rules' ? (
+        {tab === 'alerts' && canReadReports ? (
+          <OperationalAlertsPanel />
+        ) : tab === 'rules' ? (
           <div className="space-y-4">
             <div className="overflow-x-auto rounded border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
               <table className="data-table">

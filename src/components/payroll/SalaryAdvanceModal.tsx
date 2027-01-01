@@ -334,21 +334,7 @@ export const SalaryAdvanceModal: React.FC<{ onClose?: () => void; embedded?: boo
         title="Salary advances"
         description="Advances are recovered from net pay on a fixed instalment schedule."
         icon={<Wallet className="h-4 w-4 text-brand-600" />}
-        actions={
-          <div className="flex items-center gap-2">
-            {newAdvanceButton}
-            {onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                title="Close"
-                className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.06] dark:hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        }
+        actions={<div className="flex items-center gap-2">{newAdvanceButton}</div>}
       >
         {body}
       </Panel>

@@ -512,8 +512,7 @@ export function navigateByRecordReference(params: {
     return;
   }
   if (type === 'expense_claim' || type === 'expense claim') {
-    openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
-    params.setCurrentView('finance-controls');
+    params.setCurrentView('expense-claims');
     return;
   }
 
@@ -538,8 +537,7 @@ export function navigateByRecordReference(params: {
     openBillRecord({ requisitionId: id, requisitionNumber: num, tab: 'requisitions' });
     params.setCurrentView('requisitions');
   } else if (/^(EXP|EC)[-#]/.test(upper)) {
-    openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
-    params.setCurrentView('finance-controls');
+    params.setCurrentView('expense-claims');
   } else if (/^ADV[-#]/.test(upper)) {
     openAdvanceRecord({ recordId: id, recordNumber: num });
     params.setCurrentView('customer-advances');

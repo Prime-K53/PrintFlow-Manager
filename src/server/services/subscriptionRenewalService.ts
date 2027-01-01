@@ -31,17 +31,20 @@ import {
   addCalendarMonths,
   createSubscriptionInvoice,
   deriveEffectiveSubscriptionStatus,
+  formatMoneyCents,
   getPlanById,
   parseMoneyCents,
   writeSubscriptionAuditEvent,
   type BillingCycle,
   type Queryable,
 } from './subscriptionService.ts';
+import { SEAT_PRICE_ITEM_KEY } from './subscriptionSeatsService.ts';
 
 export type RenewalFlagReason =
   | 'quote_only_plan'
   | 'custom_billing_cycle'
   | 'unpriced_plan'
+  | 'unpriced_seats'
   | 'seller_profile_incomplete'
   | 'downgrade_ineligible';
 
@@ -412,6 +415,70 @@ export async function runScheduledRenewalInvoicingForCompany(
     };
   }
 
+  // Determine billable purchased seats (honoring scheduled reduction).
+  // Admin-granted `extra_seats` are NEVER billed.
+  const honoringPendingSeatReduction =
+    sub.pending_purchased_extra_seats !== null && sub.pending_purchased_extra_seats !== undefined;
+  const renewalSeats = honoringPendingSeatReduction
+    ? Number(sub.pending_purchased_extra_seats)
+    : Number(sub.purchased_extra_seats ?? 0);
+  const adminGrantSeatsUnbilled = Number(sub.extra_seats ?? 0);
+
+  const planSubtotalCents = parseMoneyCents(resolvedPrice.unitPrice);
+  let totalRenewalCents = planSubtotalCents;
+  const seatMeta: Record<string, unknown> = {
+    purchasedSeatsBilled: renewalSeats,
+    honoringPendingSeatReduction,
+    adminGrantSeatsUnbilled,
+  };
+
+  if (renewalSeats > 0) {
+    const resolvedSeatPrice = await resolveEffectivePrice(tx, {
+      companyId,
+      itemType: 'seat',
+      itemKey: SEAT_PRICE_ITEM_KEY,
+      billingCycle: boundsCycle,
+      asOf: targetPeriodStart,
+      isRenewal: true,
+    });
+    const seatUnitCents = parseMoneyCents(resolvedSeatPrice.unitPrice);
+    if (resolvedSeatPrice.priceVersionId === null || seatUnitCents <= 0n) {
+      const flag = await upsertRenewalFlag(tx, {
+        companyId,
+        subscriptionId: subId,
+        planId: targetPlan.id,
+        billingCycle: boundsCycle,
+        targetPeriodStart,
+        targetPeriodEnd,
+        flagReason: 'unpriced_seats',
+        details: {
+          planSlug: targetPlan.slug,
+          purchasedSeatsBilled: renewalSeats,
+          adminGrantSeatsUnbilled,
+          honoringPendingSeatReduction,
+        },
+        now,
+      });
+      return {
+        companyId,
+        action: 'flagged',
+        flagId: flag.id,
+        flagReason: 'unpriced_seats',
+        targetPeriodStart: targetPeriodStart.toISOString(),
+        targetPeriodEnd: targetPeriodEnd.toISOString(),
+        daysUntilEnd,
+      };
+    }
+    const seatSubtotalCents = seatUnitCents * BigInt(renewalSeats);
+    totalRenewalCents += seatSubtotalCents;
+    seatMeta.planSubtotal = formatMoneyCents(planSubtotalCents);
+    seatMeta.seatUnitPrice = formatMoneyCents(seatUnitCents);
+    seatMeta.seatSubtotal = formatMoneyCents(seatSubtotalCents);
+    seatMeta.seatPriceVersionId = resolvedSeatPrice.priceVersionId;
+    seatMeta.seatPriceVersionNumber = resolvedSeatPrice.versionNumber;
+    seatMeta.seatPriceSource = resolvedSeatPrice.source;
+  }
+
   const startKey = getZonedDateKey(targetPeriodStart, BILLING_TIMEZONE);
   const endKey = getZonedDateKey(targetPeriodEnd, BILLING_TIMEZONE);
   const idempotencyKey = `auto-renewal:sub:${subId}:${startKey}:${endKey}`;
@@ -419,10 +486,11 @@ export async function runScheduledRenewalInvoicingForCompany(
     .createHash('sha256')
     .update(
       JSON.stringify({
-        v: 1,
+        v: 2,
         invoiceType: 'renewal',
         planSlug: targetPlan.slug.toLowerCase(),
         billingCycle: boundsCycle,
+        purchasedSeatsBilled: renewalSeats,
         targetPeriodStart: targetPeriodStart.toISOString(),
         targetPeriodEnd: targetPeriodEnd.toISOString(),
       })
@@ -445,7 +513,7 @@ export async function runScheduledRenewalInvoicingForCompany(
       invoiceType: 'renewal',
       planId: targetPlan.id,
       billingCycle: boundsCycle,
-      subtotal: resolvedPrice.unitPrice,
+      subtotal: formatMoneyCents(totalRenewalCents),
       prorationCredit: '0.00',
       priceVersionId: resolvedPrice.priceVersionId,
       priceSource: resolvedPrice.source,
@@ -453,7 +521,7 @@ export async function runScheduledRenewalInvoicingForCompany(
       now,
       renewalPeriodStart: targetPeriodStart,
       renewalPeriodEnd: targetPeriodEnd,
-      notes: `Scheduled renewal for period ${startKey} to ${endKey}${honoringPendingDowngrade ? ' (pending downgrade applied)' : ''}`,
+      notes: `Scheduled renewal for period ${startKey} to ${endKey}${honoringPendingDowngrade ? ' (pending downgrade applied)' : ''}${renewalSeats > 0 ? ` including ${renewalSeats} purchased extra seat(s)` : ''}${honoringPendingSeatReduction ? ' (scheduled seat reduction applied)' : ''}`,
       metadata: {
         pricingSource: 'server',
         scheduledRenewal: true,
@@ -466,6 +534,7 @@ export async function runScheduledRenewalInvoicingForCompany(
         renewalPeriodStart: targetPeriodStart.toISOString(),
         renewalPeriodEnd: targetPeriodEnd.toISOString(),
         billingTimezone: BILLING_TIMEZONE,
+        ...seatMeta,
       },
       createdBy: null,
       actorScope: 'system',

@@ -40,6 +40,12 @@ import {
   type PriceGrandfatherRule,
   type PriceVersionRecord,
 } from './subscriptionPricingService.ts';
+import {
+  SEAT_PRICE_ITEM_KEY,
+  applySeatPurchaseActivation,
+  assertSeatPurchaseInvoiceStillValid,
+  isSeatPurchaseInvoice,
+} from './subscriptionSeatsService.ts';
 
 export type AccountClassification = 'test_demo' | 'production';
 export type BillingCycle = 'monthly' | 'annual' | 'custom';
@@ -112,6 +118,9 @@ export interface CompanySubscriptionRecord {
   pendingBillingCycle: BillingCycle | null;
   pendingChangeEffectiveAt: string | null;
   extraSeats: number;
+  purchasedExtraSeats: number;
+  pendingPurchasedExtraSeats: number | null;
+  pendingSeatsEffectiveAt: string | null;
   customAllowances: PlanAllowances;
   suspendedAt: string | null;
   suspendedReason: string | null;
@@ -285,6 +294,12 @@ function mapSubscription(r: any): CompanySubscriptionRecord {
     pendingBillingCycle: r.pending_billing_cycle ? (String(r.pending_billing_cycle) as BillingCycle) : null,
     pendingChangeEffectiveAt: toIsoOrNull(r.pending_change_effective_at),
     extraSeats: Number(r.extra_seats ?? 0),
+    purchasedExtraSeats: Number(r.purchased_extra_seats ?? 0),
+    pendingPurchasedExtraSeats:
+      r.pending_purchased_extra_seats !== null && r.pending_purchased_extra_seats !== undefined
+        ? Number(r.pending_purchased_extra_seats)
+        : null,
+    pendingSeatsEffectiveAt: toIsoOrNull(r.pending_seats_effective_at),
     customAllowances: (r.custom_allowances && typeof r.custom_allowances === 'object'
       ? r.custom_allowances
       : {}) as PlanAllowances,
@@ -2441,6 +2456,8 @@ export async function activateOrRenewSubscription(
     reason?: string | null;
     expectedPeriodEnd?: string | null;
     preservePrepaidPeriod?: boolean;
+    applyPendingSeatReduction?: boolean;
+    renewalPurchasedSeats?: number | null;
     actor: { userId: number | null; username: string; scope: ActorScope };
     now?: Date;
   }
@@ -2511,6 +2528,21 @@ export async function activateOrRenewSubscription(
     : addCalendarMonths(periodStart, monthsToAdd);
   const graceEnd = addDays(periodEnd, GRACE_PERIOD_DAYS);
 
+  const isRenewalApply = params.invoiceType === 'renewal';
+  const nextPurchasedExtraSeats =
+    isRenewalApply && params.renewalPurchasedSeats !== undefined && params.renewalPurchasedSeats !== null
+      ? Math.max(0, Number(params.renewalPurchasedSeats))
+      : isRenewalApply &&
+          params.applyPendingSeatReduction !== false &&
+          cur.pending_purchased_extra_seats !== null &&
+          cur.pending_purchased_extra_seats !== undefined
+        ? Number(cur.pending_purchased_extra_seats)
+        : Number(cur.purchased_extra_seats ?? 0);
+  const clearPendingSeats =
+    isRenewalApply &&
+    (params.applyPendingSeatReduction === true ||
+      (cur.pending_purchased_extra_seats !== null && cur.pending_purchased_extra_seats !== undefined));
+
   await tx.query(
     `UPDATE subscriptions
         SET plan_id = $2,
@@ -2525,7 +2557,10 @@ export async function activateOrRenewSubscription(
             pending_plan_id = NULL,
             pending_billing_cycle = NULL,
             pending_change_effective_at = NULL,
-            last_activation_source = $7
+            last_activation_source = $7,
+            purchased_extra_seats = $8,
+            pending_purchased_extra_seats = CASE WHEN $9 THEN NULL ELSE pending_purchased_extra_seats END,
+            pending_seats_effective_at = CASE WHEN $9 THEN NULL ELSE pending_seats_effective_at END
       WHERE id = $1`,
     [
       cur.id,
@@ -2535,6 +2570,8 @@ export async function activateOrRenewSubscription(
       periodEnd.toISOString(),
       graceEnd.toISOString(),
       source,
+      nextPurchasedExtraSeats,
+      clearPendingSeats,
     ]
   );
 
@@ -3218,13 +3255,56 @@ export async function createStandardSubscriptionInvoice(
     isRenewal: params.invoiceType === 'renewal',
   });
   const targetPrice = resolvedPrice.unitPrice;
+  const planSubtotalCents = parseMoneyCents(targetPrice);
+  let totalSubtotalCents = planSubtotalCents;
+  const seatMeta: Record<string, unknown> = {};
+
+  // Renewals include tenant-purchased extra seats (or scheduled reduced count).
+  // Admin-granted seats (`extra_seats`) are NEVER billed.
+  if (params.invoiceType === 'renewal') {
+    const honoringPendingSeatReduction =
+      sub.pending_purchased_extra_seats !== null && sub.pending_purchased_extra_seats !== undefined;
+    const renewalSeats = honoringPendingSeatReduction
+      ? Number(sub.pending_purchased_extra_seats)
+      : Number(sub.purchased_extra_seats ?? 0);
+    seatMeta.adminGrantSeatsUnbilled = Number(sub.extra_seats ?? 0);
+    seatMeta.honoringPendingSeatReduction = honoringPendingSeatReduction;
+    seatMeta.purchasedSeatsBilled = renewalSeats;
+
+    if (renewalSeats > 0) {
+      const seatPrice = await resolveEffectivePrice(tx, {
+        companyId: params.companyId,
+        itemType: 'seat',
+        itemKey: SEAT_PRICE_ITEM_KEY,
+        billingCycle: resolvedCycle,
+        isRenewal: true,
+      });
+      const seatUnitCents = parseMoneyCents(seatPrice.unitPrice);
+      if (seatPrice.priceVersionId === null || seatUnitCents <= 0n) {
+        throw new AccountingError(
+          409,
+          `Extra seat price for ${resolvedCycle} billing is not configured; renewal invoice cannot be generated until pricing is set.`,
+          'SEAT_PRICE_NOT_CONFIGURED'
+        );
+      }
+      const seatSubtotalCents = seatUnitCents * BigInt(renewalSeats);
+      totalSubtotalCents += seatSubtotalCents;
+      seatMeta.seatUnitPrice = formatMoneyCents(seatUnitCents);
+      seatMeta.seatSubtotal = formatMoneyCents(seatSubtotalCents);
+      seatMeta.seatPriceVersionId = seatPrice.priceVersionId;
+      seatMeta.seatPriceVersionNumber = seatPrice.versionNumber;
+      seatMeta.seatPriceSource = seatPrice.source;
+      seatMeta.planSubtotal = formatMoneyCents(planSubtotalCents);
+    }
+  }
+
   const invoice = await createSubscriptionInvoice(tx, {
     companyId: params.companyId,
     subscriptionId: Number(sub.id),
     invoiceType: params.invoiceType,
     planId: target!.id,
     billingCycle: params.billingCycle,
-    subtotal: targetPrice,
+    subtotal: formatMoneyCents(totalSubtotalCents),
     prorationCredit: '0.00',
     priceVersionId: resolvedPrice.priceVersionId,
     priceSource: resolvedPrice.source,
@@ -3235,6 +3315,7 @@ export async function createStandardSubscriptionInvoice(
       priceVersionNumber: resolvedPrice.versionNumber,
       priceResolutionSource: resolvedPrice.source,
       grandfatherUntil: resolvedPrice.grandfatherUntil,
+      ...seatMeta,
     },
     createdBy: params.createdBy,
     actorScope: params.actorScope ?? (platformFlag ? 'platform_admin' : 'owner'),
@@ -4221,6 +4302,15 @@ export async function verifyManualPayment(
   const isPrepaidStackedInv =
     inv.invoice_type === 'upgrade_proration' && isPrepaidStackedUpgradeMetadata(inv.metadata);
   const approvalNow = new Date();
+  const isSeatAddonInv = isSeatPurchaseInvoice(inv);
+  let validatedSeatMeta: Awaited<ReturnType<typeof assertSeatPurchaseInvoiceStillValid>> | null = null;
+  if (isSeatAddonInv) {
+    validatedSeatMeta = await assertSeatPurchaseInvoiceStillValid(tx, {
+      lockedSubRow,
+      invoiceRow: inv,
+      now: approvalNow,
+    });
+  }
   const isPlanInvoice = Boolean(inv.plan_id && ['new', 'renewal', 'upgrade_proration'].includes(inv.invoice_type));
   if (['new', 'renewal', 'upgrade_proration'].includes(inv.invoice_type)) {
     const effectiveLocked = deriveEffectiveSubscriptionStatus(
@@ -4307,6 +4397,14 @@ export async function verifyManualPayment(
 
   let subscription: CompanySubscriptionRecord | null = null;
   if (isPlanInvoice) {
+    const renewalMeta =
+      inv.invoice_type === 'renewal' && inv.metadata && typeof inv.metadata === 'object'
+        ? (inv.metadata as Record<string, unknown>)
+        : null;
+    const renewalPurchasedSeats =
+      renewalMeta && renewalMeta.purchasedSeatsBilled !== undefined && renewalMeta.purchasedSeatsBilled !== null
+        ? Number(renewalMeta.purchasedSeatsBilled)
+        : null;
     subscription = await activateOrRenewSubscription(tx, {
       companyId,
       planId: Number(inv.plan_id),
@@ -4315,9 +4413,26 @@ export async function verifyManualPayment(
       activationSource: 'manual_payment',
       expectedPeriodEnd,
       preservePrepaidPeriod: isPrepaidStackedInv,
+      applyPendingSeatReduction: Boolean(renewalMeta?.honoringPendingSeatReduction),
+      renewalPurchasedSeats:
+        renewalPurchasedSeats !== null && Number.isInteger(renewalPurchasedSeats) && renewalPurchasedSeats >= 0
+          ? renewalPurchasedSeats
+          : null,
       actor: { userId: params.actor.userId, username: params.actor.username, scope: 'platform_admin' },
       now: approvalNow,
     });
+  } else if (isSeatAddonInv && validatedSeatMeta) {
+    await applySeatPurchaseActivation(tx, {
+      companyId,
+      subscriptionId: Number(inv.subscription_id),
+      invoiceId,
+      invoiceNumber: String(inv.invoice_number || `INV-${invoiceId}`),
+      paymentSubmissionId: params.submissionId,
+      lockedSubRow,
+      meta: validatedSeatMeta,
+      actor: { userId: params.actor.userId, username: params.actor.username },
+    });
+    subscription = await getCompanySubscription(tx, companyId);
   } else {
     subscription = await getCompanySubscription(tx, companyId);
   }

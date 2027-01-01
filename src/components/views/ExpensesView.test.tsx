@@ -185,7 +185,7 @@ describe('ExpensesView', () => {
     });
   });
 
-  it('links to Expense Claims tab in Finance Controls when clicking Expense Claims', async () => {
+  it('links to standalone Expense Claims screen when clicking Expense Claims', async () => {
     render(<ExpensesView />);
 
     await waitFor(() => {
@@ -193,8 +193,6 @@ describe('ExpensesView', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Expense Claims/i }));
-    expect(accountingMock.setCurrentView).toHaveBeenCalledWith('finance-controls', {
-      tab: 'expenses',
-    });
+    expect(accountingMock.setCurrentView).toHaveBeenCalledWith('expense-claims');
   });
 });

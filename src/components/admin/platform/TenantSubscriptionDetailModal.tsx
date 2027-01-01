@@ -271,13 +271,53 @@ export const TenantSubscriptionDetailModal: React.FC<TenantSubscriptionDetailMod
                           <strong>Administrative Override Active (Not a Paid Subscription).</strong>{' '}
                           {detail.adminOverride.reason && <span>Reason: {detail.adminOverride.reason}. </span>}
                           <span>
-                            Extra seats: {detail.adminOverride.extraSeats}
+                            Admin-granted seats (free): {detail.adminOverride.extraSeats}
                             {' · '}
                             Expires: {detail.adminOverride.expiresAt ? formatDateTime(detail.adminOverride.expiresAt) : 'No expiry set'}
                           </span>
                         </div>
                       </div>
                     </InlineAlert>
+                  )}
+
+                  {detail.seatBreakdown && (
+                    <dl className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg border border-slate-200 p-3 text-xs sm:grid-cols-5 dark:border-white/10">
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Plan base seats</dt>
+                        <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                          {detail.seatBreakdown.planBaseSeats ?? 'Unlimited'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Purchased (billed)</dt>
+                        <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                          +{detail.seatBreakdown.purchasedExtraSeats}
+                          {detail.seatBreakdown.pendingPurchasedExtraSeats !== null && (
+                            <span className="ml-1 font-sans text-xs font-normal text-amber-600 dark:text-amber-400">
+                              → {detail.seatBreakdown.pendingPurchasedExtraSeats} next
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Admin grant (free)</dt>
+                        <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                          +{detail.seatBreakdown.adminGrantSeats}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Effective limit</dt>
+                        <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                          {detail.seatBreakdown.effectiveSeatLimit ?? 'Unlimited'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Active users</dt>
+                        <dd className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                          {detail.seatBreakdown.activeUsers}
+                        </dd>
+                      </div>
+                    </dl>
                   )}
 
                   {sub && sub.lastActivationSource && sub.lastActivationSource !== 'manual_payment' && !detail.adminOverride?.active && (

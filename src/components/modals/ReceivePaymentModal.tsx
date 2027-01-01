@@ -442,8 +442,8 @@ export const ReceivePaymentModal: React.FC = () => {
           <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-3">
               <div>
-                <label className="app-label">Receipt mode</label>
-                <div className="flex flex-wrap gap-2">
+                <span className="app-label block" id="receive-payment-mode-label">Receipt mode</span>
+                <div role="group" aria-labelledby="receive-payment-mode-label" className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setMode('invoices')}
@@ -470,8 +470,8 @@ export const ReceivePaymentModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="app-label">Customer <span className="text-rose-600">*</span></label>
-                <select value={selectedCustomerId} onChange={e => handleCustomerChange(e.target.value)} className="app-input" required>
+                <label htmlFor="receive-payment-customer" className="app-label">Customer <span className="text-rose-600">*</span></label>
+                <select id="receive-payment-customer" value={selectedCustomerId} onChange={e => handleCustomerChange(e.target.value)} className="app-input" required>
                   <option value="">-- Select a customer --</option>
                   {customers.map(c => <option key={c.id} value={c.id}>{c.companyName || c.name} ({openInvoices.filter(i => String(i.customerId) === String(c.id)).length} open)</option>)}
                 </select>
@@ -488,20 +488,20 @@ export const ReceivePaymentModal: React.FC = () => {
 
               {mode === 'wallet' ? (
                 <div>
-                  <label className="app-label">Amount to add ({baseCurrency}) <span className="text-rose-600">*</span></label>
+                  <label htmlFor="receive-payment-wallet-amount" className="app-label">Amount to add ({baseCurrency}) <span className="text-rose-600">*</span></label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-caption font-semibold text-brand-600">{getCurrencySymbol(baseCurrency)}</span>
-                    <input type="number" min="0.01" step="0.01" value={walletAmount} onChange={e => setWalletAmount(parseFloat(e.target.value) || 0)} className="app-input app-input-mono pl-8 text-right font-semibold" required />
+                    <input id="receive-payment-wallet-amount" type="number" min="0.01" step="0.01" value={walletAmount} onChange={e => setWalletAmount(parseFloat(e.target.value) || 0)} className="app-input app-input-mono pl-8 text-right font-semibold" required />
                   </div>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{walletId ? 'Credits the customer wallet.' : 'No wallet for this customer.'}</p>
                 </div>
               ) : (
                 <div>
-                  <label className="app-label">Amount paid <span className="text-rose-600">*</span></label>
+                  <label htmlFor="receive-payment-amount-paid" className="app-label">Amount paid <span className="text-rose-600">*</span></label>
                   <div className="flex flex-col min-[420px]:flex-row gap-2">
                     <div className="relative flex-1">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-caption font-semibold text-brand-600">{displaySymbol}</span>
-                      <input type="number" min="0" step="0.01" value={amountPaid || ''} onChange={e => setAmountPaid(parseFloat(e.target.value) || 0)} placeholder="0.00" className="app-input app-input-mono pl-8 text-right font-semibold" />
+                      <input id="receive-payment-amount-paid" type="number" min="0" step="0.01" value={amountPaid || ''} onChange={e => setAmountPaid(parseFloat(e.target.value) || 0)} placeholder="0.00" className="app-input app-input-mono pl-8 text-right font-semibold" />
                     </div>
                     <button type="button" onClick={autoAllocate} className="btn btn-secondary shrink-0 text-caption">Auto-allocate</button>
                   </div>
@@ -517,8 +517,8 @@ export const ReceivePaymentModal: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="app-label">Payment date <span className="text-rose-600">*</span></label>
-                  <input type="date" value={date} onChange={e => setDate(e.target.value)} className="app-input" required />
+                  <label htmlFor="receive-payment-date" className="app-label">Payment date <span className="text-rose-600">*</span></label>
+                  <input id="receive-payment-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="app-input" required />
                 </div>
                 <div>
                   <label htmlFor="receive-payment-method" className="app-label">
@@ -542,12 +542,12 @@ export const ReceivePaymentModal: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="app-label">Reference</label>
-                  <input type="text" value={referenceNumber} onChange={e => setReferenceNumber(e.target.value)} placeholder="e.g. CHK-9921" className="app-input" />
+                  <label htmlFor="receive-payment-reference" className="app-label">Reference</label>
+                  <input id="receive-payment-reference" type="text" value={referenceNumber} onChange={e => setReferenceNumber(e.target.value)} placeholder="e.g. CHQ-9921" className="app-input" />
                 </div>
                 <div>
-                  <label className="app-label">Memo</label>
-                  <input type="text" value={memo} onChange={e => setMemo(e.target.value)} placeholder="Optional note for this receipt" className="app-input" />
+                  <label htmlFor="receive-payment-memo" className="app-label">Memo</label>
+                  <input id="receive-payment-memo" type="text" value={memo} onChange={e => setMemo(e.target.value)} placeholder="Optional note for this receipt" className="app-input" />
                 </div>
               </div>
 
@@ -747,7 +747,7 @@ export const ReceivePaymentModal: React.FC = () => {
 
                             {walletAction === 'apply_invoice' && (
                               <div>
-                                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                                <label htmlFor="wallet-action-open-invoice" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                                   Open Invoice
                                 </label>
                                 {customerInvoices.length === 0 ? (
@@ -756,6 +756,7 @@ export const ReceivePaymentModal: React.FC = () => {
                                   </p>
                                 ) : (
                                   <select
+                                    id="wallet-action-open-invoice"
                                     value={walletActionTargetId}
                                     onChange={e => {
                                       const nextId = e.target.value;
@@ -781,11 +782,12 @@ export const ReceivePaymentModal: React.FC = () => {
 
                             {walletAction === 'allocate_contract' && (
                               <div>
-                                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                                <label htmlFor="wallet-action-contract" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                                   Printing Contract
                                 </label>
                                 {customerContracts.length > 0 ? (
                                   <select
+                                    id="wallet-action-contract"
                                     value={walletActionTargetId}
                                     onChange={e => setWalletActionTargetId(e.target.value)}
                                     className="app-input text-xs"
@@ -831,10 +833,11 @@ export const ReceivePaymentModal: React.FC = () => {
                             )}
 
                             <div>
-                              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                              <label htmlFor="wallet-action-amount" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                                 Amount ({baseCurrency})
                               </label>
                               <input
+                                id="wallet-action-amount"
                                 type="number"
                                 min="0.01"
                                 step="0.01"

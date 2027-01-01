@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FinancialAccountSelector } from '../../common/FinancialAccountSelector';
+import { RowActionMenu, type RowActionItem } from '../../common/RowActionMenu';
 import {
   ArrowRightLeft,
   Calendar,
@@ -16,7 +17,7 @@ import { useAccounting } from '../../../context/AccountingContext';
 import { useAuth } from '../../../context/AuthContext';
 import { useEntitlements } from '../../../context/EntitlementsContext';
 import { appDialog } from '../../../design-system';
-import type { ApiFinancialYear, FinancialYearStatus } from '../../../services/accountingApi';
+import type { ApiFinancialYear } from '../../../services/accountingApi';
 import { financeControlsApi } from '../../../services/financeControlsApi';
 import { commercialApi } from '../../../services/commercialApi';
 import { PaymentAccountConfigRow, settingsApi } from '../../../services/settingsApi';
@@ -113,11 +114,9 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
   const [fyNumber, setFyNumber] = useState(1);
   const [fyStartDate, setFyStartDate] = useState('');
   const [fyEndDate, setFyEndDate] = useState('');
-  const [fyStatus, setFyStatus] = useState<FinancialYearStatus>('open');
   const [fyIsCurrent, setFyIsCurrent] = useState(false);
   const [fyNotes, setFyNotes] = useState('');
   const [fyAutoPeriods, setFyAutoPeriods] = useState(true);
-  const [fyReopenReason, setFyReopenReason] = useState('');
   const [closingDateReason, setClosingDateReason] = useState('');
   const [fySaving, setFySaving] = useState(false);
   const [fyError, setFyError] = useState<string | null>(null);
@@ -194,7 +193,6 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
         setFyStartDate(range.startDate);
         setFyEndDate(range.endDate);
       }
-      setFyStatus('open');
       setFyIsCurrent(false);
       setFyNotes('');
       setFyAutoPeriods(true);
@@ -209,10 +207,8 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
       setFyLabel(fy.label);
       setFyStartDate(fy.startDate);
       setFyEndDate(fy.endDate);
-      setFyStatus(fy.status);
       setFyIsCurrent(fy.isCurrent);
       setFyNotes(fy.notes || '');
-      setFyReopenReason('');
       setFyAutoPeriods(false);
       setFyModalOpen(true);
     };
@@ -224,23 +220,15 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
       setFyBannerError(null);
       try {
         if (editingFy) {
-          const isReopening =
-            fyStatus === 'open' && (editingFy.status === 'closed' || editingFy.status === 'soft_closed');
-          if (isReopening && fyReopenReason.trim().length < 10) {
-            setFyError('Please provide a meaningful audit reason (at least 10 characters) to reopen this financial year.');
-            setFySaving(false);
-            return;
-          }
           await updateFinancialYear(editingFy.id, {
             code: fyCode.trim(),
             label: fyLabel.trim(),
             yearNumber: Number(fyNumber),
             startDate: fyStartDate,
             endDate: fyEndDate,
-            status: fyStatus,
+            status: editingFy.status,
             isCurrent: fyIsCurrent,
             notes: fyNotes.trim() || null,
-            ...(isReopening ? { reason: fyReopenReason.trim() } : {}),
           });
           triggerShortcutNotice(`Updated ${fyLabel.trim()}`);
         } else {
@@ -250,7 +238,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
             yearNumber: Number(fyNumber),
             startDate: fyStartDate,
             endDate: fyEndDate,
-            status: fyStatus,
+            status: 'open',
             isCurrent: fyIsCurrent,
             notes: fyNotes.trim() || null,
             autoCreatePeriods: canSoftClose && fyAutoPeriods,
@@ -259,7 +247,6 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
           triggerShortcutNotice(`Created ${created.label}`);
         }
         setFyModalOpen(false);
-        setFyReopenReason('');
         financeControlsApi.listPeriods().then(setPeriods).catch(() => {});
       } catch (err: any) {
         setFyError(err?.message || 'Unable to save financial year');
@@ -385,7 +372,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                         </div>
                       </div>
                       <div>
-                        <div className="text-slate-500">Expenses</div>
+                        <div className="text-slate-500">COGS &amp; Expenses</div>
                         <div className="font-mono font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                           {formatCurrency(fy.stats.expenseTotal, currency)}
                         </div>
@@ -433,12 +420,12 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
               <table className="data-table data-table-compact">
                 <thead>
                   <tr>
-                    <th>Year</th>
-                    <th>Code</th>
-                    <th>Date Range</th>
-                    <th>Activity</th>
-                    <th>Status</th>
-                    <th className="text-right">Actions</th>
+                    <th className="min-w-[200px] whitespace-nowrap">Year</th>
+                    <th className="min-w-[100px] whitespace-nowrap">Code</th>
+                    <th className="min-w-[210px] whitespace-nowrap">Date Range</th>
+                    <th className="whitespace-nowrap">Activity</th>
+                    <th className="whitespace-nowrap">Status</th>
+                    <th className="text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -452,9 +439,56 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                     financialYears.map(fy => {
                       const isViewing = activeFinancialYearId !== 'all' && activeFinancialYear?.id === fy.id;
                       const busy = fyBusyId === fy.id;
+                      const menuItems: RowActionItem[] = [
+                        ...(!isViewing
+                          ? [
+                              {
+                                id: 'view',
+                                label: 'Switch to this year',
+                                icon: <ArrowRightLeft className="h-3.5 w-3.5" />,
+                                disabled: busy,
+                                onClick: () => {
+                                  setActiveFinancialYearId(fy.id);
+                                  triggerShortcutNotice(`Switched workspace to ${fy.label}`, 'info');
+                                },
+                              },
+                            ]
+                          : []),
+                        ...(canManageYears && !fy.isCurrent
+                          ? [
+                              {
+                                id: 'set-current',
+                                label: 'Set as current year',
+                                icon: <Star className="h-3.5 w-3.5" />,
+                                disabled: busy,
+                                onClick: () => void handleSetCurrent(fy),
+                              },
+                            ]
+                          : []),
+                        ...(canManageYears
+                          ? [
+                              {
+                                id: 'edit',
+                                label: 'Edit financial year',
+                                icon: <Pencil className="h-3.5 w-3.5" />,
+                                disabled: busy,
+                                onClick: () => openEditYearModal(fy),
+                              },
+                              {
+                                id: 'delete',
+                                label: 'Delete financial year',
+                                icon: <Trash2 className="h-3.5 w-3.5" />,
+                                danger: true,
+                                dividerBefore: true,
+                                disabled: busy,
+                                onClick: () => void handleDeleteYear(fy),
+                              },
+                            ]
+                          : []),
+                      ];
                       return (
                         <tr key={fy.id}>
-                          <td>
+                          <td className="whitespace-nowrap">
                             <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
                               <span>{fy.label}</span>
                               {fy.isCurrent && <StatusBadge tone="success">Current</StatusBadge>}
@@ -464,16 +498,16 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                               <div className="text-xs text-slate-500 dark:text-slate-400">{fy.notes}</div>
                             )}
                           </td>
-                          <td className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                          <td className="whitespace-nowrap font-mono font-semibold text-slate-700 dark:text-slate-200">
                             {fy.code}
                           </td>
-                          <td className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                          <td className="whitespace-nowrap font-mono tabular-nums text-slate-600 dark:text-slate-300">
                             {fy.startDate} → {fy.endDate}
                           </td>
-                          <td className="tabular-nums text-slate-600 dark:text-slate-300">
+                          <td className="whitespace-nowrap tabular-nums text-slate-600 dark:text-slate-300">
                             {fy.stats.invoiceCount} inv · {fy.stats.billCount} bills · {fy.stats.journalCount} JEs
                           </td>
-                          <td>
+                          <td className="whitespace-nowrap">
                             <StatusBadge
                               tone={
                                 fy.status === 'closed'
@@ -487,55 +521,13 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                               {fy.status === 'soft_closed' ? 'Soft-Closed' : fy.status}
                             </StatusBadge>
                           </td>
-                          <td className="text-right">
-                            <div className="inline-flex flex-wrap items-center justify-end gap-1">
-                              {!isViewing && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={busy}
-                                  onClick={() => {
-                                    setActiveFinancialYearId(fy.id);
-                                    triggerShortcutNotice(`Switched workspace to ${fy.label}`, 'info');
-                                  }}
-                                >
-                                  View
-                                </Button>
-                              )}
-                              {canManageYears && !fy.isCurrent && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={busy}
-                                  icon={<Star className="h-3 w-3" />}
-                                  onClick={() => void handleSetCurrent(fy)}
-                                >
-                                  Set Current
-                                </Button>
-                              )}
-                              {canManageYears && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={busy}
-                                  icon={<Pencil className="h-3 w-3" />}
-                                  onClick={() => openEditYearModal(fy)}
-                                >
-                                  Edit
-                                </Button>
-                              )}
-                              {canManageYears && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={busy}
-                                  icon={<Trash2 className="h-3 w-3 text-rose-500" />}
-                                  onClick={() => void handleDeleteYear(fy)}
-                                >
-                                  Delete
-                                </Button>
-                              )}
-                            </div>
+                          <td className="text-right whitespace-nowrap">
+                            {menuItems.length > 0 && (
+                              <RowActionMenu
+                                label={`Actions for ${fy.label}`}
+                                items={menuItems}
+                              />
+                            )}
                           </td>
                         </tr>
                       );
@@ -649,7 +641,16 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
 
         <SectionCard
           title="Accounting Periods Registry"
-          subtitle="Live financial periods managed in the server ledger."
+          subtitle="Read-only view of ledger periods. Close or reopen periods in Finance → Approvals & Close."
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setCurrentView('finance-controls', { tab: 'periods' })}
+            >
+              Close or Reopen in Approvals &amp; Close
+            </Button>
+          }
         >
           {periods.length === 0 ? (
             <p className="text-xs text-slate-500">No accounting periods loaded yet.</p>
@@ -777,48 +778,32 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
                     required
                   />
                 </FormField>
-                <FormField label="Status" required>
-                  <select
-                    className="app-input w-full"
-                    value={fyStatus}
-                    onChange={e => setFyStatus(e.target.value as FinancialYearStatus)}
-                  >
-                    <option
-                      value="open"
-                      disabled={
-                        Boolean(editingFy) &&
-                        editingFy!.status !== 'open' &&
-                        (!canControlledReopen || !canReopenPermission)
+                <FormField label="Status">
+                  <div className="flex h-[32px] items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-white/10 dark:bg-white/[0.04]">
+                    <StatusBadge
+                      tone={
+                        (editingFy?.status ?? 'open') === 'closed'
+                          ? 'danger'
+                          : (editingFy?.status ?? 'open') === 'soft_closed'
+                          ? 'warning'
+                          : 'success'
                       }
                     >
-                      Open
-                    </option>
-                    <option
-                      value="soft_closed"
-                      disabled={!canSoftClose && editingFy?.status !== 'soft_closed'}
+                      {(editingFy?.status ?? 'open').replace('_', '-')}
+                    </StatusBadge>
+                    <button
+                      type="button"
+                      className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                      onClick={() => {
+                        setFyModalOpen(false);
+                        setCurrentView('finance-controls', { tab: 'periods' });
+                      }}
                     >
-                      Soft-Closed{!canSoftClose ? ' (requires period-close plan)' : ''}
-                    </option>
-                    <option value="closed">Closed</option>
-                  </select>
+                      Manage close
+                    </button>
+                  </div>
                 </FormField>
               </div>
-
-              {editingFy &&
-                fyStatus === 'open' &&
-                (editingFy.status === 'closed' || editingFy.status === 'soft_closed') && (
-                  <FormField label="Mandatory Reopening Audit Reason (min. 10 characters)" required>
-                    <input
-                      type="text"
-                      className="app-input w-full"
-                      placeholder="Explain why this locked financial year is being reopened..."
-                      value={fyReopenReason}
-                      onChange={e => setFyReopenReason(e.target.value)}
-                      minLength={10}
-                      required
-                    />
-                  </FormField>
-                )}
 
               <FormField label="Display Label" required>
                 <input
@@ -938,13 +923,17 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
       }
     };
 
+    const ledgerLocked = Boolean(payload.environmentStatus?.ledgerLocked);
     return (
       <div className="space-y-5">
         <InlineAlert tone="warning">
           <span className="inline-flex items-center gap-2">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             <span>
-              <strong className="font-semibold">Ledger integrity guard:</strong> Base currency and accounting method are locked once journal transactions exist on the ledger to protect trial-balance integrity.
+              <strong className="font-semibold">Ledger integrity guard:</strong>{' '}
+              {ledgerLocked
+                ? 'Base currency and accounting method are currently locked because journal transactions exist on the ledger.'
+                : 'Base currency and accounting method are locked once journal transactions exist on the ledger to protect trial-balance integrity.'}
             </span>
           </span>
         </InlineAlert>
@@ -954,13 +943,16 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
           subtitle="Defines reporting currency formatting, decimal places, and rounding behaviour."
         >
           <div className="grid gap-4 sm:grid-cols-4">
-            <FieldRow label="Base Currency (ISO)">
+            <FieldRow label="Base Currency (ISO)" hint={ledgerLocked ? 'Locked (journal entries exist)' : undefined}>
               <input
                 type="text"
                 maxLength={3}
-                className="app-input w-full font-mono uppercase"
+                className={`app-input w-full font-mono uppercase ${
+                  ledgerLocked ? 'cursor-not-allowed bg-slate-100 text-slate-500 dark:bg-white/[0.04] dark:text-slate-400' : ''
+                }`}
                 value={curForm.baseCurrency}
-                disabled={!canEdit}
+                disabled={!canEdit || ledgerLocked}
+                aria-disabled={!canEdit || ledgerLocked}
                 onChange={e => setCurForm({ ...curForm, baseCurrency: e.target.value.toUpperCase() })}
               />
             </FieldRow>
@@ -1006,11 +998,14 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
             </FieldRow>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FieldRow label="Accounting Method">
+            <FieldRow label="Accounting Method" hint={ledgerLocked ? 'Locked (journal entries exist)' : undefined}>
               <select
-                className="app-input w-full"
+                className={`app-input w-full ${
+                  ledgerLocked ? 'cursor-not-allowed bg-slate-100 text-slate-500 dark:bg-white/[0.04] dark:text-slate-400' : ''
+                }`}
                 value={curForm.accountingMethod}
-                disabled={!canEdit}
+                disabled={!canEdit || ledgerLocked}
+                aria-disabled={!canEdit || ledgerLocked}
                 onChange={e =>
                   setCurForm({
                     ...curForm,
@@ -1167,8 +1162,8 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
     return (
       <div className="space-y-5">
         <SectionCard
-          title="Default Ledger & Control Account Mappings"
-          subtitle="Routes automated invoices, POS tenders, inventory movements, customer wallets, and tax liabilities to authoritative GL accounts."
+          title="Default Control Account Mappings"
+          subtitle="Choose which accounts receive automated postings. Edit the Chart of Accounts itself in Finance → Accounts."
           actions={
             <Button
               variant="secondary"
@@ -1176,7 +1171,7 @@ export const FinancialPanels: React.FC<SettingsPanelProps> = ({
               onClick={() => setCurrentView('accounts')}
               icon={<Landmark className="h-3.5 w-3.5" />}
             >
-              Inspect Full Chart of Accounts
+              Manage Chart of Accounts
             </Button>
           }
         >

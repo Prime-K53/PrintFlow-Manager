@@ -48,6 +48,7 @@ import {
 } from '../common/ui';
 import { ContentReveal } from '../animation';
 import { getViewCache, setViewCache } from '../../services/viewDataCache';
+import { SupplierHistoryPanel } from '../procurement/SupplierHistoryPanel';
 import { SecureUploadModal } from '../modals/SecureUploadModal';
 import { SendDocumentModal, type SendDocumentPayload } from '../modals/SendDocumentModal';
 import { ExcelImportModal } from '../modals/ExcelImportModal';
@@ -174,6 +175,7 @@ export const VendorsView: React.FC = () => {
     () => initialVendorCache?.vendors?.[0]?.id ?? null
   );
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
+  const [directoryTab, setDirectoryTab] = useState<'directory' | 'history'>('directory');
 
   // Directory filters, pagination, and hover card
   const [searchQuery, setSearchQuery] = useState('');
@@ -931,6 +933,20 @@ export const VendorsView: React.FC = () => {
           </InlineAlert>
         )}
 
+        <Tabs<'directory' | 'history'>
+          ariaLabel="Supplier sections"
+          value={directoryTab}
+          onChange={setDirectoryTab}
+          tabs={[
+            { id: 'directory', label: 'Directory', badge: vendors.length },
+            { id: 'history', label: 'Supplier History' },
+          ]}
+        />
+
+        {directoryTab === 'history' ? (
+          <SupplierHistoryPanel />
+        ) : (
+        <>
         <div className="register-shell">
           <div className="register-toolbar">
             <Tabs<ListFilter>
@@ -1247,6 +1263,8 @@ export const VendorsView: React.FC = () => {
             </div>,
             document.body
           )}
+        </>
+        )}
         <ExcelImportModal
           open={importExcelOpen}
           onClose={() => setImportExcelOpen(false)}

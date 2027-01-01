@@ -180,10 +180,11 @@ export const NewVendorModal: React.FC = () => {
               Supplier setup
             </p>
 
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-vendor-category" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Supplier category
             </label>
             <select
+              id="new-vendor-category"
               value={vendorCategory}
               onChange={e => setVendorCategory(e.target.value as VendorCategory)}
               className="app-input !py-2"
@@ -196,10 +197,11 @@ export const NewVendorModal: React.FC = () => {
               <option value="other">Other</option>
             </select>
 
-            <label className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-vendor-currency" className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
               Currency
             </label>
             <select
+              id="new-vendor-currency"
               value={currency}
               onChange={e => setCurrency(e.target.value)}
               className="app-input !py-2"
@@ -252,10 +254,11 @@ export const NewVendorModal: React.FC = () => {
               Opening balance &amp; AP
             </p>
 
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-vendor-opening-balance" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Opening balance
             </label>
             <input
+              id="new-vendor-opening-balance"
               type="number"
               step="0.01"
               min="0"
@@ -267,10 +270,11 @@ export const NewVendorModal: React.FC = () => {
 
             {openingBalance > 0 && (
               <>
-                <label className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
+                <label htmlFor="new-vendor-opening-balance-date" className="mb-1 mt-2.5 block text-caption text-slate-500 dark:text-slate-400">
                   Opening balance date
                 </label>
                 <input
+                  id="new-vendor-opening-balance-date"
                   type="date"
                   value={openingBalanceDate}
                   onChange={e => setOpeningBalanceDate(e.target.value)}
@@ -292,27 +296,29 @@ export const NewVendorModal: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-vendor-company-name" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Vendor / company name <span className="text-rose-500">*</span>
               </label>
               <input
+                id="new-vendor-company-name"
                 type="text"
                 value={companyName}
                 onChange={e => setCompanyName(e.target.value)}
-                placeholder="e.g. Midwest Tool & Die Corp"
+                placeholder="e.g. Blantyre Paper Suppliers Ltd"
                 className="app-input"
                 required
               />
             </div>
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-vendor-contact" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Primary contact
               </label>
               <input
+                id="new-vendor-contact"
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="e.g. Dave Miller"
+                placeholder="e.g. Kondwani Mwale"
                 className="app-input"
               />
             </div>
@@ -320,26 +326,28 @@ export const NewVendorModal: React.FC = () => {
 
           <div className="mt-3.5 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-vendor-email" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Email
               </label>
               <input
+                id="new-vendor-email"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="invoices@vendor.com"
+                placeholder="invoices@supplier.mw"
                 className="app-input"
               />
             </div>
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-vendor-phone" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Phone
               </label>
               <input
+                id="new-vendor-phone"
                 type="text"
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
-                placeholder="(555) 000-0000"
+                placeholder="+265 888 123 456"
                 className="app-input"
               />
             </div>
@@ -347,22 +355,24 @@ export const NewVendorModal: React.FC = () => {
 
           <div className="mt-3.5 grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-vendor-tax-id" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Tax ID / TPIN
               </label>
               <input
+                id="new-vendor-tax-id"
                 type="text"
                 value={taxId}
                 onChange={e => setTaxId(e.target.value)}
-                placeholder="XX-XXXXXXX"
+                placeholder="e.g. 20123456"
                 className="app-input font-mono"
               />
             </div>
             <div>
-              <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+              <label htmlFor="new-vendor-terms" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
                 Payment terms
               </label>
               <select
+                id="new-vendor-terms"
                 value={terms}
                 onChange={e => setTerms(e.target.value as (typeof TERMS)[number])}
                 className="app-input"
@@ -377,25 +387,27 @@ export const NewVendorModal: React.FC = () => {
           </div>
 
           <div className="mt-3.5">
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-vendor-address" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Remittance address
             </label>
             <textarea
+              id="new-vendor-address"
               value={address}
               onChange={e => setAddress(e.target.value)}
               rows={2}
-              placeholder="Street, City, State, ZIP"
+              placeholder="Plot / Area, Blantyre, Malawi"
               className="app-input resize-none"
             />
           </div>
 
           <div className="mt-3.5">
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <span id="new-vendor-bank-label" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Bank details
-            </label>
-            <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
+            </span>
+            <div role="group" aria-labelledby="new-vendor-bank-label" className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2">
               <input
                 type="text"
+                aria-label="Bank name"
                 value={bankName}
                 onChange={e => setBankName(e.target.value)}
                 placeholder="Bank name"
@@ -403,6 +415,7 @@ export const NewVendorModal: React.FC = () => {
               />
               <input
                 type="text"
+                aria-label="Account name"
                 value={bankAccountName}
                 onChange={e => setBankAccountName(e.target.value)}
                 placeholder="Account name"
@@ -410,6 +423,7 @@ export const NewVendorModal: React.FC = () => {
               />
               <input
                 type="text"
+                aria-label="Account number"
                 value={bankAccountNumber}
                 onChange={e => setBankAccountNumber(e.target.value)}
                 placeholder="Account number"
@@ -417,6 +431,7 @@ export const NewVendorModal: React.FC = () => {
               />
               <input
                 type="text"
+                aria-label="Branch"
                 value={bankBranch}
                 onChange={e => setBankBranch(e.target.value)}
                 placeholder="Branch"
@@ -426,10 +441,11 @@ export const NewVendorModal: React.FC = () => {
           </div>
 
           <div className="mt-3.5">
-            <label className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
+            <label htmlFor="new-vendor-notes" className="mb-1 block text-caption text-slate-500 dark:text-slate-400">
               Notes
             </label>
             <textarea
+              id="new-vendor-notes"
               value={notes}
               onChange={e => setNotes(e.target.value)}
               rows={3}

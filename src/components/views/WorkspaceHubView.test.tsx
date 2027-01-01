@@ -63,6 +63,6 @@ describe('WorkspaceHubView', () => {
     render(<WorkspaceHubView hubId="hub-customers-sales" />);
 
     expect(screen.getByRole('button', { name: /^Invoices/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Sales Orders/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Orders\b/ })).toBeNull();
   });
 });

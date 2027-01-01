@@ -15,6 +15,12 @@ import {
   formatContactLines,
   formatStructuredAddressLines,
 } from '../../utils/addressFormatter.ts';
+import {
+  PDF_DEFAULT_FONT_FAMILY,
+  PDF_LINE_HEIGHT,
+  PDF_TYPE_SCALE,
+  getPdfFontScale,
+} from '../../pdf/typeScale.ts';
 
 export interface AgreementPdfSignatory {
   partyType: 'customer' | 'supplier' | 'witness';
@@ -88,20 +94,20 @@ const styles = StyleSheet.create({
     paddingTop: 52,
     paddingBottom: 64,
     paddingHorizontal: 40,
-    fontFamily: 'Helvetica',
-    fontSize: 9.5,
+    fontFamily: PDF_DEFAULT_FONT_FAMILY,
+    fontSize: PDF_TYPE_SCALE.body,
     color: '#1e293b',
-    lineHeight: 1.4,
+    lineHeight: PDF_LINE_HEIGHT,
     position: 'relative',
   },
   certPage: {
     paddingTop: 52,
     paddingBottom: 64,
     paddingHorizontal: 40,
-    fontFamily: 'Helvetica',
-    fontSize: 9,
+    fontFamily: PDF_DEFAULT_FONT_FAMILY,
+    fontSize: PDF_TYPE_SCALE.body,
     color: '#1e293b',
-    lineHeight: 1.36,
+    lineHeight: PDF_LINE_HEIGHT,
     position: 'relative',
   },
   watermarkBox: {
@@ -144,43 +150,43 @@ const styles = StyleSheet.create({
     objectFit: 'contain',
   },
   brandFallbackName: {
-    fontSize: 16,
+    fontSize: PDF_TYPE_SCALE.companyName,
     fontFamily: 'Helvetica-Bold',
     color: '#0f4c81',
     letterSpacing: 0.3,
-    lineHeight: 1.18,
+    lineHeight: 1.2,
   },
   taglineBlock: {
     width: '30%',
     paddingHorizontal: 6,
     textAlign: 'center',
-    fontSize: 7.5,
+    fontSize: PDF_TYPE_SCALE.footer,
     fontFamily: 'Helvetica-Oblique',
     color: '#334155',
-    lineHeight: 1.32,
+    lineHeight: PDF_LINE_HEIGHT,
     justifyContent: 'center',
   },
   contactBlock: {
     width: '38%',
     paddingLeft: 8,
     textAlign: 'right',
-    fontSize: 7.3,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#334155',
-    lineHeight: 1.32,
+    lineHeight: PDF_LINE_HEIGHT,
     justifyContent: 'center',
   },
   contactCompanyName: {
-    fontSize: 7.8,
+    fontSize: PDF_TYPE_SCALE.label,
     fontFamily: 'Helvetica-Bold',
     color: '#0f4c81',
     marginBottom: 1,
     textAlign: 'right',
   },
   contactLine: {
-    fontSize: 7.2,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#334155',
     textAlign: 'right',
-    lineHeight: 1.28,
+    lineHeight: PDF_LINE_HEIGHT,
   },
   // Compact continuation header — rendered ONLY on Pages 2+
   continuationHeader: {
@@ -196,13 +202,13 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   continuationTitle: {
-    fontSize: 7.2,
+    fontSize: PDF_TYPE_SCALE.footer,
     fontFamily: 'Helvetica-Bold',
     color: '#0f4c81',
     letterSpacing: 0.6,
   },
   continuationRef: {
-    fontSize: 7,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#475569',
     textAlign: 'right',
   },
@@ -231,17 +237,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statusTextDraft: {
-    fontSize: 7.8,
+    fontSize: PDF_TYPE_SCALE.label,
     fontFamily: 'Helvetica-Bold',
     color: '#991b1b',
   },
   statusTextExecuted: {
-    fontSize: 7.8,
+    fontSize: PDF_TYPE_SCALE.label,
     fontFamily: 'Helvetica-Bold',
     color: '#065f46',
   },
   refText: {
-    fontSize: 7.3,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#475569',
   },
   statusMetaRow: {
@@ -254,7 +260,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3.5,
     paddingHorizontal: 8,
     marginBottom: 10,
-    fontSize: 7.1,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#334155',
   },
   statusMetaLabel: {
@@ -266,25 +272,25 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   docTitle: {
-    fontSize: 13.5,
+    fontSize: PDF_TYPE_SCALE.documentTitle,
     fontFamily: 'Helvetica-Bold',
     color: '#0f172a',
     letterSpacing: 0.4,
     textAlign: 'center',
   },
   docSubtitle: {
-    fontSize: 8.3,
+    fontSize: PDF_TYPE_SCALE.label,
     fontFamily: 'Helvetica-Oblique',
     color: '#475569',
     marginTop: 2,
     textAlign: 'center',
   },
   preambleIntro: {
-    fontSize: 9,
+    fontSize: PDF_TYPE_SCALE.body,
     color: '#1e293b',
     marginBottom: 7,
     textAlign: 'justify',
-    lineHeight: 1.4,
+    lineHeight: PDF_LINE_HEIGHT,
   },
   partiesRow: {
     flexDirection: 'row',
@@ -302,7 +308,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   partyRoleLabel: {
-    fontSize: 7.1,
+    fontSize: PDF_TYPE_SCALE.label,
     fontFamily: 'Helvetica-Bold',
     color: '#0f4c81',
     textTransform: 'uppercase',
@@ -313,16 +319,16 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   partyName: {
-    fontSize: 8.9,
+    fontSize: PDF_TYPE_SCALE.body,
     fontFamily: 'Helvetica-Bold',
     color: '#0f172a',
     marginBottom: 2,
-    lineHeight: 1.28,
+    lineHeight: PDF_LINE_HEIGHT,
   },
   partyDetailLine: {
-    fontSize: 7.8,
+    fontSize: PDF_TYPE_SCALE.label,
     color: '#334155',
-    lineHeight: 1.32,
+    lineHeight: PDF_LINE_HEIGHT,
     marginBottom: 1,
   },
   partyDetailLabel: {
@@ -339,20 +345,20 @@ const styles = StyleSheet.create({
     borderWidth: 0.6,
     borderColor: '#cbd5e1',
     borderRadius: 2,
-    fontSize: 7.8,
+    fontSize: PDF_TYPE_SCALE.label,
     color: '#334155',
   },
   sectionBlock: {
     marginBottom: 8,
   },
   sectionHeading: {
-    fontSize: 9.8,
+    fontSize: PDF_TYPE_SCALE.sectionHeading,
     fontFamily: 'Helvetica-Bold',
     color: '#0f4c81',
     marginBottom: 3,
   },
   paragraph: {
-    fontSize: 9.1,
+    fontSize: PDF_TYPE_SCALE.body,
     color: '#1e293b',
     marginBottom: 3,
     textAlign: 'justify',
@@ -364,13 +370,13 @@ const styles = StyleSheet.create({
   },
   listMarker: {
     width: 14,
-    fontSize: 9.1,
+    fontSize: PDF_TYPE_SCALE.body,
     fontFamily: 'Helvetica-Bold',
     color: '#334155',
   },
   listText: {
     flex: 1,
-    fontSize: 9.1,
+    fontSize: PDF_TYPE_SCALE.body,
     color: '#1e293b',
     textAlign: 'justify',
   },
@@ -382,7 +388,7 @@ const styles = StyleSheet.create({
     borderWidth: 0.7,
     borderColor: '#fcd34d',
     borderRadius: 2,
-    fontSize: 7.4,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#92400e',
   },
   signaturesWrapper: {
@@ -397,7 +403,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   signatureHeader: {
-    fontSize: 9,
+    fontSize: PDF_TYPE_SCALE.sectionHeading,
     fontFamily: 'Helvetica-Bold',
     color: '#0f172a',
     borderBottomWidth: 0.5,
@@ -412,8 +418,8 @@ const styles = StyleSheet.create({
   },
   sigMetaCol: {
     width: '60%',
-    fontSize: 8.1,
-    lineHeight: 1.42,
+    fontSize: PDF_TYPE_SCALE.label,
+    lineHeight: PDF_LINE_HEIGHT,
     paddingRight: 8,
   },
   sigImageCol: {
@@ -433,7 +439,7 @@ const styles = StyleSheet.create({
     objectFit: 'contain',
   },
   sigPlaceholder: {
-    fontSize: 7.5,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#94a3b8',
     fontFamily: 'Helvetica-Oblique',
     textAlign: 'center',
@@ -446,14 +452,14 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   certTitle: {
-    fontSize: 12.5,
+    fontSize: PDF_TYPE_SCALE.documentTitle,
     fontFamily: 'Helvetica-Bold',
     color: '#0f766e',
     letterSpacing: 0.4,
     marginBottom: 2,
   },
   certSubtitle: {
-    fontSize: 8,
+    fontSize: PDF_TYPE_SCALE.label,
     color: '#475569',
   },
   certStatusStrip: {
@@ -471,7 +477,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
   },
   certTileLabel: {
-    fontSize: 6.7,
+    fontSize: PDF_TYPE_SCALE.footer,
     fontFamily: 'Helvetica-Bold',
     color: '#64748b',
     textTransform: 'uppercase',
@@ -479,7 +485,7 @@ const styles = StyleSheet.create({
     marginBottom: 1.5,
   },
   certTileValue: {
-    fontSize: 7.9,
+    fontSize: PDF_TYPE_SCALE.label,
     fontFamily: 'Helvetica-Bold',
     color: '#0f172a',
   },
@@ -496,13 +502,13 @@ const styles = StyleSheet.create({
   },
   evidenceLeft: {
     width: '74%',
-    fontSize: 7.7,
+    fontSize: PDF_TYPE_SCALE.label,
     color: '#334155',
-    lineHeight: 1.46,
+    lineHeight: PDF_LINE_HEIGHT,
     paddingRight: 10,
   },
   evidenceTitle: {
-    fontSize: 9,
+    fontSize: PDF_TYPE_SCALE.sectionHeading,
     fontFamily: 'Helvetica-Bold',
     color: '#0f172a',
     marginBottom: 4,
@@ -512,7 +518,7 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   hashValue: {
-    fontSize: 6.9,
+    fontSize: PDF_TYPE_SCALE.footer,
     fontFamily: 'Courier',
     color: '#0f172a',
     marginTop: 2,
@@ -543,7 +549,7 @@ const styles = StyleSheet.create({
     height: 88,
   },
   qrCaption: {
-    fontSize: 6.8,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#475569',
     textAlign: 'center',
     marginTop: 3,
@@ -557,7 +563,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   certSectionTitle: {
-    fontSize: 8.4,
+    fontSize: PDF_TYPE_SCALE.sectionHeading,
     fontFamily: 'Helvetica-Bold',
     color: '#0f766e',
     borderBottomWidth: 0.5,
@@ -571,20 +577,20 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0.4,
     borderBottomColor: '#e2e8f0',
     paddingVertical: 3,
-    fontSize: 7.3,
+    fontSize: PDF_TYPE_SCALE.label,
     color: '#334155',
   },
   certSigRowLast: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingVertical: 3,
-    fontSize: 7.3,
+    fontSize: PDF_TYPE_SCALE.label,
     color: '#334155',
   },
   instructionsText: {
-    fontSize: 7.4,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#334155',
-    lineHeight: 1.38,
+    lineHeight: PDF_LINE_HEIGHT,
     marginBottom: 2.5,
   },
   footer: {
@@ -598,7 +604,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    fontSize: 7.5,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#64748b',
   },
   footerRef: {
@@ -609,7 +615,7 @@ const styles = StyleSheet.create({
   footerPage: {
     width: '26%',
     textAlign: 'right',
-    fontSize: 8,
+    fontSize: PDF_TYPE_SCALE.footer,
     color: '#64748b',
   },
 });
@@ -765,11 +771,7 @@ function buildScaledContractStyles(
   rawBodyFontSize?: number | null
 ): typeof styles {
   const faces = resolveContractFontFaces(rawFamily);
-  const clampedBody =
-    rawBodyFontSize != null && Number.isFinite(Number(rawBodyFontSize))
-      ? Math.min(16, Math.max(9, Number(rawBodyFontSize)))
-      : 12;
-  const scale = clampedBody / 12;
+  const scale = getPdfFontScale(rawBodyFontSize);
   if (faces.regular === 'Helvetica' && Math.abs(scale - 1) < 0.001) {
     return styles;
   }

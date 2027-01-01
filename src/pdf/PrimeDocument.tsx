@@ -39,6 +39,14 @@ import {
 import { generateAccountSummary } from "./stubs/utils/pdfMapper.ts";
 import { currencyService } from "./stubs/services/currencyService";
 import {
+  PDF_POS_TYPE_SCALE,
+  PDF_TYPE_SCALE,
+  PRIME_BRAND_TEAL_HEX,
+  getPdfFontScale,
+  getStandardDocTitle,
+  getStandardRecipientLabel,
+} from "./typeScale.ts";
+import {
   resolveReceiptPaymentBadge,
   buildReceiptAcknowledgement,
 } from "./stubs/services/receiptCalculationService";
@@ -887,7 +895,7 @@ const CleanInvoiceTemplate = ({
   mode?: PrimeColorMode;
 }) => {
   const dataAny = data;
-  const fontScale = templateSettings.bodyFontSize / 12;
+  const fontScale = getPdfFontScale(templateSettings.bodyFontSize);
 
   // Company Details
   const {
@@ -902,21 +910,11 @@ const CleanInvoiceTemplate = ({
   const currency = resolveDocumentCurrency(dataAny, config);
 
   const logo = resolvePdfLogoSource(config, templateSettings.showCompanyLogo);
-  const accentColor = templateSettings.accentColor || "#5a9e96";
+  const accentColor = templateSettings.accentColor || PRIME_BRAND_TEAL_HEX;
 
-  let docTitle = "INVOICE";
-  if (type === "QUOTATION") docTitle = "QUOTATION";
-  else if (type === "ORDER" || type === "SALES_ORDER") docTitle = "SALES ORDER";
-  else if (type === "PO") docTitle = "PURCHASE ORDER";
-  else if (type === "BILL") docTitle = "SUPPLIER BILL";
-  else if (type === "CREDIT_MEMO") docTitle = "CREDIT MEMO";
-  else if (type === "SALES_RECEIPT") docTitle = "SALES RECEIPT";
-  else if (type === "EXAMINATION_INVOICE") docTitle = "EXAMINATION INVOICE";
-  else if (type === "SUBSCRIPTION") {
-    docTitle =
-      dataAny.isSubscriptionInvoice === true
-        ? "SUBSCRIPTION INVOICE"
-        : "RECURRING INVOICE";
+  let docTitle = getStandardDocTitle(type, { uppercase: true });
+  if (type === "SUBSCRIPTION" && dataAny.isSubscriptionInvoice === true) {
+    docTitle = "SUBSCRIPTION INVOICE";
   }
 
   const pod = dataAny.proofOfDelivery as Record<string, unknown> | undefined;
@@ -970,11 +968,7 @@ const CleanInvoiceTemplate = ({
   const resolvedBillToPhone = recipientIdentity.billToPhone
     ? formatPhone(recipientIdentity.billToPhone)
     : "";
-  const recipientSectionLabel = isVendorDoc
-    ? "Vendor / Supplier"
-    : type === "CREDIT_MEMO"
-      ? "Credit To"
-      : "Bill To";
+  const recipientSectionLabel = getStandardRecipientLabel(type);
 
   // Financials (preserve explicit zeros and persisted taxAmount/balanceDue)
   const items = (dataAny.items || []) as Array<Record<string, unknown>>;
@@ -1267,10 +1261,10 @@ const CleanInvoiceTemplate = ({
           <View style={{ flex: 1, alignItems: "flex-end", textAlign: "right" }}>
             <Text
               style={{
-                fontSize: (dataAny.isSubscriptionInvoice === true ? 19 : 26) * fontScale,
-                fontWeight: "300",
+                fontSize: PDF_TYPE_SCALE.documentTitle * fontScale,
+                fontWeight: "bold",
                 color: monoText(mode, "#1e293b"),
-                letterSpacing: dataAny.isSubscriptionInvoice === true ? 1 : 1.5,
+                letterSpacing: dataAny.isSubscriptionInvoice === true ? 0.6 : 0.8,
               }}
             >
               {docTitle}
@@ -2653,7 +2647,7 @@ const ModernInvoiceTemplate = ({
   mode?: PrimeColorMode;
 }) => {
   const dataAny = data;
-  const fontScale = templateSettings.bodyFontSize / 12;
+  const fontScale = getPdfFontScale(templateSettings.bodyFontSize);
 
   // Company Details
   const {
@@ -2667,27 +2661,10 @@ const ModernInvoiceTemplate = ({
   const currency = resolveDocumentCurrency(dataAny, config);
 
   const logo = resolvePdfLogoSource(config, templateSettings.showCompanyLogo);
-  const accentColor = templateSettings.accentColor || "#739F99";
+  const accentColor = templateSettings.accentColor || PRIME_BRAND_TEAL_HEX;
   const dueDate = dataAny.dueDate ? String(dataAny.dueDate) : undefined;
 
-  let docTitle = "Invoice";
-  if (type === "QUOTATION") docTitle = "Quotation Document";
-  else if (type === "ORDER" || type === "SALES_ORDER") docTitle = "Sales Order";
-  else if (type === "PO") docTitle = "Purchase Order";
-  else if (type === "BILL") docTitle = "Supplier Bill";
-  else if (type === "CREDIT_MEMO") docTitle = "Credit Memo";
-  else if (type === "SALES_RECEIPT") docTitle = "Sales Receipt";
-  else if (type === "EXAMINATION_INVOICE") docTitle = "Examination Invoice";
-  else if (type === "SUBSCRIPTION") docTitle = "Recurring Invoice";
-  else if (type === "INVOICE") docTitle = "Invoice";
-  else {
-    const titleCased = type
-      .toLowerCase()
-      .split(/[_\s]+/)
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ");
-    docTitle = titleCased || "Document";
-  }
+  const docTitle = getStandardDocTitle(type);
 
   const titleWords = docTitle.split(" ");
   const titleFirst = titleWords[0];
@@ -2743,11 +2720,7 @@ const ModernInvoiceTemplate = ({
   const resolvedBillToPhone = recipientIdentity.billToPhone
     ? formatPhone(recipientIdentity.billToPhone)
     : "";
-  const recipientSectionLabel = isVendorDoc
-    ? "VENDOR / SUPPLIER"
-    : type === "CREDIT_MEMO"
-      ? "CREDIT TO"
-      : "BILL TO";
+  const recipientSectionLabel = getStandardRecipientLabel(type);
 
   // Financials
   const items = (dataAny.items || []) as Array<Record<string, unknown>>;
@@ -4060,7 +4033,7 @@ const ProfessionalInvoiceTemplate = ({
   mode?: PrimeColorMode;
 }) => {
   const dataAny = data;
-  const fontScale = templateSettings.bodyFontSize / 12;
+  const fontScale = getPdfFontScale(templateSettings.bodyFontSize);
 
   // Company Details
   const {
@@ -4075,17 +4048,9 @@ const ProfessionalInvoiceTemplate = ({
   const currency = resolveDocumentCurrency(dataAny, config);
 
   const logo = resolvePdfLogoSource(config, templateSettings.showCompanyLogo);
-  const accentColor = templateSettings.accentColor || "#E8450A";
+  const accentColor = templateSettings.accentColor || PRIME_BRAND_TEAL_HEX;
 
-  let docTitle = "INVOICE";
-  if (type === "QUOTATION") docTitle = "QUOTATION";
-  else if (type === "ORDER" || type === "SALES_ORDER") docTitle = "SALES ORDER";
-  else if (type === "PO") docTitle = "PURCHASE ORDER";
-  else if (type === "BILL") docTitle = "SUPPLIER BILL";
-  else if (type === "CREDIT_MEMO") docTitle = "CREDIT MEMO";
-  else if (type === "SALES_RECEIPT") docTitle = "SALES RECEIPT";
-  else if (type === "EXAMINATION_INVOICE") docTitle = "EXAMINATION INVOICE";
-  else if (type === "SUBSCRIPTION") docTitle = "RECURRING INVOICE";
+  const docTitle = getStandardDocTitle(type, { uppercase: true });
 
   const pod = dataAny.proofOfDelivery as Record<string, unknown> | undefined;
 
@@ -4138,11 +4103,7 @@ const ProfessionalInvoiceTemplate = ({
   const resolvedBillToPhone = recipientIdentity.billToPhone
     ? formatPhone(recipientIdentity.billToPhone)
     : "";
-  const recipientSectionLabel = isVendorDoc
-    ? "Vendor / Supplier"
-    : type === "CREDIT_MEMO"
-      ? "Credit To"
-      : "Client";
+  const recipientSectionLabel = getStandardRecipientLabel(type);
 
   // Financials
   const items = (dataAny.items || []) as Array<Record<string, unknown>>;
@@ -5335,7 +5296,7 @@ export const PrimeDocument = ({
     );
   }
 
-  const fontScale = templateSettings.bodyFontSize / 12;
+  const fontScale = getPdfFontScale(templateSettings.bodyFontSize);
   const showDueDate = templateSettings.showDueDate;
   const showPaymentTerms = templateSettings.showPaymentTerms;
   const showAccountSummary = templateSettings.showAccountSummary;
@@ -5476,14 +5437,7 @@ export const PrimeDocument = ({
     resolvedRecipientAddress ||
     resolvedRecipientPhone,
   );
-  const recipientLabel =
-    type === "PO" || type === "BILL"
-      ? "To Vendor"
-      : type === "CREDIT_MEMO"
-        ? "Credit To"
-        : type === "EXAMINATION_INVOICE"
-          ? "Customer"
-          : "Bill To:";
+  const recipientLabel = getStandardRecipientLabel(type);
   const resolveConversionSourceNumber = (doc: any) => {
     if (!doc?.conversionDetails) return "N/A";
     if (doc.conversionDetails.sourceNumber === "N/A" && "invoiceNumber" in doc)
@@ -5693,7 +5647,7 @@ export const PrimeDocument = ({
                 backgroundColor: monoFill(mode, "#f8fafc"),
                 borderRadius: 6,
                 borderLeftWidth: 3,
-                borderLeftColor: monoLine(mode, "#3b82f6"),
+                borderLeftColor: monoLine(mode, PRIME_BRAND_TEAL_HEX),
               }}
             >
               <Text
@@ -11146,14 +11100,13 @@ export const PrimeDocument = ({
     const r = data as PosReceiptDoc;
     const isCancelled = isCancelledStatus((r as { status?: string }).status, r);
 
-    // POS sizing follows the invoice template settings (bodyFontSize, like every
-    // other document via fontScale) plus a 30% uplift for receipt readability.
-    // The page already uses templateSettings.fontFamily, matching invoices.
-    const scale = 1.3 * (templateSettings.bodyFontSize / 12);
-    const baseFontSize = 7.6 * scale;
-    const largeFontSize = 10 * scale;
-    const smallFontSize = 6.4 * scale;
-    const mediumFontSize = 8.4 * scale;
+    // POS thermal receipts use their own dedicated scale (9pt body, 8pt min,
+    // 12pt total/company) with no hidden 1.3x multiplier.
+    const scale = 1;
+    const baseFontSize = PDF_POS_TYPE_SCALE.body;
+    const largeFontSize = PDF_POS_TYPE_SCALE.total;
+    const smallFontSize = PDF_POS_TYPE_SCALE.min;
+    const mediumFontSize = PDF_POS_TYPE_SCALE.sectionHeading;
     // Address is the street line only (no city/country suffix). Fall back to
     // the issuer address resolved from the document's company snapshot when
     // the stored PDF config carries no street line (POS previews pass the
@@ -11180,21 +11133,21 @@ export const PrimeDocument = ({
             style={[
               s.posA4Wrapper,
               {
-                width: 250 * scale,
-                paddingVertical: 24 * scale,
-                paddingHorizontal: 8 * scale,
+                width: 260,
+                paddingVertical: 20,
+                paddingHorizontal: 10,
               },
             ]}
           >
-            <View style={{ alignItems: "center", marginBottom: 12 * scale }}>
+            <View style={{ alignItems: "center", marginBottom: 10 }}>
               {/* POS receipts intentionally print no company logo — the
                   company name, address and contact line head the slip. */}
               <Text
                 style={{
                   fontWeight: "bold",
-                  fontSize: 14 * scale,
+                  fontSize: PDF_POS_TYPE_SCALE.companyName,
                   textAlign: "center",
-                  marginBottom: 3 * scale,
+                  marginBottom: 3,
                   color: "#000",
                 }}
               >
@@ -12759,7 +12712,7 @@ export const PrimeDocument = ({
                     ? "#e11d48"
                     : dataAny.priority === "High"
                       ? "#f59e0b"
-                      : "#3b82f6",
+                      : PRIME_BRAND_TEAL_HEX,
                 ),
               }}
             >

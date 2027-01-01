@@ -117,7 +117,7 @@ export const AiAgentView: React.FC = () => {
           { id: 'execute', label: 'Execute', icon: <Workflow className="h-3.5 w-3.5" /> },
           { id: 'forecast', label: 'Forecast', icon: <TrendingUp className="h-3.5 w-3.5" /> },
           { id: 'automate', label: 'Automate', icon: <CalendarClock className="h-3.5 w-3.5" /> },
-          { id: 'actions', label: 'Approvals', icon: <ListChecks className="h-3.5 w-3.5" /> },
+          { id: 'actions', label: 'AI action approvals', icon: <ListChecks className="h-3.5 w-3.5" /> },
           { id: 'settings', label: 'Configuration', icon: <Settings className="h-3.5 w-3.5" /> },
         ]}
       />
@@ -152,7 +152,23 @@ export const AiAgentView: React.FC = () => {
           onConsumedPending={() => setPendingWorkflowType(null)}
         />
       )}
-      {tab === 'forecast' && <ForecastTab onNotice={triggerShortcutNotice} />}
+      {tab === 'forecast' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+            <span>Statistical forecasts are also available in Analytics → Insights.</span>
+            {setCurrentView && (
+              <button
+                type="button"
+                className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                onClick={() => (accounting.setCurrentView as any)('insights', { tab: 'forecast' })}
+              >
+                Open Insights → AI Forecast
+              </button>
+            )}
+          </div>
+          <ForecastTab onNotice={triggerShortcutNotice} />
+        </div>
+      )}
       {tab === 'automate' && <AutomateTab onNotice={triggerShortcutNotice} />}
       {tab === 'actions' && <ActionsTab onNotice={triggerShortcutNotice} />}
       {tab === 'settings' && <SettingsTab onNotice={triggerShortcutNotice} />}

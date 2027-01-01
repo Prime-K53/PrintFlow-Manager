@@ -139,7 +139,7 @@ function buildPrintableHtmlDocument(
   </table>
   <div class="totals">
     ${Number(doc.totals.taxAmount || 0) > 0 || Math.abs(Number(doc.totals.subtotal || 0) - Number(doc.totals.total || 0)) > 0.009 ? `<div class="totals-row"><span>Subtotal:</span><span>${escapeHtml(formatCurrency(doc.totals.subtotal, currency))}</span></div>` : ''}
-    ${Number(doc.totals.taxAmount || 0) > 0 ? `<div class="totals-row"><span>Sales Tax${escapeHtml(taxRateLabel)}:</span><span>${escapeHtml(formatCurrency(doc.totals.taxAmount, currency))}</span></div>` : ''}
+    ${Number(doc.totals.taxAmount || 0) > 0 ? `<div class="totals-row"><span>VAT${escapeHtml(taxRateLabel)}:</span><span>${escapeHtml(formatCurrency(doc.totals.taxAmount, currency))}</span></div>` : ''}
     <div class="totals-row grand"><span>Total:</span><span>${escapeHtml(formatCurrency(doc.totals.total, currency))}</span></div>
     ${!isNonDemandDoc && doc.totals.amountPaid !== undefined ? `<div class="totals-row"><span>Paid / Applied:</span><span>-${escapeHtml(formatCurrency(doc.totals.amountPaid, currency))}</span></div>` : ''}
     ${!isNonDemandDoc && doc.totals.balanceDue !== undefined ? `<div class="totals-row grand" style="color:#1d4ed8;"><span>Balance Due:</span><span>${escapeHtml(formatCurrency(doc.totals.balanceDue, currency))}</span></div>` : ''}
@@ -1272,7 +1272,7 @@ export const DocumentPreviewModal: React.FC = () => {
                 {Number(previewDocument.totals.taxAmount || 0) > 0 && (
                   <div className="flex justify-between">
                     <span className="font-sans text-slate-600">
-                      Sales Tax
+                      VAT
                       {previewDocument.totals.taxRate
                         ? ` (${(previewDocument.totals.taxRate > 1
                             ? previewDocument.totals.taxRate

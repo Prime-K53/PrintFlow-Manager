@@ -1128,7 +1128,7 @@ export function buildReconciliationMarkdownReport(params: {
     );
 
     if (rep.discrepancies.length === 0) {
-      lines.push('- Zero financial discrepancies detected between SlowBooks source and Prime Books target.', '');
+      lines.push('- Zero financial discrepancies detected between SlowBooks source and PrintFlow Manager target.', '');
     } else {
       lines.push('| Domain | Metric | Source | Target | Variance | Explained | Explanation |');
       lines.push('|---|---|---|---|---|---|---|');

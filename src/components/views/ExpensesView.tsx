@@ -54,14 +54,12 @@ import {
   PageShell,
   Panel,
   StatusBadge,
-  Tabs,
   formatCompactTxnDate,
   type CompactStatusTone,
   type Tone,
 } from '../common/ui';
 import { FinancialAccountSelector } from '../common/FinancialAccountSelector';
 
-type ExpenseSourceTab = 'all' | 'direct' | 'bills' | 'claims';
 type DatePreset = 'all' | 'this_month' | 'last_30' | 'this_year';
 type DirectExpenseType = 'Debit' | 'Check' | 'Credit Card Charge' | 'Fee';
 
@@ -176,7 +174,6 @@ export const ExpensesView: React.FC = () => {
   const [bills, setBills] = useState<ApiBill[]>(() => initialCache?.bills ?? []);
   const [claims, setClaims] = useState<any[]>(() => initialCache?.claims ?? []);
 
-  const [sourceTab, setSourceTab] = useState<ExpenseSourceTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [accountFilter, setAccountFilter] = useState<string>('all');
   const [paymentAccountFilter, setPaymentAccountFilter] = useState<string>('all');
@@ -230,11 +227,6 @@ export const ExpensesView: React.FC = () => {
         },
         activeCompany?.id
       );
-      if (expOnly.length > 0) {
-        setLines(prev =>
-          prev.map((l, idx) => (idx === 0 && !l.accountId ? { ...l, accountId: String(expOnly[0].id) } : l))
-        );
-      }
     } catch (err: any) {
       setError(err?.message || 'Failed to load expenses data');
     } finally {
@@ -288,49 +280,8 @@ export const ExpensesView: React.FC = () => {
       });
     }
 
-    for (const b of bills) {
-      rows.push({
-        uid: `bill-${b.id}`,
-        source: 'bill',
-        recordId: b.id,
-        date: String(b.billDate || '').slice(0, 10),
-        refNumber: b.billNumber || `BILL-${b.id}`,
-        txnTypeLabel: 'Vendor Bill',
-        payee: b.vendorName || 'Supplier',
-        expenseAccountId: null,
-        expenseAccountName: 'Accounts Payable / Bill Lines',
-        paymentAccountName: b.balanceDue > 0 ? 'Accounts Payable (Open)' : 'Paid via Bill Payment',
-        memo: b.memo || '',
-        status: b.status || 'open',
-        amount: Number(b.total || 0),
-        balanceDue: Number(b.balanceDue || 0),
-        journalTxnId: b.journalTxnId ?? null,
-        rawBill: b,
-      });
-    }
-
-    for (const c of claims) {
-      rows.push({
-        uid: `claim-${c.id}`,
-        source: 'claim',
-        recordId: Number(c.id),
-        date: String(c.claimDate || c.claim_date || '').slice(0, 10),
-        refNumber: c.claimNumber || c.claim_number || `EXP-${c.id}`,
-        txnTypeLabel: 'Staff Claim',
-        payee: c.claimantName || c.claimant_name || 'Employee',
-        expenseAccountId: c.expenseAccountId ?? null,
-        expenseAccountName: c.expenseAccountName || c.category || 'General',
-        paymentAccountName: c.bankAccountName || (c.status === 'reimbursed' ? 'Reimbursed' : 'Unsettled'),
-        memo: c.description || c.notes || '',
-        status: c.status || 'draft',
-        amount: Number(c.amount ?? 0),
-        journalTxnId: c.journalTxnId ?? null,
-        rawClaim: c,
-      });
-    }
-
     return rows.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.recordId - a.recordId);
-  }, [directExpenseTxns, bills, claims]);
+  }, [directExpenseTxns]);
 
   const metrics = useMemo(() => {
     const activeDirect = directExpenseTxns.filter(tx => tx.status !== 'voided');
@@ -376,7 +327,6 @@ export const ExpensesView: React.FC = () => {
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return unifiedRows.filter(row => {
-      if (sourceTab !== 'all' && row.source !== sourceTab) return false;
       if (accountFilter !== 'all') {
         const matchesName = row.expenseAccountName === accountFilter;
         const matchesId = row.expenseAccountId != null && String(row.expenseAccountId) === accountFilter;
@@ -395,7 +345,7 @@ export const ExpensesView: React.FC = () => {
         row.txnTypeLabel.toLowerCase().includes(q)
       );
     });
-  }, [unifiedRows, sourceTab, accountFilter, paymentAccountFilter, statusFilter, datePreset, searchQuery]);
+  }, [unifiedRows, accountFilter, paymentAccountFilter, statusFilter, datePreset, searchQuery]);
 
   const uniqueExpenseCategoryNames = useMemo(
     () =>
@@ -632,8 +582,7 @@ export const ExpensesView: React.FC = () => {
               size="sm"
               variant="secondary"
               onClick={() => {
-                openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
-                setCurrentView('finance-controls', { tab: 'expenses' });
+                setCurrentView('expense-claims');
               }}
             >
               <FileText className="h-3.5 w-3.5" />
@@ -679,24 +628,38 @@ export const ExpensesView: React.FC = () => {
           icon={<CreditCard className="h-4 w-4" />}
           tone="neutral"
         />
-        <MetricTile
-          label="Supplier Bills (A/P)"
-          value={formatCurrency(metrics.billsTotal, currency)}
-          hint={`${metrics.billsCount} bills · ${formatCurrency(metrics.billsUnpaid, currency)} unpaid`}
-          icon={<Building2 className="h-4 w-4" />}
-          tone="amber"
-        />
-        <MetricTile
-          label="Reimbursed Staff Claims"
-          value={formatCurrency(metrics.reimbursedTotal, currency)}
-          hint={
-            metrics.pendingClaimsCount > 0
-              ? `${metrics.reimbursedCount} settled · ${metrics.pendingClaimsCount} pending`
-              : `${metrics.reimbursedCount} settled claims`
-          }
-          icon={<Landmark className="h-4 w-4" />}
-          tone="emerald"
-        />
+        <button
+          type="button"
+          onClick={() => setCurrentView('bills')}
+          className="text-left rounded-xl transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          title="Open Supplier Bills"
+        >
+          <MetricTile
+            label="Supplier Bills (A/P) ↗"
+            value={formatCurrency(metrics.billsTotal, currency)}
+            hint={`${metrics.billsCount} bills · ${formatCurrency(metrics.billsUnpaid, currency)} unpaid · Manage in Bills`}
+            icon={<Building2 className="h-4 w-4" />}
+            tone="amber"
+          />
+        </button>
+        <button
+          type="button"
+          onClick={() => setCurrentView('expense-claims')}
+          className="text-left rounded-xl transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          title="Open Expense Claims"
+        >
+          <MetricTile
+            label="Staff Expense Claims ↗"
+            value={formatCurrency(metrics.reimbursedTotal, currency)}
+            hint={
+              metrics.pendingClaimsCount > 0
+                ? `${metrics.reimbursedCount} settled · ${metrics.pendingClaimsCount} pending · Open Expense Claims`
+                : `${claims.length} claims · Open Expense Claims`
+            }
+            icon={<Landmark className="h-4 w-4" />}
+            tone="emerald"
+          />
+        </button>
       </div>
 
       {/* Category Spend Overview */}
@@ -753,16 +716,28 @@ export const ExpensesView: React.FC = () => {
       {/* Main Expenses Register */}
       <Panel bodyClassName="p-0">
         <div className="register-toolbar justify-between gap-3">
-          <Tabs<ExpenseSourceTab>
-            value={sourceTab}
-            onChange={setSourceTab}
-            tabs={[
-              { id: 'all', label: 'All Expenses', badge: unifiedRows.length },
-              { id: 'direct', label: 'Direct Expenses', badge: directExpenseTxns.length },
-              { id: 'bills', label: 'Supplier Bills', badge: bills.length },
-              { id: 'claims', label: 'Expense Claims', badge: claims.length },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <span>Direct Expenses Register</span>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+              {directExpenseTxns.length}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <button
+              type="button"
+              onClick={() => setCurrentView('bills')}
+              className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline dark:text-brand-300"
+            >
+              Supplier Bills ({bills.length}) <ExternalLink className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentView('expense-claims')}
+              className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline dark:text-brand-300"
+            >
+              Expense Claims ({claims.length}) <ExternalLink className="h-3 w-3" />
+            </button>
+          </div>
         </div>
 
         {/* Filters Toolbar */}
@@ -873,8 +848,7 @@ export const ExpensesView: React.FC = () => {
                   openBillRecord({ billId: row.recordId, tab: 'bills' });
                   setCurrentView('bills');
                 } else {
-                  openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
-                  setCurrentView('finance-controls', { tab: 'expenses' });
+                  setCurrentView('expense-claims');
                 }
               };
               const tone = statusTone(row.status);
@@ -934,8 +908,7 @@ export const ExpensesView: React.FC = () => {
                         type="button"
                         onClick={e => {
                           e.stopPropagation();
-                          openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
-                          setCurrentView('finance-controls', { tab: 'expenses' });
+                          setCurrentView('expense-claims');
                         }}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                       >
@@ -975,8 +948,7 @@ export const ExpensesView: React.FC = () => {
                         openBillRecord({ billId: row.recordId, tab: 'bills' });
                         setCurrentView('bills');
                       } else {
-                        openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
-                        setCurrentView('finance-controls', { tab: 'expenses' });
+                        setCurrentView('expense-claims');
                       }
                     }}
                     className="cursor-pointer"
@@ -1035,8 +1007,7 @@ export const ExpensesView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            openViewTabTarget({ view: 'finance-controls', tab: 'expenses' });
-                            setCurrentView('finance-controls', { tab: 'expenses' });
+                            setCurrentView('expense-claims');
                           }}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
                         >

@@ -69,8 +69,9 @@ function parseWorkspaceSuffix(suffix: string, fallbackSearch?: string): ParsedWo
   // Support both `#/workspace/hub/<slug>` and `#/workspace/hub-<slug>`
   if (firstSegment === 'hub' && rawRecord && /^[a-z0-9-]+$/i.test(rawRecord)) {
     const slug = decodeURIComponent(rawRecord).trim();
+    const resolvedHubView = slug === 'marketing' || slug === 'operations' ? 'hub-operations' : `hub-${slug}`;
     const result: ParsedWorkspaceRoute = {
-      view: `hub-${slug}`,
+      view: resolvedHubView,
       recordId: null,
       recordRef: null,
     };

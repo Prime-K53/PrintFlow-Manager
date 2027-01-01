@@ -1,12 +1,23 @@
 import { logger } from './stubs/services/logger';
 import type { CompanyConfig, InvoiceTemplatesConfig } from './stubs/types.ts';
 import { scopedTenantStorageKey } from '../services/http';
+import {
+  BODY_FONT_SIZE_MAX,
+  BODY_FONT_SIZE_MIN,
+  COMPANY_NAME_FONT_SIZE_MAX,
+  COMPANY_NAME_FONT_SIZE_MIN,
+  DEFAULT_BODY_FONT_SIZE,
+  DEFAULT_COMPANY_NAME_FONT_SIZE,
+  PDF_DEFAULT_FONT_FAMILY,
+  PRIME_BRAND_TEAL_HEX,
+  normalizeBodyFontSize,
+  normalizeCompanyNameFontSize,
+} from './typeScale';
 
 export const PRIME_PDF_FONT_OPTIONS = [
   { value: 'Helvetica', label: 'Helvetica' },
   { value: 'Courier', label: 'Courier' },
   { value: 'Times-Roman', label: 'Times New Roman' },
-  { value: 'Comic Sans MS', label: 'Comic Sans MS' },
 ] as const;
 
 export type PrimePdfFontFamily = typeof PRIME_PDF_FONT_OPTIONS[number]['value'];
@@ -30,10 +41,10 @@ export interface PrimeTemplateSettings {
 
 export const DEFAULT_PRIME_TEMPLATE_SETTINGS: PrimeTemplateSettings = {
   engine: 'Classic',
-  accentColor: '#3b82f6',
-  companyNameFontSize: 18,
-  bodyFontSize: 12,
-  fontFamily: 'Helvetica',
+  accentColor: PRIME_BRAND_TEAL_HEX,
+  companyNameFontSize: DEFAULT_COMPANY_NAME_FONT_SIZE,
+  bodyFontSize: DEFAULT_BODY_FONT_SIZE,
+  fontFamily: PDF_DEFAULT_FONT_FAMILY,
   logoWidth: 140,
   showCompanyLogo: true,
   showPaymentTerms: true,
@@ -58,6 +69,7 @@ const normalizeAccentColor = (value?: string) => {
 
 const normalizeFontFamily = (value?: string): PrimePdfFontFamily => {
   const normalized = String(value || '').trim();
+  // Legacy "Comic Sans MS" settings coerce cleanly to Helvetica.
   const found = PRIME_PDF_FONT_OPTIONS.find(opt => opt.value === normalized);
   return found ? (found.value as PrimePdfFontFamily) : 'Helvetica';
 };
@@ -88,15 +100,15 @@ export const resolvePrimeTemplateSettings = (companyConfig?: CompanyConfig | nul
     engine: (templateConfig.engine || DEFAULT_PRIME_TEMPLATE_SETTINGS.engine) as PrimeTemplateSettings['engine'],
     accentColor: normalizeAccentColor(templateConfig.accentColor),
     companyNameFontSize: clampNumber(
-      templateConfig.companyNameFontSize,
-      12,
-      32,
+      normalizeCompanyNameFontSize(templateConfig.companyNameFontSize),
+      COMPANY_NAME_FONT_SIZE_MIN,
+      COMPANY_NAME_FONT_SIZE_MAX,
       DEFAULT_PRIME_TEMPLATE_SETTINGS.companyNameFontSize
     ),
     bodyFontSize: clampNumber(
-      templateConfig.bodyFontSize,
-      9,
-      16,
+      normalizeBodyFontSize(templateConfig.bodyFontSize),
+      BODY_FONT_SIZE_MIN,
+      BODY_FONT_SIZE_MAX,
       DEFAULT_PRIME_TEMPLATE_SETTINGS.bodyFontSize
     ),
     fontFamily: normalizeFontFamily(requestedFontFamily),

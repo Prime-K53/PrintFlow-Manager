@@ -523,7 +523,9 @@ export async function resolveCompanyEntitlements(
     !overrideExpired && isPlainObject(s.custom_allowances)
       ? (s.custom_allowances as PlanAllowances)
       : ({} as PlanAllowances);
-  const effectiveExtraSeats = overrideExpired ? 0 : Number(s.extra_seats ?? 0);
+  const adminGrantSeats = overrideExpired ? 0 : Number(s.extra_seats ?? 0);
+  const purchasedExtraSeats = Number(s.purchased_extra_seats ?? 0);
+  const effectiveExtraSeats = adminGrantSeats + purchasedExtraSeats;
   const allowances = mergeAllowances(rawAllowances, customAllowances, effectiveExtraSeats);
 
   const addonsRes = await tx.query<any>(

@@ -23,6 +23,7 @@ import {
   getUsageTone,
   TENANT_USAGE_FIELDS,
 } from './tenantSubscriptionHelpers';
+import { TenantSeatsPanel } from './TenantSeatsPanel';
 
 interface TenantSubscriptionOverviewSectionProps {
   current: TenantCurrentSubscriptionResponse;
@@ -365,6 +366,12 @@ export const TenantSubscriptionOverviewSection: React.FC<
         </dl>
       </Panel>
 
+      <TenantSeatsPanel
+        canManageBilling={authority.canManageBilling}
+        isTestDemo={current.isTestDemo}
+        onInvoiceCreated={onOpenBilling}
+      />
+
       {/* Usage & Allowances */}
       <Panel
         title="Resource limits & live usage"
@@ -463,7 +470,7 @@ export const TenantSubscriptionOverviewSection: React.FC<
           </table>
         </div>
         <div className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
-          Note: Branch counts are not currently tracked by the subscription usage API. Extra seats granted via platform override are already reflected in the effective seat limit above.
+          Note: Branch counts are not currently tracked by the subscription usage API. Purchased extra seats (billed on renewal) and admin-granted bonus seats (never billed) are both reflected in the effective seat limit above.
         </div>
       </Panel>
 

@@ -1579,7 +1579,7 @@ export const PosModal: React.FC = () => {
                       )}
                       <div className="flex justify-between gap-2">
                         <span className="text-slate-500 dark:text-slate-400">
-                          Sales Tax ({isTaxExempt ? 0 : taxRate}%)
+                          VAT ({isTaxExempt ? 0 : taxRate}%)
                         </span>
                         <span className="font-mono tabular-nums text-slate-700 dark:text-slate-200">
                           {formatCurrency(totalsForModal.taxAmount, currency)}

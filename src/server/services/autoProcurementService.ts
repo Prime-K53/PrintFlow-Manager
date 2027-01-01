@@ -37,6 +37,7 @@ import {
   approveApprovalRequest,
   consumeApprovalRequest,
 } from './approvalService.ts';
+import { isItemLowStock } from '../../shared/itemCapabilities.ts';
 import {
   approvePurchaseRequisition,
   createPurchaseRequisition,
@@ -637,6 +638,14 @@ export async function getReplenishmentPlan(
       );
     }
 
+    if (isItemLowStock(item.item_type, onHandUsage, reservedUsage, reorderPointUsage, true) && shortageReasons.length === 0) {
+      shortageReasons.push(
+        availableUsage <= 0
+          ? `Out of available stock (0 ${item.usage_unit} available)`
+          : `Available stock (${Math.round(availableUsage)} ${item.usage_unit}) is at/below reorder point (${Math.round(reorderPointUsage)})`
+      );
+    }
+
     const shortageDetected = Boolean(item.auto_replenish_enabled) && shortageReasons.length > 0;
 
     // Target stock covers committed demand + lead time + safety + target cover window, or >= 2x reorder point
@@ -657,6 +666,8 @@ export async function getReplenishmentPlan(
       if (minOrderPurchaseQty > 0 && recommendedPurchaseQty < minOrderPurchaseQty) {
         recommendedPurchaseQty = minOrderPurchaseQty;
       }
+    } else if (shortageDetected && incomingPoUsage <= 0 && pendingRequisitionUsage <= 0 && availableUsage <= 0) {
+      recommendedPurchaseQty = minOrderPurchaseQty > 0 ? minOrderPurchaseQty : 1;
     }
 
     const alreadyCoveredByRequisition =

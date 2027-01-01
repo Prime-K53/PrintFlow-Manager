@@ -937,7 +937,6 @@ export const MetricTile: React.FC<{
   footer,
   loading,
 }) => {
-  const toneStyle = ROUNDING_TONE_STYLES[tone];
   return (
     <div
       aria-busy={loading || undefined}
@@ -948,8 +947,7 @@ export const MetricTile: React.FC<{
       <div className="flex items-center gap-3">
         {icon && (
           <div
-            className="shrink-0 rounded-lg p-2 [&>svg]:h-4 [&>svg]:w-4"
-            style={{ background: toneStyle.iconBg, color: toneStyle.iconColor }}
+            className={`shrink-0 rounded-lg p-2 [&>svg]:h-4 [&>svg]:w-4 ${TONE_ICON_TILE[tone]}`}
             aria-hidden="true"
           >
             {icon}

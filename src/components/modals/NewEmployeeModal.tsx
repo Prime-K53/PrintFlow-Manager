@@ -16,18 +16,16 @@ export const NewEmployeeModal: React.FC = () => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [title, setTitle] = useState('');
-  const [department, setDepartment] = useState('Shop Floor');
+  const [department, setDepartment] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [ssn, setSsn] = useState('');
   const [hireDate, setHireDate] = useState(new Date().toISOString().split('T')[0]);
   const [payType, setPayType] = useState<'hourly' | 'salary'>('hourly');
-  const [payRate, setPayRate] = useState<number>(32.00);
-  const [payFrequency, setPayFrequency] = useState<'weekly' | 'biweekly' | 'semimonthly' | 'monthly'>('biweekly');
+  const [payRate, setPayRate] = useState<string>('');
+  const [payFrequency, setPayFrequency] = useState<'weekly' | 'biweekly' | 'semimonthly' | 'monthly'>('monthly');
   const [filingStatus, setFilingStatus] = useState<EmployeeFilingStatus>('single');
-  const [w4Allowances, setW4Allowances] = useState<number>(1);
-  const [directDepositRouting, setDirectDepositRouting] = useState('041201381');
-  const [directDepositAccount, setDirectDepositAccount] = useState('9941');
+  const [w4Allowances, setW4Allowances] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -36,6 +34,11 @@ export const NewEmployeeModal: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firstName || !lastName) return;
+    const numericPayRate = parseFloat(payRate);
+    if (!payRate.trim() || !Number.isFinite(numericPayRate) || numericPayRate <= 0) {
+      setErrorMsg('Enter a valid pay rate greater than 0.');
+      return;
+    }
     if (!canWriteEmployees) {
       setErrorMsg('Your role cannot add employees (employees:write).');
       return;
@@ -44,9 +47,7 @@ export const NewEmployeeModal: React.FC = () => {
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      // Only the last four digits of the SSN are ever retained, and they are
-      // masked before being sent to the server.
-      const ssnLast4 = ssn ? ssn.slice(-4) : '';
+      const idLast4 = ssn ? ssn.slice(-4) : '';
       await commercialApi.createEmployee({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
@@ -56,7 +57,7 @@ export const NewEmployeeModal: React.FC = () => {
         phone: phone.trim() || null,
         hireDate,
         payType,
-        payRate,
+        payRate: numericPayRate,
         payFrequency,
         filingStatus,
         w4Allowances,
@@ -64,13 +65,15 @@ export const NewEmployeeModal: React.FC = () => {
 
       triggerShortcutNotice(
         `Enrolled ${firstName.trim()} ${lastName.trim()} in the employee directory${
-          ssnLast4 ? ` (SSN ending ${ssnLast4} recorded as masked)` : ''
+          idLast4 ? ` (ID ending ${idLast4} recorded as masked)` : ''
         }`
       );
       setIsNewEmployeeOpen(false);
       setFirstName('');
       setLastName('');
       setTitle('');
+      setDepartment('');
+      setPayRate('');
       setEmail('');
       setPhone('');
       setSsn('');
@@ -109,7 +112,7 @@ export const NewEmployeeModal: React.FC = () => {
                 type="text"
                 value={firstName}
                 onChange={e => setFirstName(e.target.value)}
-                placeholder="Marcus"
+                placeholder="e.g. Chimwemwe"
                 className="app-input"
                 required
               />
@@ -121,7 +124,7 @@ export const NewEmployeeModal: React.FC = () => {
                 type="text"
                 value={lastName}
                 onChange={e => setLastName(e.target.value)}
-                placeholder="Vance"
+                placeholder="e.g. Phiri"
                 className="app-input"
                 required
               />
@@ -136,7 +139,7 @@ export const NewEmployeeModal: React.FC = () => {
                 type="text"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
-                placeholder="Print operator"
+                placeholder="e.g. Print operator"
                 className="app-input"
                 required
               />
@@ -148,24 +151,19 @@ export const NewEmployeeModal: React.FC = () => {
                 type="text"
                 value={department}
                 onChange={e => setDepartment(e.target.value)}
-                placeholder="Production"
+                placeholder="e.g. Production, Finishing"
                 className="app-input"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 min-[600px]:grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
             <div className="space-y-1">
               <label htmlFor="employee-pay-type" className="app-label">Pay type</label>
               <select
                 id="employee-pay-type"
                 value={payType}
-                onChange={e => {
-                  const t = e.target.value as any;
-                  setPayType(t);
-                  if (t === 'salary' && payRate < 1000) setPayRate(65000);
-                  if (t === 'hourly' && payRate > 500) setPayRate(35);
-                }}
+                onChange={e => setPayType(e.target.value as 'hourly' | 'salary')}
                 className="app-input"
               >
                 <option value="hourly">Hourly rate</option>
@@ -180,16 +178,17 @@ export const NewEmployeeModal: React.FC = () => {
               <input
                 id="employee-pay-rate"
                 type="number"
-                step={payType === 'hourly' ? '0.25' : '1000'}
-                min="0"
+                step={payType === 'hourly' ? '0.01' : '100'}
+                min="0.01"
                 value={payRate}
-                onChange={e => setPayRate(parseFloat(e.target.value) || 0)}
+                onChange={e => setPayRate(e.target.value)}
+                placeholder={payType === 'hourly' ? 'e.g. 2500.00' : 'e.g. 4200000'}
                 className="app-input text-right font-mono font-semibold tabular-nums"
                 required
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1 min-[600px]:col-span-2">
               <label htmlFor="employee-pay-frequency" className="app-label">Pay frequency</label>
               <select
                 id="employee-pay-frequency"
@@ -197,31 +196,31 @@ export const NewEmployeeModal: React.FC = () => {
                 onChange={e => setPayFrequency(e.target.value as any)}
                 className="app-input"
               >
+                <option value="monthly">Monthly (12/yr)</option>
                 <option value="biweekly">Bi-weekly (26/yr)</option>
                 <option value="weekly">Weekly (52/yr)</option>
                 <option value="semimonthly">Semi-monthly (24/yr)</option>
-                <option value="monthly">Monthly (12/yr)</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label htmlFor="employee-filing-status" className="app-label">W-4 filing status</label>
+              <label htmlFor="employee-filing-status" className="app-label">PAYE tax status</label>
               <select
                 id="employee-filing-status"
                 value={filingStatus}
                 onChange={e => setFilingStatus(e.target.value as any)}
                 className="app-input"
               >
-                <option value="single">Single or married filing separately</option>
-                <option value="married">Married filing jointly</option>
-                <option value="head_of_household">Head of household</option>
+                <option value="single">Resident — Standard PAYE</option>
+                <option value="married">Married (Joint Declaration)</option>
+                <option value="head_of_household">Exempt / Reduced Rate</option>
               </select>
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="employee-allowances" className="app-label">W-4 allowances / dependents</label>
+              <label htmlFor="employee-allowances" className="app-label">Tax dependents / allowances</label>
               <input
                 id="employee-allowances"
                 type="number"
@@ -229,33 +228,8 @@ export const NewEmployeeModal: React.FC = () => {
                 max="10"
                 value={w4Allowances}
                 onChange={e => setW4Allowances(parseInt(e.target.value) || 0)}
+                placeholder="0"
                 className="app-input text-right font-mono tabular-nums"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 min-[600px]:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label htmlFor="employee-routing" className="app-label">Routing number (ACH)</label>
-              <input
-                id="employee-routing"
-                type="text"
-                value={directDepositRouting}
-                onChange={e => setDirectDepositRouting(e.target.value)}
-                placeholder="9 digits"
-                className="app-input font-mono"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label htmlFor="employee-account" className="app-label">Direct deposit account</label>
-              <input
-                id="employee-account"
-                type="text"
-                value={directDepositAccount}
-                onChange={e => setDirectDepositAccount(e.target.value)}
-                placeholder="Account digits"
-                className="app-input font-mono"
               />
             </div>
           </div>

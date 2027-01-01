@@ -48,7 +48,7 @@ const TRIGGERS = [
 ];
 
 export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDataChanged }) => {
-  const { accounts, customers, companyProfile, triggerShortcutNotice } = useAccounting();
+  const { accounts, customers, companyProfile, triggerShortcutNotice, setCurrentView } = useAccounting();
   const { activeCompany } = useAuth();
   const currency = companyProfile.currency || 'K';
 
@@ -385,6 +385,16 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
             </button>
           }
         >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+            <span>Manage overdue invoice payment reminder rules in Communications → Reminders.</span>
+            <button
+              type="button"
+              onClick={() => setCurrentView('reminders-log')}
+              className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+            >
+              Open Reminders
+            </button>
+          </div>
           {showRuleForm && (
             <form
               onSubmit={handleCreateRule}
@@ -406,7 +416,7 @@ export const MarketingMessagesTab: React.FC<MarketingMessagesTabProps> = ({ onDa
                   value={ruleTrigger}
                   onChange={e => setRuleTrigger(e.target.value)}
                 >
-                  {TRIGGERS.map(t => (
+                  {TRIGGERS.filter(t => t.id !== 'invoice_overdue').map(t => (
                     <option key={t.id} value={t.id}>
                       {t.label}
                     </option>

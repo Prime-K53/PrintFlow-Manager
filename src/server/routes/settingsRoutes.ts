@@ -72,9 +72,13 @@ export function createSettingsRouter(db: ServerDatabase): Router {
     try {
       const auth = req.auth!;
       const payload = await db.withCompanyDb(auth.companyId, async (tx: Transaction) => {
-        const [{ companyRow, settings }, tables] = await Promise.all([
+        const [{ companyRow, settings }, tables, ledgerLockRes] = await Promise.all([
           readMasterSettingsBundle(tx, auth.companyId),
           listDomainTables(tx, auth.companyId),
+          tx.query<{ locked: boolean }>(
+            `SELECT EXISTS(SELECT 1 FROM journal_transactions WHERE company_id = $1) AS locked`,
+            [auth.companyId]
+          ),
         ]);
 
         const out: MasterSettingsPayload = {
@@ -90,6 +94,7 @@ export function createSettingsRouter(db: ServerDatabase): Router {
             simplefinConfigured: Boolean(process.env.SIMPLEFIN_ACCESS_URL),
             rlsActive: true,
             appVersion: readAppVersion(),
+            ledgerLocked: Boolean(ledgerLockRes.rows[0]?.locked),
           },
         };
         return out;

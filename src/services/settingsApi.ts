@@ -190,6 +190,7 @@ export interface MasterSettingsPayload {
     simplefinConfigured: boolean;
     rlsActive: boolean;
     appVersion: string;
+    ledgerLocked?: boolean;
   };
 }
 

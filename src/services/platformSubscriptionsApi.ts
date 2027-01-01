@@ -244,6 +244,9 @@ export interface CompanySubscriptionRecord {
   pendingBillingCycle: BillingCycle | null;
   pendingChangeEffectiveAt: string | null;
   extraSeats: number;
+  purchasedExtraSeats?: number;
+  pendingPurchasedExtraSeats?: number | null;
+  pendingSeatsEffectiveAt?: string | null;
   customAllowances: PlanAllowances;
   suspendedAt: string | null;
   suspendedReason: string | null;
@@ -291,7 +294,19 @@ export interface PlatformCompanySubscriptionDetail {
     at: string | null;
     lastActivationSource: ActivationSource | null;
     extraSeats: number;
+    purchasedExtraSeats?: number;
+    pendingPurchasedExtraSeats?: number | null;
+    pendingSeatsEffectiveAt?: string | null;
     customAllowances: PlanAllowances;
+  } | null;
+  seatBreakdown?: {
+    planBaseSeats: number | null;
+    adminGrantSeats: number;
+    purchasedExtraSeats: number;
+    pendingPurchasedExtraSeats: number | null;
+    pendingSeatsEffectiveAt: string | null;
+    effectiveSeatLimit: number | null;
+    activeUsers: number;
   } | null;
   usage: {
     activeSeats: number;
@@ -1344,7 +1359,33 @@ export const platformSubscriptionsApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  getSeatPolicy() {
+    return requestJson<{ policy: PlatformSeatPolicy }>('/api/platform/subscriptions/seat-policy');
+  },
+
+  updateSeatPolicy(payload: {
+    eligiblePlanSlugs?: string[] | null;
+    maxPurchasedSeats?: number | null;
+    prorationRule?: 'daily_half_up' | 'full_period_no_proration' | 'first_day_next_period' | null;
+    reason: string;
+  }) {
+    return requestJson<{ policy: PlatformSeatPolicy }>('/api/platform/subscriptions/seat-policy', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
 };
+
+export interface PlatformSeatPolicy {
+  eligiblePlanSlugs: string[] | null;
+  maxPurchasedSeats: number | null;
+  prorationRule: 'daily_half_up' | 'full_period_no_proration' | 'first_day_next_period' | null;
+  isConfigured: boolean;
+  missingFields: string[];
+  updatedBy: number | null;
+  updatedAt: string | null;
+}
 
 export interface EmailProviderStatus {
   configured: boolean;
@@ -1442,6 +1483,7 @@ export interface PlatformRenewalFlagRow {
     | 'quote_only_plan'
     | 'custom_billing_cycle'
     | 'unpriced_plan'
+    | 'unpriced_seats'
     | 'seller_profile_incomplete'
     | 'downgrade_ineligible';
   details: Record<string, unknown>;

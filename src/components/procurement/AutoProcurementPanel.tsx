@@ -432,7 +432,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
 
       {/* Step 1-4: Shortage Forecast, Qty Calculation, Supplier Selection & Execution */}
       <Panel bodyClassName="p-0">
-        <div className="register-toolbar flex-col items-stretch justify-between gap-3 min-[900px]:flex-row min-[900px]:items-center">
+        <div className="register-toolbar flex-col items-stretch justify-between gap-2.5 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <Sparkles className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" aria-hidden="true" />
             <span
@@ -442,8 +442,8 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
               Automated Shortage Forecast &amp; Supplier Selection
             </span>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <label className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 min-[900px]:flex-nowrap min-[900px]:overflow-x-auto">
+            <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300 cursor-pointer mr-1">
               <input
                 type="checkbox"
                 checked={includeHealthy}
@@ -456,7 +456,7 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
               aria-label="Forecast horizon"
               value={String(horizonDays)}
               onChange={e => setHorizonDays(Number(e.target.value))}
-              className="w-full min-[600px]:w-36 shrink-0"
+              className="w-full min-[600px]:w-32 shrink-0"
             >
               <option value="14">14-day horizon</option>
               <option value="21">21-day horizon</option>
@@ -467,10 +467,10 @@ export const AutoProcurementPanel: React.FC<AutoProcurementPanelProps> = ({
               aria-label="Replenishment document mode"
               value={outputMode}
               onChange={e => setOutputMode(e.target.value as 'requisition' | 'draft_po')}
-              className="w-full min-[600px]:w-48 shrink-0"
+              className="w-full min-[600px]:w-44 shrink-0"
             >
-              <option value="requisition">Generate Purchase Requisitions</option>
-              <option value="draft_po">Generate Draft POs (Per Supplier)</option>
+              <option value="requisition">Generate Requisitions</option>
+              <option value="draft_po">Generate Draft POs</option>
             </Select>
             <Button
               variant="secondary"

@@ -45,7 +45,7 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [cost, setCost] = useState<number>(45.0);
-  const [salesPrice, setSalesPrice] = useState<number>(100.0);
+  const [salesPrice, setSalesPrice] = useState<string>('');
   const [onHand, setOnHand] = useState<number>(25);
   const [reorderPoint, setReorderPoint] = useState<number>(10);
   const [submitting, setSubmitting] = useState(false);
@@ -137,7 +137,7 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
         : 'usage'
     );
     setOnHandUnit(isRawEdit ? 'purchase' : 'inventory');
-    setSalesPrice(Number(editItem.salesPrice ?? 0));
+    setSalesPrice(editItem.salesPrice != null && editItem.salesPrice !== 0 ? String(editItem.salesPrice) : '');
     setOnHand(
       isRawEdit
         ? Number(editItem.onHandPurchaseEquivalent ?? (Number(editItem.onHand ?? 0) / conv))
@@ -188,8 +188,10 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
       : cost;
   const effectiveUnitCost =
     supportsBom && bomLines.length > 0 ? bomUnitCost : effectiveRetailOrUsageCost;
-  const unitProfit = salesPrice - effectiveUnitCost;
-  const unitMarginPct = salesPrice > 0 ? (unitProfit / salesPrice) * 100 : 0;
+  const parsedSalesPrice = salesPrice.trim() === '' ? 0 : parseFloat(salesPrice) || 0;
+  const hasSalesPrice = salesPrice.trim() !== '' && Number.isFinite(parseFloat(salesPrice));
+  const unitProfit = hasSalesPrice ? parsedSalesPrice - effectiveUnitCost : 0;
+  const unitMarginPct = hasSalesPrice && parsedSalesPrice > 0 ? (unitProfit / parsedSalesPrice) * 100 : 0;
 
   const handleCategoryChange = (nextType: ItemType) => {
     setType(nextType);
@@ -266,7 +268,7 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
               ? computeBomUnitCost(starterBom)
               : bomUnitCost
             : effectiveRetailOrUsageCost,
-        salesPrice,
+        salesPrice: parsedSalesPrice,
         onHand: type === 'stationery' ? 20 : 0,
         reorderPoint: type === 'stationery' ? 5 : 0,
         bomLines: starterBom,
@@ -419,7 +421,7 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
               ? effectivePurchaseCost
               : undefined,
           costBasis: supportsUnitConversion ? costBasis : undefined,
-          salesPrice: isInvoiceable ? salesPrice : 0,
+          salesPrice: isInvoiceable ? parsedSalesPrice : 0,
           purchaseUnit: supportsUnitConversion ? purchaseUnit : undefined,
           usageUnit: supportsUnitConversion ? usageUnit : undefined,
           conversionFactor: supportsUnitConversion ? conversionFactor : undefined,
@@ -476,7 +478,7 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
             ? effectivePurchaseCost
             : undefined,
         costBasis: supportsUnitConversion ? costBasis : undefined,
-        salesPrice: isInvoiceable ? salesPrice : 0,
+        salesPrice: isInvoiceable ? parsedSalesPrice : 0,
         onHand: isStocked ? onHand : 0,
         quantityUnit: type === 'raw_material' ? 'purchase' : type === 'stationery' ? onHandUnit : 'inventory',
         reorderPoint: isStocked ? reorderPoint : 0,
@@ -774,7 +776,8 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
                     step="0.01"
                     min="0"
                     value={salesPrice}
-                    onChange={e => setSalesPrice(parseFloat(e.target.value) || 0)}
+                    onChange={e => setSalesPrice(e.target.value)}
+                    placeholder="0.00"
                     className="app-input text-right font-mono font-semibold tabular-nums"
                     required
                   />
@@ -784,13 +787,15 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
                   <span className="app-label">Unit profit and margin</span>
                   <div
                     className={`flex h-8 items-center justify-between rounded-[9px] border px-2.5 font-mono text-caption font-semibold tabular-nums ${
-                      unitProfit >= 0
+                      !hasSalesPrice
+                        ? 'border-slate-200 bg-slate-50 text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400'
+                        : unitProfit >= 0
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300'
                         : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300'
                     }`}
                   >
-                    <span>{formatCurrency(unitProfit, currency)}</span>
-                    <span className="text-xs">{Math.round(unitMarginPct) || 0}%</span>
+                    <span>{hasSalesPrice ? formatCurrency(unitProfit, currency) : '—'}</span>
+                    <span className="text-xs">{hasSalesPrice ? `${Math.round(unitMarginPct) || 0}%` : '—'}</span>
                   </div>
                 </div>
               </>

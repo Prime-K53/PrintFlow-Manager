@@ -785,7 +785,7 @@ export const ActionCentreTab: React.FC<ActionCentreTabProps> = ({
       {data && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Panel
-            title={`Approvals & Ready Queue (${data.actions.awaitingApproval.length + data.actions.approvedReady.length})`}
+            title={`AI Action Approvals & Ready Queue (${data.actions.awaitingApproval.length + data.actions.approvedReady.length})`}
             description="Maker-checker queue: approve drafts first, then execute explicitly."
             icon={<CheckCircle2 className="h-4 w-4" />}
           >

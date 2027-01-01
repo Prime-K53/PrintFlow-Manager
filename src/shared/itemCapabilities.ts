@@ -140,6 +140,20 @@ export function isStockManagedItem(itemType: unknown, isStockManaged?: unknown):
   return Boolean(isStockManaged);
 }
 
+export function isItemLowStock(
+  itemType: unknown,
+  onHand: number,
+  reserved = 0,
+  reorderPoint = 0,
+  isStockManaged?: unknown
+): boolean {
+  if (!isStockManagedItem(itemType, isStockManaged)) return false;
+  const available = (Number(onHand) || 0) - (Number(reserved) || 0);
+  if (available <= 0) return true;
+  const threshold = Number(reorderPoint) || 0;
+  return threshold > 0 && available <= threshold;
+}
+
 export function deriveItemCategoryRole(itemType: unknown, isStockManaged?: unknown): string {
   const t = normalizeItemType(itemType);
   if (t === 'raw_material') return 'raw_material';

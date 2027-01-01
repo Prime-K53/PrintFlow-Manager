@@ -93,6 +93,9 @@ export const VendorCreditsView = lazyWithRetry(() =>
 export const VendorsView = lazyWithRetry(() =>
   import('../components/views/VendorsView').then(m => ({ default: m.VendorsView }))
 );
+export const ExpenseClaimsView = lazyWithRetry(() =>
+  import('../components/views/ExpenseClaimsView').then(m => ({ default: m.ExpenseClaimsView }))
+);
 export const BankingRegisterView = lazyWithRetry(() =>
   import('../components/views/BankingRegisterView').then(m => ({ default: m.BankingRegisterView }))
 );
@@ -188,6 +191,9 @@ export const SigRecoveryView = lazyWithRetry(() =>
 export const AiAgentView = lazyWithRetry(() =>
   import('../components/views/AiAgentView').then(m => ({ default: m.AiAgentView }))
 );
+export const InsightsView = lazyWithRetry(() =>
+  import('../components/views/InsightsView').then(m => ({ default: m.InsightsView }))
+);
 export const SettingsView = lazyWithRetry(() =>
   import('../components/views/SettingsView').then(m => ({ default: m.SettingsView }))
 );
@@ -254,6 +260,7 @@ const VIEW_PRELOAD_MAP: Record<string, Array<PreloadableComponent<any>>> = {
   'vendor-credits': [VendorCreditsView],
   vendors: [VendorsView],
   expenses: [ExpensesView],
+  'expense-claims': [ExpenseClaimsView],
   banking: [BankingRegisterView],
   'fixed-assets': [FixedAssetsView],
   reconciliation: [BankReconciliationView],
@@ -280,10 +287,11 @@ const VIEW_PRELOAD_MAP: Record<string, Array<PreloadableComponent<any>>> = {
   'access-control': [AccessControlView],
   documents: [AllDocumentsView],
   'smart-operations': [SmartOperationsView],
-  'sales-trends': [SalesTrendsView],
-  'kpi-scorecard': [KpiScorecardView],
-  'bi-dashboard': [BiDashboard],
-  'customer-intelligence': [CustomerIntelligenceDashboard],
+  insights: [InsightsView],
+  'sales-trends': [InsightsView],
+  'kpi-scorecard': [InsightsView],
+  'bi-dashboard': [InsightsView],
+  'customer-intelligence': [InsightsView],
   health: [HealthDashboard],
   'system-admin': [SubscriptionManager],
   'subscription-billing': [TenantBillingPage],
@@ -320,8 +328,7 @@ const CORE_PRELOAD_QUEUE = [
   'vendors',
   'inventory',
   'reports',
-  'bi-dashboard',
-  'sales-trends',
+  'insights',
   'contracts',
   'quotes',
   'sales-orders',

@@ -4386,58 +4386,71 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ lockedTab, title, su
 
           {activeTab === 'collections' && (
             <>
-              <div className="surface p-4">
-                <div className="section-title mb-2">Reminder Rules</div>
-                <div className="grid grid-cols-1 gap-2 min-[600px]:grid-cols-2 min-[900px]:grid-cols-4">
-                  <input type="number" value={ruleForm.daysFromDue} onChange={e => setRuleForm(f => ({ ...f, daysFromDue: e.target.value }))} className="app-input" aria-label="Days from due" />
-                  <select value={ruleForm.channel} onChange={e => setRuleForm(f => ({ ...f, channel: e.target.value }))} className="app-input" aria-label="Channel">
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="email">Email</option>
-                  </select>
-                  <input type="text" value={ruleForm.subject} onChange={e => setRuleForm(f => ({ ...f, subject: e.target.value }))} className="app-input" aria-label="Subject" />
-                  <input type="text" value={ruleForm.body} onChange={e => setRuleForm(f => ({ ...f, body: e.target.value }))} className="app-input min-[600px]:col-span-2" aria-label="Body" />
+              {lockedTab === 'collections' ? (
+                <div className="surface p-4">
+                  <div className="section-title mb-2">Reminder Rules</div>
+                  <div className="grid grid-cols-1 gap-2 min-[600px]:grid-cols-2 min-[900px]:grid-cols-4">
+                    <input type="number" value={ruleForm.daysFromDue} onChange={e => setRuleForm(f => ({ ...f, daysFromDue: e.target.value }))} className="app-input" aria-label="Days from due" />
+                    <select value={ruleForm.channel} onChange={e => setRuleForm(f => ({ ...f, channel: e.target.value }))} className="app-input" aria-label="Channel">
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="email">Email</option>
+                    </select>
+                    <input type="text" value={ruleForm.subject} onChange={e => setRuleForm(f => ({ ...f, subject: e.target.value }))} className="app-input" aria-label="Subject" />
+                    <input type="text" value={ruleForm.body} onChange={e => setRuleForm(f => ({ ...f, body: e.target.value }))} className="app-input min-[600px]:col-span-2" aria-label="Body" />
+                  </div>
+                  <div className="mt-2 flex justify-end">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={async () => {
+                        try {
+                          await commercialApi.createReminderRule({ daysFromDue: Number(ruleForm.daysFromDue), subject: ruleForm.subject, body: ruleForm.body, enabled: true, channel: ruleForm.channel });
+                          triggerShortcutNotice('Reminder rule added');
+                          await loadData();
+                        } catch (e: any) {
+                          triggerShortcutNotice(e?.message || 'Failed to add rule', 'error');
+                        }
+                      }}
+                    >
+                      Add Rule
+                    </button>
+                  </div>
+                  <div className="mt-2 divide-y divide-slate-100 dark:divide-white/5">
+                    {comms.reminderRules.length === 0 && <div className="py-2 text-xs text-slate-500">No reminder rules yet.</div>}
+                    {comms.reminderRules.map((r: any) => (
+                      <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">{r.daysFromDue}d · {r.subject} · {r.channel || 'whatsapp'}</span>
+                        <button
+                          type="button"
+                          className="text-rose-500 hover:underline"
+                          onClick={async () => {
+                            try {
+                              await commercialApi.deleteReminderRule(r.id);
+                              triggerShortcutNotice('Rule deleted');
+                              await loadData();
+                            } catch (e: any) {
+                              triggerShortcutNotice(e?.message || 'Delete failed', 'error');
+                            }
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="mt-2 flex justify-end">
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                  <span>Reminder rules are managed in Communications → Reminders.</span>
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={async () => {
-                      try {
-                        await commercialApi.createReminderRule({ daysFromDue: Number(ruleForm.daysFromDue), subject: ruleForm.subject, body: ruleForm.body, enabled: true, channel: ruleForm.channel });
-                        triggerShortcutNotice('Reminder rule added');
-                        await loadData();
-                      } catch (e: any) {
-                        triggerShortcutNotice(e?.message || 'Failed to add rule', 'error');
-                      }
-                    }}
+                    className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                    onClick={() => setCurrentView('reminders-log')}
                   >
-                    Add Rule
+                    Open Reminders
                   </button>
                 </div>
-                <div className="mt-2 divide-y divide-slate-100 dark:divide-white/5">
-                  {comms.reminderRules.length === 0 && <div className="py-2 text-xs text-slate-500">No reminder rules yet.</div>}
-                  {comms.reminderRules.map((r: any) => (
-                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs">
-                      <span className="font-semibold text-slate-700 dark:text-slate-200">{r.daysFromDue}d · {r.subject} · {r.channel || 'whatsapp'}</span>
-                      <button
-                        type="button"
-                        className="text-rose-500 hover:underline"
-                        onClick={async () => {
-                          try {
-                            await commercialApi.deleteReminderRule(r.id);
-                            triggerShortcutNotice('Rule deleted');
-                            await loadData();
-                          } catch (e: any) {
-                            triggerShortcutNotice(e?.message || 'Delete failed', 'error');
-                          }
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              )}
               <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-6">
                 <div className="surface overflow-hidden">
                 <div className="surface-header flex flex-wrap items-center justify-between gap-2">

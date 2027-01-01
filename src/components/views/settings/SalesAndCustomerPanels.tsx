@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Percent, Plus } from 'lucide-react';
+import { Percent } from 'lucide-react';
 import { useAccounting } from '../../../context/AccountingContext';
 import { taxApi, ApiTaxCode } from '../../../services/taxApi';
 import { PAYMENT_TERMS_OPTIONS } from '../../../shared/settingsSchema';
-import { Button, StatusBadge } from '../../common/ui';
+import { Button } from '../../common/ui';
 import {
   FieldRow,
   SectionCard,
@@ -19,7 +19,7 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
   savingSection,
   onSaveSection,
 }) => {
-  const { setCurrentView, triggerShortcutNotice } = useAccounting();
+  const { setCurrentView, openSettingsDestination } = useAccounting();
   const s = payload.settings;
 
   const [posForm, setPosForm] = useState(s.salesPos);
@@ -28,11 +28,6 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
   const [polForm, setPolForm] = useState(s.transactionPolicies);
 
   const [taxCodes, setTaxCodes] = useState<ApiTaxCode[]>([]);
-  const [newCode, setNewCode] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newRate, setNewRate] = useState('');
-  const [newJur, setNewJur] = useState('National');
-  const [taxBusy, setTaxBusy] = useState(false);
 
   useEffect(() => {
     setPosForm(s.salesPos);
@@ -382,29 +377,6 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
 
   if (destinationId === 'discount_pricing_rules') {
     const dirty = JSON.stringify(discForm) !== JSON.stringify(s.discountsTax);
-    const createTaxCode = async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!newCode.trim() || !newName.trim() || !newRate) return;
-      setTaxBusy(true);
-      try {
-        await taxApi.createCode({
-          code: newCode.trim().toUpperCase(),
-          name: newName.trim(),
-          rate: Number(newRate),
-          jurisdiction: newJur.trim() || 'National',
-        });
-        setNewCode('');
-        setNewName('');
-        setNewRate('');
-        setNewJur('National');
-        triggerShortcutNotice('Tax code registered');
-        setTaxCodes(await taxApi.listCodes());
-      } catch (err: any) {
-        triggerShortcutNotice(err?.message || 'Failed to add tax code', 'error');
-      } finally {
-        setTaxBusy(false);
-      }
-    };
 
     return (
       <div className="space-y-5">
@@ -418,7 +390,7 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
               onClick={() => setCurrentView('tax-codes')}
               icon={<Percent className="h-3.5 w-3.5" />}
             >
-              Open Full Tax Register
+              Manage Tax Codes
             </Button>
           }
         >
@@ -471,9 +443,13 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
           </div>
           <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-slate-300">
             Discount caps, stacking rules, promotion compatibility, manual price overrides, and margin floors are governed centrally under{' '}
-            <strong className="font-semibold text-slate-900 dark:text-white">
-              05 · Pricing &amp; Profitability → 17 · Pricing Policies
-            </strong>{' '}
+            <button
+              type="button"
+              onClick={() => openSettingsDestination('pricing_rules')}
+              className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200"
+            >
+              Pricing Policies
+            </button>{' '}
             to prevent duplicate configuration.
           </div>
         </SectionCard>
@@ -494,82 +470,23 @@ export const SalesAndCustomerPanels: React.FC<SettingsPanelProps> = ({
 
         <SectionCard
           title="Jurisdiction Tax Codes"
-          subtitle="Reusable tax codes available across invoices, bills, and POS items."
+          subtitle="Tax codes are created and managed in one place under Finance → Tax Codes to keep rates consistent across your books."
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setCurrentView('tax-codes')}
+              icon={<Percent className="h-3.5 w-3.5" />}
+            >
+              Open Tax Codes
+            </Button>
+          }
         >
-          {canEdit && (
-            <form onSubmit={createTaxCode} className="grid gap-3 sm:grid-cols-6 items-end">
-              <FieldRow label="Code">
-                <input
-                  type="text"
-                  placeholder="VAT16"
-                  className="app-input w-full font-mono uppercase"
-                  value={newCode}
-                  onChange={e => setNewCode(e.target.value.toUpperCase())}
-                />
-              </FieldRow>
-              <FieldRow label="Description" className="sm:col-span-2">
-                <input
-                  type="text"
-                  placeholder="Standard VAT 16.5%"
-                  className="app-input w-full"
-                  value={newName}
-                  onChange={e => setNewName(e.target.value)}
-                />
-              </FieldRow>
-              <FieldRow label="Jurisdiction">
-                <input
-                  type="text"
-                  placeholder="National"
-                  className="app-input w-full"
-                  value={newJur}
-                  onChange={e => setNewJur(e.target.value)}
-                />
-              </FieldRow>
-              <FieldRow label="Rate (%)">
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="16.5"
-                  className="app-input w-full font-mono tabular-nums"
-                  value={newRate}
-                  onChange={e => setNewRate(e.target.value)}
-                />
-              </FieldRow>
-              <Button type="submit" variant="secondary" size="sm" loading={taxBusy} icon={<Plus className="h-3.5 w-3.5" />}>
-                Add Tax Code
-              </Button>
-            </form>
-          )}
-          <div className="surface overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="data-table data-table-compact">
-                <thead>
-                  <tr>
-                    <th>Code</th>
-                    <th>Name</th>
-                    <th>Jurisdiction</th>
-                    <th>Rate</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {taxCodes.map(tc => (
-                    <tr key={tc.id}>
-                      <td className="font-mono font-semibold">{tc.code}</td>
-                      <td>{tc.name}</td>
-                      <td className="text-slate-500">{tc.jurisdiction || 'General'}</td>
-                      <td className="font-mono tabular-nums">{tc.rate}%</td>
-                      <td>
-                        <StatusBadge tone={tc.is_active ? 'success' : 'neutral'}>
-                          {tc.is_active ? 'Active' : 'Inactive'}
-                        </StatusBadge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            {taxCodes.length > 0
+              ? `${taxCodes.length} tax code(s) available for selection above. Edit, add, or review collected tax in Finance → Tax Codes.`
+              : 'No tax codes created yet. Create tax codes in Finance → Tax Codes.'}
+          </p>
         </SectionCard>
       </div>
     );

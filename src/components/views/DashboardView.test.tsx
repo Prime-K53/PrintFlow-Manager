@@ -287,7 +287,15 @@ describe('DashboardView', () => {
     expect(screen.queryByText('vs FY-2025 to date')).not.toBeInTheDocument();
   });
 
-  it('shows No prior data when prior year figure is zero', async () => {
+  it('falls back to last month comparison instead of vs FY-2025 when prior year figure is zero', async () => {
+    const now = new Date();
+    const prevDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const expectedPrevMonth = prevDate
+      .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+      .toUpperCase();
+    const currYm = now.toISOString().slice(0, 7);
+    const prevYm = prevDate.toISOString().slice(0, 7);
+
     mockFinancialYears.items = [
       { id: 6, code: 'FY-2025', label: 'Year 6', startDate: '2025-01-01', endDate: '2025-12-31', isCurrent: false },
       { id: 7, code: 'FY-2026', label: 'Year 7', startDate: '2026-01-01', endDate: '2026-12-31', isCurrent: true },
@@ -298,12 +306,48 @@ describe('DashboardView', () => {
             ...sampleOverview,
             kpis: { ...sampleOverview.kpis, ytdRevenue: 0, ytdCogs: 0, ytdExpenses: 0 },
           })
-        : Promise.resolve(sampleOverview)
+        : Promise.resolve({
+            ...sampleOverview,
+            monthlyTrend: [
+              { month: prevYm, revenue: 4000, cogs: 1500, expenses: 2000 },
+              { month: currYm, revenue: 5000, cogs: 2000, expenses: 2500 },
+            ],
+          })
+    );
+
+    render(<DashboardView />);
+    expect((await screen.findAllByText(`vs ${expectedPrevMonth}`)).length).toBe(2);
+    expect(screen.queryByText('vs FY-2025')).not.toBeInTheDocument();
+    expect(screen.getAllByText('▲ 25%').length).toBe(2);
+  });
+
+  it('shows No prior data vs last month when both prior year and prior month are zero', async () => {
+    const now = new Date();
+    const prevDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const expectedPrevMonth = prevDate
+      .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+      .toUpperCase();
+    const currYm = now.toISOString().slice(0, 7);
+
+    mockFinancialYears.items = [
+      { id: 6, code: 'FY-2025', label: 'Year 6', startDate: '2025-01-01', endDate: '2025-12-31', isCurrent: false },
+      { id: 7, code: 'FY-2026', label: 'Year 7', startDate: '2026-01-01', endDate: '2026-12-31', isCurrent: true },
+    ];
+    getAnalyticsOverviewMock.mockImplementation((params?: { startDate?: string }) =>
+      params?.startDate === '2025-01-01'
+        ? Promise.resolve({
+            ...sampleOverview,
+            kpis: { ...sampleOverview.kpis, ytdRevenue: 0, ytdCogs: 0, ytdExpenses: 0 },
+          })
+        : Promise.resolve({
+            ...sampleOverview,
+            monthlyTrend: [{ month: currYm, revenue: 5400, cogs: 2150, expenses: 5200 }],
+          })
     );
 
     render(<DashboardView />);
     expect((await screen.findAllByText('No prior data')).length).toBe(3);
-    expect(screen.queryByText('New')).not.toBeInTheDocument();
-    expect(screen.getAllByText('vs FY-2025').length).toBe(2);
+    expect(screen.queryByText('vs FY-2025')).not.toBeInTheDocument();
+    expect(screen.getAllByText(`vs ${expectedPrevMonth}`).length).toBe(2);
   });
 });

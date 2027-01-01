@@ -260,7 +260,7 @@ export function createUserRouter(db: ServerDatabase): Router {
         await assertCanAllocateSeat(tx, Number(inv.company_id));
       } catch (err) {
         if (err instanceof AccountingError) {
-          return { ok: false as const, status: err.statusCode, error: err.message };
+          return { ok: false as const, status: err.statusCode, error: err.message, code: err.code };
         }
         throw err;
       }
@@ -330,7 +330,12 @@ export function createUserRouter(db: ServerDatabase): Router {
       return { ok: true as const, inv, userId, existingUid };
     });
 
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({
+        error: outcome.error,
+        ...('code' in outcome && outcome.code ? { code: outcome.code } : {}),
+      });
+    }
 
     const sbSync = await syncUserToSupabaseAdmin(db.config, {
       email: outcome.inv.email,
@@ -403,7 +408,7 @@ export function createUserRouter(db: ServerDatabase): Router {
             await assertCanAllocateSeat(tx, auth.companyId);
           } catch (err) {
             if (err instanceof AccountingError) {
-              return { ok: false as const, status: err.statusCode, error: err.message };
+              return { ok: false as const, status: err.statusCode, error: err.message, code: err.code };
             }
             throw err;
           }

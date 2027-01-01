@@ -980,11 +980,6 @@ export const ChartOfAccountsView: React.FC = () => {
   const [newPeriodName, setNewPeriodName] = useState('');
   const [newPeriodStart, setNewPeriodStart] = useState('2026-10-01');
   const [newPeriodEnd, setNewPeriodEnd] = useState('2026-10-31');
-  const [closingTargetPeriod, setClosingTargetPeriod] = useState<ApiFiscalPeriod | null>(null);
-  const [generateClosingEntry, setGenerateClosingEntry] = useState(true);
-  const [closingNotes, setClosingNotes] = useState('');
-  const [reopenTargetPeriod, setReopenTargetPeriod] = useState<ApiFiscalPeriod | null>(null);
-  const [reopenReason, setReopenReason] = useState('');
   const [importExcelOpen, setImportExcelOpen] = useState(false);
   const [importExcelEntity, setImportExcelEntity] = useState<'accounts' | 'journals'>('accounts');
   const [exportingExcel, setExportingExcel] = useState(false);
@@ -1383,63 +1378,6 @@ export const ChartOfAccountsView: React.FC = () => {
     }
   };
 
-  const handleSoftClosePeriod = async (p: ApiFiscalPeriod) => {
-    setErrorBanner(null);
-    try {
-      await accountingApi.softClosePeriod(p.id);
-      triggerShortcutNotice(`Soft-closed "${p.period_name}" (adjusting entries only)`);
-    } catch (err: any) {
-      setErrorBanner(err?.message || 'Unable to soft-close period');
-    }
-  };
-
-  const handleConfirmClosePeriod = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!closingTargetPeriod) return;
-    setErrorBanner(null);
-    try {
-      const res = await accountingApi.closePeriod(closingTargetPeriod.id, {
-        generateClosingEntry,
-        notes: closingNotes.trim() || undefined,
-      });
-      triggerShortcutNotice(
-        res.closingTransactionId
-          ? `Closed "${closingTargetPeriod.period_name}" & posted closing entry`
-          : `Closed "${closingTargetPeriod.period_name}"`
-      );
-      setClosingTargetPeriod(null);
-      setClosingNotes('');
-    } catch (err: any) {
-      setErrorBanner(err?.message || 'Unable to close fiscal period');
-    }
-  };
-
-  const handleConfirmReopenPeriod = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reopenTargetPeriod) return;
-    const trimmed = reopenReason.trim();
-    if (trimmed.length < 10) {
-      setErrorBanner('Please provide a meaningful reopening reason of at least 10 characters.');
-      return;
-    }
-    setErrorBanner(null);
-    try {
-      const res = await accountingApi.reopenPeriod(reopenTargetPeriod.id, trimmed);
-      if (res.approvalRequired) {
-        triggerShortcutNotice(
-          `Reopening request submitted for maker-checker approval ("${reopenTargetPeriod.period_name}").`,
-          'info'
-        );
-      } else {
-        triggerShortcutNotice(`Reopened "${reopenTargetPeriod.period_name}"`);
-      }
-      setReopenTargetPeriod(null);
-      setReopenReason('');
-    } catch (err: any) {
-      setErrorBanner(err?.message || 'Unable to reopen fiscal period');
-    }
-  };
-
   const buildCoaActionContext = (record: any, pendingId?: string | null): ActionEligibilityContext<any> => ({
     authenticated,
     permissions,
@@ -1496,47 +1434,17 @@ export const ChartOfAccountsView: React.FC = () => {
   }, []);
 
   const renderPeriodActions = (p: any) => {
-    const startMs = new Date(`${String(p.start_date).slice(0, 10)}T00:00:00Z`).getTime();
-    const endMs = new Date(`${String(p.end_date).slice(0, 10)}T00:00:00Z`).getTime();
-    const isYearEndSpan =
-      Number.isFinite(startMs) && Number.isFinite(endMs) && Math.floor((endMs - startMs) / 86_400_000) + 1 >= 360;
-    const defs: AdvancedActionDefinition<any>[] = [];
-    if (canClosePeriods && p.status === 'open' && canMonthlyClose) {
-      defs.push({
-        id: 'soft-close',
-        label: 'Soft-Close (Adjusting Only)',
-        icon: <Lock className="w-3.5 h-3.5 text-amber-700" />,
+    const defs: AdvancedActionDefinition<any>[] = [
+      {
+        id: 'manage-close',
+        label: 'Close or Reopen in Approvals & Close',
+        icon: <Lock className="w-3.5 h-3.5 text-brand-600" />,
         group: 'process',
         groupLabel: 'Period',
-        requiredPermission: 'periods:close',
-        execute: async () => handleSoftClosePeriod(p),
-      });
-    }
-    if (canClosePeriods && p.status !== 'closed' && (canMonthlyClose || isYearEndSpan)) {
-      defs.push({
-        id: 'hard-close',
-        label: isYearEndSpan && !canMonthlyClose ? 'Lock Year-End Period' : 'Close Period & Lock',
-        icon: <CheckCircle2 className="w-3.5 h-3.5 text-rose-600" />,
-        group: 'danger',
-        groupLabel: 'Period',
-        destructive: true,
-        risk: 'destructive',
-        requiredPermission: 'periods:close',
-        confirmation: { title: `Close ${p.period_name}`, message: 'Close and lock this accounting period?', confirmLabel: 'Close', destructive: true },
-        execute: async () => { setClosingTargetPeriod(p); setGenerateClosingEntry(true); setClosingNotes(''); },
-      });
-    }
-    if (canReopenPeriods && p.status !== 'open' && canControlledReopen) {
-      defs.push({
-        id: 'reopen',
-        label: 'Controlled Reopen',
-        icon: <RotateCcw className="w-3.5 h-3.5 text-brand-600" />,
-        group: 'admin',
-        groupLabel: 'Period',
-        requiredPermission: 'periods:reopen',
-        execute: async () => { setReopenTargetPeriod(p); setReopenReason(''); },
-      });
-    }
+        requiredPermission: 'periods:read',
+        execute: async () => setCurrentView('finance-controls', { tab: 'periods' }),
+      },
+    ];
     defs.push({
       id: 'copy-period',
       label: 'Copy Period Name',
@@ -2277,8 +2185,20 @@ export const ChartOfAccountsView: React.FC = () => {
               >
                 Manage Financial Years
               </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setCurrentView('finance-controls', { tab: 'periods' })}
+              >
+                Open Period Close
+              </Button>
             </div>
           </div>
+
+          <InlineAlert tone="info">
+            Period closing, soft-closing, and controlled reopening are managed in one place under{' '}
+            <strong>Finance → Approvals &amp; Close → Period Close</strong>.
+          </InlineAlert>
 
           {entitlementsLoaded && (
             <InlineAlert tone={canMonthlyClose ? 'info' : 'warning'}>
@@ -2632,101 +2552,6 @@ export const ChartOfAccountsView: React.FC = () => {
                   </Button>
                   <Button type="submit" variant="danger" disabled={reversalSubmitting}>
                     {reversalSubmitting ? 'Reversing...' : 'Confirm Reversal'}
-                  </Button>
-                </>
-              }
-            />
-          </form>
-        )}
-      </ModalShell>
-
-      {/* HARD CLOSE PERIOD MODAL */}
-      <ModalShell open={Boolean(closingTargetPeriod)} onClose={() => setClosingTargetPeriod(null)} size="md">
-        <ModalHeader
-          title={`Close Fiscal Period — ${closingTargetPeriod?.period_name ?? ''}`}
-          icon={<Lock className="h-4 w-4" />}
-          tone="rose"
-          onClose={() => setClosingTargetPeriod(null)}
-        />
-        {closingTargetPeriod && (
-          <form onSubmit={handleConfirmClosePeriod} className="flex min-h-0 flex-1 flex-col">
-            <ModalBody className="space-y-4 text-xs">
-              <p className="text-slate-600 dark:text-slate-300">
-                Closing permanently blocks all new journal entries and reversals dated between{' '}
-                <strong className="font-mono">{closingTargetPeriod.start_date}</strong> and{' '}
-                <strong className="font-mono">{closingTargetPeriod.end_date}</strong>.
-              </p>
-              <label className="flex items-start gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={generateClosingEntry}
-                  onChange={e => setGenerateClosingEntry(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300"
-                />
-                <span>
-                  <strong>Generate Year-End Closing Journal Entry</strong> — transfer net Income/Expense balances in this period to Retained Earnings (3200).
-                </span>
-              </label>
-              <FormField label="Closing Notes (Optional)">
-                <input
-                  type="text"
-                  value={closingNotes}
-                  onChange={e => setClosingNotes(e.target.value)}
-                  placeholder="Sign-off note..."
-                  className="app-input"
-                />
-              </FormField>
-            </ModalBody>
-            <ModalFooter
-              right={
-                <>
-                  <Button variant="secondary" onClick={() => setClosingTargetPeriod(null)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" variant="danger">
-                    Close &amp; Lock Period
-                  </Button>
-                </>
-              }
-            />
-          </form>
-        )}
-      </ModalShell>
-
-      {/* REOPEN PERIOD MODAL */}
-      <ModalShell open={Boolean(reopenTargetPeriod)} onClose={() => setReopenTargetPeriod(null)} size="md">
-        <ModalHeader
-          title={`Reopen Fiscal Period — ${reopenTargetPeriod?.period_name ?? ''}`}
-          icon={<Unlock className="h-4 w-4" />}
-          tone="amber"
-          onClose={() => setReopenTargetPeriod(null)}
-        />
-        {reopenTargetPeriod && (
-          <form onSubmit={handleConfirmReopenPeriod} className="flex min-h-0 flex-1 flex-col">
-            <ModalBody className="space-y-4">
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                Original close records and notes are preserved permanently in the audit trail. This reopening event will record your account, timestamp, previous state, and reason.
-              </p>
-              <FormField label="Mandatory Audit Reason (min. 10 characters)" required>
-                <input
-                  type="text"
-                  value={reopenReason}
-                  onChange={e => setReopenReason(e.target.value)}
-                  placeholder="Explain why this locked period is being reopened..."
-                  className="app-input"
-                  minLength={10}
-                  required
-                />
-              </FormField>
-            </ModalBody>
-            <ModalFooter
-              right={
-                <>
-                  <Button variant="secondary" onClick={() => setReopenTargetPeriod(null)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" variant="secondary">
-                    Reopen Period
                   </Button>
                 </>
               }

@@ -34,7 +34,8 @@ import { MasterSettingsPayload, settingsApi } from '../../services/settingsApi';
 import { getViewCache, setViewCache } from '../../services/viewDataCache';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
-import { Button, ErrorState, LoadingState, PageHeader, PageShell } from '../common/ui';
+import { Button, ErrorState, LoadingState, PageHeader, PageShell, Tabs } from '../common/ui';
+import { CompaniesSettingsPanel } from '../settings/CompaniesSettingsPanel';
 
 const AiIntelligencePanels = lazyWithRetry(() =>
   import('./settings/AiIntelligencePanels').then(m => ({ default: m.AiIntelligencePanels }))
@@ -115,6 +116,7 @@ export const SettingsView: React.FC = () => {
   const [savingSection, setSavingSection] = useState<string | null>(null);
 
   const [activeDestId, setActiveDestId] = useState<SettingsDestinationId>('organization_profile');
+  const [settingsTab, setSettingsTab] = useState<'settings' | 'companies'>('settings');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCategories, setExpandedCategories] = useState<Set<SettingsCategoryId>>(
     () => new Set(['01_account_organization', '02_financial_management', '03_sales_customer', '04_inventory_production'])
@@ -248,6 +250,7 @@ export const SettingsView: React.FC = () => {
     saveControllersRef.current.clear();
     setHasUnsavedChanges(false);
     setActiveSaveController(null);
+    setSettingsTab('settings');
     setActiveDestId(requestedSettingsDestination);
     const parentCat = SETTINGS_CATEGORIES.find(cat =>
       cat.destinations.some(d => d.id === requestedSettingsDestination)
@@ -381,7 +384,19 @@ export const SettingsView: React.FC = () => {
         }
       />
 
-      {loading && !payload ? (
+      <Tabs<'settings' | 'companies'>
+        ariaLabel="Settings sections"
+        value={settingsTab}
+        onChange={setSettingsTab}
+        tabs={[
+          { id: 'settings', label: 'Settings' },
+          { id: 'companies', label: 'Companies' },
+        ]}
+      />
+
+      {settingsTab === 'companies' ? (
+        <CompaniesSettingsPanel />
+      ) : loading && !payload ? (
         <LoadingState label="Loading settings..." />
       ) : loadError && !payload ? (
         <ErrorState title="Failed to load settings" message={loadError} onRetry={() => void loadSettings({ force: true })} />

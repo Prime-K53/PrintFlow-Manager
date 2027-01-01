@@ -88,6 +88,16 @@ import {
   writeSubscriptionAuditEvent,
 } from '../services/subscriptionService.ts';
 import {
+  cancelScheduledSeatReduction,
+  createSeatPurchaseInvoice,
+  getSeatPolicy,
+  getTenantSeatSummary,
+  previewSeatPurchaseQuote,
+  scheduleSeatReduction,
+  updateSeatPolicy,
+  type SeatProrationRule,
+} from '../services/subscriptionSeatsService.ts';
+import {
   renderSubscriptionInvoicePdfBuffer,
   type SubscriptionInvoicePdfRow,
 } from '../services/subscriptionInvoicePdfService.ts';
@@ -1735,6 +1745,124 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
     }
   );
 
+  // ─── Tenant Extra Seats Management (/api/subscriptions/seats*) ──────────────
+  router.get(
+    '/subscriptions/seats',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const summary = await db.withSystemDb(tx =>
+          getTenantSeatSummary(tx, auth.companyId)
+        );
+        return res.json(summary);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/seats/quote',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const quantity = Number(req.body?.quantity);
+        const quote = await db.withSystemDb(tx =>
+          previewSeatPurchaseQuote(tx, {
+            companyId: auth.companyId,
+            quantity,
+          })
+        );
+        return res.json(quote);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/seats/invoices',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const quantity = Number(req.body?.quantity);
+        const idempotencyKey =
+          req.header('idempotency-key') ||
+          req.header('x-idempotency-key') ||
+          (typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : null);
+        const result = await db.withSystemDb(tx =>
+          createSeatPurchaseInvoice(tx, {
+            companyId: auth.companyId,
+            quantity,
+            createdBy: auth.userId,
+            idempotencyKey,
+          })
+        );
+        return res.status(result.idempotentReplay ? 200 : 201).json(result);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.post(
+    '/subscriptions/seats/reduce',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const targetPurchasedSeats = Number(req.body?.targetPurchasedSeats);
+        const result = await db.withSystemDb(tx =>
+          scheduleSeatReduction(tx, {
+            companyId: auth.companyId,
+            targetPurchasedSeats,
+            actor: { userId: auth.userId, username: auth.username },
+          })
+        );
+        return res.json(result);
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
+  router.delete(
+    '/subscriptions/seats/reduce',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requireBillingAuthority(),
+    async (req: Request, res: Response) => {
+      try {
+        const auth = req.auth!;
+        const summary = await db.withSystemDb(tx =>
+          cancelScheduledSeatReduction(tx, {
+            companyId: auth.companyId,
+            actor: { userId: auth.userId, username: auth.username },
+          })
+        );
+        return res.json({ summary });
+      } catch (err) {
+        return handleErr(res, err);
+      }
+    }
+  );
+
   // ─── Platform Super Administrator Routes (/api/platform/*) ─────────────────
   router.use('/platform', requireAuth, csrfProtection, requirePlatformAdmin);
 
@@ -1751,6 +1879,43 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
         })
       );
       return res.json(overview);
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  // Extra Seat Policy Configuration (system-only, fail-closed until set)
+  router.get('/platform/subscriptions/seat-policy', async (_req: Request, res: Response) => {
+    try {
+      const policy = await db.withSystemDb(tx => getSeatPolicy(tx));
+      return res.json({ policy });
+    } catch (err) {
+      return handleErr(res, err);
+    }
+  });
+
+  router.put('/platform/subscriptions/seat-policy', async (req: Request, res: Response) => {
+    try {
+      const auth = req.auth!;
+      const policy = await db.withSystemDb(tx =>
+        updateSeatPolicy(tx, {
+          eligiblePlanSlugs:
+            req.body?.eligiblePlanSlugs !== undefined ? req.body.eligiblePlanSlugs : undefined,
+          maxPurchasedSeats:
+            req.body?.maxPurchasedSeats !== undefined
+              ? req.body.maxPurchasedSeats === null
+                ? null
+                : Number(req.body.maxPurchasedSeats)
+              : undefined,
+          prorationRule:
+            req.body?.prorationRule !== undefined
+              ? (req.body.prorationRule as SeatProrationRule | null)
+              : undefined,
+          reason: String(req.body?.reason || ''),
+          actor: { userId: auth.userId, username: auth.username },
+        })
+      );
+      return res.json({ policy });
     } catch (err) {
       return handleErr(res, err);
     }
@@ -2007,7 +2172,23 @@ export function createSubscriptionRoutes(db: ServerDatabase): Router {
                 at: sub.adminOverrideAt,
                 lastActivationSource: sub.lastActivationSource,
                 extraSeats: sub.extraSeats,
+                purchasedExtraSeats: sub.purchasedExtraSeats,
+                pendingPurchasedExtraSeats: sub.pendingPurchasedExtraSeats,
+                pendingSeatsEffectiveAt: sub.pendingSeatsEffectiveAt,
                 customAllowances: sub.customAllowances,
+              }
+            : null,
+          seatBreakdown: sub
+            ? {
+                planBaseSeats: ent.allowances.maxUsers !== undefined && ent.allowances.maxUsers !== null
+                  ? Number(ent.allowances.maxUsers) - Number(sub.extraSeats ?? 0) - Number(sub.purchasedExtraSeats ?? 0)
+                  : null,
+                adminGrantSeats: Number(sub.extraSeats ?? 0),
+                purchasedExtraSeats: Number(sub.purchasedExtraSeats ?? 0),
+                pendingPurchasedExtraSeats: sub.pendingPurchasedExtraSeats,
+                pendingSeatsEffectiveAt: sub.pendingSeatsEffectiveAt,
+                effectiveSeatLimit: ent.allowances.maxUsers ?? null,
+                activeUsers: usage.activeSeats,
               }
             : null,
           usage,

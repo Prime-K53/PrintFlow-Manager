@@ -220,6 +220,7 @@ export interface MasterSettingsPayload {
     simplefinConfigured: boolean;
     rlsActive: boolean;
     appVersion: string;
+    ledgerLocked?: boolean;
   };
 }
 
@@ -1105,11 +1106,23 @@ export async function updateSettingsSection(
           ? patch.engine
           : beforeAll.pdfTemplates.engine,
         accentColor,
-        fontFamily: ['Helvetica', 'Courier', 'Times-Roman', 'Comic Sans MS'].includes(patch.fontFamily)
+        fontFamily: ['Helvetica', 'Courier', 'Times-Roman'].includes(patch.fontFamily)
           ? patch.fontFamily
-          : beforeAll.pdfTemplates.fontFamily,
-        companyNameFontSize: clampNum(patch.companyNameFontSize, 12, 32, beforeAll.pdfTemplates.companyNameFontSize),
-        bodyFontSize: clampNum(patch.bodyFontSize, 9, 16, beforeAll.pdfTemplates.bodyFontSize),
+          : patch.fontFamily === 'Comic Sans MS'
+            ? 'Helvetica'
+            : beforeAll.pdfTemplates.fontFamily,
+        companyNameFontSize: clampNum(
+          Number(patch.companyNameFontSize) === 18 ? 14 : patch.companyNameFontSize,
+          12,
+          20,
+          beforeAll.pdfTemplates.companyNameFontSize
+        ),
+        bodyFontSize: clampNum(
+          Number(patch.bodyFontSize) === 12 ? 10 : patch.bodyFontSize,
+          9,
+          11,
+          beforeAll.pdfTemplates.bodyFontSize
+        ),
         logoWidth: clampNum(patch.logoWidth, 80, 220, beforeAll.pdfTemplates.logoWidth),
         showCompanyLogo: boolVal(patch.showCompanyLogo, beforeAll.pdfTemplates.showCompanyLogo),
         showSignature: boolVal(patch.showSignature, beforeAll.pdfTemplates.showSignature),
