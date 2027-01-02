@@ -674,7 +674,7 @@ async function main() {
       await adapter.withCompanyDb(coGold.companyId, async tx => {
         await tx.query(
           `INSERT INTO company_settings (company_id, setting_key, setting_value)
-           VALUES ($1, 'accounting.closing_date', '2029-03-01')
+           VALUES ($1, 'closing_date', '2029-03-01')
            ON CONFLICT (company_id, setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value`,
           [coGold.companyId]
         );

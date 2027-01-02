@@ -393,8 +393,8 @@ describe('Account Statement PDF — Short, Long, Mono & Security Verification', 
     };
 
     expect(findFontSizeForText(sealedTree, longCompany)).toBeGreaterThanOrEqual(8.2);
-    // Sealed meta segments render in the normal font, 1pt larger than metaSize.
-    expect(findFontSizeForText(sealedTree, 'Fingerprint 7F3A 91C2')).toBeCloseTo(8.6);
+    // Sealed meta segments render in the normal font, 1pt larger than metaSize (8pt floor -> 9pt).
+    expect(findFontSizeForText(sealedTree, 'Fingerprint 7F3A 91C2')).toBeCloseTo(9);
     expect(findFontSizeForText(sealedTree, 'Digitally verified')).toBeGreaterThanOrEqual(7.8);
     expect(findFontSizeForText(unsealedTree, 'Not sealed yet')).toBeGreaterThanOrEqual(7.8);
   });
