@@ -167,8 +167,7 @@ async function run(): Promise<void> {
       await tx.query(
         `UPDATE subscription_plans
             SET monthly_price = CASE slug WHEN 'silver' THEN 50000.00 WHEN 'gold' THEN 120000.00 ELSE monthly_price END,
-                annual_price  = CASE slug WHEN 'silver' THEN 500000.00 WHEN 'gold' THEN 1200000.00 ELSE annual_price END,
-                pricing_status = 'configured'
+                annual_price  = CASE slug WHEN 'silver' THEN 500000.00 WHEN 'gold' THEN 1200000.00 ELSE annual_price END
           WHERE slug IN ('silver', 'gold')`
       );
 
