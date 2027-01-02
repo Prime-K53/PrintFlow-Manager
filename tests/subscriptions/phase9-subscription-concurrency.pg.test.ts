@@ -286,6 +286,14 @@ async function run(): Promise<void> {
       ]);
       assertNoDeadlock(res, 'Scenario 1 (double approval)');
       assert.equal(new Set(pids).size, 2, 'Scenario 1 must use 2 distinct backend PIDs');
+      
+      // Debug: Log all results
+      for (let i = 0; i < res.length; i++) {
+        if (res[i].status === 'rejected') {
+          console.error(`  Scenario 1 call ${i + 1} rejected:`, (res[i] as PromiseRejectedResult).reason);
+        }
+      }
+      
       const fulfilled = res.filter(
         (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof verifyManualPayment>>> =>
           r.status === 'fulfilled'
