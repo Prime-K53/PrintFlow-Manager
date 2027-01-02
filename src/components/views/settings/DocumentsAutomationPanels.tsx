@@ -33,7 +33,9 @@ import {
   mmToPdfPt,
   validateBodyFontSize,
 } from '../../../pdf/typeScale';
+import { normalizeDocumentSecurityFooterSettings } from '../../../shared/documentSecurityFooterConfig';
 import { DocumentDesignPreviewCard } from './DocumentDesignPreviewCard';
+import { DocumentSecurityFooterSettingsCard } from './DocumentSecurityFooterSettingsCard';
 import {
   FieldRow,
   SectionCard,
@@ -113,9 +115,20 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
       statementFontSize: stmtFontCheck.ok ? stmtFontCheck.value : pdfForm.statementFontSize,
       bodyFontSize: txFontCheck.ok ? txFontCheck.value : pdfForm.bodyFontSize,
       logoWidth: Math.round(mmToPdfPt(pdfForm.transactionLogoWidthMm ?? DEFAULT_LOGO_WIDTH_MM)),
+      securityFooter: normalizeDocumentSecurityFooterSettings(
+        pdfForm.securityFooter,
+        pdfForm.accentColor
+      ),
+    };
+    const baselinePdfTemplates = {
+      ...s.pdfTemplates,
+      securityFooter: normalizeDocumentSecurityFooterSettings(
+        s.pdfTemplates.securityFooter,
+        s.pdfTemplates.accentColor
+      ),
     };
     const dirty =
-      JSON.stringify(effectivePdfForm) !== JSON.stringify(s.pdfTemplates) ||
+      JSON.stringify(effectivePdfForm) !== JSON.stringify(baselinePdfTemplates) ||
       hasFontValidationError;
     const logoWidthOptions: number[] = [];
     for (let mm = LOGO_WIDTH_MM_MIN; mm <= LOGO_WIDTH_MM_MAX; mm += LOGO_WIDTH_MM_STEP) {
@@ -186,6 +199,22 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
             },
           ],
           notes: pdfForm.defaultFooterText || s.paymentDetails.defaultPaymentInstructions,
+          paymentInstructions:
+            s.paymentDetails.defaultPaymentInstructions ||
+            'Bank Transfer · Reference the invoice number on payment.',
+          isConverted: true,
+          sourceNumber: 'QT-2026-0018',
+          sourceQuoteNumber: 'QT-2026-0018',
+          convertedFrom: 'QT-2026-0018',
+          conversionDetails: {
+            date: new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10),
+            acceptedBy: 'Bursar, Lilongwe Model Secondary School',
+          },
+          outstandingBalance: 125000,
+          customerOutstandingBalance: 125000,
+          totalCustomerOutstanding: 125000,
+          walletBalance: 35000,
+          customerWalletBalance: 35000,
         },
         'Template Preview Invoice'
       );
@@ -230,6 +259,7 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
                 <option value="Helvetica">Helvetica</option>
                 <option value="Times-Roman">Times New Roman</option>
                 <option value="Courier">Courier</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
               </select>
             </FieldRow>
             <FieldRow label="PDF Accent Color">
@@ -547,6 +577,13 @@ export const DocumentsAutomationPanels: React.FC<SettingsPanelProps> = ({
             />
           </div>
         </SectionCard>
+
+        <DocumentSecurityFooterSettingsCard
+          value={pdfForm.securityFooter}
+          companyName={s.organization.name}
+          canEdit={canEdit}
+          onChange={next => setPdfForm(prev => ({ ...prev, securityFooter: next }))}
+        />
 
         <SectionCard
           title="Enabled Document Types"

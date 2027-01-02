@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CreditCard, Plug, RefreshCw, Server, Cog, ShieldCheck } from 'lucide-react';
+import { CreditCard, Plug, RefreshCw, Server, Cog, ShieldCheck, FileLock2 } from 'lucide-react';
 import { adminApi } from '../../services/v2Api';
 import { useAccounting } from '../../context/AccountingContext';
+import { useAuth } from '../../context/AuthContext';
 import { parseWorkspaceLocation } from '../../routing/workspaceRoutes';
 import {
   consumePendingViewTabTarget,
@@ -13,12 +14,14 @@ import { IntegrationManager } from './IntegrationManager';
 import { ReleaseManager } from './ReleaseManager';
 import { SubscriptionOverviewPanel } from './SubscriptionOverviewPanel';
 import { PlatformSubscriptionsDashboard } from './platform/PlatformSubscriptionsDashboard';
+import { PrivacyApprovalsPanel } from './PrivacyApprovalsPanel';
 
-type Tab = 'integrations' | 'platform-subscriptions' | 'billing' | 'releases';
+type Tab = 'integrations' | 'platform-subscriptions' | 'privacy-approvals' | 'billing' | 'releases';
 
 const VALID_TABS: ReadonlySet<Tab> = new Set([
   'integrations',
   'platform-subscriptions',
+  'privacy-approvals',
   'billing',
   'releases',
 ]);
@@ -38,6 +41,8 @@ function resolveTab(raw: string | undefined): Tab | null {
  */
 export const SubscriptionManager: React.FC = () => {
   const { openSettingsDestination } = useAccounting();
+  const { user } = useAuth();
+  const isPlatformSuperAdmin = Boolean(user?.isPlatformAdmin);
   const [tab, setTab] = useState<Tab>(() => {
     const pending = resolveTab(consumePendingViewTabTarget('system-admin')?.tab);
     if (pending) return pending;
@@ -117,6 +122,15 @@ export const SubscriptionManager: React.FC = () => {
             label: 'Platform Subscriptions',
             icon: <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />,
           },
+          ...(isPlatformSuperAdmin
+            ? [
+                {
+                  id: 'privacy-approvals' as const,
+                  label: 'Privacy Approvals',
+                  icon: <FileLock2 className="h-3.5 w-3.5" strokeWidth={1.75} />,
+                },
+              ]
+            : []),
           { id: 'billing', label: 'Billing', icon: <CreditCard className="h-3.5 w-3.5" strokeWidth={1.75} /> },
           { id: 'releases', label: 'Releases & Audit', icon: <Server className="h-3.5 w-3.5" strokeWidth={1.75} /> },
         ]}
@@ -124,6 +138,7 @@ export const SubscriptionManager: React.FC = () => {
 
       {tab === 'integrations' && <IntegrationManager />}
       {tab === 'platform-subscriptions' && <PlatformSubscriptionsDashboard />}
+      {tab === 'privacy-approvals' && isPlatformSuperAdmin && <PrivacyApprovalsPanel />}
       {tab === 'billing' && <SubscriptionOverviewPanel />}
       {tab === 'releases' && (
         <div className="space-y-4">

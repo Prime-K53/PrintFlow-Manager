@@ -5,6 +5,7 @@ import {
   MasterSettingsSectionKey,
   parsePaymentTermsDays,
 } from '../shared/settingsSchema';
+import { normalizeDocumentSecurityFooterSettings } from '../shared/documentSecurityFooterConfig';
 import type { CompanyConfig } from '../pdf/stubs/types';
 
 export interface PaymentAccountConfigRow {
@@ -231,11 +232,16 @@ export function syncMasterSettingsToBrowserCaches(
         transactionLogoWidthMm: settings.pdfTemplates.transactionLogoWidthMm,
         statementLogoWidthMm: settings.pdfTemplates.statementLogoWidthMm,
         showCompanyLogo: settings.pdfTemplates.showCompanyLogo,
+        showSignature: settings.pdfTemplates.showSignature,
         showPaymentTerms: settings.pdfTemplates.showPaymentTerms,
         showDueDate: settings.pdfTemplates.showDueDate,
         showOutstandingAndWalletBalances: settings.pdfTemplates.showOutstandingAndWalletBalances,
         showAccountSummary: settings.pdfTemplates.showAccountSummary,
         showConversionHistory: settings.pdfTemplates.showConversionHistory,
+        securityFooter: normalizeDocumentSecurityFooterSettings(
+          settings.pdfTemplates.securityFooter,
+          settings.pdfTemplates.accentColor || settings.appearance.accentColor || '#0f2744'
+        ),
       },
       transactionSettings: {
         defaultPaymentTermsDays: termsDays,

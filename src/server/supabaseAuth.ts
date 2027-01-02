@@ -6,6 +6,7 @@ import { ServerConfig } from './config.ts';
 export interface VerifiedSupabaseClaims {
   sub: string;
   email?: string;
+  emailVerified?: boolean;
   role?: string;
   payload: JWTPayload;
 }
@@ -67,6 +68,7 @@ export async function verifySupabaseJwt(
   return {
     sub: payload.sub,
     email: typeof payload.email === 'string' ? payload.email : undefined,
+    emailVerified: payload.email_verified === true,
     role: typeof payload.role === 'string' ? payload.role : undefined,
     payload,
   };
@@ -161,10 +163,10 @@ export function parseCookies(cookieHeader: string | undefined): Record<string, s
 export async function syncUserToSupabaseAdmin(
   config: ServerConfig,
   params: { email: string; password: string; displayName: string; existingSupabaseUid?: string | null }
-): Promise<{ supabaseUid: string | null; synced: boolean; error?: string }> {
+): Promise<{ supabaseUid: string | null; synced: boolean; created?: boolean; error?: string }> {
   const admin = createSupabaseAdminClient(config);
   if (!admin) {
-    return { supabaseUid: params.existingSupabaseUid ?? null, synced: false };
+    return { supabaseUid: params.existingSupabaseUid ?? null, synced: false, created: false };
   }
   try {
     if (params.existingSupabaseUid) {
@@ -174,8 +176,8 @@ export async function syncUserToSupabaseAdmin(
         email_confirm: true,
         user_metadata: { display_name: params.displayName },
       });
-      if (error) return { supabaseUid: params.existingSupabaseUid, synced: false, error: error.message };
-      return { supabaseUid: data.user?.id ?? params.existingSupabaseUid, synced: true };
+      if (error) return { supabaseUid: params.existingSupabaseUid, synced: false, created: false, error: error.message };
+      return { supabaseUid: data.user?.id ?? params.existingSupabaseUid, synced: true, created: false };
     }
 
     const { data, error } = await admin.auth.admin.createUser({
@@ -189,13 +191,33 @@ export async function syncUserToSupabaseAdmin(
       const list = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
       const found = list.data?.users?.find(u => u.email?.toLowerCase() === params.email.toLowerCase());
       if (found) {
-        return { supabaseUid: found.id, synced: true };
+        return { supabaseUid: found.id, synced: true, created: false };
       }
-      return { supabaseUid: null, synced: false, error: error.message };
+      return { supabaseUid: null, synced: false, created: false, error: error.message };
     }
-    return { supabaseUid: data.user?.id ?? null, synced: true };
+    return { supabaseUid: data.user?.id ?? null, synced: true, created: Boolean(data.user?.id) };
   } catch (err: any) {
-    return { supabaseUid: params.existingSupabaseUid ?? null, synced: false, error: err?.message || String(err) };
+    return { supabaseUid: params.existingSupabaseUid ?? null, synced: false, created: false, error: err?.message || String(err) };
+  }
+}
+
+/**
+ * Deletes a newly created Supabase Auth user during registration rollback
+ * so failed local DB transactions never leave orphan external auth accounts.
+ */
+export async function deleteSupabaseAuthUser(
+  config: ServerConfig,
+  supabaseUid: string
+): Promise<{ deleted: boolean; error?: string }> {
+  if (!supabaseUid) return { deleted: false };
+  const admin = createSupabaseAdminClient(config);
+  if (!admin) return { deleted: false };
+  try {
+    const { error } = await admin.auth.admin.deleteUser(supabaseUid);
+    if (error) return { deleted: false, error: error.message };
+    return { deleted: true };
+  } catch (err: any) {
+    return { deleted: false, error: err?.message || String(err) };
   }
 }
 

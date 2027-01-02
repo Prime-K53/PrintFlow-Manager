@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Plus, UserCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lock, Plus, UserCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar } from '../../design-system';
+import { CompanyBranchesPanel } from './CompanyBranchesPanel';
 
 export const CompaniesSettingsPanel: React.FC = () => {
-  const { activeCompany, companies, switchCompany, createCompany, hasPermission } = useAuth();
-  const canCreateCompany = hasPermission('companies:create');
+  const { user, activeCompany, companies, switchCompany, createCompany, hasPermission, authError } = useAuth();
+  const isPlatformSuperAdmin = Boolean(user?.isPlatformAdmin);
+  const reachedTenantCompanyLimit = !isPlatformSuperAdmin && companies.length >= 1;
+  const canCreateCompany = hasPermission('companies:create') && !reachedTenantCompanyLimit;
 
   const [newCompName, setNewCompName] = useState('');
   const [newCompEin, setNewCompEin] = useState('');
@@ -13,17 +16,22 @@ export const CompaniesSettingsPanel: React.FC = () => {
 
   const handleCreateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCompName.trim()) return;
+    if (!newCompName.trim() || reachedTenantCompanyLimit) return;
     const ok = await createCompany({
       name: newCompName.trim(),
-      ein: newCompEin.trim() || 'TPIN-000000',
+      ein: newCompEin.trim() || undefined,
     });
     if (ok) {
       setStatusMsg({ type: 'ok', text: `Created and switched to "${newCompName.trim()}".` });
       setNewCompName('');
       setNewCompEin('');
     } else {
-      setStatusMsg({ type: 'err', text: 'Could not create company.' });
+      setStatusMsg({
+        type: 'err',
+        text:
+          authError ||
+          'Each subscription covers one company only. Register a separate business account and subscription to create an additional company.',
+      });
     }
   };
 
@@ -51,7 +59,10 @@ export const CompaniesSettingsPanel: React.FC = () => {
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:col-span-2">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">Your Authorized Companies</h2>
-            <span className="font-mono text-xs tabular-nums text-slate-500">{companies.length} companies</span>
+            <span className="font-mono text-xs tabular-nums text-slate-500">
+              {companies.length} {companies.length === 1 ? 'company' : 'companies'}
+              {!isPlatformSuperAdmin ? ' · 1 max per subscription' : ''}
+            </span>
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {companies.map(c => {
@@ -99,10 +110,24 @@ export const CompaniesSettingsPanel: React.FC = () => {
         </div>
 
         <div className="space-y-4 self-start rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Create New Isolated Company</h2>
-          {!canCreateCompany ? (
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            {reachedTenantCompanyLimit ? 'One Company per Subscription' : 'Create New Isolated Company'}
+          </h2>
+          {reachedTenantCompanyLimit ? (
+            <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
+              <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Each subscription supports <strong>1 tenant and 1 company</strong>. Additional companies cannot be created under this subscription.
+                </span>
+              </div>
+              <p className="text-slate-500 dark:text-slate-400">
+                To manage a separate business, sign out and register a new business account with its own subscription.
+              </p>
+            </div>
+          ) : !canCreateCompany ? (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Only an Administrator can provision an additional isolated company book inside your workspace.
+              Only a Platform Super Administrator can provision an additional isolated company book.
             </p>
           ) : (
             <form onSubmit={handleCreateCompany} className="space-y-3">
@@ -142,6 +167,8 @@ export const CompaniesSettingsPanel: React.FC = () => {
           )}
         </div>
       </div>
+
+      <CompanyBranchesPanel />
     </div>
   );
 };

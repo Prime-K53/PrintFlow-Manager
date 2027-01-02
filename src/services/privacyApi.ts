@@ -56,7 +56,56 @@ export interface AccountClosureRequestRow {
   cancelled_at: string | null;
 }
 
+export interface SensitiveExportRequestRow {
+  id: number;
+  company_id: number;
+  company_name?: string;
+  requested_by_user_id: number;
+  requested_by_name?: string | null;
+  requested_by_email?: string | null;
+  requested_by_username?: string | null;
+  scope: 'full_sensitive';
+  reason: string | null;
+  status: 'pending' | 'approved' | 'rejected' | 'downloaded';
+  reviewed_by_user_id: number | null;
+  reviewed_by_name?: string | null;
+  review_note: string | null;
+  requested_at: string;
+  reviewed_at: string | null;
+  expires_at: string | null;
+  downloaded_at: string | null;
+}
+
+export interface PlatformClosureRequestRow extends AccountClosureRequestRow {
+  company_id: number;
+  company_name?: string;
+  requested_by_name?: string | null;
+  requested_by_email?: string | null;
+}
+
+export interface ResolvedOperatorMetadata {
+  tradingName: string;
+  legalEntityName: string;
+  registrationNumber: string;
+  tpin: string;
+  registeredAddress: string;
+  supportEmail: string;
+  privacyEmail: string;
+  phone: string;
+  dpoName: string;
+  hostingRegion: string;
+  supervisoryAuthority: string;
+  retentionPeriodDays: string;
+  statutoryFinancialRetention: string;
+}
+
 export const privacyApi = {
+  getLegalDocumentsMeta: () =>
+    requestJson<{
+      operator: ResolvedOperatorMetadata;
+      versions: Record<LegalDocumentType, string>;
+    }>('/api/privacy/legal-documents'),
+
   getLegalAcceptances: () =>
     requestJson<{
       acceptances: LegalAcceptanceRecord[];
@@ -96,6 +145,43 @@ export const privacyApi = {
     requestJson<{ request: AccountClosureRequestRow }>(`/api/privacy/account-closure/${id}/cancel`, {
       method: 'POST',
     }),
+
+  getSensitiveExportRequests: () =>
+    requestJson<{ requests: SensitiveExportRequestRow[] }>('/api/privacy/export-requests'),
+
+  requestSensitiveExport: (reason: string) =>
+    requestJson<{ request: SensitiveExportRequestRow }>('/api/privacy/export-requests', {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+
+  downloadSensitiveExportUrl: (id: number) => `/api/privacy/export-requests/${id}/download`,
+
+  getPlatformSensitiveExportRequests: () =>
+    requestJson<{ requests: SensitiveExportRequestRow[] }>('/api/platform/privacy/export-requests'),
+
+  approveSensitiveExportRequest: (id: number, reviewNote?: string) =>
+    requestJson<{ request: SensitiveExportRequestRow }>(
+      `/api/platform/privacy/export-requests/${id}/approve`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reviewNote: reviewNote || '' }),
+      }
+    ),
+
+  rejectSensitiveExportRequest: (id: number, reviewNote?: string) =>
+    requestJson<{ request: SensitiveExportRequestRow }>(
+      `/api/platform/privacy/export-requests/${id}/reject`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reviewNote: reviewNote || '' }),
+      }
+    ),
+
+  getPlatformClosureRequests: () =>
+    requestJson<{ requests: PlatformClosureRequestRow[]; defaultWindowDays: number }>(
+      '/api/platform/privacy/closure-requests'
+    ),
 
   getOnboardingState: () => requestJson<OnboardingStateResponse>('/api/onboarding/state'),
 

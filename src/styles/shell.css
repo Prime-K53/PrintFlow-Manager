@@ -221,30 +221,33 @@
   }
 
   .app-topbar .hdr-mobile-monogram {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     flex: 0 0 auto;
     padding: 0;
     border: 0;
-    border-radius: 13px;
-    background: linear-gradient(150deg, var(--color-brand-700), var(--color-brand-950));
-    color: var(--color-gold-300);
-    font-family: var(--font-sans);
-    font-size: 16px;
-    letter-spacing: 0.02em;
+    border-radius: 11px;
+    background: linear-gradient(155deg, var(--color-brand-600), var(--color-brand-800));
+    color: #ffffff;
     cursor: pointer;
-    transition: transform 140ms ease, box-shadow 140ms ease;
+    box-shadow: 0 1px 3px rgba(6, 60, 50, 0.28);
+    transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
   }
 
   .app-topbar .hdr-mobile-monogram:hover {
-    box-shadow: var(--shadow-card);
+    filter: brightness(0.95);
+    box-shadow: 0 2px 6px rgba(6, 60, 50, 0.34);
   }
 
   .app-topbar .hdr-mobile-monogram:active {
     transform: scale(0.96);
+  }
+
+  .app-topbar .hdr-mobile-monogram[aria-expanded='true'] {
+    background: linear-gradient(155deg, var(--color-brand-700), var(--color-brand-950));
   }
 
   .app-topbar-mobile-identity {
@@ -386,16 +389,16 @@
     padding: 0;
     border: 0;
     border-radius: 11px;
-    background: linear-gradient(155deg, #2ca01c, #1f7a14);
+    background: linear-gradient(155deg, var(--color-brand-600), var(--color-brand-800));
     color: #ffffff;
     cursor: pointer;
-    box-shadow: 0 1px 3px rgba(31, 122, 20, 0.28);
+    box-shadow: 0 1px 3px rgba(6, 60, 50, 0.28);
     transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
   }
 
   .app-topbar-tablet .hdr-tablet-nav-btn:hover {
     filter: brightness(0.95);
-    box-shadow: 0 2px 6px rgba(31, 122, 20, 0.34);
+    box-shadow: 0 2px 6px rgba(6, 60, 50, 0.34);
   }
 
   .app-topbar-tablet .hdr-tablet-nav-btn:active {
@@ -403,7 +406,7 @@
   }
 
   .app-topbar-tablet .hdr-tablet-nav-btn[aria-expanded='true'] {
-    background: linear-gradient(155deg, #1b6b12, #144f0d);
+    background: linear-gradient(155deg, var(--color-brand-700), var(--color-brand-950));
   }
 
   .app-topbar-tablet-identity {

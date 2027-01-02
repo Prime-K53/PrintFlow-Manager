@@ -375,6 +375,7 @@ export const StatementTemplate: React.FC<{ data: StatementData; configOverride?:
             verificationUrl={String((data as any)?.verificationUrl || data.securityQrPayload || '')}
             unverifiableDraft={isUnverifiableDraft}
             fontScale={fontScale}
+            securityFooter={config?.invoiceTemplates?.securityFooter}
           />
         </View>
       </Page>

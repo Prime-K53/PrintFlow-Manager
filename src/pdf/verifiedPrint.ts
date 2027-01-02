@@ -124,6 +124,9 @@ export async function printVerifiedBackendDocument(kindOrUrl: string, id?: numbe
 }
 
 import { documentQrApi } from '../services/v2Api';
+import { getStoredCompanyConfig } from './templateConfig';
+import { formatVerificationCode } from './documentIdentity';
+import { renderHtmlSecurityFooter } from '../shared/documentSecurityFooterConfig';
 
 /**
  * Render and print a PrimeDocument PDF via the shared QR-enforcing pipeline.
@@ -166,39 +169,26 @@ export async function printWorkspaceWithVerifiedQr(params: {
 
   if (typeof document === 'undefined') return;
 
-  const badge = document.createElement('div');
-  badge.setAttribute('data-verified-print-qr', '1');
-  badge.style.display = 'none';
-  badge.innerHTML = `
-    <style>
-      @media print {
-        [data-verified-print-qr="1"] {
-          display: flex !important;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          margin-top: 24px;
-          padding-top: 12px;
-          border-top: 1px solid #cbd5e1;
-          font-family: system-ui, sans-serif;
-          font-size: 11px;
-          color: #334155;
-          break-inside: avoid;
-        }
-      }
-    </style>
-    <div>
-      <div style="font-weight:700;color:#0f172a;">Verified Print Record · ${String(params.title || params.documentKind).replace(/</g, '&lt;')}</div>
-      <div style="margin-top:2px;font-family:monospace;">Ref: ${String(res.documentNumber || params.documentNumber).replace(/</g, '&lt;')}</div>
-      <div style="margin-top:2px;color:#475569;">Scan the QR code to confirm authenticity and current status online.</div>
-    </div>
-    <img src="${res.qrDataUrl}" alt="Verification QR" style="width:76px;height:76px;border:1px solid #cbd5e1;" />
-  `;
+  const cfg = getStoredCompanyConfig();
+  const verificationCode = res.contentHash ? formatVerificationCode(res.contentHash, 'verified') : '';
+  const footerHtml = renderHtmlSecurityFooter({
+    companyName: cfg?.companyName || 'Prime Printing',
+    documentNumber: res.documentNumber || params.documentNumber,
+    documentHash: res.contentHash || null,
+    sealedAt: res.sealedAt || res.createdAt || new Date().toISOString(),
+    verificationCode,
+    qrDataUrl: res.qrDataUrl,
+    settings: cfg?.invoiceTemplates?.securityFooter,
+    forPrintOnly: true,
+  });
 
-  document.body.appendChild(badge);
+  const wrapper = document.createElement('div');
+  wrapper.setAttribute('data-verified-print-qr-host', '1');
+  wrapper.innerHTML = `<style>[data-verified-print-qr="1"]{display:none !important;}@media print{[data-verified-print-qr="1"]{display:flex !important;}}</style>${footerHtml}`;
+  document.body.appendChild(wrapper);
   const cleanup = () => {
     try {
-      badge.remove();
+      wrapper.remove();
     } catch {
       // ignore
     }

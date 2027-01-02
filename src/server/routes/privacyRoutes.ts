@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { ServerDatabase } from '../db.ts';
 import { createAuthMiddleware, getClientIp } from '../middleware/auth.ts';
 import { csrfProtection } from '../middleware/csrf.ts';
+import { createEntitlementMiddleware } from '../services/entitlements.ts';
 import { writeAuditLog } from '../audit.ts';
 import {
   LEGAL_CURRENT_VERSIONS,
@@ -21,20 +22,44 @@ const VALID_DOC_TYPES = new Set([
   'other',
 ]);
 
-function parseRetentionDaysFromEnv(): number | null {
+const DEFAULT_CLOSURE_WINDOW_DAYS = 30;
+
+function parseRetentionDaysFromEnv(): number {
   const raw = (process.env.PRIVACY_DELETION_GRACE_DAYS || '').trim();
-  if (!raw) return null;
+  if (!raw) return DEFAULT_CLOSURE_WINDOW_DAYS;
   const n = Number.parseInt(raw, 10);
-  if (!Number.isInteger(n) || n < 1 || n > 3650) return null;
+  if (!Number.isInteger(n) || n < 1 || n > 3650) return DEFAULT_CLOSURE_WINDOW_DAYS;
   return n;
 }
 
-function parseExportWindowDaysFromEnv(): number | null {
+function parseExportWindowDaysFromEnv(): number {
   const raw = (process.env.PRIVACY_EXPORT_WINDOW_DAYS || '').trim();
-  if (!raw) return null;
+  if (!raw) return DEFAULT_CLOSURE_WINDOW_DAYS;
   const n = Number.parseInt(raw, 10);
-  if (!Number.isInteger(n) || n < 1 || n > 365) return null;
+  if (!Number.isInteger(n) || n < 1 || n > 365) return DEFAULT_CLOSURE_WINDOW_DAYS;
   return n;
+}
+
+function getResolvedLegalOperatorDetails() {
+  const pick = (envKey: string, fallback: string) => {
+    const val = (process.env[envKey] || '').trim();
+    return val || fallback;
+  };
+  const retentionDays = parseRetentionDaysFromEnv();
+  return {
+    ...LEGAL_OPERATOR_DETAILS,
+    tradingName: pick('LEGAL_TRADING_NAME', LEGAL_OPERATOR_DETAILS.tradingName),
+    legalEntityName: pick('LEGAL_ENTITY_NAME', LEGAL_OPERATOR_DETAILS.legalEntityName),
+    registrationNumber: pick('LEGAL_REGISTRATION_NUMBER', LEGAL_OPERATOR_DETAILS.registrationNumber),
+    tpin: pick('LEGAL_TPIN', LEGAL_OPERATOR_DETAILS.tpin),
+    registeredAddress: pick('LEGAL_REGISTERED_ADDRESS', LEGAL_OPERATOR_DETAILS.registeredAddress),
+    supportEmail: pick('LEGAL_SUPPORT_EMAIL', LEGAL_OPERATOR_DETAILS.supportEmail),
+    privacyEmail: pick('LEGAL_PRIVACY_EMAIL', LEGAL_OPERATOR_DETAILS.privacyEmail),
+    phone: pick('LEGAL_PHONE', LEGAL_OPERATOR_DETAILS.phone),
+    dpoName: pick('LEGAL_DPO_NAME', LEGAL_OPERATOR_DETAILS.dpoName),
+    hostingRegion: pick('LEGAL_HOSTING_REGION', LEGAL_OPERATOR_DETAILS.hostingRegion),
+    retentionPeriodDays: `${retentionDays} days post-closure export and grace window (final deletion subject to manual Super Admin review, unless longer statutory hold applies)`,
+  };
 }
 
 async function resolveDefaultAccounts(tx: any, companyId: number) {
@@ -80,6 +105,7 @@ async function safeSelectRows(
 export function createPrivacyRouter(db: ServerDatabase): Router {
   const router = Router();
   const { requireAuth, rejectCrossCompanyParams, requirePermission } = createAuthMiddleware(db);
+  const { requirePlatformAdmin } = createEntitlementMiddleware(db);
 
   // Public (secret-free) metadata endpoint for counsel-approved legal docs & operator metadata slots.
   router.get('/privacy/legal-documents', (_req: Request, res: Response) => {
@@ -89,7 +115,7 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
       approvedAt: LEGAL_REVIEW_STATUS.approvedAt,
       notice:
         'Counsel-approved legal documents aligned with the Malawi Data Protection Act, 2024. Acceptance is versioned and timestamped during onboarding.',
-      operator: LEGAL_OPERATOR_DETAILS,
+      operator: getResolvedLegalOperatorDetails(),
       versions: LEGAL_CURRENT_VERSIONS,
       documents: LEGAL_DOCUMENT_LIST,
       openLegalQuestions: MALAWI_DPA_2024_OPEN_QUESTIONS,
@@ -383,7 +409,7 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
           legalAcceptances,
           closureRequests,
           onboardingState: onboardingRows[0] ?? null,
-          note: 'Password hashes, 2FA secrets, session tokens, and signature binaries are intentionally excluded for security.',
+          note: 'Password hashes, 2FA secrets, session tokens, and signature binaries are intentionally excluded for security. Full sensitive exports (employee payroll salaries, bank transactions, and full audit history) require Super Admin approval.',
         };
       });
 
@@ -395,6 +421,497 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
       );
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).send(JSON.stringify(payload, null, 2));
+    }
+  );
+
+  // ── Full Sensitive Export Requests (Super Admin Approval Required) ───────
+  router.get(
+    '/privacy/export-requests',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requirePermission('admin:write'),
+    async (req: Request, res: Response) => {
+      const auth = req.auth!;
+      const rows = await db.withCompanyDb(auth.companyId, async tx => {
+        const r = await tx.query(
+          `SELECT r.id, r.company_id, r.requested_by_user_id, r.scope, r.reason, r.status,
+                  r.reviewed_by_user_id, r.review_note, r.requested_at::text,
+                  r.reviewed_at::text, r.expires_at::text, r.downloaded_at::text,
+                  u.display_name AS requested_by_name, u.username AS requested_by_username
+             FROM privacy_export_requests r
+             LEFT JOIN users u ON u.id = r.requested_by_user_id
+            WHERE r.company_id = $1
+            ORDER BY r.requested_at DESC
+            LIMIT 25`,
+          [auth.companyId]
+        );
+        return r.rows;
+      });
+      return res.json({ requests: rows });
+    }
+  );
+
+  router.post(
+    '/privacy/export-requests',
+    requireAuth,
+    csrfProtection,
+    rejectCrossCompanyParams,
+    requirePermission('admin:write'),
+    async (req: Request, res: Response) => {
+      const auth = req.auth!;
+      const reason = String(req.body?.reason || '').trim().slice(0, 1000) || null;
+      const result = await db.withCompanyDb(auth.companyId, async tx => {
+        const existing = await tx.query<{ id: number }>(
+          `SELECT id FROM privacy_export_requests
+            WHERE company_id = $1 AND status = 'pending'
+            LIMIT 1`,
+          [auth.companyId]
+        );
+        if (existing.rows.length > 0) {
+          return { conflict: true as const };
+        }
+        const ins = await tx.query<{
+          id: number;
+          company_id: number;
+          requested_by_user_id: number;
+          scope: string;
+          reason: string | null;
+          status: string;
+          requested_at: string;
+        }>(
+          `INSERT INTO privacy_export_requests (
+             company_id, requested_by_user_id, scope, reason, status
+           ) VALUES ($1, $2, 'full_sensitive', $3, 'pending')
+           RETURNING id, company_id, requested_by_user_id, scope, reason, status, requested_at::text`,
+          [auth.companyId, auth.userId, reason]
+        );
+        const row = ins.rows[0];
+        await writeAuditLog(tx, {
+          companyId: auth.companyId,
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          action: 'SENSITIVE_EXPORT_REQUESTED',
+          tableName: 'privacy_export_requests',
+          recordId: Number(row.id),
+          newValues: { scope: 'full_sensitive', reason },
+        });
+        return { conflict: false as const, request: row };
+      });
+      if (result.conflict) {
+        return res.status(409).json({
+          error: 'A sensitive export request is already pending Super Admin review for this company.',
+        });
+      }
+      return res.status(201).json({ request: result.request });
+    }
+  );
+
+  router.get(
+    '/privacy/export-requests/:id/download',
+    requireAuth,
+    rejectCrossCompanyParams,
+    requirePermission('admin:write'),
+    async (req: Request, res: Response) => {
+      const auth = req.auth!;
+      const companyId = auth.companyId;
+      const requestId = Number(req.params.id);
+      if (!Number.isInteger(requestId) || requestId <= 0) {
+        return res.status(400).json({ error: 'Invalid export request ID' });
+      }
+
+      const outcome = await db.withCompanyDb(companyId, async tx => {
+        const reqRes = await tx.query<{
+          id: number;
+          status: string;
+          expires_at: string | null;
+          reviewed_at: string | null;
+        }>(
+          `SELECT id, status, expires_at::text, reviewed_at::text
+             FROM privacy_export_requests
+            WHERE company_id = $1 AND id = $2
+            LIMIT 1`,
+          [companyId, requestId]
+        );
+        if (reqRes.rows.length === 0) return { errorStatus: 404, error: 'Export request not found' };
+        const reqRow = reqRes.rows[0];
+        if (reqRow.status !== 'approved') {
+          return {
+            errorStatus: 403,
+            error:
+              reqRow.status === 'downloaded'
+                ? 'This approved export link has already been used. Submit a new request if needed.'
+                : 'This export requires Super Admin approval before it can be downloaded.',
+          };
+        }
+        if (reqRow.expires_at && new Date(reqRow.expires_at).getTime() < Date.now()) {
+          return {
+            errorStatus: 410,
+            error: 'This approved export window has expired. Please submit a new request.',
+          };
+        }
+
+        const [
+          companyRows,
+          settings,
+          members,
+          customers,
+          vendors,
+          inventoryItems,
+          quotes,
+          invoices,
+          bills,
+          payments,
+          employees,
+          payRuns,
+          payStubs,
+          bankAccounts,
+          bankTransactions,
+          auditLogs,
+          communicationConsents,
+          legalAcceptances,
+          closureRequests,
+        ] = await Promise.all([
+          safeSelectRows(
+            tx,
+            `SELECT id, slug, name, legal_name, tax_id_ein, address, city_state_zip, phone, email, website,
+                    currency_symbol, base_currency, fiscal_year_start_month, accounting_method, sales_tax_rate::text,
+                    timezone, locale, date_format, postal_address, registration_number, tagline, created_at::text
+               FROM companies WHERE id = $1`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT setting_key, setting_value, updated_at::text FROM company_settings WHERE company_id = $1 ORDER BY setting_key ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT m.id AS membership_id, u.id AS user_id, u.username, u.email, u.display_name, m.role, m.is_active, m.created_at::text
+               FROM company_memberships m JOIN users u ON u.id = m.user_id WHERE m.company_id = $1 ORDER BY m.id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, customer_type, name, company_name, email, phone, billing_address, shipping_address, terms_label, balance::text, is_tax_exempt, notes, is_active, created_at::text, updated_at::text
+               FROM customers WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, name, company_name, email, phone, address, terms_label, balance::text, is_active, created_at::text, updated_at::text
+               FROM vendors WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, sku, name, item_type, description, sales_price::text, on_hand::text, purchase_unit, usage_unit, is_taxable, is_active, created_at::text
+               FROM inventory_items WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, quote_number, customer_id, title, status, valid_until::text, total::text, created_at::text
+               FROM quotes WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, invoice_number, customer_id, status, invoice_date::text, due_date::text, total::text, amount_paid::text, created_at::text
+               FROM invoices WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, bill_number, vendor_id, status, bill_date::text, due_date::text, total::text, amount_paid::text, created_at::text
+               FROM bills WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, customer_id, payment_date::text, payment_method, reference_number, amount::text, created_at::text
+               FROM payments WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, first_name, last_name, job_title, department, email, phone, ssn_last4_masked, hire_date::text, termination_date::text, pay_type, pay_rate::text, pay_frequency, is_active, created_at::text
+               FROM employees WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, run_number, pay_period_start::text, pay_period_end::text, pay_date::text, bank_account_id, total_gross::text, total_net::text, total_employee_taxes::text, total_employer_taxes::text, status, created_at::text
+               FROM pay_runs WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, pay_run_id, employee_id, hours_regular::text, hours_overtime::text, gross_pay::text, federal_tax::text, state_tax::text, ss_employee::text, medicare_employee::text, net_pay::text, ss_employer::text, medicare_employer::text
+               FROM pay_stubs WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, gl_account_id, institution_name, account_mask, feed_provider, last_synced_at::text, is_active, created_at::text
+               FROM bank_accounts WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, account_id, bank_account_id, txn_date::text, payee, txn_type, ref_number, memo, amount::text, running_balance::text, is_cleared
+               FROM bank_transactions WHERE company_id = $1 ORDER BY txn_date ASC, id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, occurred_at::text, actor_user_id, actor_username, action, table_name, record_id, changed_fields, old_values, new_values
+               FROM audit_log WHERE company_id = $1 ORDER BY id ASC LIMIT 10000`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, customer_id, channel, consent_type, status, source, created_at::text, updated_at::text
+               FROM communication_consents WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, user_id, document_type, document_version, scope, accepted, accepted_at::text, source
+               FROM legal_acceptances WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+          safeSelectRows(
+            tx,
+            `SELECT id, requested_by_user_id, status, reason, requested_at::text, export_window_ends_at::text, scheduled_deletion_at::text, retention_days_policy
+               FROM account_closure_requests WHERE company_id = $1 ORDER BY id ASC`,
+            [companyId]
+          ),
+        ]);
+
+        await tx.query(
+          `UPDATE privacy_export_requests
+              SET status = 'downloaded', downloaded_at = NOW()
+            WHERE company_id = $1 AND id = $2`,
+          [companyId, requestId]
+        );
+
+        await writeAuditLog(tx, {
+          companyId,
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          action: 'SENSITIVE_EXPORT_DOWNLOADED',
+          tableName: 'privacy_export_requests',
+          recordId: requestId,
+          newValues: {
+            employees: employees.length,
+            payRuns: payRuns.length,
+            payStubs: payStubs.length,
+            bankAccounts: bankAccounts.length,
+            bankTransactions: bankTransactions.length,
+            auditLogs: auditLogs.length,
+          },
+        });
+
+        return {
+          payload: {
+            exportSchemaVersion: '1.1-full-sensitive',
+            approvalRequestId: requestId,
+            exportedAt: new Date().toISOString(),
+            exportedBy: {
+              userId: auth.userId,
+              username: auth.username,
+              role: auth.role,
+            },
+            companyId,
+            company: companyRows[0] ?? null,
+            settings: settings.filter(s => String(s.setting_key || '') !== 'branding.signature_base64'),
+            members,
+            customers,
+            vendors,
+            inventoryItems,
+            quotes,
+            invoices,
+            bills,
+            payments,
+            employees,
+            payRuns,
+            payStubs,
+            bankAccounts,
+            bankTransactions,
+            auditLogs,
+            communicationConsents,
+            legalAcceptances,
+            closureRequests,
+            note: 'Approved full sensitive export. Password hashes, 2FA secrets, session tokens, and signature binaries are always excluded for security.',
+          },
+        };
+      });
+
+      if ('errorStatus' in outcome && outcome.errorStatus !== undefined) {
+        return res.status(outcome.errorStatus).json({ error: outcome.error });
+      }
+
+      const dateSlug = new Date().toISOString().slice(0, 10);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="printflow-company-${companyId}-full-sensitive-export-${dateSlug}.json"`
+      );
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).send(JSON.stringify(outcome.payload, null, 2));
+    }
+  );
+
+  // ── Platform Super Admin Privacy Approvals & Closure Reviews ────────────
+  router.get(
+    '/platform/privacy/export-requests',
+    requireAuth,
+    requirePlatformAdmin,
+    async (_req: Request, res: Response) => {
+      const rows = await db.withSystemDb(async tx => {
+        const r = await tx.query(
+          `SELECT r.id, r.company_id, c.name AS company_name, r.requested_by_user_id,
+                  u.display_name AS requested_by_name, u.email AS requested_by_email,
+                  r.scope, r.reason, r.status, r.reviewed_by_user_id,
+                  ru.display_name AS reviewed_by_name, r.review_note,
+                  r.requested_at::text, r.reviewed_at::text, r.expires_at::text, r.downloaded_at::text
+             FROM privacy_export_requests r
+             JOIN companies c ON c.id = r.company_id
+             LEFT JOIN users u ON u.id = r.requested_by_user_id
+             LEFT JOIN users ru ON ru.id = r.reviewed_by_user_id
+            ORDER BY CASE r.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
+                     r.requested_at DESC
+            LIMIT 100`
+        );
+        return r.rows;
+      });
+      return res.json({ requests: rows });
+    }
+  );
+
+  router.post(
+    '/platform/privacy/export-requests/:id/approve',
+    requireAuth,
+    csrfProtection,
+    requirePlatformAdmin,
+    async (req: Request, res: Response) => {
+      const auth = req.auth!;
+      const requestId = Number(req.params.id);
+      if (!Number.isInteger(requestId) || requestId <= 0) {
+        return res.status(400).json({ error: 'Invalid export request ID' });
+      }
+      const reviewNote = String(req.body?.reviewNote || '').trim().slice(0, 1000) || null;
+      const updated = await db.withSystemDb(async tx => {
+        const r = await tx.query<{
+          id: number;
+          company_id: number;
+          status: string;
+          reviewed_at: string;
+          expires_at: string;
+        }>(
+          `UPDATE privacy_export_requests
+              SET status = 'approved',
+                  reviewed_by_user_id = $2,
+                  review_note = $3,
+                  reviewed_at = NOW(),
+                  expires_at = NOW() + INTERVAL '7 days'
+            WHERE id = $1 AND status = 'pending'
+            RETURNING id, company_id, status, reviewed_at::text, expires_at::text`,
+          [requestId, auth.userId, reviewNote]
+        );
+        if (r.rows.length === 0) return null;
+        const row = r.rows[0];
+        await writeAuditLog(tx, {
+          companyId: Number(row.company_id),
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          action: 'SENSITIVE_EXPORT_APPROVED',
+          tableName: 'privacy_export_requests',
+          recordId: requestId,
+          newValues: { status: 'approved', reviewNote, expiresAt: row.expires_at },
+        });
+        return row;
+      });
+      if (!updated) {
+        return res.status(404).json({ error: 'Pending export request not found' });
+      }
+      return res.json({ request: updated });
+    }
+  );
+
+  router.post(
+    '/platform/privacy/export-requests/:id/reject',
+    requireAuth,
+    csrfProtection,
+    requirePlatformAdmin,
+    async (req: Request, res: Response) => {
+      const auth = req.auth!;
+      const requestId = Number(req.params.id);
+      if (!Number.isInteger(requestId) || requestId <= 0) {
+        return res.status(400).json({ error: 'Invalid export request ID' });
+      }
+      const reviewNote = String(req.body?.reviewNote || '').trim().slice(0, 1000) || null;
+      const updated = await db.withSystemDb(async tx => {
+        const r = await tx.query<{
+          id: number;
+          company_id: number;
+          status: string;
+          reviewed_at: string;
+        }>(
+          `UPDATE privacy_export_requests
+              SET status = 'rejected',
+                  reviewed_by_user_id = $2,
+                  review_note = $3,
+                  reviewed_at = NOW()
+            WHERE id = $1 AND status = 'pending'
+            RETURNING id, company_id, status, reviewed_at::text`,
+          [requestId, auth.userId, reviewNote]
+        );
+        if (r.rows.length === 0) return null;
+        const row = r.rows[0];
+        await writeAuditLog(tx, {
+          companyId: Number(row.company_id),
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          action: 'SENSITIVE_EXPORT_REJECTED',
+          tableName: 'privacy_export_requests',
+          recordId: requestId,
+          newValues: { status: 'rejected', reviewNote },
+        });
+        return row;
+      });
+      if (!updated) {
+        return res.status(404).json({ error: 'Pending export request not found' });
+      }
+      return res.json({ request: updated });
+    }
+  );
+
+  router.get(
+    '/platform/privacy/closure-requests',
+    requireAuth,
+    requirePlatformAdmin,
+    async (_req: Request, res: Response) => {
+      const rows = await db.withSystemDb(async tx => {
+        const r = await tx.query(
+          `SELECT r.id, r.company_id, c.name AS company_name, r.requested_by_user_id,
+                  u.display_name AS requested_by_name, u.email AS requested_by_email,
+                  r.status, r.reason, r.requested_at::text, r.export_window_ends_at::text,
+                  r.scheduled_deletion_at::text, r.retention_days_policy, r.legal_hold_note,
+                  r.cancelled_at::text
+             FROM account_closure_requests r
+             JOIN companies c ON c.id = r.company_id
+             LEFT JOIN users u ON u.id = r.requested_by_user_id
+            ORDER BY CASE r.status WHEN 'export_window' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END,
+                     r.requested_at DESC
+            LIMIT 100`
+        );
+        return r.rows;
+      });
+      return res.json({
+        requests: rows,
+        defaultWindowDays: parseRetentionDaysFromEnv(),
+      });
     }
   );
 
@@ -484,12 +1001,13 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
         );
         return r.rows;
       });
+      const retentionDays = parseRetentionDaysFromEnv();
+      const exportWindowDays = parseExportWindowDaysFromEnv();
       return res.json({
         requests: rows,
-        configuredRetentionDays: parseRetentionDaysFromEnv(),
-        configuredExportWindowDays: parseExportWindowDaysFromEnv(),
-        policyNotice:
-          'Financial, tax, and audit records required by Malawian law may be retained after closure per statutory retention rules.',
+        configuredRetentionDays: retentionDays,
+        configuredExportWindowDays: exportWindowDays,
+        policyNotice: `A ${exportWindowDays}-day export and grace window applies after an account closure request. Final deletion requires manual Super Admin review after ${retentionDays} days; financial, tax, and audit records required by Malawian law may be retained longer.`,
       });
     }
   );
@@ -547,7 +1065,7 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
             exportEndsAt,
             scheduledDeletionAt,
             retentionDays,
-            'Statutory tax, accounting, and audit records may be preserved per applicable Malawi law.',
+            '30-day export and grace window applies; final deletion requires manual Super Admin review. Statutory tax, accounting, and audit records may be preserved per applicable Malawi law.',
           ]
         );
         const row = ins.rows[0];
@@ -675,7 +1193,7 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
         const logoRes = await tx.query<{ setting_key: string; setting_value: string | null }>(
           `SELECT setting_key, setting_value
              FROM company_settings
-            WHERE company_id = $1 AND setting_key IN ('branding.logo_base64', 'documents.default_tax_code')`,
+            WHERE company_id = $1 AND setting_key IN ('branding.logo_base64', 'documents.default_tax_code', 'onboarding.currency_tax_confirmed')`,
           [auth.companyId]
         );
         const settingsMap = new Map(logoRes.rows.map(r => [r.setting_key, r.setting_value || '']));
@@ -686,7 +1204,7 @@ export function createPrivacyRouter(db: ServerDatabase): Router {
         );
         const currencyTaxConfigured = Boolean(
           comp?.base_currency?.trim() &&
-            (Number(comp?.sales_tax_rate ?? 0) >= 0 || Boolean(settingsMap.get('documents.default_tax_code')?.trim()))
+            settingsMap.get('onboarding.currency_tax_confirmed') === 'true'
         );
 
         const itemCountRes = await tx.query<{ real_cnt: string }>(

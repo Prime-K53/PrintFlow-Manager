@@ -105,10 +105,30 @@ function timeAgo(iso: string): string {
  */
 export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOpenChange }) => {
   const { setCurrentView, companyProfile } = useAccounting();
-  const { hasPermission } = useAuth();
+  const { hasPermission, activeCompany, user } = useAuth();
   const canReadNotifications = hasPermission('notifications:read');
   const canReadAlerts = hasPermission('reports:read');
   const currency = companyProfile.currency || 'K';
+  const [canManageBilling, setCanManageBilling] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCanManageBilling(false);
+    if (!activeCompany?.id || !user?.id) return;
+    tenantSubscriptionsApi
+      .getCurrentSubscription()
+      .then(res => {
+        if (!cancelled) {
+          setCanManageBilling(Boolean(res?.authority?.canManageBilling));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCanManageBilling(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCompany?.id, user?.id]);
 
   const [counts, setCounts] = useState<UnreadCounts>({ unread: 0, failed: 0, preparedWhatsApp: 0 });
   const [billingItems, setBillingItems] = useState<BillingNotificationItem[]>([]);
@@ -151,16 +171,20 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ open, onOp
   }, [canReadNotifications]);
 
   const loadBillingNotifications = useCallback(async () => {
+    if (!canManageBilling) {
+      setBillingItems([]);
+      setBillingUnread(0);
+      return;
+    }
     try {
       const res = await tenantSubscriptionsApi.listBillingNotifications({ limit: 15, offset: 0 });
       setBillingItems(res.notifications ?? []);
       setBillingUnread(Number(res.unreadCount ?? 0));
     } catch {
-      // Non-billing users receive 403; fail silently without disturbing the bell.
       setBillingItems([]);
       setBillingUnread(0);
     }
-  }, []);
+  }, [canManageBilling]);
 
   const loadAlerts = useCallback(async () => {
     if (!canReadAlerts) return;

@@ -19,13 +19,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAccounting } from '../../context/AccountingContext';
-import { useAuth } from '../../context/AuthContext';
 import { QUICK_ACTIONS, type HeaderActionId, type HeaderMenuItem } from '../../config/navigation';
 import { useResponsiveHeader } from '../../hooks/useResponsiveHeader';
 import { CompanySwitcher } from './header/CompanySwitcher';
 import { FinancialYearSwitcher } from './header/FinancialYearSwitcher';
 import { GlobalSearch } from './header/GlobalSearch';
 import { NotificationsBell } from './header/NotificationsBell';
+import { SubscriptionMessagesButton } from './header/SubscriptionMessagesButton';
 import { UserProfileMenu } from './header/UserProfileMenu';
 import { DropdownPanel } from './header/DropdownPanel';
 import { HeaderHelpContent, HeaderMenuItems } from './header/HeaderMenuItems';
@@ -51,11 +51,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   isMobileNavOpen = false,
   onToggleMobileNav,
 }) => {
-  const { activeCompany } = useAuth();
   const {
     currentView,
     setCurrentView,
-    companyProfile,
     setIsNewInvoiceOpen,
     setNewInvoiceMode,
     setIsEnterBillOpen,
@@ -266,15 +264,6 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         ? 'Expand sidebar'
         : 'Collapse sidebar';
 
-  const companyNameForMonogram = (activeCompany?.name || companyProfile.name || 'Prime Printing').trim();
-  const companyMonogram =
-    companyNameForMonogram
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(part => part[0]?.toUpperCase() || '')
-      .join('') || 'PP';
-
   const toggleMenu = (id: string) => setOpenMenuId(prev => (prev === id ? null : id));
   const closeAndNavigate = (view: string) => {
     setOpenMenuId(null);
@@ -307,8 +296,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               aria-label={sidebarToggleLabel}
               aria-controls="mobile-navigation-overlay"
               aria-expanded={isMobileNavOpen}
+              data-header-nav-toggle=""
             >
-              <span>{companyMonogram}</span>
+              <Menu aria-hidden="true" className="h-[19px] w-[19px]" strokeWidth={2.1} />
             </button>
 
             <div className="app-topbar-mobile-identity">
@@ -337,6 +327,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 setOpenMenuId(null);
                 setIsCommandPaletteOpen(true);
               }}
+            />
+            <SubscriptionMessagesButton
+              open={openMenuId === 'sub-messages'}
+              onOpenChange={open => setOpenMenuId(open ? 'sub-messages' : null)}
             />
             <NotificationsBell
               open={openMenuId === 'bell'}
@@ -459,6 +453,12 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             >
               <Sparkles aria-hidden="true" className="h-[19px] w-[19px]" strokeWidth={1.85} />
             </button>
+
+            {/* Subscription messages (Super Admin only) */}
+            <SubscriptionMessagesButton
+              open={openMenuId === 'sub-messages'}
+              onOpenChange={open => setOpenMenuId(open ? 'sub-messages' : null)}
+            />
 
             {/* Notifications */}
             <NotificationsBell
@@ -892,6 +892,12 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 />
               </DropdownPanel>
             </div>
+
+            {/* Subscription messages (Super Admin only) */}
+            <SubscriptionMessagesButton
+              open={openMenuId === 'sub-messages'}
+              onOpenChange={open => setOpenMenuId(open ? 'sub-messages' : null)}
+            />
 
             {/* Bell: Notifications */}
             <NotificationsBell

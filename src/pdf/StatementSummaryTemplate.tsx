@@ -857,6 +857,7 @@ export const StatementSummaryTemplate: React.FC<{ data: StatementDoc; configOver
             fontScale={fontScale}
             colorMode={mode}
             unverifiableDraft={isUnverifiableDraft}
+            securityFooter={config?.invoiceTemplates?.securityFooter}
           />
         </View>
       </Page>

@@ -2,7 +2,7 @@ import { Transaction } from '@electric-sql/pglite';
 import { ServerConfig } from '../config.ts';
 import { AccountingError } from './accountingEngine.ts';
 import { isTwilioConfigured, sendTwilioMessage, twilioConfigFromEnv } from './twilioService.ts';
-import { createRequire } from 'node:module';
+import nodemailer from 'nodemailer';
 import {
   buildEmailHandoffUrl,
   buildSmsHandoffUrl,
@@ -20,14 +20,6 @@ import { getCompanyCountryContext } from './whatsappDeliveryService.ts';
 import { writeAuditLog } from '../audit.ts';
 
 export type { CommunicationDeliveryMode, CompanyCommunicationPolicy };
-
-const require = createRequire(import.meta.url);
-let nodemailerMod: any = null;
-try {
-  nodemailerMod = require('nodemailer');
-} catch {
-  nodemailerMod = null;
-}
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -206,7 +198,7 @@ export interface CommunicationChannelAdapter {
 }
 
 function isSmtpConfigured(): boolean {
-  return Boolean(process.env.SMTP_HOST && nodemailerMod);
+  return Boolean(process.env.SMTP_HOST);
 }
 
 const EmailChannelAdapter: CommunicationChannelAdapter = {
@@ -215,7 +207,6 @@ const EmailChannelAdapter: CommunicationChannelAdapter = {
   getStatus(): ProviderStatusInfo {
     const missing: string[] = [];
     if (!process.env.SMTP_HOST) missing.push('SMTP_HOST');
-    if (!nodemailerMod) missing.push('nodemailer');
     const configured = missing.length === 0;
     return {
       channel: 'email',
@@ -244,7 +235,7 @@ const EmailChannelAdapter: CommunicationChannelAdapter = {
     const pass = process.env.SMTP_PASS;
     const from = process.env.SMTP_FROM || user || 'noreply@printing-system.local';
     try {
-      const transport = nodemailerMod.createTransport({
+      const transport = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
         port,
         secure: port === 465,

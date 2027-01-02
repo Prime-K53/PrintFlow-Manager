@@ -33,6 +33,7 @@ export interface OnboardingWizardProps {
   open: boolean;
   initialState: OnboardingStateResponse | null;
   companyDefaults?: {
+    companyId?: number | string;
     name?: string;
     legalName?: string;
     email?: string;
@@ -42,6 +43,7 @@ export interface OnboardingWizardProps {
     currencySymbol?: string;
     salesTaxRate?: number;
     defaultPaymentTerms?: string;
+    fiscalYearStartMonth?: number;
   };
   onClose: () => void;
   onUpdated: (next: OnboardingStateResponse) => void;
@@ -83,6 +85,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [defaultPaymentTerms, setDefaultPaymentTerms] = useState(
     companyDefaults?.defaultPaymentTerms || 'Due on Receipt'
   );
+  const [fiscalYearStartMonth, setFiscalYearStartMonth] = useState(
+    String(companyDefaults?.fiscalYearStartMonth ?? 1)
+  );
 
   // Step 4: Starter product/service
   const [itemName, setItemName] = useState('');
@@ -97,9 +102,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [inviteRole, setInviteRole] = useState('Bookkeeper');
   const [soloConfirmed, setSoloConfirmed] = useState(Boolean(initialState?.soloOperator));
   const [generatedToken, setGeneratedToken] = useState<string | null>(null);
+  const [generatedInviteUrl, setGeneratedInviteUrl] = useState<string | null>(null);
+  const [inviteEmailSent, setInviteEmailSent] = useState<boolean | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   // Step 6: Sample data
   const [sampleActive, setSampleActive] = useState(Boolean(initialState?.sampleDataActive));
+
+  const lastSyncedCompanyRef = useRef<string | number | undefined>(undefined);
 
   useEffect(() => {
     if (!open) return;
@@ -119,6 +129,48 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       previousFocusRef.current?.focus?.();
     };
   }, [open, initialState]);
+
+  // Synchronise all form fields whenever the active company changes or wizard re-opens
+  useEffect(() => {
+    if (!open) return;
+    const companyKey = companyDefaults?.companyId ?? companyDefaults?.name ?? '__default__';
+    setCompanyName(companyDefaults?.name || '');
+    setLegalName(companyDefaults?.legalName || '');
+    setEmail(companyDefaults?.email || '');
+    setPhone(companyDefaults?.phone || '');
+    setAddress(companyDefaults?.address || '');
+    setBaseCurrency(companyDefaults?.baseCurrency || 'MWK');
+    setCurrencySymbol(companyDefaults?.currencySymbol || (companyDefaults?.baseCurrency === 'USD' ? '$' : companyDefaults?.baseCurrency === 'ZAR' ? 'R' : 'K'));
+    setSalesTaxRate(String(companyDefaults?.salesTaxRate ?? 16.5));
+    setDefaultPaymentTerms(companyDefaults?.defaultPaymentTerms || 'Due on Receipt');
+    setFiscalYearStartMonth(String(companyDefaults?.fiscalYearStartMonth ?? 1));
+    if (lastSyncedCompanyRef.current !== companyKey) {
+      lastSyncedCompanyRef.current = companyKey;
+      setLogoBase64(null);
+      setItemName('');
+      setItemPrice('');
+      setInviteEmail('');
+      setGeneratedToken(null);
+      setGeneratedInviteUrl(null);
+      setInviteEmailSent(null);
+      setCopiedInvite(false);
+      setError(null);
+      setNotice(null);
+    }
+  }, [
+    open,
+    companyDefaults?.companyId,
+    companyDefaults?.name,
+    companyDefaults?.legalName,
+    companyDefaults?.email,
+    companyDefaults?.phone,
+    companyDefaults?.address,
+    companyDefaults?.baseCurrency,
+    companyDefaults?.currencySymbol,
+    companyDefaults?.salesTaxRate,
+    companyDefaults?.defaultPaymentTerms,
+    companyDefaults?.fiscalYearStartMonth,
+  ]);
 
   useEffect(() => {
     if (!open) return;
@@ -280,6 +332,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           defaultPaymentTerms: defaultPaymentTerms.trim() || 'Due on Receipt',
           baseCurrency: baseCurrency.trim().toUpperCase().slice(0, 3) || 'MWK',
           currencySymbol: currencySymbol.trim() || 'K',
+          fiscalYearStartMonth: Number(fiscalYearStartMonth) || 1,
         }),
       });
       await refreshState();
@@ -322,19 +375,34 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     setError(null);
     try {
       if (inviteEmail.trim()) {
-        const res = await requestJson<{ invitationToken?: string; token?: string }>(
-          '/api/users/invitations',
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              email: inviteEmail.trim(),
-              role: inviteRole,
-            }),
-          }
-        );
-        setGeneratedToken(res.invitationToken || res.token || null);
+        const res = await requestJson<{
+          invitation?: {
+            id?: number;
+            email?: string;
+            emailSent?: boolean;
+            oneTimeInviteToken?: string;
+          };
+        }>('/api/invitations', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: inviteEmail.trim(),
+            role: inviteRole,
+          }),
+        });
+        const tok = res.invitation?.oneTimeInviteToken || null;
+        const sent = Boolean(res.invitation?.emailSent);
+        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+        const url = tok && origin ? `${origin}/?invite=${encodeURIComponent(tok)}` : null;
+        setGeneratedToken(tok);
+        setGeneratedInviteUrl(url);
+        setInviteEmailSent(sent);
+        setCopiedInvite(false);
         setInviteEmail('');
-        setNotice('Staff invitation created. Share the one-time token securely with your teammate.');
+        setNotice(
+          sent
+            ? 'Staff invitation emailed! You can also copy the clickable one-time invite link below.'
+            : 'Staff invitation created. Share the clickable one-time invite link below securely with your teammate.'
+        );
         await refreshState();
         return;
       }
@@ -676,6 +744,29 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <option value="Net 7">Net 7</option>
                   <option value="Net 14">Net 14</option>
                   <option value="Net 30">Net 30</option>
+                  <option value="Net 60">Net 60</option>
+                </Select>
+              </FormField>
+              <FormField
+                label="Financial year start month"
+                hint="Sets your annual reporting and year-end lock cycle."
+              >
+                <Select
+                  value={fiscalYearStartMonth}
+                  onChange={e => setFiscalYearStartMonth(e.target.value)}
+                >
+                  <option value="1">January</option>
+                  <option value="2">February</option>
+                  <option value="3">March</option>
+                  <option value="4">April</option>
+                  <option value="5">May</option>
+                  <option value="6">June</option>
+                  <option value="7">July</option>
+                  <option value="8">August</option>
+                  <option value="9">September</option>
+                  <option value="10">October</option>
+                  <option value="11">November</option>
+                  <option value="12">December</option>
                 </Select>
               </FormField>
             </div>
@@ -753,10 +844,42 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   </Select>
                 </FormField>
               </div>
-              {generatedToken && (
-                <div className="rounded-lg border border-brand-200 bg-brand-50 p-3 text-xs text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100">
-                  <p className="font-semibold">One-time invitation token (copy and share securely):</p>
-                  <p className="mt-1 break-all font-medium select-all">{generatedToken}</p>
+              {(generatedInviteUrl || generatedToken) && (
+                <div className="space-y-2 rounded-lg border border-brand-200 bg-brand-50 p-3 text-xs text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold">
+                      {inviteEmailSent
+                        ? 'Invitation emailed — clickable link (expires in 72h):'
+                        : 'One-time clickable invitation link (expires in 72h):'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = generatedInviteUrl || generatedToken || '';
+                        if (val && navigator.clipboard) {
+                          void navigator.clipboard.writeText(val).then(() => setCopiedInvite(true)).catch(() => {});
+                        }
+                      }}
+                      className="rounded border border-brand-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-500/40 dark:bg-slate-800 dark:text-brand-200"
+                    >
+                      {copiedInvite ? 'Copied!' : 'Copy link'}
+                    </button>
+                  </div>
+                  {generatedInviteUrl && (
+                    <a
+                      href={generatedInviteUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block break-all font-medium text-brand-700 underline dark:text-brand-300"
+                    >
+                      {generatedInviteUrl}
+                    </a>
+                  )}
+                  {generatedToken && (
+                    <p className="break-all font-mono text-[11px] text-slate-600 select-all dark:text-slate-300">
+                      Token: {generatedToken}
+                    </p>
+                  )}
                 </div>
               )}
               <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200">

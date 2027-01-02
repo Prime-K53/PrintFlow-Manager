@@ -18,8 +18,11 @@ import {
   LegalAcceptanceRecord,
   OnboardingStateResponse,
   privacyApi,
+  SensitiveExportRequestRow,
 } from '../../services/privacyApi';
 import { useAuth } from '../../context/AuthContext';
+import { appDialog } from '../../design-system';
+import { downloadBlob, requestBlob } from '../../services/http';
 import type { LegalDocumentType } from '../../shared/legalDocuments';
 
 type HelpTab = 'guides' | 'privacy' | 'legal';
@@ -112,6 +115,8 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
   const [onboarding, setOnboarding] = useState<OnboardingStateResponse | null>(null);
   const [acceptances, setAcceptances] = useState<LegalAcceptanceRecord[]>([]);
   const [closures, setClosures] = useState<AccountClosureRequestRow[]>([]);
+  const [sensitiveExports, setSensitiveExports] = useState<SensitiveExportRequestRow[]>([]);
+  const [sensitiveReason, setSensitiveReason] = useState('');
   const [policyNotice, setPolicyNotice] = useState('');
   const [closureReason, setClosureReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -127,8 +132,12 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
       setOnboarding(ob);
       setAcceptances(acc.acceptances || []);
       if (isAdmin) {
-        const cl = await privacyApi.getAccountClosures();
+        const [cl, exp] = await Promise.all([
+          privacyApi.getAccountClosures(),
+          privacyApi.getSensitiveExportRequests(),
+        ]);
         setClosures(cl.requests || []);
+        setSensitiveExports(exp.requests || []);
         setPolicyNotice(cl.policyNotice || '');
       }
     } catch (err: any) {
@@ -158,19 +167,8 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
     setError(null);
     setMessage(null);
     try {
-      const res = await fetch(privacyApi.exportTenantDataUrl(), {
-        credentials: 'include',
-      });
-      if (!res.ok) throw new Error(`Export failed (${res.status})`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `printflow-data-export-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      const blob = await requestBlob(privacyApi.exportTenantDataUrl());
+      downloadBlob(blob, `printflow-data-export-${new Date().toISOString().slice(0, 10)}.json`);
       setMessage('Tenant data export downloaded and recorded in the audit log.');
     } catch (err: any) {
       setError(err?.message || 'Export failed.');
@@ -179,8 +177,49 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
     }
   };
 
+  const handleRequestSensitiveExport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await privacyApi.requestSensitiveExport(sensitiveReason.trim());
+      setSensitiveReason('');
+      setMessage('Sensitive export request submitted for Super Admin approval.');
+      await loadPrivacyData();
+    } catch (err: any) {
+      setError(err?.message || 'Could not submit sensitive export request.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownloadSensitiveExport = async (id: number) => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const blob = await requestBlob(privacyApi.downloadSensitiveExportUrl(id));
+      downloadBlob(blob, `printflow-full-sensitive-export-${new Date().toISOString().slice(0, 10)}.json`);
+      setMessage('Approved full sensitive export downloaded and recorded in the audit log.');
+      await loadPrivacyData();
+    } catch (err: any) {
+      setError(err?.message || 'Could not download approved export.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleRequestClosure = async (e: React.FormEvent) => {
     e.preventDefault();
+    const confirmed = await appDialog.confirm({
+      title: 'Request Account Closure?',
+      message:
+        'This opens a 30-day export and grace window for this company workspace. No data is deleted automatically — final deletion requires manual Super Admin review after 30 days, and you can cancel anytime while pending.',
+      confirmLabel: 'Submit closure request',
+      destructive: true,
+    });
+    if (!confirmed) return;
     setBusy(true);
     setError(null);
     setMessage(null);
@@ -409,7 +448,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                    Export workspace data
+                    Export workspace data (Standard)
                   </h2>
                   <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                     Download your company profile, contacts, inventory items, quotes, invoices, bills, payments, consent logs, and legal acceptances in JSON format. Password hashes, 2FA secrets, and session tokens are always excluded.
@@ -420,6 +459,88 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
                   Download Data Export (JSON)
                 </Button>
               </div>
+            </section>
+          )}
+
+          {isAdmin && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                Full sensitive export (Super Admin approval)
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                Includes employee payroll salaries, bank transactions, and full audit history. Requires Super Admin approval before downloading (one-time download valid for 7 days once approved).
+              </p>
+
+              <form onSubmit={handleRequestSensitiveExport} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex-1">
+                  <FormField label="Reason for full sensitive export (optional)">
+                    <Input
+                      value={sensitiveReason}
+                      onChange={e => setSensitiveReason(e.target.value)}
+                      placeholder="e.g. Annual statutory audit or accounting migration"
+                    />
+                  </FormField>
+                </div>
+                <Button variant="secondary" size="sm" type="submit" disabled={busy}>
+                  Request approval
+                </Button>
+              </form>
+
+              {sensitiveExports.length > 0 && (
+                <ul className="mt-4 space-y-2">
+                  {sensitiveExports.map(req => (
+                    <li
+                      key={req.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/70 p-3 text-xs dark:border-white/10 dark:bg-white/[0.03]"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge
+                            tone={
+                              req.status === 'approved'
+                                ? 'success'
+                                : req.status === 'pending'
+                                  ? 'warning'
+                                  : req.status === 'rejected'
+                                    ? 'danger'
+                                    : 'neutral'
+                            }
+                          >
+                            {req.status}
+                          </StatusBadge>
+                          <span className="text-slate-500 dark:text-slate-400">
+                            Requested {new Date(req.requested_at).toLocaleString()}
+                          </span>
+                        </div>
+                        {req.reason && (
+                          <p className="text-slate-600 dark:text-slate-300">{req.reason}</p>
+                        )}
+                        {req.review_note && (
+                          <p className="text-slate-500 dark:text-slate-400">
+                            Reviewer note: {req.review_note}
+                          </p>
+                        )}
+                        {req.status === 'approved' && req.expires_at && (
+                          <p className="text-emerald-700 dark:text-emerald-300">
+                            Expires {new Date(req.expires_at).toLocaleString()}
+                          </p>
+                        )}
+                      </div>
+                      {req.status === 'approved' && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleDownloadSensitiveExport(req.id)}
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          Download export
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
 
@@ -544,6 +665,12 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onLaunchWizard }
                         </span>
                         <span className="ml-2 text-slate-500 dark:text-slate-400">
                           Requested {new Date(c.requested_at).toLocaleDateString()}
+                          {c.export_window_ends_at
+                            ? ` · Export window until ${new Date(c.export_window_ends_at).toLocaleDateString()}`
+                            : ''}
+                          {c.scheduled_deletion_at
+                            ? ` · Super Admin review after ${new Date(c.scheduled_deletion_at).toLocaleDateString()}`
+                            : ''}
                         </span>
                         {c.reason && (
                           <p className="mt-0.5 text-slate-600 dark:text-slate-300">{c.reason}</p>

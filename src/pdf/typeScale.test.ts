@@ -99,15 +99,15 @@ describe('Shared PDF type scale and template normalization', () => {
     expect(validateLogoWidthMm('wide').ok).toBe(false);
   });
 
-  it('removes Comic Sans MS, coerces saved Comic Sans to Helvetica, and preserves group independence', () => {
-    expect(PRIME_PDF_FONT_OPTIONS.some(o => o.value === ('Comic Sans MS' as never))).toBe(false);
+  it('supports Comic Sans MS font option and preserves group independence', () => {
+    expect(PRIME_PDF_FONT_OPTIONS.some(o => o.value === 'Comic Sans MS')).toBe(true);
     expect(DEFAULT_PRIME_TEMPLATE_SETTINGS.accentColor).toBe(PRIME_BRAND_TEAL_HEX);
-    const resolvedLegacy = resolvePrimeTemplateSettings({
+    const resolvedComic = resolvePrimeTemplateSettings({
       invoiceTemplates: { fontFamily: 'Comic Sans MS', bodyFontSize: 12 } as any,
     });
-    expect(resolvedLegacy.fontFamily).toBe('Helvetica');
-    expect(resolvedLegacy.bodyFontSize).toBe(10);
-    expect(resolvedLegacy.logoWidthMm).toBe(30);
+    expect(resolvedComic.fontFamily).toBe('Comic Sans MS');
+    expect(resolvedComic.bodyFontSize).toBe(10);
+    expect(resolvedComic.logoWidthMm).toBe(30);
 
     const cfg = {
       invoiceTemplates: {

@@ -166,7 +166,7 @@ export async function createCompanyInTx(
       slug,
       params.name.trim(),
       (params.legalName || params.name).trim(),
-      params.ein || 'TPIN-000000',
+      params.ein ? params.ein.trim() : null,
       params.baseCurrency || 'MWK',
       params.currencySymbol || 'K',
       params.fiscalYearStartMonth ?? 1,
@@ -194,7 +194,16 @@ export async function createCompanyInTx(
 
   const accountsByCode = await seedDefaultCoa(tx, companyId);
 
-  // Seed default payment terms & linked bank/card registers for every new company
+  // Automatically establish default Head Office company branch for every new company
+  // (strictly separate from customer_branches delivery sites).
+  await tx.query(
+    `INSERT INTO company_branches (company_id, branch_code, name, is_head_office, is_active)
+     VALUES ($1, 'HO', 'Head Office', TRUE, TRUE)
+     ON CONFLICT (company_id, branch_code) DO NOTHING`,
+    [companyId]
+  );
+
+  // Seed default payment terms for every new company
   await tx.query(
     `INSERT INTO payment_terms (company_id, name, kind, net_days)
      VALUES
@@ -206,22 +215,26 @@ export async function createCompanyInTx(
     [companyId]
   );
 
-  const registerSeeds: Array<[string, string, string, number]> = [
-    ['1000', 'Main Cash Till', 'CASH-1', 1001],
-    ['1010', 'Zanaco Business Banking', '4410', 4411],
-    ['1020', 'National Bank Business', '2048', 1001],
-    ['1031', 'Airtel Money', 'AIRTEL', 1001],
-    ['1032', 'TNM Mpamba', 'MPAMBA', 1001],
-    ['2050', 'Stanbic Corporate Card', '8821', 1001],
-  ];
-  for (const [code, institution, mask, nextCheck] of registerSeeds) {
-    if (accountsByCode[code]) {
-      await tx.query(
-        `INSERT INTO bank_accounts (company_id, gl_account_id, institution_name, account_mask, feed_provider, next_check_number)
-         VALUES ($1, $2, $3, $4, 'manual', $5)
-         ON CONFLICT DO NOTHING`,
-        [companyId, accountsByCode[code], institution, mask, nextCheck]
-      );
+  // Never seed fabricated bank institutions, account masks, or check numbers
+  // into real production customer companies. Demo/test fixtures only.
+  if (classification === 'test_demo') {
+    const registerSeeds: Array<[string, string, string, number]> = [
+      ['1000', 'Main Cash Till', 'CASH-1', 1001],
+      ['1010', 'Zanaco Business Banking', '4410', 4411],
+      ['1020', 'National Bank Business', '2048', 1001],
+      ['1031', 'Airtel Money', 'AIRTEL', 1001],
+      ['1032', 'TNM Mpamba', 'MPAMBA', 1001],
+      ['2050', 'Stanbic Corporate Card', '8821', 1001],
+    ];
+    for (const [code, institution, mask, nextCheck] of registerSeeds) {
+      if (accountsByCode[code]) {
+        await tx.query(
+          `INSERT INTO bank_accounts (company_id, gl_account_id, institution_name, account_mask, feed_provider, next_check_number)
+           VALUES ($1, $2, $3, $4, 'manual', $5)
+           ON CONFLICT DO NOTHING`,
+          [companyId, accountsByCode[code], institution, mask, nextCheck]
+        );
+      }
     }
   }
 
@@ -315,7 +328,7 @@ export async function seedDemoWorkspaceIfEmpty(db: ServerDatabase): Promise<void
     return Number(res.rows[0].cnt);
   });
   if (existingUsers > 0) {
-    if (process.env.SEED_DEV_SUPERADMIN === 'true') {
+    if (process.env.NODE_ENV !== 'production' && process.env.SEED_DEV_SUPERADMIN !== 'false') {
       await db.withSystemDb(tx => ensureDevSuperAdminForExistingWorkspace(tx));
     }
     return;
@@ -360,10 +373,9 @@ export async function seedDemoWorkspaceIfEmpty(db: ServerDatabase): Promise<void
     );
     const prodId = Number(uProd.rows[0].id);
 
-    // TODO(dev): remove Super Admin demo user after development.
-    // Opt-in only: an always-on platform admin changes bootstrap and authorization behaviour.
+    // Dev-only Super Admin demo user (never created in production).
     let superAdminId: number | null = null;
-    if (process.env.SEED_DEV_SUPERADMIN === 'true') {
+    if (process.env.NODE_ENV !== 'production' && process.env.SEED_DEV_SUPERADMIN !== 'false') {
       const uSuperAdmin = await tx.query<{ id: number }>(
         `INSERT INTO users (username, email, display_name, password_hash, is_active)
          VALUES ('superadmin', 'superadmin@primepress.zm', 'Dev Super Admin', $1, TRUE)

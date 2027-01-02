@@ -248,10 +248,10 @@ async function startServer() {
   );
 
   let shuttingDown = false;
-  const shutdown = async () => {
+  const shutdown = async (exitCode = 0) => {
     if (shuttingDown) return;
     shuttingDown = true;
-    const forceTimer = setTimeout(() => process.exit(0), 5000);
+    const forceTimer = setTimeout(() => process.exit(exitCode), 5000);
     forceTimer.unref?.();
     try {
       server.closeAllConnections?.();
@@ -266,20 +266,20 @@ async function startServer() {
       }
     } finally {
       clearTimeout(forceTimer);
-      process.exit(0);
+      process.exit(exitCode);
     }
   };
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', () => void shutdown(0));
+  process.on('SIGTERM', () => void shutdown(0));
 
-  // Surface fatal runtime errors instead of dying silently.
+  // Surface fatal runtime errors and close HTTP/DB handles cleanly before exit.
   process.on('unhandledRejection', reason => {
     console.error('[Fatal] Unhandled promise rejection:', reason);
-    process.exit(1);
+    void shutdown(1);
   });
   process.on('uncaughtException', err => {
     console.error('[Fatal] Uncaught exception:', err);
-    process.exit(1);
+    void shutdown(1);
   });
 }
 

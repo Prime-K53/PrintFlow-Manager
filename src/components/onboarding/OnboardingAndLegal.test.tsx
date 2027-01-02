@@ -27,6 +27,7 @@ vi.mock('../../services/privacyApi', () => ({
     loadSampleData: (...args: unknown[]) => mockLoadSampleData(...args),
     removeSampleData: (...args: unknown[]) => mockRemoveSampleData(...args),
     createStarterItem: (...args: unknown[]) => mockCreateStarterItem(...args),
+    getLegalDocumentsMeta: vi.fn().mockResolvedValue({ operator: null }),
     exportTenantDataUrl: () => '/api/privacy/export',
   },
 }));

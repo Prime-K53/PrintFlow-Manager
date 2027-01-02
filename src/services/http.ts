@@ -233,11 +233,60 @@ function shouldSuppressSessionExpired(url: string): boolean {
   );
 }
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS): Promise<Response> {
+  if (init.signal || typeof AbortController === 'undefined') {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function isCsrfFailure(status: number, body: unknown): boolean {
+  if (status !== 403) return false;
+  const errText =
+    body && typeof body === 'object' && 'error' in body && typeof (body as any).error === 'string'
+      ? (body as any).error
+      : '';
+  return /csrf token/i.test(errText);
+}
+
+function isTimeoutError(err: unknown): boolean {
+  return err instanceof DOMException
+    ? err.name === 'AbortError'
+    : Boolean(err && typeof err === 'object' && (err as any).name === 'AbortError');
+}
+
+function parseContentDispositionFilename(disposition: string | null): string | null {
+  if (!disposition) return null;
+  const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1]).replace(/[/\\]/g, '_');
+    } catch {
+      // fall through
+    }
+  }
+  const quotedMatch = disposition.match(/filename="([^"]+)"/i);
+  if (quotedMatch?.[1]) return quotedMatch[1].replace(/[/\\]/g, '_');
+  const bareMatch = disposition.match(/filename=([^;]+)/i);
+  if (bareMatch?.[1]) return bareMatch[1].trim().replace(/[/\\]/g, '_');
+  return null;
+}
+
 /**
  * Perform a JSON request against the API.
  *
  * - Enforces online-only fail-closed policy before network calls on mutations.
  * - Sends the session cookie (`credentials: 'include'`) and in-memory Bearer token.
+ * - Applies a default 30s timeout via AbortController (unless caller passes `signal`).
+ * - Retries once automatically after refreshing CSRF token when a mutating call gets 403 Invalid CSRF token.
  * - Parses the body defensively (empty/non-JSON bodies become `{}`).
  * - Throws an `ApiError` with the server's own message where available.
  * - Emits `SESSION_EXPIRED_EVENT` on HTTP 401 so the app can re-verify the session.
@@ -248,48 +297,60 @@ export async function requestJson<T>(url: string, init: RequestInit = {}): Promi
     throw offlineErrorFor(url, 'OFFLINE_ONLINE_ONLY');
   }
 
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      credentials: 'include',
-      ...init,
-      headers: buildHeaders(init, true),
-    });
-  } catch (err) {
-    if (mutating) {
-      throw offlineErrorFor(url, 'NETWORK_OFFLINE', err);
+  let attemptedCsrfRetry = false;
+  while (true) {
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(url, {
+        credentials: 'include',
+        ...init,
+        headers: buildHeaders(init, true),
+      });
+    } catch (err) {
+      if (isTimeoutError(err)) {
+        throw new ApiError('Request timed out. Please try again.', 408, { code: 'REQUEST_TIMEOUT' }, 'REQUEST_TIMEOUT');
+      }
+      if (mutating) {
+        throw offlineErrorFor(url, 'NETWORK_OFFLINE', err);
+      }
+      throw new ApiError(
+        'Unable to reach the server. Check your connection and retry loading this view.',
+        0,
+        { code: 'NETWORK_OFFLINE', offline: true },
+        'NETWORK_OFFLINE'
+      );
     }
-    throw new ApiError(
-      'Unable to reach the server. Check your connection and retry loading this view.',
-      0,
-      { code: 'NETWORK_OFFLINE', offline: true },
-      'NETWORK_OFFLINE'
-    );
-  }
 
-  let body: any = {};
-  try {
-    body = await res.json();
-  } catch {
-    body = {};
-  }
-
-  if (!res.ok) {
-    if (res.status === 401 && !shouldSuppressSessionExpired(url)) notifySessionExpired();
-    const message =
-      body?.error ||
-      body?.message ||
-      (res.status === 401
-        ? 'Your session has expired. Please sign in again.'
-        : `Request failed (${res.status})`);
-    const code = typeof body?.code === 'string' ? body.code : undefined;
-    if (res.status === 403 && code && SUBSCRIPTION_NOTICE_CODES.has(code)) {
-      notifySubscriptionNotice({ code, message, status: res.status });
+    let body: any = {};
+    try {
+      body = await res.json();
+    } catch {
+      body = {};
     }
-    throw new ApiError(message, res.status, body, code);
-  }
 
-  return body as T;
+    if (mutating && !attemptedCsrfRetry && isCsrfFailure(res.status, body)) {
+      attemptedCsrfRetry = true;
+      const fresh = await refreshCsrfToken();
+      if (fresh) continue;
+    }
+
+    if (!res.ok) {
+      if (res.status === 401 && !shouldSuppressSessionExpired(url)) notifySessionExpired();
+      const message =
+        body?.error ||
+        body?.message ||
+        (res.status === 401
+          ? 'Your session has expired. Please sign in again.'
+          : `Request failed (${res.status})`);
+      const code = typeof body?.code === 'string' ? body.code : undefined;
+      if (res.status === 403 && code && SUBSCRIPTION_NOTICE_CODES.has(code)) {
+        notifySubscriptionNotice({ code, message, status: res.status });
+      }
+      throw new ApiError(message, res.status, body, code);
+    }
+
+    return body as T;
+  }
 }
 
 /**
@@ -313,32 +374,114 @@ export async function requestJsonRaw<T = any>(
     };
   }
 
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      credentials: 'include',
-      ...init,
-      headers: buildHeaders(init, true),
-    });
-  } catch {
-    const scope = getMutationScopeFromUrl(url);
-    return {
-      ok: false,
-      status: 0,
-      data: mutating
-        ? ({ error: formatOfflineMutationMessage(scope.label), code: 'NETWORK_OFFLINE' } as T)
-        : ({} as T),
-    };
+  let attemptedCsrfRetry = false;
+  while (true) {
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(url, {
+        credentials: 'include',
+        ...init,
+        headers: buildHeaders(init, true),
+      });
+    } catch (err) {
+      if (isTimeoutError(err)) {
+        return {
+          ok: false,
+          status: 408,
+          data: { error: 'Request timed out. Please try again.', code: 'REQUEST_TIMEOUT' } as T,
+        };
+      }
+      const scope = getMutationScopeFromUrl(url);
+      return {
+        ok: false,
+        status: 0,
+        data: mutating
+          ? ({ error: formatOfflineMutationMessage(scope.label), code: 'NETWORK_OFFLINE' } as T)
+          : ({} as T),
+      };
+    }
+
+    let data: any = {};
+    try {
+      data = await res.json();
+    } catch {
+      data = {};
+    }
+
+    if (mutating && !attemptedCsrfRetry && isCsrfFailure(res.status, data)) {
+      attemptedCsrfRetry = true;
+      const fresh = await refreshCsrfToken();
+      if (fresh) continue;
+    }
+
+    if (res.status === 401 && !shouldSuppressSessionExpired(url)) notifySessionExpired();
+    return { ok: res.ok, status: res.status, data };
+  }
+}
+
+/**
+ * Fetch a binary payload along with response headers and parsed filename.
+ * Throws `ApiError` on failure so callers get uniform auth/timeout/offline semantics.
+ */
+export async function requestBlobWithMeta(
+  url: string,
+  init: RequestInit = {}
+): Promise<{ blob: Blob; headers: Headers; fileName: string | null }> {
+  const mutating = isMutatingMethod(init.method);
+  if (mutating && isBrowserOffline()) {
+    throw offlineErrorFor(url, 'OFFLINE_ONLINE_ONLY');
   }
 
-  let data: any = {};
-  try {
-    data = await res.json();
-  } catch {
-    data = {};
+  let attemptedCsrfRetry = false;
+  while (true) {
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(url, {
+        credentials: 'include',
+        ...init,
+        headers: buildHeaders(init, false),
+      });
+    } catch (err) {
+      if (isTimeoutError(err)) {
+        throw new ApiError('Download timed out. Please try again.', 408, { code: 'REQUEST_TIMEOUT' }, 'REQUEST_TIMEOUT');
+      }
+      if (mutating) {
+        throw offlineErrorFor(url, 'NETWORK_OFFLINE', err);
+      }
+      throw new ApiError(
+        'Unable to reach the server to download this file. Reconnect and retry.',
+        0,
+        { code: 'NETWORK_OFFLINE', offline: true },
+        'NETWORK_OFFLINE'
+      );
+    }
+
+    if (!res.ok) {
+      let message = `Request failed (${res.status})`;
+      let body: unknown = undefined;
+      try {
+        body = await res.json();
+        if (body && typeof body === 'object' && 'error' in body && typeof (body as any).error === 'string') {
+          message = (body as any).error;
+        }
+      } catch {
+        // non-JSON error body
+      }
+      if (mutating && !attemptedCsrfRetry && isCsrfFailure(res.status, body)) {
+        attemptedCsrfRetry = true;
+        const fresh = await refreshCsrfToken();
+        if (fresh) continue;
+      }
+      if (res.status === 401) notifySessionExpired();
+      throw new ApiError(message, res.status, body);
+    }
+
+    return {
+      blob: await res.blob(),
+      headers: res.headers,
+      fileName: parseContentDispositionFilename(res.headers.get('content-disposition')),
+    };
   }
-  if (res.status === 401 && !shouldSuppressSessionExpired(url)) notifySessionExpired();
-  return { ok: res.ok, status: res.status, data };
 }
 
 /**
@@ -346,42 +489,8 @@ export async function requestJsonRaw<T = any>(
  * Throws `ApiError` on failure so callers get the same error semantics.
  */
 export async function requestBlob(url: string, init: RequestInit = {}): Promise<Blob> {
-  const mutating = isMutatingMethod(init.method);
-  if (mutating && isBrowserOffline()) {
-    throw offlineErrorFor(url, 'OFFLINE_ONLINE_ONLY');
-  }
-
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      credentials: 'include',
-      ...init,
-      headers: buildHeaders(init, false),
-    });
-  } catch (err) {
-    if (mutating) {
-      throw offlineErrorFor(url, 'NETWORK_OFFLINE', err);
-    }
-    throw new ApiError(
-      'Unable to reach the server to download this file. Reconnect and retry.',
-      0,
-      { code: 'NETWORK_OFFLINE', offline: true },
-      'NETWORK_OFFLINE'
-    );
-  }
-
-  if (!res.ok) {
-    if (res.status === 401) notifySessionExpired();
-    let message = `Request failed (${res.status})`;
-    try {
-      const body = await res.json();
-      message = body?.error || message;
-    } catch {
-      // non-JSON error body
-    }
-    throw new ApiError(message, res.status);
-  }
-  return res.blob();
+  const { blob } = await requestBlobWithMeta(url, init);
+  return blob;
 }
 
 /** Build a query string from a flat object, skipping empty values. */

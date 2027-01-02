@@ -16,11 +16,13 @@ import { Avatar, AvatarStack } from '../../design-system';
 import {
   CheckCircle2,
   Copy,
+  Download,
   KeyRound,
   MoreHorizontal,
   Plus,
   RefreshCw,
   ShieldCheck,
+  Trash2,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -122,7 +124,17 @@ export const AccessControlView: React.FC = () => {
   const [invDisplayName, setInvDisplayName] = useState('');
   const [invRole, setInvRole] = useState<ServerCompanyRole>('Bookkeeper');
   const [invExpiresOn, setInvExpiresOn] = useState('');
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteActionId, setInviteActionId] = useState<number | null>(null);
+  const [showAllInvitations, setShowAllInvitations] = useState(false);
   const [issuedToken, setIssuedToken] = useState<string | null>(null);
+  const [issuedUrl, setIssuedUrl] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  // Audit log pagination & filter state
+  const [auditTotal, setAuditTotal] = useState(0);
+  const [auditQuery, setAuditQuery] = useState('');
+  const [auditLoadingMore, setAuditLoadingMore] = useState(false);
 
   const canManageUsers = hasPermission('users:list');
   const canReadAudit = hasPermission('audit:read');
@@ -138,12 +150,39 @@ export const AccessControlView: React.FC = () => {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, [openMenuUserId]);
 
+  const buildInviteUrl = (token: string) =>
+    `${window.location.origin}/?invite=${encodeURIComponent(token)}`;
+
+  const fetchAuditLogs = useCallback(
+    async (opts: { offset?: number; append?: boolean; q?: string } = {}) => {
+      if (!canReadAudit) {
+        setAuditLogs([]);
+        setAuditTotal(0);
+        return true;
+      }
+      const offset = opts.offset ?? 0;
+      const q = (opts.q ?? auditQuery).trim();
+      const qs = new URLSearchParams({ limit: '50', offset: String(offset) });
+      if (q) qs.set('q', q);
+      const aRes = await requestJsonRaw<any>(`/api/audit/logs?${qs.toString()}`);
+      if (!aRes.ok) return false;
+      const rows: AuditLogEntry[] = aRes.data?.logs || [];
+      setAuditLogs(prev => (opts.append ? [...prev, ...rows] : rows));
+      setAuditTotal(Number(aRes.data?.total ?? rows.length));
+      return true;
+    },
+    [canReadAudit, auditQuery]
+  );
+
   const loadData = useCallback(async () => {
     setLoading(true);
+    const failures: string[] = [];
     try {
       const mRes = await requestJsonRaw<any>('/api/permissions/matrix');
       if (mRes.ok) {
         setMatrixRows(mRes.data?.matrix || []);
+      } else {
+        failures.push(mRes.data?.error || 'permission matrix');
       }
 
       if (canManageUsers) {
@@ -151,6 +190,8 @@ export const AccessControlView: React.FC = () => {
         if (uRes.ok) {
           setMembers(uRes.data?.members || []);
           setInvitations(uRes.data?.invitations || []);
+        } else {
+          failures.push(uRes.data?.error || 'members & invitations');
         }
       } else {
         setMembers([]);
@@ -158,17 +199,23 @@ export const AccessControlView: React.FC = () => {
       }
 
       if (canReadAudit) {
-        const aRes = await requestJsonRaw<any>('/api/audit/logs?limit=40');
-        if (aRes.ok) {
-          setAuditLogs(aRes.data?.logs || []);
-        }
+        const okAudit = await fetchAuditLogs({ offset: 0, append: false });
+        if (!okAudit) failures.push('audit log');
       } else {
         setAuditLogs([]);
+        setAuditTotal(0);
+      }
+
+      if (failures.length > 0) {
+        setStatusMsg({
+          type: 'err',
+          text: `Could not load ${failures.join(', ')}. Click Refresh to try again.`,
+        });
       }
     } finally {
       setLoading(false);
     }
-  }, [canManageUsers, canReadAudit]);
+  }, [canManageUsers, canReadAudit, fetchAuditLogs]);
 
   useEffect(() => {
     loadData();
@@ -180,31 +227,127 @@ export const AccessControlView: React.FC = () => {
     setDraftRole(member.role);
   };
 
+  const handleCopyInvite = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedInvite(true);
+      window.setTimeout(() => setCopiedInvite(false), 2000);
+      setStatusMsg({ type: 'ok', text: 'Invite link copied to clipboard.' });
+    } catch {
+      setStatusMsg({ type: 'err', text: 'Could not copy automatically. Select the link and copy manually.' });
+    }
+  };
+
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inviteBusy) return;
+    setInviteBusy(true);
     setStatusMsg(null);
     setIssuedToken(null);
-    const { ok, data } = await requestJsonRaw<any>('/api/invitations', {
-      method: 'POST',
-      body: JSON.stringify({
-        email: invEmail,
-        username: invUsername || invEmail.split('@')[0],
-        displayName: invDisplayName || invUsername || invEmail.split('@')[0],
-        role: invRole,
-        expiresOn: invExpiresOn || null,
-      }),
-    });
-    if (!ok) {
-      setStatusMsg({ type: 'err', text: data?.error || 'Failed to create invite link' });
-      return;
+    setIssuedUrl(null);
+    try {
+      const { ok, data } = await requestJsonRaw<any>('/api/invitations', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: invEmail,
+          username: invUsername || invEmail.split('@')[0],
+          displayName: invDisplayName || invUsername || invEmail.split('@')[0],
+          role: invRole,
+          expiresOn: invExpiresOn || null,
+        }),
+      });
+      if (!ok) {
+        setStatusMsg({ type: 'err', text: data?.error || 'Failed to create invite link' });
+        return;
+      }
+      const token = data?.invitation?.oneTimeInviteToken || null;
+      setIssuedToken(token);
+      setIssuedUrl(token ? buildInviteUrl(token) : null);
+      const emailSent = Boolean(data?.invitation?.emailSent);
+      setStatusMsg({
+        type: 'ok',
+        text: emailSent
+          ? `Invitation emailed to ${invEmail} (${invRole}). You can also copy the one-time link below.`
+          : `One-time invite link created for ${invEmail} (${invRole}). Copy and share it with them.`,
+      });
+      setInvEmail('');
+      setInvUsername('');
+      setInvDisplayName('');
+      setInvExpiresOn('');
+      await loadData();
+    } finally {
+      setInviteBusy(false);
     }
-    setIssuedToken(data?.invitation?.oneTimeInviteToken || null);
-    setStatusMsg({ type: 'ok', text: `One-time invite link created for ${invEmail} (${invRole}).` });
-    setInvEmail('');
-    setInvUsername('');
-    setInvDisplayName('');
-    setInvExpiresOn('');
-    await loadData();
+  };
+
+  const handleRevokeInvitation = async (inv: InvitationRow) => {
+    setInviteActionId(inv.id);
+    setStatusMsg(null);
+    try {
+      const { ok, data } = await requestJsonRaw<any>(`/api/invitations/${inv.id}`, { method: 'DELETE' });
+      if (!ok) {
+        setStatusMsg({ type: 'err', text: data?.error || 'Failed to revoke invitation' });
+        return;
+      }
+      setStatusMsg({ type: 'ok', text: `Revoked invitation for ${inv.email}.` });
+      await loadData();
+    } finally {
+      setInviteActionId(null);
+    }
+  };
+
+  const handleResendInvitation = async (inv: InvitationRow) => {
+    setInviteActionId(inv.id);
+    setStatusMsg(null);
+    try {
+      const { ok, data } = await requestJsonRaw<any>(`/api/invitations/${inv.id}/resend`, { method: 'POST' });
+      if (!ok) {
+        setStatusMsg({ type: 'err', text: data?.error || 'Failed to resend invitation' });
+        return;
+      }
+      const token = data?.invitation?.oneTimeInviteToken || null;
+      setIssuedToken(token);
+      setIssuedUrl(token ? buildInviteUrl(token) : null);
+      const emailSent = Boolean(data?.invitation?.emailSent);
+      setStatusMsg({
+        type: 'ok',
+        text: emailSent
+          ? `Renewed and emailed invitation to ${inv.email}.`
+          : `Renewed invite link for ${inv.email} (valid 72 hours). Copy it below.`,
+      });
+      await loadData();
+    } finally {
+      setInviteActionId(null);
+    }
+  };
+
+  const handleLoadMoreAudit = async () => {
+    setAuditLoadingMore(true);
+    try {
+      await fetchAuditLogs({ offset: auditLogs.length, append: true });
+    } finally {
+      setAuditLoadingMore(false);
+    }
+  };
+
+  const handleExportAuditCsv = () => {
+    const header = ['Timestamp', 'Actor', 'Action', 'Table', 'RecordId', 'Digest'];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = auditLogs.map(log =>
+      [log.occurredAt, log.actorUsername || 'system', log.action, log.tableName, log.recordId, log.sha256Hash]
+        .map(esc)
+        .join(',')
+    );
+    const csv = [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleRoleChange = async (targetUserId: number, role: ServerCompanyRole) => {
@@ -703,19 +846,64 @@ export const AccessControlView: React.FC = () => {
 
                 {/* Pending / Recent Invitations */}
                 <div className="border-t border-slate-200 dark:border-slate-800 px-4 py-3 bg-slate-50/70 dark:bg-slate-800/30">
-                  <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mb-2">
-                    Recent Invitations ({invitations.length})
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      Recent Invitations ({invitations.length})
+                    </div>
+                    {invitations.length > 6 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllInvitations(v => !v)}
+                        className="text-xs font-medium text-brand-700 dark:text-brand-400 hover:underline"
+                      >
+                        {showAllInvitations ? 'Show fewer' : `Show all (${invitations.length})`}
+                      </button>
+                    )}
                   </div>
                   {invitations.length === 0 ? (
                     <div className="text-xs text-slate-500">No invitations sent yet for this company.</div>
                   ) : (
-                    <div className="space-y-1.5 text-xs">
-                      {invitations.slice(0, 6).map(inv => (
-                        <div key={inv.id} className="flex items-center justify-between text-slate-700 dark:text-slate-300">
-                          <span>
-                            <strong>{inv.email}</strong> · {formatRoleLabel(inv.role)}
-                          </span>
-                          <span className="font-mono text-xs text-slate-500">{inv.status}</span>
+                    <div className="space-y-2 text-xs">
+                      {(showAllInvitations ? invitations : invitations.slice(0, 6)).map(inv => (
+                        <div
+                          key={inv.id}
+                          className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300"
+                        >
+                          <div className="min-w-0">
+                            <span>
+                              <strong>{inv.email}</strong> · {formatRoleLabel(inv.role)}
+                            </span>
+                            {inv.inviteExpiresAt && (
+                              <span className="ml-2 text-[11px] text-slate-500">
+                                Exp {new Date(inv.inviteExpiresAt).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="font-mono text-[11px] text-slate-500">{inv.status}</span>
+                            {(inv.status === 'pending' || inv.status === 'expired') && (
+                              <button
+                                type="button"
+                                disabled={inviteActionId === inv.id}
+                                onClick={() => void handleResendInvitation(inv)}
+                                className="inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-medium hover:bg-slate-50 disabled:opacity-50"
+                              >
+                                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                                Resend
+                              </button>
+                            )}
+                            {inv.status === 'pending' && (
+                              <button
+                                type="button"
+                                disabled={inviteActionId === inv.id}
+                                onClick={() => void handleRevokeInvitation(inv)}
+                                className="inline-flex items-center gap-1 rounded border border-rose-200 dark:border-rose-800 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 disabled:opacity-50"
+                              >
+                                <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                Revoke
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -735,8 +923,9 @@ export const AccessControlView: React.FC = () => {
 
                 <form onSubmit={handleInviteSubmit} className="space-y-3">
                   <div>
-                    <label className="block text-xs font-medium mb-1">Email</label>
-                    <input aria-label="Email"
+                    <label htmlFor="invite-email" className="block text-xs font-medium mb-1">Email</label>
+                    <input
+                      id="invite-email"
                       type="email"
                       required
                       value={invEmail}
@@ -747,8 +936,9 @@ export const AccessControlView: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium mb-1">Username</label>
-                      <input aria-label="Username"
+                      <label htmlFor="invite-username" className="block text-xs font-medium mb-1">Username</label>
+                      <input
+                        id="invite-username"
                         type="text"
                         required
                         value={invUsername}
@@ -758,8 +948,9 @@ export const AccessControlView: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium mb-1">Role</label>
+                      <label htmlFor="invite-role" className="block text-xs font-medium mb-1">Role</label>
                       <select
+                        id="invite-role"
                         value={invRole}
                         onChange={e => setInvRole(e.target.value as ServerCompanyRole)}
                         className="w-full px-2 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
@@ -773,8 +964,9 @@ export const AccessControlView: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Display Name</label>
-                    <input aria-label="Display Name"
+                    <label htmlFor="invite-display-name" className="block text-xs font-medium mb-1">Display Name</label>
+                    <input
+                      id="invite-display-name"
                       type="text"
                       value={invDisplayName}
                       onChange={e => setInvDisplayName(e.target.value)}
@@ -783,8 +975,9 @@ export const AccessControlView: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium mb-1">Access Expiration Date (optional)</label>
-                    <input aria-label="Access Expiration Date (optional)"
+                    <label htmlFor="invite-expires-on" className="block text-xs font-medium mb-1">Access Expiration Date (optional)</label>
+                    <input
+                      id="invite-expires-on"
                       type="date"
                       value={invExpiresOn}
                       onChange={e => setInvExpiresOn(e.target.value)}
@@ -793,30 +986,35 @@ export const AccessControlView: React.FC = () => {
                   </div>
                   <button
                     type="submit"
-                    className="btn btn-primary w-full justify-center"
+                    disabled={inviteBusy}
+                    className="btn btn-primary w-full justify-center disabled:opacity-60"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
-                    <span>Send a one-time invite link</span>
+                    <span>{inviteBusy ? 'Creating invite…' : 'Send a one-time invite link'}</span>
                   </button>
                 </form>
 
                 {issuedToken && (
                   <div className="p-3 rounded border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 space-y-1.5 text-xs">
                     <div className="font-semibold text-emerald-800 dark:text-emerald-300">
-                      One-time invite link (copy once):
+                      One-time invite link (copy and share):
                     </div>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 font-mono text-xs break-all bg-white dark:bg-slate-950 p-1.5 rounded border border-emerald-200 dark:border-emerald-900">
-                        {issuedToken}
+                        {issuedUrl || issuedToken}
                       </code>
                       <button
                         type="button"
-                        onClick={() => navigator.clipboard?.writeText(issuedToken)}
-                        className="p-1.5 rounded border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900"
+                        onClick={() => void handleCopyInvite(issuedUrl || issuedToken)}
+                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-900 dark:text-emerald-100"
                         title="Copy invite link"
                         aria-label="Copy invite link"
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        {copiedInvite ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
                       </button>
                     </div>
                   </div>
@@ -1013,15 +1211,48 @@ export const AccessControlView: React.FC = () => {
       {/* TAB 4: SECURITY AUDIT TRAIL */}
       {tab === 'audit' && (
         <div className="surface overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between">
+          <div className="px-4 py-3 border-b border-slate-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Tamper-Evident Security &amp; Access Audit Log
               </h2>
               <div className="text-xs text-slate-500">
                 Append-only records isolated to {activeCompany?.name}
+                {auditTotal > 0 ? ` · Showing ${auditLogs.length} of ${auditTotal}` : ''}
               </div>
             </div>
+            {canReadAudit && (
+              <div className="flex flex-wrap items-center gap-2">
+                <form
+                  onSubmit={e => {
+                    e.preventDefault();
+                    void fetchAuditLogs({ offset: 0, append: false, q: auditQuery });
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="search"
+                    value={auditQuery}
+                    onChange={e => setAuditQuery(e.target.value)}
+                    placeholder="Filter by action or user…"
+                    aria-label="Filter audit logs"
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 w-48"
+                  />
+                  <Button type="submit" variant="secondary" size="sm">
+                    Filter
+                  </Button>
+                </form>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleExportAuditCsv}
+                  disabled={auditLogs.length === 0}
+                  icon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
+                >
+                  Export CSV
+                </Button>
+              </div>
+            )}
           </div>
 
           {!canReadAudit ? (
@@ -1029,47 +1260,61 @@ export const AccessControlView: React.FC = () => {
               Audit log access requires <span className="font-mono">audit:read</span> permission (Administrator or Accountant).
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Timestamp</th>
-                    <th>Actor</th>
-                    <th>Action</th>
-                    <th>Target</th>
-                    <th>SHA-256 Digest</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {auditLogs.map(log => (
-                    <tr key={log.id}>
-                      <td className="font-mono tabular-nums text-xs text-slate-500">
-                        {new Date(log.occurredAt).toLocaleString()}
-                      </td>
-                      <td className="font-medium text-slate-900 dark:text-white">
-                        {log.actorUsername || 'system'}
-                      </td>
-                      <td className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {log.action}
-                      </td>
-                      <td className="font-mono text-xs text-slate-500">
-                        {log.tableName}#{log.recordId}
-                      </td>
-                      <td className="font-mono text-xs text-slate-500">
-                        {log.sha256Hash.slice(0, 16)}…
-                      </td>
-                    </tr>
-                  ))}
-                  {auditLogs.length === 0 && (
+            <>
+              <div className="overflow-x-auto">
+                <table className="data-table">
+                  <thead>
                     <tr>
-                      <td colSpan={5} className="py-6 text-center text-slate-500">
-                        No audit events logged yet in this company.
-                      </td>
+                      <th>Timestamp</th>
+                      <th>Actor</th>
+                      <th>Action</th>
+                      <th>Target</th>
+                      <th>SHA-256 Digest</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {auditLogs.map(log => (
+                      <tr key={log.id}>
+                        <td className="font-mono tabular-nums text-xs text-slate-500">
+                          {new Date(log.occurredAt).toLocaleString()}
+                        </td>
+                        <td className="font-medium text-slate-900 dark:text-white">
+                          {log.actorUsername || 'system'}
+                        </td>
+                        <td className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          {log.action}
+                        </td>
+                        <td className="font-mono text-xs text-slate-500">
+                          {log.tableName}#{log.recordId}
+                        </td>
+                        <td className="font-mono text-xs text-slate-500">
+                          {log.sha256Hash.slice(0, 16)}…
+                        </td>
+                      </tr>
+                    ))}
+                    {auditLogs.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="py-6 text-center text-slate-500">
+                          No audit events match your filter in this company.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {auditLogs.length < auditTotal && (
+                <div className="px-4 py-3 border-t border-slate-200 dark:border-white/[0.08] flex justify-center">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleLoadMoreAudit()}
+                    disabled={auditLoadingMore}
+                  >
+                    {auditLoadingMore ? 'Loading…' : `Load more (${auditTotal - auditLogs.length} remaining)`}
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

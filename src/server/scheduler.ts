@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import os from 'node:os';
+import nodemailer from 'nodemailer';
 import { ServerDatabase } from './db.ts';
 import { getNextDueReportAt, runDueReportSchedules } from './services/reportSchedulingService.ts';
 import { writeAuditLog } from './audit.ts';
@@ -27,14 +28,6 @@ import {
   expireStaleDeviceHandoffs,
   processDueCommunicationsForCompany,
 } from './services/communicationsService.ts';
-
-let nodemailer: any = null;
-try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  nodemailer = require('nodemailer');
-} catch {
-  nodemailer = null;
-}
 
 const SCHEDULER_OWNER_ID = `${os.hostname().slice(0, 48)}:${process.pid}:${crypto
   .randomBytes(4)

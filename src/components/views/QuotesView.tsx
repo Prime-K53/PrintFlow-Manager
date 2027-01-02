@@ -500,6 +500,13 @@ export const QuotesView: React.FC = () => {
     // action is offered as Resend (status stays `sent`, audit records resend).
     if (canWrite && q.status === 'draft') {
       items.push({ id: 'send', label: 'Send quotation', icon: <Send className="w-3.5 h-3.5" />, onClick: () => setSendTarget(q) });
+      items.push({
+        id: 'convert-requires-send',
+        label: 'Send before converting to invoice',
+        icon: <Receipt className="w-3.5 h-3.5" />,
+        disabled: true,
+        onClick: () => undefined,
+      });
     }
     if (canWrite && q.status === 'sent') {
       items.push({ id: 'resend', label: 'Resend quotation', icon: <Send className="w-3.5 h-3.5" />, onClick: () => setSendTarget(q) });
@@ -926,7 +933,17 @@ export const QuotesView: React.FC = () => {
                   <td className="text-right">
                     <div className="flex flex-wrap items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
                       <button type="button" onClick={() => void openQuote(q.id)} className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-xs font-semibold">View</button>
-                      {canWrite && q.status === 'draft' && <button type="button" disabled={rowBusyId === q.id} onClick={() => setSendTarget(q)} className="px-2 py-1 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold">Send</button>}
+                      {canWrite && q.status === 'draft' && (
+                        <button
+                          type="button"
+                          title="Send this draft quotation to the customer before converting it to an invoice or sales order"
+                          disabled={rowBusyId === q.id}
+                          onClick={() => setSendTarget(q)}
+                          className="px-2 py-1 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold"
+                        >
+                          Send
+                        </button>
+                      )}
                       {canWrite && q.status === 'sent' && <button type="button" disabled={rowBusyId === q.id} onClick={() => setSendTarget(q)} className="px-2 py-1 rounded bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-semibold">Resend</button>}
                       {canWrite && ['sent', 'accepted'].includes(q.status) && canConvertInvoice && <button type="button" disabled={rowBusyId === q.id} onClick={() => void rowConvertToInvoice(q.id)} className="px-2 py-1 rounded bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-300 text-xs font-semibold">Convert to Invoice</button>}
                       {canWrite && ['sent', 'accepted'].includes(q.status) && <button type="button" title="Convert to Sales Order" disabled={rowBusyId === q.id} onClick={() => void rowConvertToSalesOrder(q.id)} className="px-2 py-1 rounded bg-teal-50 text-teal-700 dark:bg-teal-900/20 dark:text-teal-300 text-xs font-semibold">Convert to SO</button>}

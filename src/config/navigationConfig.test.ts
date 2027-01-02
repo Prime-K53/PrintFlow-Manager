@@ -104,7 +104,7 @@ describe('navigationConfig', () => {
     expect(fcMatch?.hub.id).toBe('hub-finance-accounting');
     expect(fcMatch?.module?.id).toBe('finance-controls');
 
-    // Payments, Customer Advances, Till, Pricing, Contracts, and SIG & Recovery belong to Sales
+    // Payments, Customer Advances, Till, Pricing, and Printing Contracts belong to Sales
     for (const viewId of [
       'payments',
       'reminders-log',
@@ -114,8 +114,6 @@ describe('navigationConfig', () => {
       'price-cards',
       'promotions',
       'contracts',
-      'customer-contracts',
-      'sig-recovery',
     ]) {
       const match = resolveHubForView(viewId);
       expect(match?.hub.id).toBe('hub-customers-sales');
@@ -131,9 +129,9 @@ describe('navigationConfig', () => {
     expect(resolveHubForView('delivery-notes')?.hub.id).toBe('hub-fulfilment');
     expect(resolveHubForView('delivery-fleet')?.hub.id).toBe('hub-fulfilment');
 
-    // Customers hub owns Customers, Statements, and Online Portal
+    // Customers hub owns Customers, Statements, Agreements, SIG & Recovery, and Online Portal
     expect(resolveHubForView('hub-customers')?.hub.id).toBe('hub-customers');
-    for (const viewId of ['customers', 'customer-statement', 'growth-portal']) {
+    for (const viewId of ['customers', 'customer-statement', 'customer-contracts', 'sig-recovery', 'growth-portal']) {
       const match = resolveHubForView(viewId);
       expect(match?.hub.id).toBe('hub-customers');
       expect(match?.module?.id).toBe(viewId);
@@ -157,24 +155,22 @@ describe('navigationConfig', () => {
     // Globals with null permission remain accessible
     expect(getAuthorizedGlobalItems(limitedPerms).length).toBe(2);
 
-    // Sales hub groups Orders, Billing & Payments, Contracts, Pricing, and Recovery
+    // Sales hub groups Orders, Billing & Payments, Printing Contracts, and Pricing
     expect(getAuthorizedModulesForHub('hub-customers-sales', []).map(m => m.id)).toEqual([
       'quotes',
       'sales-orders',
       'invoices',
+      'recurring',
+      'contracts',
       'payments',
       'customer-advances',
       'credit-memos',
       'sales-exchanges',
-      'recurring',
       'reminders-log',
       'cashier-shift',
-      'contracts',
-      'customer-contracts',
       'segments-pricing',
       'price-cards',
       'promotions',
-      'sig-recovery',
     ]);
 
     // Only Sales, Customers, and Administration (subscription-billing has null permission) are authorized
@@ -187,10 +183,10 @@ describe('navigationConfig', () => {
     expect(hubs[0].modules.map(m => m.id)).toEqual([
       'quotes',
       'invoices',
+      'recurring',
       'payments',
       'credit-memos',
       'sales-exchanges',
-      'recurring',
       'reminders-log',
     ]);
     expect(hubs[1].modules.map(m => m.id)).toEqual([
@@ -201,6 +197,7 @@ describe('navigationConfig', () => {
 
     expect(getAuthorizedModulesForHub('hub-administration', limitedPerms).map(m => m.id)).toEqual([
       'subscription-billing',
+      'help-center',
     ]);
 
     // Unauthorized modules do not show up in search

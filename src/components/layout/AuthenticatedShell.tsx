@@ -25,6 +25,7 @@ import { PageTransition } from '../animation';
 import { SubscriptionEnforcementBanner } from '../subscription/SubscriptionEnforcementBanner';
 import { privacyApi, type OnboardingStateResponse } from '../../services/privacyApi';
 import { SetupChecklistCard } from '../onboarding/SetupChecklistCard';
+import { applyPendingServiceWorkerUpdate } from '../../pwa/registerServiceWorker';
 
 import {
   AccessControlView,
@@ -458,6 +459,13 @@ const AccessDeniedView: React.FC<{ viewId: string; onHome: () => void }> = ({ vi
 const AppContent: React.FC = () => {
   const { activeCompany, permissions } = useAuth();
   const isOnline = useOnlineStatus();
+  const [swUpdateAvailable, setSwUpdateAvailable] = React.useState(false);
+
+  useEffect(() => {
+    const onSwUpdate = () => setSwUpdateAvailable(true);
+    window.addEventListener('pms:sw-update-available', onSwUpdate);
+    return () => window.removeEventListener('pms:sw-update-available', onSwUpdate);
+  }, []);
   const {
     currentView,
     setCurrentView,
@@ -795,6 +803,7 @@ const AppContent: React.FC = () => {
           <div className="space-y-4">
             <div className="px-3 pt-3 sm:px-6 sm:pt-4 empty:hidden">
               <SetupChecklistCard
+                stateOverride={onboardingState}
                 onOpenWizard={() => setOnboardingWizardOpen(true)}
                 onOpenHelp={() => setCurrentView('help')}
                 onNavigate={view => setCurrentView(view)}
@@ -851,6 +860,35 @@ const AppContent: React.FC = () => {
             currentView={currentView}
             onOpenBilling={() => setCurrentView('subscription-billing')}
           />
+          {swUpdateAvailable && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="no-print mx-3 mt-3 sm:mx-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs text-brand-950 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100"
+            >
+              <span>
+                <strong>A new version of PrintFlow Manager is ready.</strong> Save any open work and refresh to apply the update.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void applyPendingServiceWorkerUpdate()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1 font-medium text-white hover:bg-brand-700"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Refresh to update
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSwUpdateAvailable(false)}
+                  className="rounded-lg p-1 text-brand-700 hover:bg-brand-100 dark:text-brand-200 dark:hover:bg-brand-500/20"
+                  aria-label="Dismiss update notice"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
           {!isOnline && (
             <div
               role="status"
@@ -1072,14 +1110,17 @@ const AppContent: React.FC = () => {
           open={onboardingWizardOpen}
           initialState={onboardingState}
           companyDefaults={{
+            companyId: activeCompany?.id,
             name: companyProfile.name,
             legalName: companyProfile.legalName,
             email: companyProfile.email,
             phone: companyProfile.phone,
             address: companyProfile.address,
-            baseCurrency: companyProfile.currency || 'MWK',
-            currencySymbol: companyProfile.currency === 'USD' ? '$' : 'K',
+            baseCurrency: activeCompany?.baseCurrency || companyProfile.currency || 'MWK',
+            currencySymbol: activeCompany?.currencySymbol || (companyProfile.currency === 'USD' ? '$' : companyProfile.currency === 'ZAR' ? 'R' : 'K'),
             salesTaxRate: companyProfile.salesTaxRate,
+            defaultPaymentTerms: (companyProfile as any).defaultPaymentTerms || 'Due on Receipt',
+            fiscalYearStartMonth: Number((companyProfile as any).fiscalYearStartMonth || 1),
           }}
           onClose={() => setOnboardingWizardOpen(false)}
           onUpdated={next => setOnboardingState(next)}

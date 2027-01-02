@@ -321,7 +321,7 @@ export async function resolveCompanyEntitlements(
       currentPeriodEnd: null,
       graceEndsAt: null,
       allowances: {
-        maxCompanies: null,
+        maxCompanies: 1,
         maxUsers: null,
         maxPresses: null,
         maxOpenPosShifts: null,

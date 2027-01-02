@@ -207,7 +207,7 @@ export function createCompanyRouter(db: ServerDatabase): Router {
       const auth = req.auth!;
       const name = String(req.body?.name || '').trim();
       const legalName = String(req.body?.legalName || name).trim();
-      const ein = String(req.body?.ein || 'TPIN-000000').trim();
+      const ein = req.body?.ein ? String(req.body.ein).trim() || null : null;
       const currencySymbol = String(req.body?.currencySymbol || 'K').trim();
       const baseCurrency = String(req.body?.baseCurrency || 'MWK').trim().toUpperCase().slice(0, 3);
       const switchImmediately = req.body?.switchImmediately !== false;
@@ -387,9 +387,24 @@ export function createCompanyRouter(db: ServerDatabase): Router {
       const allowedWebsite = str(body.website);
       const allowedTheme = str(body.theme);
       const allowedRounding = str(body.roundingMode);
+      const allowedBaseCurrency = body.baseCurrency !== undefined ? String(body.baseCurrency).trim().toUpperCase() : null;
+      const allowedCurrencySymbol = body.currencySymbol !== undefined ? String(body.currencySymbol).trim() : null;
+      const allowedFiscalStartMonth = body.fiscalYearStartMonth !== undefined ? Number(body.fiscalYearStartMonth) : null;
       const allowedTaxRate = body.salesTaxRate !== undefined ? Number(body.salesTaxRate) : null;
       const allowedDecimals = body.decimalPlaces !== undefined ? Number(body.decimalPlaces) : null;
 
+      if (allowedBaseCurrency !== null && !/^[A-Z]{3}$/.test(allowedBaseCurrency)) {
+        return res.status(400).json({ error: 'baseCurrency must be a 3-letter ISO currency code (e.g. MWK, USD, ZAR)' });
+      }
+      if (allowedCurrencySymbol !== null && (allowedCurrencySymbol.length === 0 || allowedCurrencySymbol.length > 8)) {
+        return res.status(400).json({ error: 'currencySymbol must be 1 to 8 characters' });
+      }
+      if (
+        allowedFiscalStartMonth !== null &&
+        (!Number.isInteger(allowedFiscalStartMonth) || allowedFiscalStartMonth < 1 || allowedFiscalStartMonth > 12)
+      ) {
+        return res.status(400).json({ error: 'fiscalYearStartMonth must be an integer between 1 and 12' });
+      }
       if (allowedTaxRate !== null && (!Number.isFinite(allowedTaxRate) || allowedTaxRate < 0 || allowedTaxRate > 100)) {
         return res.status(400).json({ error: 'salesTaxRate must be between 0 and 100' });
       }
@@ -430,7 +445,8 @@ export function createCompanyRouter(db: ServerDatabase): Router {
       const updated = await db.withSystemDb(async tx => {
         const before = await tx.query<Record<string, unknown>>(
           `SELECT name, legal_name, tax_id_ein, address, city_state_zip, phone, email, website,
-                  sales_tax_rate::text, rounding_mode, decimal_places, theme
+                  sales_tax_rate::text, rounding_mode, decimal_places, theme,
+                  base_currency, currency_symbol, fiscal_year_start_month
              FROM companies WHERE id = $1`,
           [auth.companyId]
         );
@@ -448,16 +464,40 @@ export function createCompanyRouter(db: ServerDatabase): Router {
                   sales_tax_rate = COALESCE($9, sales_tax_rate),
                   rounding_mode = COALESCE($10, rounding_mode),
                   decimal_places = COALESCE($11, decimal_places),
-                  theme = COALESCE($12, theme)
-            WHERE id = $13
+                  theme = COALESCE($12, theme),
+                  base_currency = COALESCE($13, base_currency),
+                  currency_symbol = COALESCE($14, currency_symbol),
+                  fiscal_year_start_month = COALESCE($15, fiscal_year_start_month)
+            WHERE id = $16
             RETURNING id, slug, name, legal_name, tax_id_ein, address, city_state_zip, phone, email, website,
-                      sales_tax_rate::text, rounding_mode, decimal_places, theme, currency_symbol`,
+                      sales_tax_rate::text, rounding_mode, decimal_places, theme,
+                      base_currency, currency_symbol, fiscal_year_start_month`,
           [
             allowedName, allowedLegal, allowedEin, allowedAddress, allowedCity,
             allowedPhone, allowedEmail, allowedWebsite, allowedTaxRate,
-            allowedRounding, allowedDecimals, allowedTheme, auth.companyId,
+            allowedRounding, allowedDecimals, allowedTheme,
+            allowedBaseCurrency, allowedCurrencySymbol, allowedFiscalStartMonth,
+            auth.companyId,
           ]
         );
+
+        // If currency/tax settings were explicitly submitted, mark them confirmed
+        // so the onboarding checklist reflects real user confirmation rather than defaults.
+        if (
+          allowedBaseCurrency !== null ||
+          allowedCurrencySymbol !== null ||
+          allowedTaxRate !== null ||
+          allowedFiscalStartMonth !== null ||
+          body.defaultPaymentTerms !== undefined
+        ) {
+          await tx.query(
+            `INSERT INTO company_settings (company_id, setting_key, setting_value)
+             VALUES ($1, 'onboarding.currency_tax_confirmed', 'true')
+             ON CONFLICT (company_id, setting_key)
+             DO UPDATE SET setting_value = 'true', updated_at = NOW()`,
+            [auth.companyId]
+          );
+        }
 
         await writeAuditLog(tx, {
           companyId: auth.companyId,

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, Globe, Image as ImageIcon, Moon, Sun, Trash2, Upload } from 'lucide-react';
 import { Button, InlineAlert } from '../../common/ui';
+import { normalizeDocumentSecurityFooterSettings } from '../../../shared/documentSecurityFooterConfig';
+import { DocumentSecurityFooterSettingsCard } from './DocumentSecurityFooterSettingsCard';
 import {
   FieldRow,
   SectionCard,
@@ -36,6 +38,9 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
   const [orgForm, setOrgForm] = useState(s.organization);
   const [appForm, setAppForm] = useState(s.appearance);
   const [opsForm, setOpsForm] = useState(s.operations);
+  const [secFooterForm, setSecFooterForm] = useState(() =>
+    normalizeDocumentSecurityFooterSettings(s.pdfTemplates.securityFooter, s.pdfTemplates.accentColor)
+  );
   const [imageError, setImageError] = useState('');
 
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -45,11 +50,32 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
     setOrgForm(s.organization);
     setAppForm(s.appearance);
     setOpsForm(s.operations);
-  }, [s.organization, s.appearance, s.operations]);
+    setSecFooterForm(
+      normalizeDocumentSecurityFooterSettings(
+        s.pdfTemplates.securityFooter,
+        s.pdfTemplates.accentColor
+      )
+    );
+  }, [
+    s.organization,
+    s.appearance,
+    s.operations,
+    s.pdfTemplates.securityFooter,
+    s.pdfTemplates.accentColor,
+  ]);
 
   const orgDirty = JSON.stringify(orgForm) !== JSON.stringify(s.organization);
   const appDirty = JSON.stringify(appForm) !== JSON.stringify(s.appearance);
   const opsDirty = JSON.stringify(opsForm) !== JSON.stringify(s.operations);
+  const baselineSecFooter = useMemo(
+    () =>
+      normalizeDocumentSecurityFooterSettings(
+        s.pdfTemplates.securityFooter,
+        s.pdfTemplates.accentColor
+      ),
+    [s.pdfTemplates.securityFooter, s.pdfTemplates.accentColor]
+  );
+  const secFooterDirty = JSON.stringify(secFooterForm) !== JSON.stringify(baselineSecFooter);
 
   const previewDateFormatted = useMemo(() => {
     const now = new Date();
@@ -285,6 +311,30 @@ export const OrgAndAccountPanels: React.FC<SettingsPanelProps> = ({
           saving={savingSection === 'organization'}
           onReset={() => setOrgForm(s.organization)}
           onSave={() => void onSaveSection('organization', orgForm)}
+        />
+
+        <DocumentSecurityFooterSettingsCard
+          value={secFooterForm}
+          companyName={orgForm.name || s.organization.name}
+          canEdit={canEdit}
+          onChange={setSecFooterForm}
+          footer={
+            <SectionSaveBar
+              canEdit={canEdit}
+              dirty={secFooterDirty}
+              saving={savingSection === 'pdfTemplates'}
+              onReset={() => setSecFooterForm(baselineSecFooter)}
+              onSave={() =>
+                void onSaveSection('pdfTemplates', {
+                  ...s.pdfTemplates,
+                  securityFooter: normalizeDocumentSecurityFooterSettings(
+                    secFooterForm,
+                    secFooterForm.accentColor
+                  ),
+                })
+              }
+            />
+          }
         />
       </div>
     );

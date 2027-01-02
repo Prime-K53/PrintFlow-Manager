@@ -102,7 +102,9 @@ function buildPrintableHtmlDocument(
       ? '"Times New Roman", Times, Georgia, serif'
       : rd.fontFamily === 'Courier'
         ? '"Courier New", Courier, monospace'
-        : 'system-ui, -apple-system, Arial, Helvetica, sans-serif';
+        : rd.fontFamily === 'Comic Sans MS'
+          ? '"Comic Sans MS", "Comic Sans", cursive, sans-serif'
+          : 'system-ui, -apple-system, Arial, Helvetica, sans-serif';
   const accentHex =
     typeof rd.accentColor === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rd.accentColor)
       ? rd.accentColor

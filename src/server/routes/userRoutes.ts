@@ -18,6 +18,53 @@ import {
 import { writeAuditLog } from '../audit.ts';
 import { AccountingError } from '../services/accountingEngine.ts';
 import { assertCanAllocateSeat } from '../services/entitlements.ts';
+import {
+  defaultSmtpEmailSender,
+  escapeHtml,
+  getSmtpProviderStatus,
+} from '../services/subscriptionNotificationService.ts';
+
+const MAX_PASSWORD_LENGTH = 128;
+
+async function sendStaffInviteEmail(params: {
+  inviteId: number;
+  email: string;
+  displayName: string;
+  companyName: string;
+  role: string;
+  rawToken: string;
+  originHint?: string;
+}): Promise<boolean> {
+  if (!getSmtpProviderStatus().configured) return false;
+  const baseUrl = (process.env.APP_URL || params.originHint || '').replace(/\/+$/, '');
+  const inviteUrl = baseUrl ? `${baseUrl}/?invite=${encodeURIComponent(params.rawToken)}` : params.rawToken;
+  const res = await defaultSmtpEmailSender.send({
+    outboxId: params.inviteId,
+    replyTo: null,
+    to: params.email,
+    subject: `You're invited to ${params.companyName} on PrintFlow Manager`,
+    eventType: 'staff_invitation',
+    idempotencyKey: `staff-invite-${params.inviteId}-${params.rawToken.slice(0, 8)}`,
+    text: [
+      `Hello ${params.displayName},`,
+      '',
+      `You have been invited to join ${params.companyName} as ${params.role}.`,
+      baseUrl ? `Open this link within 72 hours to accept and set your password:\n${inviteUrl}` : `Use this one-time invitation token within 72 hours:\n${params.rawToken}`,
+    ].join('\n'),
+    html: `<div style="font-family:sans-serif;max-width:520px;line-height:1.5">
+      <h2 style="margin:0 0 12px">You&apos;re Invited to ${escapeHtml(params.companyName)}</h2>
+      <p>Hello ${escapeHtml(params.displayName)},</p>
+      <p>You have been invited to join <strong>${escapeHtml(params.companyName)}</strong> as <strong>${escapeHtml(params.role)}</strong>.</p>
+      <p>${
+        baseUrl
+          ? `<a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:10px 16px;background:#0f172a;color:#fff;text-decoration:none;border-radius:6px">Accept Invitation</a></p><p style="font-size:12px;color:#64748b">Or paste this link into your browser:<br/>${escapeHtml(inviteUrl)}`
+          : `Use this one-time invitation token within 72 hours:<br/><code style="background:#f1f5f9;padding:6px 10px;border-radius:4px">${escapeHtml(params.rawToken)}</code>`
+      }</p>
+      <p style="color:#64748b;font-size:12px">This invitation expires in 72 hours.</p>
+    </div>`,
+  });
+  return res.ok;
+}
 
 export function createUserRouter(db: ServerDatabase): Router {
   const router = Router();
@@ -197,6 +244,17 @@ export function createUserRouter(db: ServerDatabase): Router {
         throw err;
       }
 
+      const originHint = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+      const emailSent = await sendStaffInviteEmail({
+        inviteId: invite.id,
+        email,
+        displayName,
+        companyName: auth.companyName,
+        role,
+        rawToken,
+        originHint,
+      }).catch(() => false);
+
       return res.status(201).json({
         invitation: {
           id: invite.id,
@@ -207,7 +265,115 @@ export function createUserRouter(db: ServerDatabase): Router {
           role,
           expiresOn,
           inviteExpiresAt: invite.inviteExpiresAt,
+          emailSent,
           // Returned once to the Administrator so they can share the one-time invite link/token cleanly
+          oneTimeInviteToken: rawToken,
+        },
+      });
+    }
+  );
+
+  // DELETE /api/invitations/:id — Administrator revokes a pending invitation
+  router.delete(
+    '/invitations/:id',
+    requireAuth, csrfProtection,
+    rejectCrossCompanyParams,
+    requirePermission('users:invite'),
+    async (req: Request, res: Response) => {
+      const auth = req.auth!;
+      const inviteId = Number(req.params.id);
+      if (!Number.isInteger(inviteId) || inviteId <= 0) {
+        return res.status(400).json({ error: 'Invalid invitation id' });
+      }
+      const revoked = await db.withSystemDb(async tx => {
+        const r = await tx.query<{ id: number; email: string }>(
+          `UPDATE user_invitations
+              SET status = 'revoked'
+            WHERE id = $1 AND company_id = $2 AND status = 'pending'
+            RETURNING id, email`,
+          [inviteId, auth.companyId]
+        );
+        if (r.rows.length === 0) return false;
+        await writeAuditLog(tx, {
+          companyId: auth.companyId,
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          action: 'INVITATION_REVOKED',
+          tableName: 'user_invitations',
+          recordId: inviteId,
+          newValues: { email: r.rows[0].email },
+        });
+        return true;
+      });
+      if (!revoked) {
+        return res.status(404).json({ error: 'Pending invitation not found' });
+      }
+      return res.json({ ok: true });
+    }
+  );
+
+  // POST /api/invitations/:id/resend — rotates token, extends expiry by 72h, and emails invitee if SMTP is configured
+  router.post(
+    '/invitations/:id/resend',
+    requireAuth, csrfProtection,
+    rejectCrossCompanyParams,
+    requirePermission('users:invite'),
+    async (req: Request, res: Response) => {
+      const auth = req.auth!;
+      const inviteId = Number(req.params.id);
+      if (!Number.isInteger(inviteId) || inviteId <= 0) {
+        return res.status(400).json({ error: 'Invalid invitation id' });
+      }
+      const rawToken = generateOpaqueToken(24);
+      const tokenHash = sha256Hex(rawToken);
+      const updated = await db.withSystemDb(async tx => {
+        const r = await tx.query<{
+          id: number;
+          email: string;
+          display_name: string;
+          role: CompanyRole;
+          invite_expires_at: string;
+        }>(
+          `UPDATE user_invitations
+              SET token_hash = $1,
+                  invite_expires_at = NOW() + INTERVAL '72 hours',
+                  status = 'pending'
+            WHERE id = $2 AND company_id = $3 AND status IN ('pending', 'expired')
+            RETURNING id, email, display_name, role, invite_expires_at::text`,
+          [tokenHash, inviteId, auth.companyId]
+        );
+        if (r.rows.length === 0) return null;
+        await writeAuditLog(tx, {
+          companyId: auth.companyId,
+          actorUserId: auth.userId,
+          actorUsername: auth.username,
+          action: 'INVITATION_RESENT',
+          tableName: 'user_invitations',
+          recordId: inviteId,
+          newValues: { email: r.rows[0].email },
+        });
+        return r.rows[0];
+      });
+      if (!updated) {
+        return res.status(404).json({ error: 'Invitation cannot be resent' });
+      }
+      const originHint = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+      const emailSent = await sendStaffInviteEmail({
+        inviteId: Number(updated.id),
+        email: updated.email,
+        displayName: updated.display_name,
+        companyName: auth.companyName,
+        role: updated.role,
+        rawToken,
+        originHint,
+      }).catch(() => false);
+      return res.json({
+        ok: true,
+        invitation: {
+          id: Number(updated.id),
+          email: updated.email,
+          inviteExpiresAt: updated.invite_expires_at,
+          emailSent,
           oneTimeInviteToken: rawToken,
         },
       });
@@ -220,6 +386,9 @@ export function createUserRouter(db: ServerDatabase): Router {
     const password = String(req.body?.password || '');
     if (!token || password.length < 8) {
       return res.status(400).json({ error: 'Valid invitation token and password (min 8 chars) are required' });
+    }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      return res.status(400).json({ error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters` });
     }
 
     const tokenHash = sha256Hex(token);
@@ -269,6 +438,7 @@ export function createUserRouter(db: ServerDatabase): Router {
       // via an invitation token issued by another company administrator.
       let userId: number;
       let existingUid: string | null = null;
+      let assignedUsername = inv.username;
       const uLookup = await tx.query<{ id: number; supabase_uid: string | null }>(
         `SELECT id, supabase_uid::text FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
         [inv.email]
@@ -289,9 +459,10 @@ export function createUserRouter(db: ServerDatabase): Router {
         if (dupName.rows.length > 0) {
           candidateUsername = `${inv.username}_${inv.company_id}`;
         }
+        assignedUsername = candidateUsername;
         const uIns = await tx.query<{ id: number }>(
-          `INSERT INTO users (username, email, display_name, password_hash, is_active, last_password_change_at)
-           VALUES ($1, $2, $3, $4, TRUE, NOW()) RETURNING id`,
+          `INSERT INTO users (username, email, display_name, password_hash, is_active, email_verified, email_verified_at, last_password_change_at)
+           VALUES ($1, $2, $3, $4, TRUE, TRUE, NOW(), NOW()) RETURNING id`,
           [candidateUsername, inv.email, inv.display_name, passHash]
         );
         userId = Number(uIns.rows[0].id);
@@ -320,14 +491,14 @@ export function createUserRouter(db: ServerDatabase): Router {
       await writeAuditLog(tx, {
         companyId: Number(inv.company_id),
         actorUserId: userId,
-        actorUsername: inv.username,
+        actorUsername: assignedUsername,
         action: 'INVITATION_ACCEPTED',
         tableName: 'company_memberships',
         recordId: userId,
-        newValues: { role: inv.role, invitationId: Number(inv.id) },
+        newValues: { role: inv.role, invitationId: Number(inv.id), username: assignedUsername },
       });
 
-      return { ok: true as const, inv, userId, existingUid };
+      return { ok: true as const, inv, userId, existingUid, assignedUsername };
     });
 
     if (!outcome.ok) {
@@ -353,7 +524,8 @@ export function createUserRouter(db: ServerDatabase): Router {
       ok: true,
       companyId: Number(outcome.inv.company_id),
       role: outcome.inv.role,
-      message: 'Invitation accepted. You can now sign in.',
+      username: outcome.assignedUsername,
+      message: `Invitation accepted. You can now sign in with ${outcome.assignedUsername} or ${outcome.inv.email}.`,
     });
   });
 
@@ -431,6 +603,10 @@ export function createUserRouter(db: ServerDatabase): Router {
           }
         }
 
+        const updateParams =
+          nextExpiresOn === undefined
+            ? [effectiveRole, effectiveActive, auth.userId, cur.id]
+            : [effectiveRole, effectiveActive, auth.userId, cur.id, nextExpiresOn];
         const updated = await tx.query<{
           id: number;
           role: CompanyRole;
@@ -440,16 +616,14 @@ export function createUserRouter(db: ServerDatabase): Router {
         }>(
           `UPDATE company_memberships
               SET role = $1,
-                  is_active = $2,
-                  expires_on = ${nextExpiresOn === undefined ? 'expires_on' : '$3::date'},
-                  revoked_at = CASE WHEN $2 = FALSE THEN COALESCE(revoked_at, NOW()) ELSE NULL END,
-                  revoked_by = CASE WHEN $2 = FALSE THEN $4 ELSE NULL END,
+                  is_active = $2::BOOLEAN,
+                  expires_on = ${nextExpiresOn === undefined ? 'expires_on' : '$5::date'},
+                  revoked_at = CASE WHEN $2::BOOLEAN = FALSE THEN COALESCE(revoked_at, NOW()) ELSE NULL END,
+                  revoked_by = CASE WHEN $2::BOOLEAN = FALSE THEN $3::BIGINT ELSE NULL END,
                   membership_version = membership_version + 1
-            WHERE id = $5
+            WHERE id = $4
             RETURNING id, role, is_active, expires_on::text, membership_version`,
-          nextExpiresOn === undefined
-            ? [effectiveRole, effectiveActive, auth.userId, cur.id]
-            : [effectiveRole, effectiveActive, nextExpiresOn, auth.userId, cur.id]
+          updateParams
         );
 
         // Immediately revoke any active sessions for this user on this company so changes apply on next request
@@ -611,6 +785,21 @@ export function createUserRouter(db: ServerDatabase): Router {
           return { ok: false as const, status: 404, error: 'User does not belong to the active company' };
         }
 
+        // Prevent cross-company blast radius: never globally deactivate an account that still belongs to another active company.
+        const otherCompanies = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt
+             FROM company_memberships
+            WHERE user_id = $1 AND company_id <> $2 AND is_active = TRUE AND revoked_at IS NULL`,
+          [targetUserId, auth.companyId]
+        );
+        if (Number(otherCompanies.rows[0]?.cnt ?? 0) > 0) {
+          return {
+            ok: false as const,
+            status: 409,
+            error: 'This user also belongs to another active company. Deactivate their company membership instead of disabling their global account.',
+          };
+        }
+
         await tx.query(
           `UPDATE users SET is_active = FALSE, session_version = session_version + 1 WHERE id = $1`,
           [targetUserId]
@@ -619,6 +808,14 @@ export function createUserRouter(db: ServerDatabase): Router {
           `UPDATE auth_sessions SET revoked_at = NOW(), revoke_reason = 'user_deactivated'
             WHERE user_id = $1 AND revoked_at IS NULL`,
           [targetUserId]
+        );
+        await tx.query(
+          `UPDATE company_billing_admins
+              SET is_active = FALSE,
+                  revoked_at = COALESCE(revoked_at, NOW()),
+                  revoked_by = COALESCE(revoked_by, $3)
+            WHERE company_id = $1 AND user_id = $2 AND is_active = TRUE`,
+          [auth.companyId, targetUserId, auth.userId]
         );
 
         await writeAuditLog(tx, {
@@ -647,7 +844,30 @@ export function createUserRouter(db: ServerDatabase): Router {
     async (req: Request, res: Response) => {
       const auth = req.auth!;
       const limit = Math.min(200, Math.max(1, Number(req.query?.limit || 50)));
-      const rows = await db.withCompanyDb(auth.companyId, async tx => {
+      const offset = Math.max(0, Number(req.query?.offset || 0));
+      const actionFilter = String(req.query?.action || '').trim().toUpperCase();
+      const searchQ = String(req.query?.q || '').trim().toLowerCase();
+
+      const data = await db.withCompanyDb(auth.companyId, async tx => {
+        const where: string[] = [];
+        const params: unknown[] = [];
+        if (actionFilter) {
+          params.push(`%${actionFilter}%`);
+          where.push(`UPPER(action) LIKE $${params.length}`);
+        }
+        if (searchQ) {
+          params.push(`%${searchQ}%`);
+          const pIdx = params.length;
+          where.push(
+            `(LOWER(COALESCE(actor_username, '')) LIKE $${pIdx} OR LOWER(action) LIKE $${pIdx} OR LOWER(table_name) LIKE $${pIdx} OR LOWER(COALESCE(new_values::text, '')) LIKE $${pIdx})`
+          );
+        }
+        const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+        const countRes = await tx.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt FROM audit_log ${whereSql}`,
+          params
+        );
+        const queryParams = [...params, limit, offset];
         const r = await tx.query<{
           id: number;
           occurred_at: string;
@@ -663,16 +883,20 @@ export function createUserRouter(db: ServerDatabase): Router {
           `SELECT id, occurred_at::text, actor_user_id, actor_username, action,
                   table_name, record_id, new_values, sha256_hash, source
              FROM audit_log
+             ${whereSql}
             ORDER BY id DESC
-            LIMIT $1`,
-          [limit]
+            LIMIT $${queryParams.length - 1} OFFSET $${queryParams.length}`,
+          queryParams
         );
-        return r.rows;
+        return { total: Number(countRes.rows[0]?.cnt ?? 0), rows: r.rows };
       });
 
       return res.json({
         companyId: auth.companyId,
-        logs: rows.map(r => ({
+        total: data.total,
+        limit,
+        offset,
+        logs: data.rows.map(r => ({
           id: Number(r.id),
           occurredAt: r.occurred_at,
           actorUserId: r.actor_user_id ? Number(r.actor_user_id) : null,

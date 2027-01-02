@@ -155,7 +155,7 @@ async function main() {
       compAId = loginA.json.activeCompany.id;
       assert.equal(compAId, 1);
 
-      // Register completely separate user in isolated Company C
+      // Register completely separate user in isolated Company C (verification-first!)
       const regC = await outsiderClient.request('POST', '/api/auth/register', {
         body: {
           username: 'outsider_admin',
@@ -166,8 +166,28 @@ async function main() {
         },
       });
       assert.equal(regC.status, 201);
+      assert.equal(regC.json.verificationRequired, true, 'New signup must require email verification');
+      assert.ok(regC.json.devVerificationToken, 'Non-prod signup must return devVerificationToken');
+      assert.equal(outsiderClient.cookie, '', 'Unverified signup must not issue session cookie');
       compCId = regC.json.activeCompany.id;
       assert.ok(compCId > 2);
+
+      // Login BEFORE verifying email must fail with 403
+      const blockedLogin = await outsiderClient.request('POST', '/api/auth/login', {
+        body: { identifier: 'outsider_admin', password: 'StrongPassword#99' },
+      });
+      assert.equal(blockedLogin.status, 403, 'Unverified user must be blocked from login');
+      assert.equal(blockedLogin.json.code, 'EMAIL_VERIFICATION_REQUIRED');
+
+      // Verify email via single-use token, then log in
+      const verifyC = await outsiderClient.request('POST', '/api/auth/verify-email', {
+        body: { token: regC.json.devVerificationToken },
+      });
+      assert.equal(verifyC.status, 200, 'Email verification must succeed');
+      const loginC = await outsiderClient.request('POST', '/api/auth/login', {
+        body: { identifier: 'outsider_admin', password: 'StrongPassword#99' },
+      });
+      assert.equal(loginC.status, 200, 'Verified user login must succeed');
 
       // Verify scrypt salted password hashing (never plaintext)
       const pwdCheck = await db.withSystemDb(tx =>

@@ -403,7 +403,14 @@ export function createAuthMiddleware(db: ServerDatabase) {
         }
       }
 
-      await tx.query(`UPDATE auth_sessions SET last_seen_at = NOW() WHERE id = $1`, [row.session_id]);
+      // Throttle heartbeat writes to once per minute per session to avoid write amplification.
+      await tx.query(
+        `UPDATE auth_sessions
+            SET last_seen_at = NOW()
+          WHERE id = $1
+            AND last_seen_at < NOW() - INTERVAL '60 seconds'`,
+        [row.session_id]
+      );
 
       return {
         ok: true as const,
@@ -457,6 +464,54 @@ export function createAuthMiddleware(db: ServerDatabase) {
         return false;
       };
 
+      const isAllowedWithoutAdmin2fa = (rawUrl: string): boolean => {
+        const cleanPath = rawUrl.split('?')[0];
+        return (
+          cleanPath === '/api/health' ||
+          cleanPath === '/api/auth/status' ||
+          cleanPath === '/api/auth/csrf-token' ||
+          cleanPath === '/api/auth/logout' ||
+          cleanPath === '/api/auth/change-password' ||
+          cleanPath === '/api/auth/switch-company' ||
+          cleanPath.startsWith('/api/auth/2fa/') ||
+          cleanPath === '/api/auth/sessions' ||
+          cleanPath.startsWith('/api/auth/sessions/')
+        );
+      };
+
+      const enforceAdmin2faIfNeeded = async (authCtx: AuthContext): Promise<boolean> => {
+        if (authCtx.role !== 'Administrator') return true;
+        if (isAllowedWithoutAdmin2fa(req.originalUrl || req.path || '')) return true;
+        const policyCheck = await db.withCompanyDb(authCtx.companyId, async tx => {
+          const secRes = await tx.query<{ setting_value: string }>(
+            `SELECT setting_value FROM company_settings WHERE company_id = $1 AND setting_key = 'master_settings.security' LIMIT 1`,
+            [authCtx.companyId]
+          );
+          if (secRes.rows.length === 0) return { required: false, enabled: true };
+          let require2fa = false;
+          try {
+            const parsed = JSON.parse(secRes.rows[0].setting_value);
+            require2fa = Boolean(parsed?.require2faForAdmins);
+          } catch {
+            return { required: false, enabled: true };
+          }
+          if (!require2fa) return { required: false, enabled: true };
+          const tfRes = await tx.query<{ enabled: boolean }>(
+            `SELECT enabled FROM user_two_factor_secrets WHERE user_id = $1 LIMIT 1`,
+            [authCtx.userId]
+          );
+          return { required: true, enabled: Boolean(tfRes.rows[0]?.enabled) };
+        }).catch(() => ({ required: false, enabled: true }));
+        if (policyCheck.required && !policyCheck.enabled) {
+          res.status(403).json({
+            error: 'Administrator two-factor authentication is required by company policy. Enable 2FA to continue.',
+            code: 'TWO_FACTOR_ENROLLMENT_REQUIRED',
+          });
+          return false;
+        }
+        return true;
+      };
+
       // Path 1: Cookie-backed server-tracked session
       if (rawCookie) {
         const rawToken = verifySignedSessionCookieValue(rawCookie, db.config.authSessionSecret);
@@ -474,6 +529,7 @@ export function createAuthMiddleware(db: ServerDatabase) {
         }
 
         req.auth = validation.auth;
+        if (!(await enforceAdmin2faIfNeeded(validation.auth))) return;
         if (!(await enforceReadOnlyIfNeeded(validation.auth))) return;
         return next();
       }
@@ -487,6 +543,7 @@ export function createAuthMiddleware(db: ServerDatabase) {
             return res.status(validation.status).json({ error: validation.error });
           }
           req.auth = validation.auth;
+          if (!(await enforceAdmin2faIfNeeded(validation.auth))) return;
           if (!(await enforceReadOnlyIfNeeded(validation.auth))) return;
           return next();
         }
@@ -502,6 +559,7 @@ export function createAuthMiddleware(db: ServerDatabase) {
         }
 
         const requestedHeader = parseRequestedCompanyHeader(req.headers['x-company-id']);
+        const verifiedEmail = claims.email && claims.emailVerified === true ? claims.email : null;
 
         const jwtLookup = await db.withSystemDb(async tx => {
           const userRes = await tx.query<{
@@ -519,7 +577,7 @@ export function createAuthMiddleware(db: ServerDatabase) {
               WHERE supabase_uid = $1::uuid
                  OR ($2::text IS NOT NULL AND LOWER(email) = LOWER($2::text))
               LIMIT 1`,
-            [claims.sub, claims.email ?? null]
+            [claims.sub, verifiedEmail]
           );
 
           if (userRes.rows.length === 0) {
@@ -630,6 +688,7 @@ export function createAuthMiddleware(db: ServerDatabase) {
           return res.status(jwtLookup.status).json({ error: jwtLookup.error });
         }
         req.auth = jwtLookup.auth;
+        if (!(await enforceAdmin2faIfNeeded(jwtLookup.auth))) return;
         if (!(await enforceReadOnlyIfNeeded(jwtLookup.auth))) return;
         return next();
       }

@@ -2,6 +2,11 @@ import { logger } from './stubs/services/logger';
 import type { CompanyConfig, DocumentRenderSnapshot, InvoiceTemplatesConfig } from './stubs/types.ts';
 import { scopedTenantStorageKey } from '../services/http';
 import {
+  DEFAULT_DOCUMENT_SECURITY_FOOTER_SETTINGS,
+  normalizeDocumentSecurityFooterSettings,
+  type DocumentSecurityFooterSettings,
+} from '../shared/documentSecurityFooterConfig';
+import {
   BODY_FONT_SIZE_MAX,
   BODY_FONT_SIZE_MIN,
   COMPANY_NAME_FONT_SIZE_MAX,
@@ -27,6 +32,7 @@ export const PRIME_PDF_FONT_OPTIONS = [
   { value: 'Helvetica', label: 'Helvetica' },
   { value: 'Courier', label: 'Courier' },
   { value: 'Times-Roman', label: 'Times New Roman' },
+  { value: 'Comic Sans MS', label: 'Comic Sans MS' },
 ] as const;
 
 export type PrimePdfFontFamily = typeof PRIME_PDF_FONT_OPTIONS[number]['value'];
@@ -60,11 +66,13 @@ export interface PrimeTemplateSettings {
   fromSnapshot: boolean;
   templateVersion: number;
   showCompanyLogo: boolean;
+  showSignature: boolean;
   showPaymentTerms: boolean;
   showDueDate: boolean;
   showOutstandingAndWalletBalances: boolean;
   showAccountSummary: boolean;
   showConversionHistory: boolean;
+  securityFooter: DocumentSecurityFooterSettings;
 }
 
 export const DEFAULT_PRIME_TEMPLATE_SETTINGS: PrimeTemplateSettings = {
@@ -84,11 +92,13 @@ export const DEFAULT_PRIME_TEMPLATE_SETTINGS: PrimeTemplateSettings = {
   fromSnapshot: false,
   templateVersion: DOCUMENT_TEMPLATE_VERSION,
   showCompanyLogo: true,
+  showSignature: true,
   showPaymentTerms: true,
   showDueDate: true,
   showOutstandingAndWalletBalances: false,
   showAccountSummary: false,
   showConversionHistory: true,
+  securityFooter: DEFAULT_DOCUMENT_SECURITY_FOOTER_SETTINGS,
 };
 
 const clampNumber = (value: unknown, min: number, max: number, fallback: number) => {
@@ -106,7 +116,6 @@ const normalizeAccentColor = (value?: string) => {
 
 const normalizeFontFamily = (value?: string): PrimePdfFontFamily => {
   const normalized = String(value || '').trim();
-  // Legacy "Comic Sans MS" settings coerce cleanly to Helvetica.
   const found = PRIME_PDF_FONT_OPTIONS.find(opt => opt.value === normalized);
   return found ? (found.value as PrimePdfFontFamily) : 'Helvetica';
 };
@@ -265,11 +274,16 @@ export const resolvePrimeTemplateSettingsForDocument = (
       hasSnapshot && snapshot?.showCompanyLogo !== undefined
         ? Boolean(snapshot.showCompanyLogo)
         : templateConfig.showCompanyLogo !== false,
+    showSignature: templateConfig.showSignature !== false,
     showPaymentTerms: templateConfig.showPaymentTerms !== false,
     showDueDate: templateConfig.showDueDate !== false,
     showOutstandingAndWalletBalances: Boolean(templateConfig.showOutstandingAndWalletBalances),
     showAccountSummary: Boolean(templateConfig.showAccountSummary),
     showConversionHistory: templateConfig.showConversionHistory !== false,
+    securityFooter: normalizeDocumentSecurityFooterSettings(
+      templateConfig.securityFooter,
+      normalizeAccentColor((hasSnapshot && snapshot?.accentColor) || templateConfig.accentColor)
+    ),
   };
 };
 

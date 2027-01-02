@@ -190,7 +190,9 @@ export const TransportReserveReportDoc: React.FC<PdfExportOptions> = ({
       ? 'Courier-Bold'
       : ts.fontFamily === 'Times-Roman'
         ? 'Times-Bold'
-        : 'Helvetica-Bold';
+        : ts.fontFamily === 'Comic Sans MS'
+          ? 'Comic Sans MS'
+          : 'Helvetica-Bold';
 
   return (
     <Document>
@@ -353,6 +355,7 @@ export const TransportReserveReportDoc: React.FC<PdfExportOptions> = ({
             unverifiableDraft={!hasServerQr}
             variant="compact"
             fontScale={fontScale}
+            securityFooter={getStoredCompanyConfig()?.invoiceTemplates?.securityFooter}
           />
         </View>
 

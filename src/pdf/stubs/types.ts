@@ -1,4 +1,5 @@
 import type { DocumentDesignGroup } from '../typeScale';
+import type { DocumentSecurityFooterSettings } from '../../shared/documentSecurityFooterConfig';
 
 export interface DocumentRenderSnapshot {
   documentGroup?: DocumentDesignGroup;
@@ -55,9 +56,11 @@ export interface InvoiceTemplatesConfig {
   statementLogoWidthMm?: number;
   fontFamily?: string;
   showCompanyLogo?: boolean;
+  showSignature?: boolean;
   showPaymentTerms?: boolean;
   showDueDate?: boolean;
   showOutstandingAndWalletBalances?: boolean;
   showAccountSummary?: boolean;
   showConversionHistory?: boolean;
+  securityFooter?: Partial<DocumentSecurityFooterSettings>;
 }

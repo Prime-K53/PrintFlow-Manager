@@ -92,12 +92,17 @@ export const prepareDocumentForPdf = async (
   }
 
   const raw = withPrimeItems((sanitizedInput || {}) as Record<string, any>);
+  const withSecurityFooter = (doc: Record<string, any>): PrimeDocData => {
+    const sf = doc.securityFooter ?? effectiveConfig?.invoiceTemplates?.securityFooter;
+    return stripTransportReserveFields(sf ? { ...doc, securityFooter: sf } : doc) as PrimeDocData;
+  };
+
   if (
     typeof raw.securityQrCodeDataUrl === 'string' &&
     raw.securityQrCodeDataUrl.startsWith('data:image/png;base64,') &&
     (raw.verificationToken || options?.allowOfflinePreview)
   ) {
-    return stripTransportReserveFields(raw) as PrimeDocData;
+    return withSecurityFooter(raw);
   }
 
   const payload = raw?.type ? raw : { ...raw, type };
@@ -114,7 +119,7 @@ export const prepareDocumentForPdf = async (
     throw new Error(`Mandatory verification QR code could not be prepared for ${type}.`);
   }
 
-  return stripTransportReserveFields(secured) as PrimeDocData;
+  return withSecurityFooter(secured as Record<string, any>);
 };
 
 export const generatePrimeDocumentBlob = async (

@@ -403,10 +403,10 @@ describe('Premium Payment Receipt upgrade & K 0.00 fix', () => {
     expect(tree).not.toContain('Your account balance');
     expect(tree).toContain('Thank you for choosing');
     expect(tree).toContain('PAYMENT RECEIVED');
-    // Receipt caps logoWidth at 108 and clamps bodyFontSize to 11 (scale 1.1) and companyNameFontSize to 20.
-    expect(tree).toContain('"maxWidth":108');
-    expect(tree).toContain('"fontSize":22');
-    expect(tree).toContain('"fontSize":11.55');
+    // Legacy logoWidth 160pt normalizes to 55mm (155.91pt); bodyFontSize 14 gives fontScale 1.4 (20*1.4=28, 10.5*1.4=14.7).
+    expect(tree).toContain('"maxWidth":155.91');
+    expect(tree).toContain('"fontSize":28');
+    expect(tree).toContain('"fontSize":14.7');
 
     const { VerificationFooterBox } = await import('./VerificationFooter');
     const footerTree = JSON.stringify(
@@ -592,12 +592,12 @@ describe('Premium Payment Receipt upgrade & K 0.00 fix', () => {
     );
 
     for (const [name, json, expectedWidth] of [
-      ['RECEIPT', receiptTree, '"maxWidth":108'],
-      ['PRINTING_CONTRACT', contractTree, '"width":120'],
-      ['CONTRACT_COMPLETION_RECEIPT', completionTree, '"maxWidth":110'],
+      ['RECEIPT', receiptTree, '"maxWidth":155'],
+      ['PRINTING_CONTRACT', contractTree, '"width":155'],
+      ['CONTRACT_COMPLETION_RECEIPT', completionTree, '"maxWidth":155'],
       ['INVOICE (clean)', cleanInvoiceTree, '"width":155'],
-      ['StatementTemplate', stmtTree, '"width":140'],
-      ['StatementSummaryTemplate', stmtSummaryTree, '"width":174'],
+      ['StatementTemplate', stmtTree, '"width":155'],
+      ['StatementSummaryTemplate', stmtSummaryTree, '"width":155'],
     ] as const) {
       expect(json, `${name} should use configured logoWidth`).toContain(expectedWidth);
     }
@@ -635,7 +635,7 @@ describe('Premium Payment Receipt upgrade & K 0.00 fix', () => {
     );
     expect(cleanNoLogoTree).toContain('"fontSize":20');
     expect(stmtTree).toContain('"fontSize":20');
-    expect(stmtSummaryNoLogoTree).toContain('"fontSize":20');
-    expect(receiptTree).toContain('"fontSize":22');
+    expect(stmtSummaryNoLogoTree).toContain('"fontSize":23.4');
+    expect(receiptTree).toContain('"fontSize":26');
   });
 });

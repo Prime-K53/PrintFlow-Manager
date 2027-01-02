@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, FileText, Scale, ShieldCheck } from 'lucide-react';
 import {
   formatOperatorValue,
@@ -9,6 +9,7 @@ import {
   LegalDocumentType,
   MALAWI_DPA_2024_OPEN_QUESTIONS,
 } from '../../shared/legalDocuments';
+import { privacyApi, type ResolvedOperatorMetadata } from '../../services/privacyApi';
 
 function resolveDocFromSlug(slug?: string): LegalDocumentType | 'index' {
   if (!slug) return 'index';
@@ -35,6 +36,20 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
 }) => {
   const activeKey = resolveDocFromSlug(slug);
   const activeDoc = activeKey === 'index' ? null : LEGAL_DOCUMENTS[activeKey];
+  const [operator, setOperator] = useState<ResolvedOperatorMetadata>(LEGAL_OPERATOR_DETAILS);
+
+  useEffect(() => {
+    let active = true;
+    privacyApi
+      .getLegalDocumentsMeta()
+      .then(res => {
+        if (active && res?.operator) setOperator(res.operator);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleNav = (e: React.MouseEvent, target: LegalDocumentType | 'index') => {
     if (onNavigateDoc) {
@@ -213,39 +228,39 @@ export const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
               <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Trading name</dt>
-                  <dd className="text-slate-900 dark:text-slate-100">{LEGAL_OPERATOR_DETAILS.tradingName}</dd>
+                  <dd className="text-slate-900 dark:text-slate-100">{operator.tradingName}</dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Legal entity</dt>
                   <dd className="text-slate-900 dark:text-slate-100">
-                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.legalEntityName, 'legal entity name')}
+                    {formatOperatorValue(operator.legalEntityName, 'legal entity name')}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Registration (MBRS) / TPIN</dt>
                   <dd className="text-slate-900 dark:text-slate-100">
-                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.registrationNumber, 'MBRS number')} ·{' '}
-                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.tpin, 'MRA TPIN')}
+                    {formatOperatorValue(operator.registrationNumber, 'MBRS number')} ·{' '}
+                    {formatOperatorValue(operator.tpin, 'MRA TPIN')}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Registered address</dt>
                   <dd className="text-slate-900 dark:text-slate-100">
-                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.registeredAddress, 'registered address')}
+                    {formatOperatorValue(operator.registeredAddress, 'registered address')}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Privacy email / DPO</dt>
                   <dd className="text-slate-900 dark:text-slate-100">
-                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.privacyEmail, 'privacy email')} ·{' '}
-                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.dpoName, 'DPO contact')}
+                    {formatOperatorValue(operator.privacyEmail, 'privacy email')} ·{' '}
+                    {formatOperatorValue(operator.dpoName, 'DPO contact')}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">Support email &amp; phone</dt>
                   <dd className="text-slate-900 dark:text-slate-100">
-                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.supportEmail, 'support email')} ·{' '}
-                    {formatOperatorValue(LEGAL_OPERATOR_DETAILS.phone, 'phone number')}
+                    {formatOperatorValue(operator.supportEmail, 'support email')} ·{' '}
+                    {formatOperatorValue(operator.phone, 'phone number')}
                   </dd>
                 </div>
               </dl>

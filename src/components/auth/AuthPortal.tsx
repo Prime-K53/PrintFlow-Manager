@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { DEMO_MODE } from '../../config/featureFlags';
-import { ArrowLeft, KeyRound, Mail, UserPlus, CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-react';
+import { ArrowLeft, KeyRound, Mail, UserPlus, CheckCircle2, AlertTriangle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
-type AuthTab = 'signin' | 'register' | 'invite' | 'recovery';
+type AuthTab = 'signin' | 'register' | 'verify' | 'invite' | 'recovery';
 
 const labelClass = 'app-label';
 const inputClass = 'app-input';
@@ -13,17 +13,22 @@ export const AuthPortal: React.FC = () => {
   const {
     login,
     register,
+    verifyEmail,
+    resendVerification,
     acceptInvitation,
     requestPasswordRecovery,
     resetPassword,
     authError,
     twoFactorRequired,
+    emailVerificationRequired,
+    pendingVerificationEmail,
     clearAuthError,
   } = useAuth();
 
   const [tab, setTab] = useState<AuthTab>('signin');
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
   // Sign-In state
@@ -47,6 +52,38 @@ export const AuthPortal: React.FC = () => {
   const [recToken, setRecToken] = useState('');
   const [recNewPassword, setRecNewPassword] = useState('');
 
+  // Email verification state
+  const [verifyEmailAddr, setVerifyEmailAddr] = useState('');
+  const [verifyToken, setVerifyToken] = useState('');
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tokenFromUrl = params.get('invite')?.trim();
+      const verifyFromUrl = params.get('verify_email')?.trim();
+      if (verifyFromUrl) {
+        setVerifyToken(verifyFromUrl);
+        setTab('verify');
+        setSubmitting(true);
+        void verifyEmail(verifyFromUrl).then(res => {
+          setSubmitting(false);
+          if (res.ok) {
+            setNotice(res.message || 'Email verified. You can now sign in.');
+            if (res.email) setIdentifier(res.email);
+            setVerifyToken('');
+            setTab('signin');
+          }
+        });
+      } else if (tokenFromUrl) {
+        setInviteToken(tokenFromUrl);
+        setTab('invite');
+        setNotice('Invitation link detected. Choose your password below to activate your account.');
+      }
+    } catch {
+      // ignore malformed URL query strings
+    }
+  }, []);
+
   const switchTab = (next: AuthTab) => {
     setTab(next);
     setNotice(null);
@@ -65,7 +102,7 @@ export const AuthPortal: React.FC = () => {
     e.preventDefault();
     setSubmitting(true);
     setNotice(null);
-    await register({
+    const res = await register({
       username: regUsername,
       email: regEmail,
       displayName: regDisplayName || regUsername,
@@ -73,6 +110,56 @@ export const AuthPortal: React.FC = () => {
       companyName: regCompanyName,
     });
     setSubmitting(false);
+    if (res.ok && res.verificationRequired) {
+      setVerifyEmailAddr(res.email || regEmail);
+      setVerifyToken(res.devVerificationToken || '');
+      setIdentifier(res.email || regEmail);
+      setNotice(
+        res.devVerificationToken
+          ? `${res.message || 'Account created.'} Verification token prefilled for preview use.`
+          : res.message || 'Account created. Check your email to verify your account before signing in.'
+      );
+      setTab('verify');
+    }
+  };
+
+  const handleVerifyEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setNotice(null);
+    const res = await verifyEmail(verifyToken.trim());
+    setSubmitting(false);
+    if (res.ok) {
+      setNotice(res.message || 'Email verified. You can now sign in.');
+      if (res.email || verifyEmailAddr) {
+        setIdentifier(res.email || verifyEmailAddr);
+      }
+      setVerifyToken('');
+      setTab('signin');
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const target = (verifyEmailAddr || pendingVerificationEmail || (identifier.includes('@') ? identifier : '')).trim();
+    if (!target) {
+      setNotice('Enter your email address below to request a new verification link.');
+      setTab('verify');
+      return;
+    }
+    setSubmitting(true);
+    setNotice(null);
+    const res = await resendVerification(target);
+    setSubmitting(false);
+    if (res.ok) {
+      setVerifyEmailAddr(target);
+      if (res.devVerificationToken) {
+        setVerifyToken(res.devVerificationToken);
+        setNotice(`${res.message} Verification token prefilled for preview use.`);
+      } else {
+        setNotice(res.message);
+      }
+      setTab('verify');
+    }
   };
 
   const handleAcceptInvite = async (e: React.FormEvent) => {
@@ -229,10 +316,34 @@ export const AuthPortal: React.FC = () => {
             {authError && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
+                className="mb-5 space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{authError}</span>
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{authError}</span>
+                </div>
+                {emailVerificationRequired && tab === 'signin' && (
+                  <div className="flex flex-wrap gap-3 pl-6 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVerifyEmailAddr(pendingVerificationEmail || (identifier.includes('@') ? identifier.trim() : ''));
+                        switchTab('verify');
+                      }}
+                      className="font-semibold text-rose-800 underline hover:text-rose-950 dark:text-rose-200 dark:hover:text-white"
+                    >
+                      Enter verification code
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void handleResendVerification()}
+                      className="font-semibold text-rose-800 underline hover:text-rose-950 dark:text-rose-200 dark:hover:text-white"
+                    >
+                      Resend verification email
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -272,6 +383,7 @@ export const AuthPortal: React.FC = () => {
                   <input
                     id="auth-identifier"
                     type="text"
+                    autoComplete="username"
                     required
                     value={identifier}
                     onChange={e => setIdentifier(e.target.value)}
@@ -284,15 +396,26 @@ export const AuthPortal: React.FC = () => {
                   <label className={labelClass} htmlFor="auth-password">
                     Password
                   </label>
-                  <input
-                    id="auth-password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className={inputClass}
-                  />
+                  <div className="relative">
+                    <input
+                      id="auth-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(v => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
                 </div>
 
                 {twoFactorRequired && (
@@ -364,6 +487,7 @@ export const AuthPortal: React.FC = () => {
                         { label: 'Bookkeeper', user: 'bookkeeper' },
                         { label: 'Accountant', user: 'accountant' },
                         { label: 'Production Manager', user: 'production' },
+                        { label: 'Super Admin', user: 'superadmin' },
                       ].map(d => (
                         <button
                           key={d.user}
@@ -383,12 +507,16 @@ export const AuthPortal: React.FC = () => {
             {tab === 'register' && (
               <form onSubmit={handleRegister} className="space-y-4">
                 <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    14-day free trial · No credit card required
+                  </div>
                   <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                    Create User &amp; Isolated Company
+                    Create your PrintFlow Manager workspace
                   </h2>
                   <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    Initializes a separate company ledger with default Chart of Accounts and assigns you as
-                    Administrator.
+                    Start with a private, isolated company ledger (default MWK, editable anytime) and
+                    a default Head Office branch. You will be assigned as Administrator.
                   </p>
                 </div>
 
@@ -403,7 +531,7 @@ export const AuthPortal: React.FC = () => {
                       required
                       value={regCompanyName}
                       onChange={e => setRegCompanyName(e.target.value)}
-                      placeholder="Ndola Litho Printers"
+                      placeholder="Lilongwe Print Studio"
                       className={inputClass}
                     />
                   </div>
@@ -417,7 +545,7 @@ export const AuthPortal: React.FC = () => {
                       required
                       value={regDisplayName}
                       onChange={e => setRegDisplayName(e.target.value)}
-                      placeholder="Mwila Chisanga"
+                      placeholder="Chisomo Banda"
                       className={inputClass}
                     />
                   </div>
@@ -431,11 +559,12 @@ export const AuthPortal: React.FC = () => {
                     <input
                       id="reg-username"
                       type="text"
+                      autoComplete="username"
                       required
                       minLength={3}
                       value={regUsername}
                       onChange={e => setRegUsername(e.target.value)}
-                      placeholder="mwila"
+                      placeholder="chisomo"
                       className={inputClass}
                     />
                   </div>
@@ -446,10 +575,11 @@ export const AuthPortal: React.FC = () => {
                     <input
                       id="reg-email"
                       type="email"
+                      autoComplete="email"
                       required
                       value={regEmail}
                       onChange={e => setRegEmail(e.target.value)}
-                      placeholder="mwila@ndolalitho.zm"
+                      placeholder="owner@lilongweprint.mw"
                       className={inputClass}
                     />
                   </div>
@@ -459,15 +589,27 @@ export const AuthPortal: React.FC = () => {
                   <label className={labelClass} htmlFor="reg-password">
                     Password (minimum 8 characters)
                   </label>
-                  <input
-                    id="reg-password"
-                    type="password"
-                    required
-                    minLength={8}
-                    value={regPassword}
-                    onChange={e => setRegPassword(e.target.value)}
-                    className={inputClass}
-                  />
+                  <div className="relative">
+                    <input
+                      id="reg-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      maxLength={128}
+                      value={regPassword}
+                      onChange={e => setRegPassword(e.target.value)}
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(v => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
                 </div>
 
                 <button
@@ -476,9 +618,84 @@ export const AuthPortal: React.FC = () => {
                   className="btn btn-primary w-full py-2.5"
                 >
                   <UserPlus className="h-4 w-4" />
-                  <span>{submitting ? 'Provisioning Company...' : 'Create Account & Company'}</span>
+                  <span>{submitting ? 'Provisioning Workspace...' : 'Start 14-Day Free Trial'}</span>
                 </button>
+
+                <p className="text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  By creating an account you can review our{' '}
+                  <a href="/legal/terms" target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline dark:text-brand-300">
+                    Terms of Service
+                  </a>{' '}
+                  and{' '}
+                  <a href="/legal/privacy" target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline dark:text-brand-300">
+                    Privacy Policy
+                  </a>
+                  . Need help? Contact{' '}
+                  <a href="mailto:support@printflow.mw" className="font-medium text-brand-700 underline dark:text-brand-300">
+                    support@printflow.mw
+                  </a>
+                  .
+                </p>
               </form>
+            )}
+
+            {tab === 'verify' && (
+              <div className="space-y-5">
+                <form onSubmit={handleVerifyEmail} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                      Verify your email
+                    </h2>
+                    <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                      New accounts must verify their email address before signing in. Paste the verification token from your email below.
+                    </p>
+                  </div>
+                  <div>
+                    <label className={labelClass} htmlFor="verify-email-addr">
+                      Email Address
+                    </label>
+                    <input
+                      id="verify-email-addr"
+                      type="email"
+                      autoComplete="email"
+                      value={verifyEmailAddr}
+                      onChange={e => setVerifyEmailAddr(e.target.value)}
+                      placeholder="you@yourprintshop.mw"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass} htmlFor="verify-token">
+                      Verification Token
+                    </label>
+                    <input
+                      id="verify-token"
+                      type="text"
+                      required
+                      value={verifyToken}
+                      onChange={e => setVerifyToken(e.target.value)}
+                      placeholder="Paste verification token"
+                      className={`${inputClass} font-mono`}
+                    />
+                  </div>
+                  <button type="submit" disabled={submitting} className="btn btn-primary w-full py-2.5">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>{submitting ? 'Verifying...' : 'Verify Email & Continue to Sign In'}</span>
+                  </button>
+                </form>
+
+                <div className="flex items-center justify-between border-t border-slate-200/80 pt-4 text-xs dark:border-white/[0.06]">
+                  <span className="text-slate-500 dark:text-slate-400">Didn&apos;t receive a link?</span>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleResendVerification()}
+                    className="font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                  >
+                    Resend verification email
+                  </button>
+                </div>
+              </div>
             )}
 
             {tab === 'invite' && (
@@ -510,15 +727,27 @@ export const AuthPortal: React.FC = () => {
                   <label className={labelClass} htmlFor="invite-password">
                     Set New Password (min 8 characters)
                   </label>
-                  <input
-                    id="invite-password"
-                    type="password"
-                    required
-                    minLength={8}
-                    value={invitePassword}
-                    onChange={e => setInvitePassword(e.target.value)}
-                    className={inputClass}
-                  />
+                  <div className="relative">
+                    <input
+                      id="invite-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      maxLength={128}
+                      value={invitePassword}
+                      onChange={e => setInvitePassword(e.target.value)}
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(v => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
                 </div>
                 <button type="submit" disabled={submitting} className="btn btn-primary w-full py-2.5">
                   <KeyRound className="h-4 w-4" />
@@ -538,23 +767,30 @@ export const AuthPortal: React.FC = () => {
                       Resetting your password immediately invalidates all prior active sessions.
                     </p>
                   </div>
-                  <div className="flex gap-2">
-                    <input
-                      type="email"
-                      required
-                      value={recEmail}
-                      onChange={e => setRecEmail(e.target.value)}
-                      placeholder="Account email address"
-                      className={`${inputClass} flex-1`}
-                    />
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="btn btn-secondary shrink-0 whitespace-nowrap"
-                    >
-                      <Mail className="h-3.5 w-3.5" />
-                      <span>Issue Recovery</span>
-                    </button>
+                  <div>
+                    <label className={labelClass} htmlFor="rec-email">
+                      Account Email Address
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="rec-email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={recEmail}
+                        onChange={e => setRecEmail(e.target.value)}
+                        placeholder="you@yourprintshop.mw"
+                        className={`${inputClass} flex-1`}
+                      />
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="btn btn-secondary shrink-0 whitespace-nowrap"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        <span>Issue Recovery</span>
+                      </button>
+                    </div>
                   </div>
                 </form>
 
@@ -580,15 +816,27 @@ export const AuthPortal: React.FC = () => {
                     <label className={labelClass} htmlFor="rec-password">
                       New Password (min 8 characters)
                     </label>
-                    <input
-                      id="rec-password"
-                      type="password"
-                      required
-                      minLength={8}
-                      value={recNewPassword}
-                      onChange={e => setRecNewPassword(e.target.value)}
-                      className={inputClass}
-                    />
+                    <div className="relative">
+                      <input
+                        id="rec-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        maxLength={128}
+                        value={recNewPassword}
+                        onChange={e => setRecNewPassword(e.target.value)}
+                        className={`${inputClass} pr-10`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(v => !v)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                      </button>
+                    </div>
                   </div>
                   <button type="submit" disabled={submitting} className="btn btn-primary w-full py-2.5">
                     {submitting ? 'Updating Password...' : 'Reset Password & Revoke Old Sessions'}

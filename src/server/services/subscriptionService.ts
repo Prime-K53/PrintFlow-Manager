@@ -1677,18 +1677,10 @@ export async function setCompanyClassification(
 }
 
 // ─── Atomic 14-Day Gold Trial Provisioning & Anti-Abuse ──────────────────────
-export async function createTrialSubscriptionForNewCompany(
+export async function assertTrialEligibility(
   tx: Queryable,
-  params: {
-    companyId: number;
-    companyName: string;
-    ownerUserId: number;
-    ownerUsername: string;
-    ownerEmail: string;
-    now?: Date;
-  }
-): Promise<CompanySubscriptionRecord> {
-  const now = params.now ?? new Date();
+  params: { companyName: string; ownerEmail: string }
+): Promise<{ normalizedEmail: string; emailDomain: string | null; companyNameKey: string }> {
   const normalizedEmail = params.ownerEmail.trim().toLowerCase();
   const emailDomain = normalizedEmail.includes('@') ? normalizedEmail.split('@')[1] : null;
   const companyNameKey = normalizeCompanyNameKey(params.companyName);
@@ -1718,6 +1710,26 @@ export async function createTrialSubscriptionForNewCompany(
       );
     }
   }
+
+  return { normalizedEmail, emailDomain, companyNameKey };
+}
+
+export async function createTrialSubscriptionForNewCompany(
+  tx: Queryable,
+  params: {
+    companyId: number;
+    companyName: string;
+    ownerUserId: number;
+    ownerUsername: string;
+    ownerEmail: string;
+    now?: Date;
+  }
+): Promise<CompanySubscriptionRecord> {
+  const now = params.now ?? new Date();
+  const { normalizedEmail, emailDomain, companyNameKey } = await assertTrialEligibility(tx, {
+    companyName: params.companyName,
+    ownerEmail: params.ownerEmail,
+  });
 
   const gold = await getPlanBySlug(tx, 'gold');
   if (!gold) {

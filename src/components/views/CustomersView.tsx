@@ -1358,7 +1358,7 @@ export const CustomersView: React.FC = () => {
           >
           {filteredCustomers.length === 0 ? (
             <EmptyState
-              title="No matching customers"
+              title={customers.length === 0 ? 'No customers yet' : 'No matching customers'}
               description={
                 customers.length === 0
                   ? 'Add your first customer to begin tracking invoices, credit limits, and statements.'

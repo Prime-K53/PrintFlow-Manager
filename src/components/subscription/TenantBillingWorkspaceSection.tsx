@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Download, Lock, RefreshCw, Upload } from 'lucide-react';
+import { downloadBlob, requestBlobWithMeta } from '../../services/http';
 import {
   generateTenantIdempotencyKey,
   tenantSubscriptionsApi,
@@ -364,28 +365,9 @@ export const TenantBillingWorkspaceSection: React.FC<TenantBillingWorkspaceSecti
     setEvidenceDownloadError(null);
     try {
       const url = tenantSubscriptionsApi.getPaymentEvidenceUrl(payment.id);
-      const response = await fetch(url, { credentials: 'include' });
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        const msg =
-          body && typeof body.error === 'string'
-            ? body.error
-            : `Could not download payment proof (${response.status}).`;
-        throw new Error(msg);
-      }
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      const disposition = response.headers.get('content-disposition') || '';
-      const nameMatch = disposition.match(/filename="([^"]+)"/i);
-      const safeName =
-        (nameMatch?.[1] || `payment-proof-${payment.id}`).replace(/[^a-zA-Z0-9._-]/g, '_');
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = safeName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      const { blob, fileName } = await requestBlobWithMeta(url);
+      const safeName = (fileName || `payment-proof-${payment.id}`).replace(/[^a-zA-Z0-9._-]/g, '_');
+      downloadBlob(blob, safeName);
     } catch (err) {
       setEvidenceDownloadError(
         err instanceof Error ? err.message : 'Unable to download payment proof.'

@@ -23,7 +23,7 @@ function deriveLegacyPaymentMethod(
 }
 
 export const ReceivePaymentModal: React.FC = () => {
-  const { isReceivePaymentOpen, setIsReceivePaymentOpen, companyProfile, triggerShortcutNotice, showTransactionSuccess, printingContracts } = useAccounting();
+  const { isReceivePaymentOpen, setIsReceivePaymentOpen, companyProfile, triggerShortcutNotice, showTransactionSuccess, openPrimePreview, printingContracts } = useAccounting();
   const baseCurrency = companyProfile.currency || 'K';
   const {
     accounts: financialAccounts,
@@ -315,6 +315,31 @@ export const ReceivePaymentModal: React.FC = () => {
             ...(referenceNumber ? [{ label: 'Reference', value: referenceNumber, mono: true }] : []),
             ...(memo ? [{ label: 'Memo', value: memo }] : []),
           ],
+          previewLabel: 'Preview / Download Receipt',
+          onPreview: () => {
+            openPrimePreview('RECEIPT', {
+              receiptNumber: referenceNumber || `WAL-${walletId}`,
+              number: referenceNumber || `WAL-${walletId}`,
+              date,
+              paymentMethod: paymentMethodLabel,
+              referenceNumber: referenceNumber || undefined,
+              customerName: selectedCustomer?.companyName || selectedCustomer?.name || 'Customer',
+              customerEmail: selectedCustomer?.email || undefined,
+              customerPhone: selectedCustomer?.phone || undefined,
+              currency: baseCurrency,
+              amount: walletAmount,
+              total: walletAmount,
+              notes: memo || 'Customer wallet deposit',
+              items: [
+                {
+                  description: `Wallet Deposit${selectedBranch ? ` (${selectedBranch.branchName})` : ''}`,
+                  quantity: 1,
+                  rate: walletAmount,
+                  amount: walletAmount,
+                },
+              ],
+            }, `Wallet Deposit Receipt ${referenceNumber || `WAL-${walletId}`}`);
+          },
         });
         setIsReceivePaymentOpen(false);
       } catch (err: any) {
@@ -383,6 +408,34 @@ export const ReceivePaymentModal: React.FC = () => {
           { label: 'Invoices Covered', value: `${lines.length} invoice${lines.length === 1 ? '' : 's'}` },
           ...(referenceNumber ? [{ label: 'Reference', value: referenceNumber, mono: true }] : []),
         ],
+        previewLabel: 'Preview / Download Receipt',
+        onPreview: () => {
+          openPrimePreview('RECEIPT', {
+            backendId: pmt.id,
+            documentId: pmt.id,
+            receiptNumber: pmt.paymentNumber,
+            number: pmt.paymentNumber,
+            date,
+            paymentMethod: paymentMethodLabel,
+            referenceNumber: referenceNumber || undefined,
+            customerName: selectedCustomer?.companyName || selectedCustomer?.name || 'Customer',
+            customerEmail: selectedCustomer?.email || undefined,
+            customerPhone: selectedCustomer?.phone || undefined,
+            currency: displayCurrency,
+            amount: effectivePaymentAmount,
+            total: effectivePaymentAmount,
+            notes: memo.trim() || undefined,
+            items: lines.map(l => {
+              const inv = customerInvoices.find(i => i.id === l.invoiceId);
+              return {
+                description: `Payment applied to Invoice ${inv?.invoiceNumber || `#${l.invoiceId}`}`,
+                quantity: 1,
+                rate: Number(l.amount),
+                amount: Number(l.amount),
+              };
+            }),
+          }, `Payment Receipt ${pmt.paymentNumber}`);
+        },
         sendPayload: {
           documentType: 'Payment Receipt',
           documentNumber: pmt.paymentNumber,

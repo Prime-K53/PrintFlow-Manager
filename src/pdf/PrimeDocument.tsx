@@ -783,6 +783,7 @@ const SecurityFooter = ({
   // Default false preserves the exact legacy behavior for all other docs.
   flowing = false,
   colorMode = "brand",
+  securityFooter,
 }: {
   data: Record<string, unknown>;
   companyName: string;
@@ -792,6 +793,7 @@ const SecurityFooter = ({
   fontScale?: number;
   flowing?: boolean;
   colorMode?: PrimeColorMode;
+  securityFooter?: Partial<import('../shared/documentSecurityFooterConfig.ts').DocumentSecurityFooterSettings> | null;
 }) => {
   const mode: PrimeColorMode = colorMode ?? "brand";
   const qrCodeDataUrl = resolvePdfQrCodeSource(
@@ -831,6 +833,11 @@ const SecurityFooter = ({
       getStoredCompanyConfig()?.companyWebsite ||
       "",
   ).trim();
+  const resolvedSecurityFooter =
+    securityFooter ??
+    (data?.securityFooter as any) ??
+    ((data?.company as any)?.invoiceTemplates?.securityFooter as any) ??
+    getStoredCompanyConfig()?.invoiceTemplates?.securityFooter;
 
   const box = (
     <VerificationFooterBox
@@ -850,6 +857,7 @@ const SecurityFooter = ({
       fontScale={fontScale}
       colorMode={mode}
       unverifiableDraft={isUnverifiableDraft}
+      securityFooter={resolvedSecurityFooter}
     />
   );
 
@@ -876,6 +884,228 @@ const SecurityFooter = ({
       wrap={false}
     >
       {box}
+    </View>
+  );
+};
+
+const AuthorisedSignatureBlock = ({
+  config,
+  companyName,
+  fontScale = 1,
+  fontFamily,
+  colorMode = "brand",
+  documentNumber,
+  align = "flex-end",
+}: {
+  config?: CompanyConfig | null;
+  companyName: string;
+  fontScale?: number;
+  fontFamily?: string;
+  colorMode?: PrimeColorMode;
+  documentNumber?: string;
+  align?: "flex-start" | "flex-end";
+}) => {
+  const sigSrc = normalizeSignatureDataUrl(
+    String(resolvePdfSignatureSource(config) || ""),
+  );
+  return (
+    <View
+      wrap={false}
+      style={{
+        minWidth: 155,
+        maxWidth: 210,
+        alignItems: align === "flex-start" ? "flex-start" : "center",
+      }}
+    >
+      {sigSrc ? (
+        <Image
+          src={sigSrc}
+          style={{
+            maxWidth: 135,
+            maxHeight: 36,
+            objectFit: "contain",
+            marginBottom: 4,
+          }}
+        />
+      ) : (
+        <View
+          style={{
+            width: "100%",
+            height: 24,
+            justifyContent: "flex-end",
+            alignItems: align === "flex-start" ? "flex-start" : "center",
+            marginBottom: 3,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: fontFamily || "Helvetica",
+              fontStyle: "italic",
+              fontSize: 12 * fontScale,
+              color: monoText(colorMode, "#334155"),
+            }}
+          >
+            {companyName}
+          </Text>
+        </View>
+      )}
+      <View
+        style={{
+          width: "100%",
+          borderTopWidth: 1,
+          borderTopColor: monoLine(colorMode, "#475569"),
+          marginBottom: 3,
+        }}
+      />
+      <Text
+        style={{
+          fontSize: 8 * fontScale,
+          fontWeight: "bold",
+          color: monoText(colorMode, "#0f172a"),
+          textTransform: "uppercase",
+          letterSpacing: 0.6,
+        }}
+      >
+        Authorised Signatory
+      </Text>
+      <Text
+        style={{
+          fontSize: 7.5 * fontScale,
+          color: monoText(colorMode, "#64748b"),
+          marginTop: 1,
+        }}
+      >
+        {companyName}
+        {documentNumber ? ` · ${documentNumber}` : ""}
+      </Text>
+    </View>
+  );
+};
+
+const CustomerBalancesStatement = ({
+  outstanding,
+  walletBalance,
+  currency,
+  fontScale = 1,
+  colorMode = "brand",
+}: {
+  outstanding: number;
+  walletBalance: number;
+  currency: string;
+  fontScale?: number;
+  colorMode?: PrimeColorMode;
+}) => {
+  const safeOutstanding = Math.max(0, Number(outstanding || 0));
+  const safeWallet = Math.max(0, Number(walletBalance || 0));
+  if (safeOutstanding <= 0 && safeWallet <= 0) return null;
+  const todayStr = new Date().toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  return (
+    <View
+      style={{
+        marginTop: 12,
+        padding: 8,
+        backgroundColor: monoFill(colorMode, "#f0f9ff"),
+        borderRadius: 4,
+        borderLeftWidth: 3,
+        borderLeftColor: monoLine(colorMode, "#0ea5e9"),
+        gap: 3,
+      }}
+      wrap={false}
+    >
+      {safeOutstanding > 0 && (
+        <Text
+          style={{
+            fontSize: 9.5 * fontScale,
+            color: monoText(colorMode, "#0369a1"),
+            lineHeight: 1.35,
+          }}
+        >
+          {"Your overall outstanding balance is "}
+          <Text style={{ fontWeight: "bold" }}>
+            {currency}{" "}
+            {safeOutstanding.toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+            })}
+          </Text>
+          {` as of ${todayStr}`}
+        </Text>
+      )}
+      {safeWallet > 0 && (
+        <Text
+          style={{
+            fontSize: 9.5 * fontScale,
+            color: monoText(colorMode, "#0d6f4f"),
+            lineHeight: 1.35,
+          }}
+        >
+          {"Available customer wallet credit balance: "}
+          <Text style={{ fontWeight: "bold" }}>
+            {currency}{" "}
+            {safeWallet.toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+            })}
+          </Text>
+        </Text>
+      )}
+    </View>
+  );
+};
+
+const ConversionHistoryBanner = ({
+  data,
+  fontScale = 1,
+  colorMode = "brand",
+}: {
+  data: Record<string, any>;
+  fontScale?: number;
+  colorMode?: PrimeColorMode;
+}) => {
+  const details = data?.conversionDetails as Record<string, any> | undefined;
+  const sourceNum = String(
+    details?.sourceNumber || data?.sourceQuoteNumber || data?.convertedFrom || "",
+  ).trim();
+  const sourceType = String(details?.sourceType || "Quotation").trim();
+  const convertedDate = String(details?.date || "").trim();
+  if (!data?.isConverted && !sourceNum) return null;
+  if (!sourceNum) return null;
+  return (
+    <View
+      wrap={false}
+      style={{
+        marginTop: 10,
+        paddingVertical: 5,
+        paddingHorizontal: 8,
+        backgroundColor: monoFill(colorMode, "#f8fafc"),
+        borderWidth: 0.75,
+        borderColor: monoLine(colorMode, "#cbd5e1"),
+        borderRadius: 3,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 8 * fontScale,
+          fontWeight: "bold",
+          color: monoText(colorMode, "#334155"),
+          textTransform: "uppercase",
+          letterSpacing: 0.4,
+        }}
+      >
+        Quote-to-Invoice Conversion History
+      </Text>
+      <Text
+        style={{
+          fontSize: 8.5 * fontScale,
+          color: monoText(colorMode, "#475569"),
+          marginTop: 1.5,
+        }}
+      >
+        Converted from {sourceType} {sourceNum}
+        {convertedDate ? ` on ${convertedDate}` : ""}
+      </Text>
     </View>
   );
 };
@@ -2430,53 +2660,29 @@ const CleanInvoiceTemplate = ({
           </View>
         )}
 
-        {/* Outstanding Balance Statement */}
-        {type === "INVOICE" &&
-          showInvoiceBalances &&
-          Number(dataAny?.totalCustomerOutstanding || 0) > 0 &&
-          (() => {
-            const totalOutstanding = Number(
-              dataAny.totalCustomerOutstanding || 0,
-            );
-            const todayStr = new Date().toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            });
-            return (
-              <View
-                style={{
-                  marginTop: 15,
-                  padding: 8,
-                  backgroundColor: monoFill(mode, "#f0f9ff"),
-                  borderRadius: 4,
-                  borderLeftWidth: 3,
-                  borderLeftColor: monoLine(mode, "#0ea5e9"),
-                }}
-                wrap={false}
-              >
-                <Text
-                  style={{
-                    fontSize: 10 * fontScale,
-                    color: monoText(mode, "#0369a1"),
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {"Your overall outstanding balance is "}
-                  <Text style={{ fontWeight: "bold" }}>
-                    {currency}{" "}
-                    {totalOutstanding.toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                    })}
-                  </Text>
-                  {` as of ${todayStr}`}
-                </Text>
-              </View>
-            );
-          })()}
+        {/* Outstanding & Customer Wallet Balances */}
+        {type === "INVOICE" && showInvoiceBalances && (
+          <CustomerBalancesStatement
+            outstanding={Number(dataAny?.totalCustomerOutstanding || 0)}
+            walletBalance={resolvedWalletBalance}
+            currency={currency}
+            fontScale={fontScale}
+            colorMode={mode}
+          />
+        )}
+
+        {/* Quote-to-Invoice Conversion History */}
+        {type === "INVOICE" && templateSettings.showConversionHistory && (
+          <ConversionHistoryBanner
+            data={dataAny}
+            fontScale={fontScale}
+            colorMode={mode}
+          />
+        )}
 
         {/* Subscription Payment Instructions (snapshotted at invoice creation; suppressed when void/cancelled) */}
         {type === "SUBSCRIPTION" &&
+          templateSettings.showPaymentTerms &&
           dataAny.isSubscriptionInvoice === true &&
           !isCancelled &&
           (() => {
@@ -2593,27 +2799,49 @@ const CleanInvoiceTemplate = ({
             );
           })()}
 
-        {/* Footer info (Notes etc) */}
-        <View wrap={false} style={{ marginTop: 15, flex: 1 }}>
-          {showAccountSummary ? (
-            <InvoiceInfoPanel
-              colorMode={mode}
-              type="account_summary"
-              settings={templateSettings}
-              data={dataAny}
+        {/* Footer info (Notes, Payment Terms, Authorised Signature) */}
+        <View
+          wrap={false}
+          style={{
+            marginTop: 15,
+            flex: 1,
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            gap: 20,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            {showAccountSummary ? (
+              <InvoiceInfoPanel
+                colorMode={mode}
+                type="account_summary"
+                settings={templateSettings}
+                data={dataAny}
+                config={config}
+                fontScale={fontScale}
+              />
+            ) : templateSettings.showPaymentTerms ? (
+              <InvoiceInfoPanel
+                colorMode={mode}
+                type="payment_terms"
+                settings={templateSettings}
+                data={dataAny}
+                config={config}
+                fontScale={fontScale}
+              />
+            ) : null}
+          </View>
+          {templateSettings.showSignature && (
+            <AuthorisedSignatureBlock
               config={config}
+              companyName={companyName}
               fontScale={fontScale}
-            />
-          ) : templateSettings.showPaymentTerms ? (
-            <InvoiceInfoPanel
+              fontFamily={templateSettings.fontFamily}
               colorMode={mode}
-              type="payment_terms"
-              settings={templateSettings}
-              data={dataAny}
-              config={config}
-              fontScale={fontScale}
+              documentNumber={invoiceNumber || undefined}
             />
-          ) : null}
+          )}
         </View>
 
         {/* Use the standard Security Footer at bottom */}
@@ -3871,50 +4099,25 @@ const ModernInvoiceTemplate = ({
           </View>
         </View>
 
-        {/* Outstanding Balance Statement */}
-        {type === "INVOICE" &&
-          showInvoiceBalances &&
-          Number(dataAny?.totalCustomerOutstanding || 0) > 0 &&
-          (() => {
-            const totalOutstanding = Number(
-              dataAny.totalCustomerOutstanding || 0,
-            );
-            const todayStr = new Date().toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            });
-            return (
-              <View
-                style={{
-                  marginTop: 15,
-                  padding: 8,
-                  backgroundColor: monoFill(mode, "#f0f9ff"),
-                  borderRadius: 4,
-                  borderLeftWidth: 3,
-                  borderLeftColor: monoLine(mode, "#0ea5e9"),
-                }}
-                wrap={false}
-              >
-                <Text
-                  style={{
-                    fontSize: 10 * fontScale,
-                    color: monoText(mode, "#0369a1"),
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {"Your overall outstanding balance is "}
-                  <Text style={{ fontWeight: "bold" }}>
-                    {currency}{" "}
-                    {totalOutstanding.toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                    })}
-                  </Text>
-                  {` as of ${todayStr}`}
-                </Text>
-              </View>
-            );
-          })()}
+        {/* Outstanding & Customer Wallet Balances */}
+        {type === "INVOICE" && showInvoiceBalances && (
+          <CustomerBalancesStatement
+            outstanding={Number(dataAny?.totalCustomerOutstanding || 0)}
+            walletBalance={Number(dataAny?.walletBalance || 0)}
+            currency={currency}
+            fontScale={fontScale}
+            colorMode={mode}
+          />
+        )}
+
+        {/* Quote-to-Invoice Conversion History */}
+        {type === "INVOICE" && templateSettings.showConversionHistory && (
+          <ConversionHistoryBanner
+            data={dataAny}
+            fontScale={fontScale}
+            colorMode={mode}
+          />
+        )}
 
         {/* Footer info (Terms, Signature, and Security Verification Footer) */}
         <View wrap={false} style={{ marginTop: 15, flex: 1 }}>
@@ -3962,43 +4165,15 @@ const ModernInvoiceTemplate = ({
                     ? `Date: ${invoiceDate}`
                     : ""}
               </Text>
-              <View
-                style={{
-                  width: "100%",
-                  height: 30,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: templateSettings.fontFamily,
-                    fontStyle: "italic",
-                    fontSize: 22,
-                    color: monoText(mode, "#111111"),
-                  }}
-                >
-                  {companyName.split(" ")[0]}
-                </Text>
-              </View>
-              <View
-                style={{
-                  width: "100%",
-                  height: 1.5,
-                  backgroundColor: monoFill(mode, "#444444"),
-                  marginTop: 8,
-                  marginBottom: 4,
-                }}
-              />
-              {!!invoiceNumber && (
-                <Text
-                  style={{
-                    fontSize: 8 * fontScale,
-                    color: monoText(mode, "#666666"),
-                  }}
-                >
-                  Ref: {invoiceNumber}
-                </Text>
+              {templateSettings.showSignature && (
+                <AuthorisedSignatureBlock
+                  config={config}
+                  companyName={companyName}
+                  fontScale={fontScale}
+                  fontFamily={templateSettings.fontFamily}
+                  colorMode={mode}
+                  documentNumber={invoiceNumber || undefined}
+                />
               )}
             </View>
           </View>
@@ -5144,39 +5319,36 @@ const ProfessionalInvoiceTemplate = ({
               </View>
             )}
 
-            <View style={{ marginTop: 10 }}>
-              <Text
-                style={{
-                  fontStyle: "italic",
-                  fontSize: 15 * fontScale,
-                  color: monoText(mode, "#555555"),
-                  marginBottom: 4,
-                  fontFamily: templateSettings.fontFamily,
-                }}
-              >
-                {companyName}
-              </Text>
-              <Text
-                style={{
-                  fontWeight: "bold",
-                  fontSize: 10 * fontScale,
-                  color: monoText(mode, "#111111"),
-                }}
-              >
-                {companyName}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 9 * fontScale,
-                  color: monoText(mode, accentColor),
-                  letterSpacing: 1,
-                  textTransform: "uppercase",
-                  marginTop: 2,
-                }}
-              >
-                Authorized Signatory
-              </Text>
-            </View>
+            {type === "INVOICE" && showInvoiceBalances && (
+              <CustomerBalancesStatement
+                outstanding={Number(dataAny?.totalCustomerOutstanding || 0)}
+                walletBalance={Number(dataAny?.walletBalance || 0)}
+                currency={currency}
+                fontScale={fontScale}
+                colorMode={mode}
+              />
+            )}
+
+            {type === "INVOICE" && templateSettings.showConversionHistory && (
+              <ConversionHistoryBanner
+                data={dataAny}
+                fontScale={fontScale}
+                colorMode={mode}
+              />
+            )}
+
+            {templateSettings.showSignature && (
+              <View style={{ marginTop: 12 }}>
+                <AuthorisedSignatureBlock
+                  config={config}
+                  companyName={companyName}
+                  fontScale={fontScale}
+                  fontFamily={templateSettings.fontFamily}
+                  colorMode={mode}
+                  align="flex-start"
+                />
+              </View>
+            )}
           </View>
 
           <View style={{ flex: 1, alignItems: "flex-end", textAlign: "right" }}>
@@ -12547,50 +12719,16 @@ export const PrimeDocument = ({
                     </View>
                   </View>
 
-                  {/* Outstanding Balance Statement */}
-                  {type === "INVOICE" &&
-                    showInvoiceBalances &&
-                    Number(dataAny?.totalCustomerOutstanding || 0) > 0 &&
-                    (() => {
-                      const totalOutstanding = Number(
-                        dataAny.totalCustomerOutstanding || 0,
-                      );
-                      const todayStr = new Date().toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      });
-                      return (
-                        <View
-                          style={{
-                            marginTop: type === "INVOICE" ? 10 : 15,
-                            padding: 8,
-                            backgroundColor: monoFill(mode, "#f0f9ff"),
-                            borderRadius: 4,
-                            borderLeftWidth: 3,
-                            borderLeftColor: monoLine(mode, "#0ea5e9"),
-                          }}
-                          wrap={false}
-                        >
-                          <Text
-                            style={{
-                              fontSize: scaledFont(10),
-                              color: monoText(mode, "#0369a1"),
-                              lineHeight: 1.4,
-                            }}
-                          >
-                            {"Your overall outstanding balance is "}
-                            <Text style={{ fontWeight: "bold" }}>
-                              {currency}{" "}
-                              {totalOutstanding.toLocaleString("en-US", {
-                                minimumFractionDigits: 2,
-                              })}
-                            </Text>
-                            {` as of ${todayStr}`}
-                          </Text>
-                        </View>
-                      );
-                    })()}
+                  {/* Outstanding & Customer Wallet Balances */}
+                  {type === "INVOICE" && showInvoiceBalances && (
+                    <CustomerBalancesStatement
+                      outstanding={Number(dataAny?.totalCustomerOutstanding || 0)}
+                      walletBalance={resolvedWalletBalance}
+                      currency={currency}
+                      fontScale={fontScale}
+                      colorMode={mode}
+                    />
+                  )}
 
                   {/* Thank You Note */}
                   <View
@@ -12678,6 +12816,19 @@ export const PrimeDocument = ({
                       </Text>
                     </View>
                   )}
+
+                  {templateSettings.showSignature &&
+                    (type === "INVOICE" || type === "QUOTATION") && (
+                      <View style={{ marginTop: 14, alignItems: "flex-end" }}>
+                        <AuthorisedSignatureBlock
+                          config={config}
+                          companyName={companyName}
+                          fontScale={fontScale}
+                          fontFamily={templateSettings.fontFamily}
+                          colorMode={mode}
+                        />
+                      </View>
+                    )}
                 </View>
               )}
 
@@ -14262,6 +14413,18 @@ export const PrimeDocument = ({
                     ? ` | Due by ${formatDateOnly(String(dataAny.dueDate))}`
                     : ""}
                 </Text>
+              </View>
+            )}
+
+            {templateSettings.showSignature && (
+              <View style={{ marginTop: 14, alignItems: "flex-end" }}>
+                <AuthorisedSignatureBlock
+                  config={config}
+                  companyName={companyName}
+                  fontScale={fontScale}
+                  fontFamily={templateSettings.fontFamily}
+                  colorMode={mode}
+                />
               </View>
             )}
           </View>

@@ -71,6 +71,7 @@ import { createCommunicationsRoutes } from './routes/communicationsRoutes.ts';
 import { createBiRoutes } from './routes/biRoutes.ts';
 import { createAdminRoutes } from './routes/adminRoutes.ts';
 import { createSettingsRouter } from './routes/settingsRoutes.ts';
+import { createCompanyBranchRouter } from './routes/companyBranchRoutes.ts';
 import { createWhatsAppDeliveryRoutes } from './routes/whatsappDeliveryRoutes.ts';
 import { createNotificationRoutes } from './routes/notificationRoutes.ts';
 import { createNavigationRoutes } from './routes/navigationRoutes.ts';
@@ -94,28 +95,66 @@ export function createApiExpressApp(db: ServerDatabase): Express {
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Enforce HTTPS redirect in production behind a TLS-terminating reverse proxy
-  // (respects X-Forwarded-Proto when TRUST_PROXY is enabled; skips health probe
-  // and localhost).
+  // (respects X-Forwarded-Proto when TRUST_PROXY is enabled; skips health probe,
+  // localhost, and untrusted Host headers).
+  const allowedRedirectHosts = new Set<string>();
+  const addAllowedHost = (rawUrl: string | undefined) => {
+    if (!rawUrl) return;
+    try {
+      const parsed = new URL(rawUrl.trim());
+      if (parsed.host) allowedRedirectHosts.add(parsed.host.toLowerCase());
+      if (parsed.hostname) allowedRedirectHosts.add(parsed.hostname.toLowerCase());
+    } catch {
+      const cleaned = rawUrl.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+      if (cleaned) allowedRedirectHosts.add(cleaned);
+    }
+  };
+  addAllowedHost(process.env.APP_URL);
+  for (const origin of (process.env.CORS_ALLOWED_ORIGINS || '').split(',')) {
+    addAllowedHost(origin);
+  }
+  const allowedFrameAncestors = (process.env.ALLOWED_FRAME_ANCESTORS || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => s.length > 0 && /^('self'|'none'|https?:\/\/[^\s;]+)$/.test(s));
+
   if (isProduction) {
     app.use((req: Request, res: Response, next: NextFunction) => {
       const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
         .split(',')[0]
         .trim()
         .toLowerCase();
-      const host = String(req.headers.host || '').split(':')[0].toLowerCase();
-      const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+      const rawHost = String(req.headers.host || '').trim().toLowerCase();
+      const hostname = rawHost.split(':')[0];
+      const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
       if (forwardedProto === 'http' && !isLocal && req.path !== '/api/health') {
-        return res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
+        const canonicalHost =
+          allowedRedirectHosts.size === 0 ||
+          allowedRedirectHosts.has(rawHost) ||
+          allowedRedirectHosts.has(hostname)
+            ? rawHost
+            : process.env.APP_URL
+              ? (() => {
+                  try {
+                    return new URL(process.env.APP_URL).host;
+                  } catch {
+                    return null;
+                  }
+                })()
+              : null;
+        if (canonicalHost && /^[a-z0-9.-]+(:\d{1,5})?$/.test(canonicalHost)) {
+          return res.redirect(308, `https://${canonicalHost}${req.originalUrl}`);
+        }
+        return res.status(400).send('Invalid Host header');
       }
       return next();
     });
   }
 
   // Security headers (HSTS, nosniff, referrer-policy, permissions-policy).
-  // Frameguard/COOP/CORP remain disabled so the app can run embedded inside
-  // preview iframes. CSP is enabled in production (bundled assets) and disabled
-  // in dev for Vite. Allow only blob: preview frames/workers and wasm-unsafe-eval
-  // for @react-pdf.
+  // Frameguard/COOP/CORP stay flexible when ALLOWED_FRAME_ANCESTORS is set for
+  // embedded previews; otherwise production CSP restricts frame-ancestors to 'self'.
+  // Allow only blob: preview frames/workers and wasm-unsafe-eval for @react-pdf.
   app.use(
     helmet({
       hsts: isProduction
@@ -138,6 +177,7 @@ export function createApiExpressApp(db: ServerDatabase): Express {
               fontSrc: ["'self'", 'data:'],
               connectSrc: ["'self'", 'blob:', 'data:'],
               frameSrc: ["'self'", 'blob:'],
+              frameAncestors: allowedFrameAncestors.length > 0 ? allowedFrameAncestors : ["'self'"],
               workerSrc: ["'self'", 'blob:'],
               objectSrc: ["'self'", 'blob:'],
               formAction: ["'self'"],
@@ -145,8 +185,8 @@ export function createApiExpressApp(db: ServerDatabase): Express {
           }
         : false,
       crossOriginEmbedderPolicy: false,
-      crossOriginOpenerPolicy: false,
-      crossOriginResourcePolicy: false,
+      crossOriginOpenerPolicy: isProduction && allowedFrameAncestors.length === 0 ? { policy: 'same-origin' } : false,
+      crossOriginResourcePolicy: isProduction && allowedFrameAncestors.length === 0 ? { policy: 'same-origin' } : false,
       frameguard: false,
     })
   );
@@ -683,6 +723,7 @@ export function createApiExpressApp(db: ServerDatabase): Express {
   app.use('/api', createBiRoutes(db));
   app.use('/api', createAdminRoutes(db));
   app.use('/api', createSettingsRouter(db));
+  app.use('/api', createCompanyBranchRouter(db));
   app.use('/api/companies', createCompanyRouter(db));
   app.use('/api', createAccountingRouter(db));
   app.use('/api', createFixedAssetRouter(db));

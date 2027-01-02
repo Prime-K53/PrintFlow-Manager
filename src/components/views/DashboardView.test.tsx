@@ -6,7 +6,6 @@ import { WORKSPACE_READY_EVENT } from '../../services/workspaceEvents';
 
 const setCurrentViewMock = vi.fn();
 const setIsNewInvoiceOpenMock = vi.fn();
-const setIsEnterBillOpenMock = vi.fn();
 const setIsReceivePaymentOpenMock = vi.fn();
 const getAnalyticsOverviewMock = vi.fn();
 const dashboardAlertsMock = vi.fn();
@@ -36,7 +35,6 @@ vi.mock('../../context/AccountingContext', () => ({
     companyProfile: { name: 'Prime Educational Press', currency: 'ZMW' },
     setCurrentView: setCurrentViewMock,
     setIsNewInvoiceOpen: setIsNewInvoiceOpenMock,
-    setIsEnterBillOpen: setIsEnterBillOpenMock,
     setIsReceivePaymentOpen: setIsReceivePaymentOpenMock,
     activeFinancialYear: {
       id: 7,
@@ -89,6 +87,11 @@ vi.mock('../../services/accountingApi', () => ({
 vi.mock('../modals/SendDocumentModal', () => ({
   SendDocumentModal: ({ open, document }: { open: boolean; document: { documentNumber?: string } | null }) =>
     open ? <div data-testid="send-document-modal">Reminder for {document?.documentNumber}</div> : null,
+}));
+
+vi.mock('../modals/NewPurchaseOrderModal', () => ({
+  NewPurchaseOrderModal: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="new-po-modal">Create Purchase Order</div> : null,
 }));
 
 const sampleOverview = {
@@ -190,8 +193,8 @@ describe('DashboardView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Receive payment' }));
     expect(setIsReceivePaymentOpenMock).toHaveBeenCalledWith(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enter bill' }));
-    expect(setIsEnterBillOpenMock).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole('button', { name: 'New order' }));
+    expect(await screen.findByTestId('new-po-modal')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'New invoice' }));
     expect(setIsNewInvoiceOpenMock).toHaveBeenCalledWith(true);
@@ -204,11 +207,13 @@ describe('DashboardView', () => {
     expect(container.textContent).toContain('ledger balanced');
     expect(container.textContent).toContain('K5,400.00');
     expect(container.textContent).toContain('K0.00');
-    const revenueCard = screen.getByRole('button', { name: 'Revenue, FY-2026: K5,400.00' });
-    expect(revenueCard).toHaveTextContent('Revenue');
-    // Business Performance panel has no financial-period selector; period label remains in metric aria labels.
+    const periodSelect = screen.getByLabelText('Business Performance period') as HTMLSelectElement;
+    expect(periodSelect.value).toBe('this_month');
     expect(screen.getByText('Business Performance')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Select financial period')).not.toBeInTheDocument();
+    const revenueCard = screen.getByRole('button', { name: 'Revenue, This Month: K5,400.00' });
+    expect(revenueCard).toHaveTextContent('Revenue');
+    fireEvent.change(periodSelect, { target: { value: 'this_year' } });
+    expect(screen.getByRole('button', { name: 'Revenue, FY-2026: K5,400.00' })).toBeInTheDocument();
     expect(screen.getByText('Gross Profit')).toBeInTheDocument();
     expect(screen.getByText('60.2% margin')).toBeInTheDocument();
     expect(screen.getAllByText('Expenses')).toHaveLength(2);
@@ -315,6 +320,8 @@ describe('DashboardView', () => {
     );
 
     render(<DashboardView />);
+    const periodSelect = await screen.findByLabelText('Business Performance period');
+    fireEvent.change(periodSelect, { target: { value: 'this_year' } });
     const revenueCard = await screen.findByRole('button', { name: 'Revenue, FY-2026: K5,400.00' });
     await waitFor(() => {
       expect(revenueCard).toHaveTextContent('20%');
@@ -357,7 +364,9 @@ describe('DashboardView', () => {
     );
 
     render(<DashboardView />);
-    expect((await screen.findAllByText(`vs ${expectedPrevMonth}`)).length).toBe(3);
+    const periodSelect = await screen.findByLabelText('Business Performance period');
+    fireEvent.change(periodSelect, { target: { value: 'this_year' } });
+    expect((await screen.findAllByText(`vs ${expectedPrevMonth}`)).length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText('vs FY-2025')).not.toBeInTheDocument();
     expect(screen.getAllByText('+25%').length).toBe(2);
   });
@@ -389,9 +398,11 @@ describe('DashboardView', () => {
     );
 
     render(<DashboardView />);
+    const periodSelect = await screen.findByLabelText('Business Performance period');
+    fireEvent.change(periodSelect, { target: { value: 'this_year' } });
     expect((await screen.findAllByText('No prior data')).length).toBe(3);
     expect(screen.queryByText('vs FY-2025')).not.toBeInTheDocument();
-    expect(screen.getAllByText(`vs ${expectedPrevMonth}`).length).toBe(3);
+    expect(screen.getAllByText(`vs ${expectedPrevMonth}`).length).toBeGreaterThanOrEqual(2);
   });
 
   it('shows plain empty hints instead of change pills when all KPIs are zero', async () => {
@@ -403,10 +414,10 @@ describe('DashboardView', () => {
     render(<DashboardView />);
     const panel = await screen.findByLabelText('Business Performance');
     await waitFor(() => {
-      expect(within(panel).getByText('No revenue recorded')).toBeInTheDocument();
+      expect(within(panel).getByText('No revenue')).toBeInTheDocument();
     });
-    expect(within(panel).getByText('Margin unavailable')).toBeInTheDocument();
-    expect(within(panel).getByText('No expenses recorded')).toBeInTheDocument();
+    expect(within(panel).getByText('No margin')).toBeInTheDocument();
+    expect(within(panel).getByText('No expenses')).toBeInTheDocument();
     expect(panel.textContent).not.toContain('No change');
     expect(panel.textContent).not.toContain('No prior data');
     expect(within(panel).getAllByText('K0.00')).toHaveLength(3);

@@ -1,4 +1,8 @@
 import type { ItemPictureDisplayMode, PosPictureLayout } from './itemPicture';
+import {
+  DEFAULT_DOCUMENT_SECURITY_FOOTER_SETTINGS,
+  type DocumentSecurityFooterSettings,
+} from './documentSecurityFooterConfig';
 
 /**
  * Authoritative Master Settings & Configuration Centre Taxonomy & Schema.
@@ -729,6 +733,7 @@ export interface PdfTemplatesSettings {
     creditNote: boolean;
     purchaseOrder: boolean;
   };
+  securityFooter?: DocumentSecurityFooterSettings;
 }
 
 export const DEFAULT_BUSINESS_PHASE = 8;
@@ -1999,6 +2004,7 @@ export const DEFAULT_MASTER_SETTINGS: Omit<MasterSettingsBundle, 'organization' 
       creditNote: true,
       purchaseOrder: true,
     },
+    securityFooter: DEFAULT_DOCUMENT_SECURITY_FOOTER_SETTINGS,
   },
   documentNumbering: {
     template: 'phase_year',

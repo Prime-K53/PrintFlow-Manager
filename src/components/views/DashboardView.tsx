@@ -9,7 +9,9 @@ import {
   ChartPie,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  ClipboardList,
   Clock,
   FileCheck2,
   FileText,
@@ -35,9 +37,16 @@ import type { DashboardAlerts } from '../../services/financeControlsApi';
 import { getViewCache, setViewCache } from '../../services/viewDataCache';
 import { formatCurrency, getCurrencySymbol } from '../../utils/currency';
 import { alertTargetView } from '../dashboard/dashboardAlertNavigation';
+import {
+  BUSINESS_PERFORMANCE_PERIOD_OPTIONS,
+  formatPerformanceDelta,
+  resolvePerformancePeriodRange,
+  type BusinessPerformancePeriod,
+} from '../dashboard/businessPerformancePeriod';
 import { openInvoiceRecord, openViewTabTarget } from '../../services/recordNavigation';
 import { Button, InlineAlert, PageShell } from '../common/ui';
 import { SendDocumentModal, type SendDocumentPayload } from '../modals/SendDocumentModal';
+import { NewPurchaseOrderModal } from '../modals/NewPurchaseOrderModal';
 
 interface MoMDelta {
   delta: number;
@@ -214,78 +223,11 @@ function formatDeltaBadge(delta?: { direction: 'up' | 'down' | 'flat'; pct: numb
   return `${arrow} ${formattedPct}%`;
 }
 
-/**
- * Single-line KPI delta: "▲ 20% vs FY-2025" (arrow + pct + comparison label).
- * Flat / no-prior-data render as one muted sentence instead of a pill plus a
- * separate caption, and a zero value with nothing meaningful to compare
- * collapses to the metric's empty hint (e.g. "No revenue recorded").
- */
-const KpiDeltaLine: React.FC<{
-  delta: PeriodComparison | null;
-  value: number;
-  emptyHint: string;
-  invertPolarity?: boolean;
-  children?: React.ReactNode;
-}> = ({ delta, value, emptyHint, invertPolarity = false, children }) => {
-  const isUnchanged = !delta || delta.direction === 'flat' || delta.pct === null;
-
-  if (value === 0 && isUnchanged && emptyHint) {
-    return (
-      <span className="kpi-delta-line">
-        <Minus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
-        <span>{emptyHint}</span>
-        {children}
-      </span>
-    );
-  }
-
-  if (!delta) {
-    return children ? <span className="kpi-delta-line">{children}</span> : null;
-  }
-
-  if (delta.direction === 'flat' || delta.pct === null) {
-    return (
-      <span className="kpi-delta-line">
-        <Minus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
-        <span>{delta.pct === null ? 'No prior data' : 'No change'}</span>
-        <span className="kpi-delta-vs">{delta.label}</span>
-        {children ? (
-          <>
-            <span className="kpi-delta-sep" aria-hidden="true">·</span>
-            {children}
-          </>
-        ) : null}
-      </span>
-    );
-  }
-
-  const isPositive = invertPolarity ? delta.direction === 'down' : delta.direction === 'up';
-  const DirectionIcon = delta.direction === 'up' ? ArrowUp : ArrowDown;
-  const formattedPct = Number.isInteger(delta.pct) ? delta.pct.toString() : delta.pct.toFixed(1);
-  const signedPct = `${delta.direction === 'up' ? '+' : '-'}${formattedPct}%`;
-  return (
-    <span className={`kpi-delta-line ${isPositive ? 'is-positive' : 'is-negative'}`}>
-      <span className="kpi-delta-pill">
-        <DirectionIcon className="h-4 w-4 shrink-0" strokeWidth={2.6} aria-hidden="true" />
-        <span className="font-bold">{signedPct}</span>
-      </span>
-      <span className="kpi-delta-vs">{delta.label}</span>
-      {children ? (
-        <>
-          <span className="kpi-delta-sep" aria-hidden="true">·</span>
-          {children}
-        </>
-      ) : null}
-    </span>
-  );
-};
-
 export const DashboardView: React.FC = () => {
   const {
     companyProfile,
     setCurrentView,
     setIsNewInvoiceOpen,
-    setIsEnterBillOpen,
     setIsReceivePaymentOpen,
     activeFinancialYear,
     activeFinancialYearId,
@@ -375,6 +317,14 @@ export const DashboardView: React.FC = () => {
   const [lastUpdated, setLastUpdated] = useState<string | null>(() => cachedDash?.lastUpdated ?? null);
   const [loading, setLoading] = useState(() => !cachedDash?.overview);
   const [reminderDoc, setReminderDoc] = useState<SendDocumentPayload | null>(null);
+  const [isNewPoOpen, setIsNewPoOpen] = useState(false);
+
+  // Business Performance card period selector & data (defaults to This Month)
+  const [perfPeriod, setPerfPeriod] = useState<BusinessPerformancePeriod>('this_month');
+  const [perfOverview, setPerfOverview] = useState<DashboardOverviewPayload | null>(null);
+  const [perfPrevOverview, setPerfPrevOverview] = useState<DashboardOverviewPayload | null>(null);
+  const [perfLoading, setPerfLoading] = useState(false);
+  const perfSeqRef = useRef(0);
 
   useEffect(() => {
     const nextCached = getViewCache<{
@@ -498,6 +448,45 @@ export const DashboardView: React.FC = () => {
     return () => window.removeEventListener(ACCOUNTING_UPDATED_EVENT, onUpdated);
   }, [entitlementsLoaded, loadDashboard]);
 
+  // Fetch period-scoped Business Performance actuals & prior comparable period when not using full FY overview.
+  useEffect(() => {
+    if (!entitlementsLoaded || !canViewAnalytics) return;
+    if (perfPeriod === 'this_year') {
+      setPerfOverview(null);
+      setPerfPrevOverview(null);
+      setPerfLoading(false);
+      return;
+    }
+    const seq = ++perfSeqRef.current;
+    const range = resolvePerformancePeriodRange(perfPeriod, now, activeFinancialYear);
+    setPerfLoading(true);
+    Promise.all([
+      commercialApi
+        .getAnalyticsOverview({ startDate: range.startDate, endDate: range.endDate })
+        .then(res => res as DashboardOverviewPayload)
+        .catch(() => null),
+      commercialApi
+        .getAnalyticsOverview({ startDate: range.prevStartDate, endDate: range.prevEndDate })
+        .then(res => res as DashboardOverviewPayload)
+        .catch(() => null),
+    ]).then(([curr, prev]) => {
+      if (perfSeqRef.current !== seq) return;
+      setPerfOverview(curr);
+      setPerfPrevOverview(prev);
+      setPerfLoading(false);
+    });
+  }, [
+    entitlementsLoaded,
+    canViewAnalytics,
+    perfPeriod,
+    activeCompany?.id,
+    activeFinancialYear?.startDate,
+    activeFinancialYear?.endDate,
+    activeFinancialYear?.code,
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+  ]);
+
   // Signal the app shell splash gate once on initial settle.
   const initialReadyRef = useRef(false);
   useEffect(() => {
@@ -515,7 +504,6 @@ export const DashboardView: React.FC = () => {
   const totalCogs = Number(kpis.ytdCogs ?? 0);
   const totalExpenses = Number(kpis.ytdExpenses ?? 0);
   const grossProfit = totalIncome - totalCogs;
-  const grossMarginPct = totalIncome > 0 ? (grossProfit / totalIncome) * 100 : null;
   const netBalance = totalIncome - totalExpenses;
   const barMax = Math.max(Math.abs(totalIncome), Math.abs(totalExpenses), 1);
   const incomeBarPct = totalIncome > 0 ? Math.min(100, Math.max(3, (totalIncome / barMax) * 100)) : 0;
@@ -727,10 +715,11 @@ export const DashboardView: React.FC = () => {
           {canEnterBill && (
             <button
               type="button"
-              onClick={() => setIsEnterBillOpen(true)}
-              className="inline-flex h-[40px] items-center justify-center rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-sm font-semibold text-[#172b27] dark:text-slate-100 shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:bg-[#f2f7f5] hover:border-[#b7cbc4] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
+              onClick={() => setIsNewPoOpen(true)}
+              className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-full border border-[#d4e0dc] dark:border-white/15 bg-white dark:bg-[#1e2330] px-4.5 text-sm font-semibold text-[#172b27] dark:text-slate-100 shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:bg-[#f2f7f5] hover:border-[#b7cbc4] dark:hover:bg-white/10 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146b60]/40"
             >
-              Enter bill
+              <ClipboardList className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              New order
             </button>
           )}
           {canCreateInvoice && (
@@ -949,142 +938,253 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column: segmented Performance panel + Full-Width Active Print Contracts Strip */}
+        {/* Right Column: upgraded Business Performance panel + Full-Width Active Print Contracts Strip */}
         <div className="lg:col-span-7 flex flex-col gap-3 xl:gap-4">
-          <section
-            aria-label="Business Performance"
-            className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]"
-          >
-            <div className="flex items-center gap-2 px-5 pt-3 xl:px-6">
-              <TrendingUp
-                className="h-5 w-5 shrink-0 text-[var(--color-success-text)]"
-                strokeWidth={2.4}
-                aria-hidden="true"
-              />
-              <h2 className="truncate text-[17px] font-bold text-[var(--color-fg-heading)]">
-                Business Performance
-              </h2>
-            </div>
+          {(() => {
+            const perfRange = resolvePerformancePeriodRange(perfPeriod, now, activeFinancialYear);
+            const activePerfOv = perfPeriod === 'this_year' ? overview : perfOverview;
+            const activePerfKpis = activePerfOv?.kpis || {};
+            const perfRevenue = Number(activePerfKpis.ytdRevenue ?? 0);
+            const perfCogs = Number(activePerfKpis.ytdCogs ?? 0);
+            const perfExpenses = Number(activePerfKpis.ytdExpenses ?? 0);
+            const perfGrossProfit = perfRevenue - perfCogs;
+            const perfGrossMarginPct = perfRevenue > 0 ? (perfGrossProfit / perfRevenue) * 100 : null;
+            const prevK = perfPeriod === 'this_year' ? priorKpis : perfPrevOverview?.kpis;
+            const perfRevDelta =
+              perfPeriod === 'this_year'
+                ? revenueDelta
+                : formatPerformanceDelta(
+                    perfRevenue,
+                    prevK ? Number(prevK.ytdRevenue ?? 0) : null
+                  );
+            const perfGrossDelta =
+              perfPeriod === 'this_year'
+                ? grossProfitDelta
+                : formatPerformanceDelta(
+                    perfGrossProfit,
+                    prevK ? Number(prevK.ytdRevenue ?? 0) - Number(prevK.ytdCogs ?? 0) : null
+                  );
+            const perfExpDelta =
+              perfPeriod === 'this_year'
+                ? expensesDelta
+                : formatPerformanceDelta(
+                    perfExpenses,
+                    prevK ? Number(prevK.ytdExpenses ?? 0) : null
+                  );
+            const isPerfBusy = isInitialLoading || (perfPeriod !== 'this_year' && perfLoading && !perfOverview);
 
-            <div className="mt-1 grid flex-1 grid-cols-1 divide-y divide-[var(--color-line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              {/* Metric 1: Revenue */}
-              <button
-                type="button"
-                onClick={canReadReports ? () => setCurrentView('reports') : undefined}
-                title={formatCurrency(totalIncome, currency)}
-                aria-label={`Revenue, ${periodLabel}: ${formatCurrency(totalIncome, currency)}`}
-                className={`kpi-metric kpi-metric--revenue flex flex-col justify-center px-5 py-3 text-left xl:px-6 ${
-                  canReadReports ? 'cursor-pointer' : 'cursor-default'
-                }`}
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="block text-[15px] font-medium text-[var(--color-fg-heading)]">
-                    Revenue
-                  </span>
-                  <span className="kpi-metric-icon" aria-hidden="true">
-                    <ChartColumnIncreasing className="h-5 w-5" strokeWidth={2.2} />
-                  </span>
-                </span>
-                {isInitialLoading ? (
-                  <span className="skeleton mt-2 block h-9 w-24 rounded" />
-                ) : (
-                  <span className="mt-2 block text-[26px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[var(--color-fg-heading)] xl:text-[28px]">
-                    {formatCurrency(totalIncome, currency)}
-                  </span>
-                )}
-                <span className="mt-2 block min-h-[20px]">
-                  {isInitialLoading ? (
-                    <span className="skeleton block h-4 w-20 rounded" />
-                  ) : (
-                    <KpiDeltaLine delta={revenueDelta} value={totalIncome} emptyHint="No revenue recorded" />
-                  )}
-                </span>
-              </button>
+            const renderPerfBadge = (
+              delta: PeriodComparison | { direction: 'up' | 'down' | 'flat'; pct: number | null; text: string } | null,
+              value: number,
+              emptyHint: string,
+              invertPolarity = false
+            ) => {
+              if (!delta) {
+                if (value === 0) {
+                  return (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-surface-sunken)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--color-fg-subtle)]">
+                      <Minus className="h-3 w-3 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                      <span>{emptyHint}</span>
+                    </span>
+                  );
+                }
+                return null;
+              }
+              const badgeText =
+                'text' in delta
+                  ? delta.text
+                  : delta.pct === null
+                    ? 'No prior data'
+                    : delta.direction === 'flat'
+                      ? '0%'
+                      : `${delta.direction === 'up' ? '+' : '-'}${Number.isInteger(delta.pct) ? delta.pct : delta.pct.toFixed(1)}%`;
 
-              {/* Metric 2: Gross profit */}
-              <button
-                type="button"
-                onClick={canReadReports ? () => setCurrentView('reports') : undefined}
-                title={formatCurrency(grossProfit, currency)}
-                aria-label={`Gross Profit, ${periodLabel}: ${formatCurrency(grossProfit, currency)}`}
-                className={`kpi-metric kpi-metric--gross flex flex-col justify-center px-5 py-3 text-left xl:px-6 ${
-                  canReadReports ? 'cursor-pointer' : 'cursor-default'
-                }`}
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="block text-[15px] font-medium text-[var(--color-fg-heading)]">
-                    Gross Profit
+              if (delta.direction === 'flat') {
+                return (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-surface-sunken)] px-2.5 py-0.5 text-[12px] font-semibold tabular-nums text-[var(--color-fg-subtle)]">
+                    <Minus className="h-3 w-3 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                    <span>{value === 0 ? emptyHint : badgeText}</span>
                   </span>
-                  <span className="kpi-metric-icon" aria-hidden="true">
-                    <ChartPie className="h-5 w-5" strokeWidth={2.2} />
-                  </span>
+                );
+              }
+              const isGood = invertPolarity ? delta.direction === 'down' : delta.direction === 'up';
+              const DirIcon = delta.direction === 'up' ? ArrowUp : ArrowDown;
+              return (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-bold tabular-nums ${
+                    isGood
+                      ? 'bg-[#e6f6ee] text-[#0b8a5a] dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : 'bg-[#fdecec] text-[#b42318] dark:bg-rose-500/15 dark:text-rose-300'
+                  }`}
+                >
+                  <DirIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2.6} aria-hidden="true" />
+                  <span>{badgeText}</span>
                 </span>
-                {isInitialLoading ? (
-                  <span className="skeleton mt-2 block h-9 w-24 rounded" />
-                ) : (
-                  <span className="mt-2 block text-[26px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[var(--color-fg-heading)] xl:text-[28px]">
-                    {formatCurrency(grossProfit, currency)}
-                  </span>
-                )}
-                <span className="mt-2 block min-h-[20px]">
-                  {isInitialLoading ? (
-                    <span className="skeleton block h-4 w-20 rounded" />
-                  ) : (
-                    <KpiDeltaLine
-                      delta={grossProfitDelta}
-                      value={grossProfit}
-                      emptyHint={grossMarginPct === null ? 'Margin unavailable' : ''}
+              );
+            };
+
+            return (
+              <section
+                aria-label="Business Performance"
+                className="flex flex-col overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]"
+              >
+                <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-1.5 xl:px-6">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e3f5ee] text-[#0b8a5a] dark:bg-emerald-500/15 dark:text-emerald-300"
+                      aria-hidden="true"
                     >
-                      {grossMarginPct !== null ? (
-                        <span className="kpi-delta-extra">
-                          {grossMarginPct.toFixed(1)}% margin
-                        </span>
-                      ) : undefined}
-                    </KpiDeltaLine>
-                  )}
-                </span>
-              </button>
+                      <TrendingUp className="h-4.5 w-4.5" strokeWidth={2.4} />
+                    </span>
+                    <h2 className="truncate text-[17px] font-bold tracking-[-0.01em] text-[var(--color-fg-heading)]">
+                      Business Performance
+                    </h2>
+                  </div>
 
-              {/* Metric 3: Expenses */}
-              <button
-                type="button"
-                onClick={canReadReports ? () => setCurrentView('expenses') : undefined}
-                title={formatCurrency(totalExpenses, currency)}
-                aria-label={`Expenses, ${periodLabel}: ${formatCurrency(totalExpenses, currency)}`}
-                className={`kpi-metric kpi-metric--expenses flex flex-col justify-center px-5 py-3 text-left xl:px-6 ${
-                  canReadReports ? 'cursor-pointer' : 'cursor-default'
-                }`}
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="block text-[15px] font-medium text-[var(--color-fg-heading)]">
-                    Expenses
-                  </span>
-                  <span className="kpi-metric-icon" aria-hidden="true">
-                    <ReceiptText className="h-5 w-5" strokeWidth={2.2} />
-                  </span>
-                </span>
-                {isInitialLoading ? (
-                  <span className="skeleton mt-2 block h-9 w-24 rounded" />
-                ) : (
-                  <span className="mt-2 block text-[26px] font-bold leading-tight tracking-[-0.02em] tabular-nums text-[var(--color-fg-heading)] xl:text-[28px]">
-                    {formatCurrency(totalExpenses, currency)}
-                  </span>
-                )}
-                <span className="mt-2 block min-h-[20px]">
-                  {isInitialLoading ? (
-                    <span className="skeleton block h-4 w-20 rounded" />
-                  ) : (
-                    <KpiDeltaLine
-                      delta={expensesDelta}
-                      value={totalExpenses}
-                      emptyHint="No expenses recorded"
-                      invertPolarity
+                  <div className="relative shrink-0">
+                    <select
+                      aria-label="Business Performance period"
+                      value={perfPeriod}
+                      onChange={e => setPerfPeriod(e.target.value as BusinessPerformancePeriod)}
+                      className="appearance-none rounded-full border border-[var(--color-line-strong)] bg-[var(--color-surface)] py-1.5 pl-3.5 pr-8 text-[13px] font-medium text-[var(--color-fg-heading)] shadow-[0_1px_2px_rgba(6,60,50,0.04)] transition-colors hover:border-brand-500/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/35 cursor-pointer"
+                    >
+                      {BUSINESS_PERFORMANCE_PERIOD_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-fg-subtle)]"
+                      strokeWidth={2.3}
                     />
-                  )}
-                </span>
-              </button>
-            </div>
-          </section>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 divide-y divide-[var(--color-line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 pb-1.5">
+                  {/* Metric 1: Revenue */}
+                  <button
+                    type="button"
+                    onClick={canReadReports ? () => setCurrentView('reports') : undefined}
+                    title={formatCurrency(perfRevenue, currency)}
+                    aria-label={`Revenue, ${perfRange.label}: ${formatCurrency(perfRevenue, currency)}`}
+                    className={`kpi-metric kpi-metric--revenue flex flex-col justify-start px-5 py-2 text-left xl:px-6 ${
+                      canReadReports ? 'cursor-pointer' : 'cursor-default'
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="block text-[13.5px] font-medium text-[var(--color-fg-heading)]">
+                        Revenue
+                      </span>
+                      <span className="kpi-metric-icon" aria-hidden="true">
+                        <ChartColumnIncreasing className="h-[16px] w-[16px]" strokeWidth={2.2} />
+                      </span>
+                    </span>
+                    {isPerfBusy ? (
+                      <span className="skeleton mt-1 block h-7 w-28 rounded" />
+                    ) : (
+                      <span className="mt-1 block text-[22px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[var(--color-fg-heading)] xl:text-[24px]">
+                        {formatCurrency(perfRevenue, currency)}
+                      </span>
+                    )}
+                    <span className="mt-1.5 flex flex-wrap items-center gap-1.5 min-h-[22px]">
+                      {isPerfBusy ? (
+                        <span className="skeleton block h-5 w-16 rounded-full" />
+                      ) : (
+                        <>
+                          {renderPerfBadge(perfRevDelta, perfRevenue, 'No revenue')}
+                          <span className="text-[11.5px] text-[var(--color-fg-subtle)]">
+                            {perfRevDelta && 'label' in perfRevDelta ? perfRevDelta.label : perfRange.prevLabel}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+
+                  {/* Metric 2: Gross Profit */}
+                  <button
+                    type="button"
+                    onClick={canReadReports ? () => setCurrentView('reports') : undefined}
+                    title={formatCurrency(perfGrossProfit, currency)}
+                    aria-label={`Gross Profit, ${perfRange.label}: ${formatCurrency(perfGrossProfit, currency)}`}
+                    className={`kpi-metric kpi-metric--gross flex flex-col justify-start px-5 py-2 text-left xl:px-6 ${
+                      canReadReports ? 'cursor-pointer' : 'cursor-default'
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="block text-[13.5px] font-medium text-[var(--color-fg-heading)]">
+                        Gross Profit
+                      </span>
+                      <span className="kpi-metric-icon" aria-hidden="true">
+                        <ChartPie className="h-[16px] w-[16px]" strokeWidth={2.2} />
+                      </span>
+                    </span>
+                    {isPerfBusy ? (
+                      <span className="skeleton mt-1 block h-7 w-28 rounded" />
+                    ) : (
+                      <span className="mt-1 block text-[22px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[var(--color-fg-heading)] xl:text-[24px]">
+                        {formatCurrency(perfGrossProfit, currency)}
+                      </span>
+                    )}
+                    <span className="mt-1.5 flex flex-wrap items-center gap-1.5 min-h-[22px]">
+                      {isPerfBusy ? (
+                        <span className="skeleton block h-5 w-16 rounded-full" />
+                      ) : (
+                        <>
+                          {renderPerfBadge(perfGrossDelta, perfGrossProfit, 'No margin')}
+                          {perfGrossMarginPct !== null ? (
+                            <span className="text-[11.5px] font-medium text-[var(--color-fg-subtle)] tabular-nums">
+                              {perfGrossMarginPct.toFixed(1)}% margin
+                            </span>
+                          ) : null}
+                        </>
+                      )}
+                    </span>
+                  </button>
+
+                  {/* Metric 3: Expenses */}
+                  <button
+                    type="button"
+                    onClick={canReadReports ? () => setCurrentView('expenses') : undefined}
+                    title={formatCurrency(perfExpenses, currency)}
+                    aria-label={`Expenses, ${perfRange.label}: ${formatCurrency(perfExpenses, currency)}`}
+                    className={`kpi-metric kpi-metric--expenses flex flex-col justify-start px-5 py-2 text-left xl:px-6 ${
+                      canReadReports ? 'cursor-pointer' : 'cursor-default'
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="block text-[13.5px] font-medium text-[var(--color-fg-heading)]">
+                        Expenses
+                      </span>
+                      <span className="kpi-metric-icon" aria-hidden="true">
+                        <ReceiptText className="h-[16px] w-[16px]" strokeWidth={2.2} />
+                      </span>
+                    </span>
+                    {isPerfBusy ? (
+                      <span className="skeleton mt-1 block h-7 w-28 rounded" />
+                    ) : (
+                      <span className="mt-1 block text-[22px] font-bold leading-tight tracking-[-0.025em] tabular-nums text-[var(--color-fg-heading)] xl:text-[24px]">
+                        {formatCurrency(perfExpenses, currency)}
+                      </span>
+                    )}
+                    <span className="mt-1.5 flex flex-wrap items-center gap-1.5 min-h-[22px]">
+                      {isPerfBusy ? (
+                        <span className="skeleton block h-5 w-16 rounded-full" />
+                      ) : (
+                        <>
+                          {renderPerfBadge(perfExpDelta, perfExpenses, 'No expenses', true)}
+                          <span className="text-[11.5px] text-[var(--color-fg-subtle)]">
+                            {perfExpDelta && 'label' in perfExpDelta ? perfExpDelta.label : perfRange.prevLabel}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+                </div>
+              </section>
+            );
+          })()}
 
           {/* Horizontal Full-Width Strip: Active print contracts */}
           <button
@@ -1544,6 +1644,15 @@ export const DashboardView: React.FC = () => {
         open={Boolean(reminderDoc)}
         onClose={() => setReminderDoc(null)}
         document={reminderDoc}
+      />
+
+      {/* Quick Create Purchase Order modal */}
+      <NewPurchaseOrderModal
+        open={isNewPoOpen}
+        onClose={() => setIsNewPoOpen(false)}
+        onCreated={() => {
+          void loadDashboard();
+        }}
       />
     </PageShell>
   );

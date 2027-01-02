@@ -30,6 +30,7 @@ import {
   parsePaymentTermsDays,
   resolveNumberingPeriodContext,
 } from '../../shared/settingsSchema.ts';
+import { normalizeDocumentSecurityFooterSettings } from '../../shared/documentSecurityFooterConfig.ts';
 import {
   ITEM_PICTURE_DISPLAY_MODES,
   POS_PICTURE_LAYOUTS,
@@ -644,6 +645,10 @@ export async function readMasterSettingsBundle(
           ...DEFAULT_MASTER_SETTINGS.pdfTemplates.enabledDocuments,
           ...(pdfJson.enabledDocuments || {}),
         },
+        securityFooter: normalizeDocumentSecurityFooterSettings(
+          pdfJson.securityFooter,
+          resolvedDesign.accentColor
+        ),
       };
     })(),
     documentNumbering: {
@@ -1339,11 +1344,9 @@ export async function updateSettingsSection(
           ? patch.engine
           : beforeAll.pdfTemplates.engine,
         accentColor,
-        fontFamily: ['Helvetica', 'Courier', 'Times-Roman'].includes(patch.fontFamily)
+        fontFamily: ['Helvetica', 'Courier', 'Times-Roman', 'Comic Sans MS'].includes(patch.fontFamily)
           ? patch.fontFamily
-          : patch.fontFamily === 'Comic Sans MS'
-            ? 'Helvetica'
-            : beforeAll.pdfTemplates.fontFamily,
+          : beforeAll.pdfTemplates.fontFamily,
         companyNameFontSize: normalizeCompanyNameFontSize(
           patch.companyNameFontSize !== undefined
             ? patch.companyNameFontSize
@@ -1374,6 +1377,12 @@ export async function updateSettingsSection(
           creditNote: boolVal(ed.creditNote, beforeAll.pdfTemplates.enabledDocuments.creditNote),
           purchaseOrder: boolVal(ed.purchaseOrder, beforeAll.pdfTemplates.enabledDocuments.purchaseOrder),
         },
+        securityFooter: normalizeDocumentSecurityFooterSettings(
+          patch.securityFooter !== undefined && typeof patch.securityFooter === 'object'
+            ? { ...(beforeAll.pdfTemplates.securityFooter || {}), ...patch.securityFooter }
+            : beforeAll.pdfTemplates.securityFooter,
+          accentColor
+        ),
       };
       await upsertSettingKey(tx, companyId, `${SECTION_SETTING_PREFIX}pdfTemplates`, JSON.stringify(next));
       break;

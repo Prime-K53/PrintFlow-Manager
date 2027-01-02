@@ -37,6 +37,7 @@ import { adminApi, aiApi, AuditSummary } from '../../../services/v2Api';
 import { HealthDashboard } from '../../admin/HealthDashboard';
 import { ReleaseManager } from '../../admin/ReleaseManager';
 import { TwoFactorSetup } from '../../auth/TwoFactorSetup';
+import { ActiveSessionsPanel } from '../../auth/ActiveSessionsPanel';
 import { Button, InlineAlert, StatusBadge } from '../../common/ui';
 import {
   FieldRow,
@@ -952,6 +953,13 @@ export const GovernanceAndSystemPanels: React.FC<SettingsPanelProps> = ({
           subtitle="Manage your own authenticator enrolment and one-time backup recovery codes."
         >
           <TwoFactorSetup />
+        </SectionCard>
+
+        <SectionCard
+          title="Active Signed-In Devices"
+          subtitle="Review browsers and devices signed in to your account and sign out any session remotely."
+        >
+          <ActiveSessionsPanel />
         </SectionCard>
       </div>
     );

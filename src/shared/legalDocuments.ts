@@ -37,18 +37,18 @@ export const LEGAL_REVIEW_STATUS = {
 
 export const LEGAL_OPERATOR_DETAILS = {
   tradingName: 'PrintFlow Manager',
-  legalEntityName: '',
+  legalEntityName: 'Prime Media',
   registrationNumber: '',
   tpin: '',
-  registeredAddress: '',
-  supportEmail: '',
-  privacyEmail: '',
-  phone: '',
+  registeredAddress: 'Along M5 Road Mtakataka',
+  supportEmail: 'info.prime265@gmail.com',
+  privacyEmail: 'info.prime265@gmail.com',
+  phone: '+265992528222',
   dpoName: '',
   hostingRegion: 'Supabase Cloud (region configured per deployment)',
   supervisoryAuthority:
     'Malawi Communications Regulatory Authority (MACRA) / designated Data Protection Authority under the Data Protection Act, 2024',
-  retentionPeriodDays: '90 days post-closure export and deletion grace window (unless longer statutory hold applies)',
+  retentionPeriodDays: '30 days post-closure export and grace window (final deletion subject to manual Super Admin review, unless longer statutory hold applies)',
   statutoryFinancialRetention:
     'Minimum statutory tax, accounting, and audit retention period required under Malawi tax and company law',
 } as const;

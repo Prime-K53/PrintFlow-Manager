@@ -127,7 +127,7 @@ export interface NotificationSendRequest {
   text: string;
   html: string;
   idempotencyKey: string;
-  eventType: SubscriptionNotificationEventType | 'smtp_readiness_test';
+  eventType: SubscriptionNotificationEventType | 'smtp_readiness_test' | 'password_recovery' | 'staff_invitation' | 'email_verification';
 }
 
 export interface NotificationSendResult {

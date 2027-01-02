@@ -61,7 +61,7 @@ const ALLOWED_ENGINES = new Set([
   'Clean',
 ]);
 
-const ALLOWED_FONTS = new Set(['Helvetica', 'Courier', 'Times-Roman']);
+const ALLOWED_FONTS = new Set(['Helvetica', 'Courier', 'Times-Roman', 'Comic Sans MS']);
 
 export function normalizeSnapshotDocumentKind(kind: string): string {
   return String(kind || '')

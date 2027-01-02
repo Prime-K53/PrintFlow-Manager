@@ -361,16 +361,8 @@ export const NewItemModal: React.FC<NewItemModalProps> = ({ editItem = null, onC
     e.preventDefault();
     const missing: string[] = [];
     if (!name.trim()) missing.push('Item name');
-    const hasAnyVariantBom = variants.some(v => (v.bomLines?.length ?? 0) > 0);
-    if (type === 'printed_product' && bomLines.length === 0 && variants.length === 0) {
-      missing.push('At least one raw material (BOM) line');
-    }
     if (missing.length > 0) {
       setErrorMsg(`Please complete: ${missing.join(', ')}.`);
-      return;
-    }
-    if (type === 'printed_product' && variants.length > 0 && bomLines.length === 0 && !hasAnyVariantBom) {
-      setErrorMsg('Configure raw material BOM inputs on the base product or on at least one variant.');
       return;
     }
     if (!canWriteInventory) {

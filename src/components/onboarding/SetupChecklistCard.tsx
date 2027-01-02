@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { BookOpen, CheckCircle2, Circle, Compass, Trash2, X } from 'lucide-react';
 import { Button } from '../common/ui';
 import { privacyApi, OnboardingStateResponse } from '../../services/privacyApi';
+import { useAuth } from '../../context/AuthContext';
 
 const ROLE_FIRST_USE_TIPS: Record<string, { title: string; bullets: string[] }> = {
   Bookkeeper: {
@@ -41,15 +42,35 @@ export interface SetupChecklistCardProps {
   onOpenWizard?: () => void;
   onOpenHelp?: () => void;
   onNavigate?: (view: string) => void;
+  refreshKey?: string | number;
+  stateOverride?: OnboardingStateResponse | null;
 }
 
 export const SetupChecklistCard: React.FC<SetupChecklistCardProps> = ({
   onOpenWizard,
   onOpenHelp,
   onNavigate,
+  refreshKey,
+  stateOverride,
 }) => {
-  const [state, setState] = useState<OnboardingStateResponse | null>(null);
+  const { activeCompany } = useAuth();
+  const [state, setState] = useState<OnboardingStateResponse | null>(stateOverride ?? null);
   const [busy, setBusy] = useState(false);
+
+  const loadState = useCallback(async () => {
+    try {
+      const res = await privacyApi.getOnboardingState();
+      setState(res);
+    } catch {
+      // non-blocking on dashboard
+    }
+  }, []);
+
+  useEffect(() => {
+    if (stateOverride !== undefined && stateOverride !== null) {
+      setState(stateOverride);
+    }
+  }, [stateOverride]);
 
   useEffect(() => {
     let active = true;
@@ -64,7 +85,7 @@ export const SetupChecklistCard: React.FC<SetupChecklistCardProps> = ({
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeCompany?.id, refreshKey]);
 
   if (!state) return null;
 
@@ -202,6 +223,15 @@ export const SetupChecklistCard: React.FC<SetupChecklistCardProps> = ({
               <div className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
                 {item.hint}
               </div>
+              {!item.completed && item.id === 'legal' && onOpenWizard && (
+                <button
+                  type="button"
+                  onClick={onOpenWizard}
+                  className="mt-1 text-[11px] font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                >
+                  Review &amp; accept
+                </button>
+              )}
               {!item.completed && onNavigate && (item.id === 'profile' || item.id === 'logo' || item.id === 'currency_tax') && (
                 <button
                   type="button"
@@ -209,6 +239,24 @@ export const SetupChecklistCard: React.FC<SetupChecklistCardProps> = ({
                   className="mt-1 text-[11px] font-semibold text-brand-700 hover:underline dark:text-brand-300"
                 >
                   Open Settings
+                </button>
+              )}
+              {!item.completed && onNavigate && item.id === 'products' && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('inventory')}
+                  className="mt-1 text-[11px] font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                >
+                  Open Inventory
+                </button>
+              )}
+              {!item.completed && onNavigate && item.id === 'staff' && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('access_control')}
+                  className="mt-1 text-[11px] font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                >
+                  Open Access Control
                 </button>
               )}
             </div>

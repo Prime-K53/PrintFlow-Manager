@@ -769,6 +769,9 @@ function resolveContractFontFaces(rawFamily?: string | null): {
   if (family === 'Times-Roman' || family === 'Times New Roman') {
     return { regular: 'Times-Roman', bold: 'Times-Bold', italic: 'Times-Italic' };
   }
+  if (family === 'Comic Sans MS') {
+    return { regular: 'Comic Sans MS', bold: 'Comic Sans MS', italic: 'Comic Sans MS' };
+  }
   return { regular: 'Helvetica', bold: 'Helvetica-Bold', italic: 'Helvetica-Oblique' };
 }
 

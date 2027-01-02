@@ -21,7 +21,11 @@ import { createSignedCompanyFileUrl, deleteCompanyFile, loadCompanyFileBuffer } 
 import { renderContractToRenderModel } from '../services/contractRenderService.ts';
 import * as documentQrService from '../services/documentQrService.ts';
 import { resolveDocumentRegistryEntry } from '../../shared/documentRegistry.ts';
-import { resolveRecipientIdentity } from '../../pdf/documentIdentity.ts';
+import { resolveRecipientIdentity, formatVerificationCode } from '../../pdf/documentIdentity.ts';
+import {
+  normalizeDocumentSecurityFooterSettings,
+  renderHtmlSecurityFooter,
+} from '../../shared/documentSecurityFooterConfig.ts';
 
 function toActor(req: Request): ActorContext {
   const auth = req.auth!;
@@ -195,22 +199,50 @@ export function createDocumentsRouter(db: ServerDatabase): Router {
           req.query.version !== undefined && Number(req.query.version) > 0
             ? Number(req.query.version)
             : undefined;
-        const qr = await db.withCompanyDb(auth.companyId, tx =>
-          documentQrService.ensureQrToken(tx, auth.companyId, canonicalKind, id, {
+        const { qr, securityFooter } = await db.withCompanyDb(auth.companyId, async tx => {
+          const qrResult = await documentQrService.ensureQrToken(tx, auth.companyId, canonicalKind, id, {
             version: explicitVersion,
             docType: registryEntry?.docTypes?.[0] || kind.toUpperCase(),
             documentNumber: preview.documentNumber,
             issueDate: preview.documentDate ? String(preview.documentDate).slice(0, 10) : undefined,
             baseUrl: `${req.protocol}://${req.get('host') || ''}`,
-          })
-        );
+          });
+          const sfRes = await tx.query<{ setting_value: string | null }>(
+            `SELECT setting_value FROM company_settings WHERE company_id = $1 AND setting_key = 'master_settings.pdfTemplates' LIMIT 1`,
+            [auth.companyId]
+          );
+          let parsedPdf: Record<string, any> = {};
+          try {
+            parsedPdf = JSON.parse(sfRes.rows[0]?.setting_value || '{}');
+          } catch {
+            parsedPdf = {};
+          }
+          return {
+            qr: qrResult,
+            securityFooter: normalizeDocumentSecurityFooterSettings(
+              parsedPdf.securityFooter,
+              parsedPdf.accentColor
+            ),
+          };
+        });
         if (!qr?.qrDataUrl) {
           return res.status(503).json({
             error: 'Verification QR preparation failed; document print blocked.',
             code: 'VERIFICATION_UNAVAILABLE',
           });
         }
-        const qrSection = `<div class="qr"><img src="${esc(qr.qrDataUrl)}" alt="QR verification code" width="110" height="110" /><div class="qr-label">Scan to verify authenticity</div></div>`;
+        const verificationCode = qr.contentHash
+          ? formatVerificationCode(qr.contentHash, 'verified')
+          : '';
+        const qrSection = renderHtmlSecurityFooter({
+          companyName: String(company.name || ''),
+          documentNumber: preview.documentNumber,
+          documentHash: qr.contentHash || null,
+          sealedAt: qr.sealedAt || qr.createdAt || preview.documentDate || null,
+          verificationCode,
+          qrDataUrl: qr.qrDataUrl,
+          settings: securityFooter,
+        });
 
         const lines: any[] = Array.isArray(preview.lines) ? preview.lines : [];
         const linesHtml = lines.length > 0
@@ -323,7 +355,9 @@ export function createDocumentsRouter(db: ServerDatabase): Router {
             ? '"Times New Roman", Times, Georgia, serif'
             : rd.fontFamily === 'Courier'
               ? '"Courier New", Courier, monospace'
-              : 'Arial, Helvetica, sans-serif';
+              : rd.fontFamily === 'Comic Sans MS'
+                ? '"Comic Sans MS", "Comic Sans", cursive, sans-serif'
+                : 'Arial, Helvetica, sans-serif';
         const accentHex =
           typeof rd.accentColor === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rd.accentColor)
             ? rd.accentColor
@@ -425,13 +459,7 @@ ${linesHtml}
 ${kind !== 'delivery_note' ? totalsHtml : ''}
 ${deliveryPodHtml}
 ${preview.notes ? `<div class="notes"><strong>Notes & Terms:</strong> ${esc(preview.notes)}</div>` : ''}
-<div class="footer">
-  <div class="meta">
-    <div><strong>${esc(company.name || '')}</strong> · Official digitally generated document (${esc(preview.documentNumber)})</div>
-    <div>Generated ${esc(new Date().toISOString())}</div>
-  </div>
-  ${qrSection}
-</div>
+${qrSection}
 </body></html>`;
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.send(html);

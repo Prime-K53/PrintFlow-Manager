@@ -78,8 +78,15 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction) 
     return next();
   }
 
-  // Skip for webhook endpoints
-  if (req.path.includes('/webhooks/') || req.path.includes('/verify/')) {
+  // Skip only for genuine external webhooks and unauthenticated public verification endpoints.
+  // Never exempt authenticated routes such as /platform/payments/.../verify, /backups/.../verify, or /auth/2fa/verify.
+  const fullPath = `${req.baseUrl || ''}${req.path || ''}`;
+  const isCsrfExemptPath =
+    /\/webhooks\//.test(fullPath) ||
+    /\/public\/contracts\/sign\/[^/]+\/otp\/verify\/?$/.test(fullPath) ||
+    /\/whatsapp\/shared\/[^/]+\/verify\/?$/.test(fullPath) ||
+    /\/qr-verify\/?/.test(fullPath);
+  if (isCsrfExemptPath) {
     return next();
   }
 

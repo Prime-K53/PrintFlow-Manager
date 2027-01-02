@@ -48,17 +48,40 @@ export const registerPrimeMonoFont = () => {
 };
 registerPrimeMonoFont();
 
+export const PRIME_COMIC_FONT_FAMILY = 'Comic Sans MS';
+let primeComicRegistered = false;
+export const registerPrimeComicFont = () => {
+  if (primeComicRegistered) return;
+  primeComicRegistered = true;
+  try {
+    Font.register({
+      family: PRIME_COMIC_FONT_FAMILY,
+      fonts: [
+        { src: '/fonts/comic.ttf' },
+        { src: '/fonts/comicbd.ttf', fontWeight: 'bold' },
+        { src: '/fonts/comici.ttf', fontStyle: 'italic' },
+        { src: '/fonts/comicz.ttf', fontWeight: 'bold', fontStyle: 'italic' },
+      ],
+    });
+  } catch (error) {
+    if (pdfDebugLoggingEnabled) {
+      logger.error('[PDF Fonts] Failed to register Comic Sans MS', error);
+    }
+  }
+};
+registerPrimeComicFont();
+
 export const initializePrimePdfFonts = async () => {
   if (fontsInitialized) return;
   fontsInitialized = true;
   
   try {
     // Built-in standard PDF fonts (Helvetica, Courier, Times-Roman) require no TTF registration.
-    // The integrity digest uses its own embedded mono face; register it on
-    // every initialisation path (idempotent).
+    // Register bundled custom faces (JetBrains Mono & Comic Sans MS) idempotently.
     registerPrimeMonoFont();
+    registerPrimeComicFont();
     if (pdfDebugLoggingEnabled) {
-      console.log('[PDF Fonts] Custom fonts (JetBrains Mono) registered successfully');
+      console.log('[PDF Fonts] Custom fonts (JetBrains Mono, Comic Sans MS) registered successfully');
     }
   } catch (error) {
     if (pdfDebugLoggingEnabled) {

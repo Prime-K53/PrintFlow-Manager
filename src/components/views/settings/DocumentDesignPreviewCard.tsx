@@ -59,7 +59,9 @@ export const DocumentDesignPreviewCard: React.FC<DocumentDesignPreviewCardProps>
       ? '"Times New Roman", Times, Georgia, serif'
       : fontFamily === 'Courier'
         ? '"Courier New", Courier, monospace'
-        : 'Arial, Helvetica, sans-serif';
+        : fontFamily === 'Comic Sans MS'
+          ? '"Comic Sans MS", "Comic Sans", cursive, sans-serif'
+          : 'Arial, Helvetica, sans-serif';
 
   const accent = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(accentColor)
     ? accentColor

@@ -39,6 +39,7 @@ export interface AuthUser {
   email: string;
   displayName: string;
   mustChangePassword: boolean;
+  isPlatformAdmin?: boolean;
 }
 
 export interface AuthorizedCompany {
@@ -68,6 +69,8 @@ interface AuthContextValue {
   companies: AuthorizedCompany[];
   authError: string | null;
   twoFactorRequired: boolean;
+  emailVerificationRequired: boolean;
+  pendingVerificationEmail: string | null;
   isOfflineSession: boolean;
   clearAuthError: () => void;
   hasPermission: (perm: string) => boolean;
@@ -84,7 +87,9 @@ interface AuthContextValue {
     displayName: string;
     password: string;
     companyName: string;
-  }) => Promise<boolean>;
+  }) => Promise<{ ok: boolean; verificationRequired?: boolean; email?: string; message?: string; devVerificationToken?: string }>;
+  verifyEmail: (token: string) => Promise<{ ok: boolean; message: string; email?: string }>;
+  resendVerification: (email: string) => Promise<{ ok: boolean; message: string; devVerificationToken?: string }>;
   acceptInvitation: (token: string, password: string) => Promise<{ ok: boolean; message?: string }>;
   requestPasswordRecovery: (
     email: string
@@ -116,6 +121,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [companies, setCompanies] = useState<AuthorizedCompany[]>([]);
   const [authError, setAuthError] = useState<string | null>(null);
   const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+  const [emailVerificationRequired, setEmailVerificationRequired] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
   const [isOfflineSession, setIsOfflineSession] = useState(false);
   const [logoutGuardOpen, setLogoutGuardOpen] = useState(false);
   const [logoutGuardSyncing, setLogoutGuardSyncing] = useState(false);
@@ -310,6 +317,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   ) => {
     setAuthError(null);
     setTwoFactorRequired(false);
+    setEmailVerificationRequired(false);
+    setPendingVerificationEmail(null);
     setActiveCompanyHeaderId(null);
     const { ok, data } = await apiJson<any>('/api/auth/login', {
       method: 'POST',
@@ -324,6 +333,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (data?.twoFactorRequired) {
         setTwoFactorRequired(true);
         setAuthError(data?.error || 'Two-factor authentication code required');
+      } else if (data?.verificationRequired || data?.code === 'EMAIL_VERIFICATION_REQUIRED') {
+        setEmailVerificationRequired(true);
+        setPendingVerificationEmail(data?.email || (identifier.includes('@') ? identifier.trim() : null));
+        setAuthError(data?.error || 'Please verify your email address before signing in.');
       } else {
         setAuthError(data?.error || 'Sign-in failed');
       }
@@ -341,6 +354,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     companyName: string;
   }) => {
     setAuthError(null);
+    setEmailVerificationRequired(false);
     setActiveCompanyHeaderId(null);
     const { ok, data } = await apiJson<any>('/api/auth/register', {
       method: 'POST',
@@ -348,10 +362,53 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     });
     if (!ok) {
       setAuthError(data?.error || 'Registration failed');
-      return false;
+      return { ok: false, message: data?.error || 'Registration failed' };
+    }
+    if (data?.verificationRequired) {
+      setEmailVerificationRequired(true);
+      setPendingVerificationEmail(data?.email || payload.email);
+      return {
+        ok: true,
+        verificationRequired: true,
+        email: data?.email || payload.email,
+        message: data?.message || 'Please verify your email address before signing in.',
+        devVerificationToken: data?.devVerificationToken,
+      };
     }
     applySessionPayload(data);
-    return true;
+    return { ok: true };
+  };
+
+  const verifyEmail = async (token: string) => {
+    setAuthError(null);
+    const { ok, data } = await apiJson<any>('/api/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    });
+    if (!ok) {
+      setAuthError(data?.error || 'Email verification failed');
+      return { ok: false, message: data?.error || 'Email verification failed' };
+    }
+    setEmailVerificationRequired(false);
+    setPendingVerificationEmail(null);
+    return { ok: true, message: data?.message || 'Email verified. You can now sign in.', email: data?.email };
+  };
+
+  const resendVerification = async (email: string) => {
+    setAuthError(null);
+    const { ok, data } = await apiJson<any>('/api/auth/resend-verification', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+    if (!ok) {
+      setAuthError(data?.error || 'Could not resend verification email');
+      return { ok: false, message: data?.error || 'Could not resend verification email' };
+    }
+    return {
+      ok: true,
+      message: data?.message || 'Verification instructions issued.',
+      devVerificationToken: data?.devVerificationToken,
+    };
   };
 
   const acceptInvitation = async (token: string, password: string) => {
@@ -548,15 +605,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         companies,
         authError,
         twoFactorRequired,
+        emailVerificationRequired,
+        pendingVerificationEmail,
         isOfflineSession,
         clearAuthError: () => {
           setAuthError(null);
           setTwoFactorRequired(false);
+          setEmailVerificationRequired(false);
         },
         hasPermission,
         refreshStatus,
         login,
         register,
+        verifyEmail,
+        resendVerification,
         acceptInvitation,
         requestPasswordRecovery,
         resetPassword,
