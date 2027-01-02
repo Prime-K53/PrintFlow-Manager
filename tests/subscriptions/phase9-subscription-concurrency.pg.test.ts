@@ -152,10 +152,10 @@ async function run(): Promise<void> {
       const uid = Number(userRes.rows[0].id);
 
       await tx.query(
-        `INSERT INTO platform_admins (user_id, role, is_active)
-         VALUES ($1, 'super_admin', TRUE)
+        `INSERT INTO platform_admins (user_id, email, granted_via, is_active)
+         VALUES ($1, $2, 'env_bootstrap', TRUE)
          ON CONFLICT (user_id) DO NOTHING`,
-        [uid]
+        [uid, `p9_admin_${runTag}@example.test`]
       ).catch(() => {});
 
       await seedTestSellerProfile(tx as any, uid);
